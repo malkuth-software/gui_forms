@@ -4,6 +4,8 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
+#include "../../core/collections/array.hpp"
 
 #include <algorithm>
 #include <array>
@@ -112,14 +114,19 @@ double vertical_offset(ContentAlignment alignment, double free) noexcept {
 }
 }
 
+namespace {
+
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> picture_box_size_mode_enum_choices{{
+    {"normal", 0}, {"stretch_image", 1}, {"auto_size", 2}, {"center_image", 3}, {"zoom", 4},
+}};
+constexpr PropertyEnumerationSpec picture_box_size_mode_enum_spec{
+    "picture_box_size_mode", picture_box_size_mode_enum_choices, false};
+
+} // namespace
+
 std::shared_ptr<const PropertyEnumDescriptor> picture_box_size_mode_enum() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "picture_box_size_mode",
-            {{"normal", 0}, {"stretch_image", 1}, {"auto_size", 2},
-             {"center_image", 3}, {"zoom", 4}},
-            false});
-    return value;
+    std::shared_ptr<const PropertyEnumDescriptor> held = property_enumeration<picture_box_size_mode_enum_spec>();
+    return held;
 }
 
 double estimated_text_width(std::string_view text, FontSpec font) noexcept {

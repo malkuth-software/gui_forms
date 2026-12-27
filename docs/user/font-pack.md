@@ -140,10 +140,53 @@ differ in one family's group with `tools/factory_bundle_sizes.py --pack` and
 | Responsive first use | first request for each supported script | the first document that needs the group waits for it |
 | Lower memory | peak decode storage and resident bytes after a session | one face brings in its whole group |
 
+## A program's own manifest
+
+A program that draws only a few faces, such as a web page, names its own manifest with
+`GUI_FORMS_FONT_PACK_MANIFEST_FILE`, in the same format. Its groups and patterns replace
+the stock ones, and a bundled face that no pattern matches is left out of the pack.
+
+Which face draws each role (`FontRole`: `control`, `content`, `monospace`) comes from
+{src}`assets/fonts/font-roles.manifest`:
+
+```text
+role control PortsmouthRapids.ttf 400
+role content Carlito-Regular.ttf 400
+role monospace Cousine-Bold.ttf 700 optional
+```
+
+A line names the role, the face file and its weight, then `italic` for a sloped face and
+`optional` for a face the window can do without. A face without `optional` is required:
+a window whose required face does not load has no text. A program's manifest can carry
+role lines of its own, and a role it names takes only the program's faces:
+
+```text
+group text eager
+Selawik-Regular.ttf
+Selawik-Semibold.ttf
+PortsmouthRapids.ttf
+PortsmouthMono.ttf
+role control PortsmouthRapids.ttf 400
+role content Selawik-Regular.ttf 400
+role content Selawik-Semibold.ttf 600 optional
+role monospace PortsmouthMono.ttf 400
+```
+
+The configure fails, naming the face, in three cases: a required face of a role the
+program does not name is not packed; a role has no required upright face; or a program's
+role line names a face that its groups leave out. A manifest that would start a window
+without its text therefore never builds. The packing tool reads a copy of the manifest
+with the role lines taken out.
+
+The host registers every role face when a window starts, so each role face's group is
+decoded at start, whether it is marked eager or lazy. Put the role faces in the eager
+group.
+
 ## Where it lives
 
 - {src}`assets/fonts/font-pack.manifest`, {src}`assets/fonts/font-pack-without-fallback.manifest`:
   the groups.
+- {src}`assets/fonts/font-roles.manifest`: the roles' faces.
 - {src}`cmake/FontPack.cmake`: the build rules.
 - {src}`src/core/resources/fonts/bundled_font_set.cpp`: GUI.Forms' font set over the
   loader.

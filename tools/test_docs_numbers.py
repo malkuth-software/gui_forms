@@ -44,7 +44,7 @@ SOURCES: dict[str, str] = {
     "CMakeLists.txt": ("    set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING \"\")\n"
                        "project(GUIForms VERSION 2.3.1 LANGUAGES C CXX)\n"
                        "add_compile_definitions(_WIN32_WINNT=0x0A00)\n"),
-    "include/gui_forms/c/gf_abi.h": "#define GF_ABI_MAJOR 1u\n#define GF_ABI_MINOR 7u\n",
+    "include/gui_forms/c/gf_abi_basic.h": "#define GF_ABI_MAJOR 1u\n#define GF_ABI_MINOR 7u\n",
     "include/gui_forms/host/types/host_capabilities/host_capabilities.hpp": (
         "inline constexpr std::array<HostProtocolRevision, 2> host_protocol_revisions{\n"
         "    {{8U, \"a\"},\n    {9U, \"b {nested}\"},\n}};\n"),
@@ -76,7 +76,7 @@ class TableTests(unittest.TestCase):
     def test_a_missing_number_stops_the_build(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:
             broken = dict(SOURCES)
-            broken["include/gui_forms/c/gf_abi.h"] = "#define GF_ABI_MAJOR 1u\n"
+            broken["include/gui_forms/c/gf_abi_basic.h"] = "#define GF_ABI_MAJOR 1u\n"
             root = fixture(Path(scratch), broken)
             with self.assertRaisesRegex(ValueError, "GF_ABI_MINOR"):
                 conf.read_numbers(root, {})

@@ -5,7 +5,8 @@ A GUI.Forms theme is compiled once, from a base and an ordered list of packages,
 `Theme` that windows show. Compilation is all or nothing: an error refuses the whole
 theme and the theme in use stays, a warning drops one declaration or rule. A theme is
 loaded at run time, so a program can load and reload any package, the familiar themes
-included. Windows Forms has no theme to compile: each property write takes effect on its
+included. A program that shows one fixed theme can instead have it compiled at build
+time and leave the compiler out ([Themes compiled at build time](#themes-compiled-at-build-time)). Windows Forms has no theme to compile: each property write takes effect on its
 own. GUI.Forms checks every rule before a window shows any of them. Writing and
 building a package is in [GUI.Forms themes](themes.md); the language is in
 [GUI.Forms theme language](theme-language.md).
@@ -160,6 +161,60 @@ color origin, or the built-in recipe where no rule set the field. In forced high
 contrast, the fields the high-contrast pass draws are its own. Paint never computes
 provenance.
 
+## Themes compiled at build time
+
+A program that never compiles a theme at run time can declare `FIXED_THEME` with its
+themes. The build compiles each theme with `GUIForms::theme_check --bake` and embeds the
+result, which the program reads with no theme language: the program carries no theme
+compiler and no theme sheets. Its own theme packages are compiled the same way.
+
+```cmake
+gui_forms_theme_bakes(my_app THEMES gui-theme FIXED_THEME)
+gui_forms_add_inline_styles(my_app NAMESPACE my_app::styles
+  STYLES field_box text_box styles/field.css)
+```
+
+- Each theme in `THEMES` must be a package in `assets/themes`. GUI.Theme is baked in
+  Depth mode, and in Color mode as well when the program's sources name
+  `GuiThemeMode::color`.
+- A baked theme keeps the accent it was baked with. It does not follow the host's
+  accent.
+- The build reads the program's own sources and refuses, naming the file, any call that
+  needs the compiler at run time: `compile_theme_package`, `compile_theme_packages`,
+  `compile_user_theme`, `compile_installed_theme`, `validate_theme_packages`,
+  `set_theme_sheet`, `set_theme_overrides`, an inline style set from a string literal, and
+  `follows_host = true`. It also refuses a program theme package added with
+  `gui_forms_add_theme` without `BASE`.
+- A program theme package added with `BASE` is compiled onto that base when the program
+  is built, with the control types its `CONTROLS` files declare, and carried under its
+  name (theme.json's `name`). `gui_forms::read_program_theme_bake("<name>")` makes the
+  theme from it, as compiling the package at run time would. The program applies it to a
+  window or, with `Control::set_theme_override`, to a subtree.
+
+```cmake
+gui_forms_add_theme(my_app themes/my_app FUNCTION my_app_theme NAMESPACE my_app
+  BASE windows-professional CONTROLS themes/my_app/controls.decl)
+gui_forms_theme_bakes(my_app THEMES gui-theme FIXED_THEME)
+```
+
+```cpp
+const std::shared_ptr<const gui_forms::Theme> theme = gui_forms::read_program_theme_bake("my-app");
+(*panel).set_theme_override(theme);
+```
+- A compile the build cannot see, such as a style read from a variable or a user theme
+  named on the command line, is refused at run time with `E990
+  theme_compiler_left_out`, naming the declaration. A bake written by another engine
+  version is reported and not read.
+
+`gui_forms_add_inline_styles` compiles inline styles at build time. Each `STYLES` entry
+is a function name, a stock control type's id and a CSS file. The file is compiled for
+that control type against `THEME` (gui-theme unless named) in `MODE` (depth unless
+color). The generated header `<namespace>_inline_styles.hpp`, with `::` written `_`,
+declares one function for each style, which returns a `CompiledInlineStyle`.
+`Control::set_inline_style` takes it as it takes text. When the theme changes, the
+style's baked rules are lowered again for the new theme. Any program can use compiled
+inline styles, with or without `FIXED_THEME`.
+
 ## Coming from Windows Forms
 
 | Need | Windows Forms | GUI.Forms |
@@ -173,6 +228,9 @@ provenance.
 - {src}`include/gui_forms/theme/familiar_themes/familiar_themes.hpp`: `FamiliarTheme` and
   the floor sheets.
 - {src}`src/core/theme_language/compiler/`: the compiler.
+- {src}`src/core/theme/theme_bake/`: themes and inline styles compiled at build time.
+- {src}`cmake/GUIFormsThemeBakes.cmake`: `gui_forms_theme_bakes` and
+  `gui_forms_add_inline_styles`.
 - {src}`assets/themes/`: the packaged themes.
 
 ## See also

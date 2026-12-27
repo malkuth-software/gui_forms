@@ -14,6 +14,7 @@
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "../../theme/familiar_themes/theme_packages.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 #include "gui_forms/resources/image_atlas/image_atlas.hpp"
@@ -319,7 +320,7 @@ bool ApplicationResources::install_host_accent_theme() {
             return false;
         }
         const GuiThemeSeed seed{.accent = *system_colour_hints_.accent.value(), .mode = seeding.mode};
-        rebuilt = build_gui_theme(seed).build.theme;
+        rebuilt = gui_forms::detail::gui_theme_alone(seed);
     } else {
         rebuilt = build_perceptual_theme(host_accent_seed(system_colour_hints_)).build.theme;
     }

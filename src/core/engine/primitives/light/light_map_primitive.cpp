@@ -9,6 +9,7 @@
 
 #include <stdexcept>
 #include "gui_forms/engine/light_planes/light_planes.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/theme/perception/perception.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
@@ -343,15 +344,23 @@ DecodedKey decode_key(std::size_t index) noexcept {
     return key;
 }
 
+using DecodedKeys = std::array<DecodedKey, light_map_bake_names.size()>;
+
+DecodedKeys decode_keys() noexcept {
+    return DecodedKeys{decode_key(0U),
+                       decode_key(1U),
+                       decode_key(light_map_key),
+                       decode_key(light_map_bezel),
+                       decode_key(light_map_candy),
+                       decode_key(light_map_slot)};
+}
+
 // Every shipped key, decoded on first use and kept for the process: the
-// stores are static, so their planes never change.
-const std::array<DecodedKey, light_map_bake_names.size()>& decoded_keys() noexcept {
-    static const std::array<DecodedKey, light_map_bake_names.size()> keys{decode_key(0U), decode_key(1U),
-                                                                         decode_key(light_map_key),
-                                                                         decode_key(light_map_bezel),
-                                                                         decode_key(light_map_candy),
-                                                                         decode_key(light_map_slot)};
-    return keys;
+// stores are static, so their planes never change. Never destroyed (rule 1:
+// process termination releases none of our state).
+const DecodedKeys& decoded_keys() noexcept {
+    static const gui_forms::detail::ProcessStatic<const DecodedKeys> keys{&decode_keys};
+    return keys.get();
 }
 
 // One axis of the part's grid: where each of its three spans starts and how

@@ -1,6 +1,7 @@
 #include "../../collections/vector.hpp"
 #include "../../collections/buffer.hpp"
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "stxlib/rounding.hpp"
 
 #include "../primitives/kernel/box_blur.hpp"
@@ -291,10 +292,10 @@ ScatterAlpha decode_scatter_alpha() noexcept {
 }
 
 // Made on first use (thread-safe), never changed after and never destroyed
-// (it outlives every bake, exit included); null where it cannot be held.
-const ScatterAlpha* scatter_alpha() noexcept {
-    static const ScatterAlpha* const decoded = new (std::nothrow) ScatterAlpha(decode_scatter_alpha());
-    return decoded;
+// (it outlives every bake, exit included).
+const ScatterAlpha& scatter_alpha() noexcept {
+    static const gui_forms::detail::ProcessStatic<const ScatterAlpha> decoded{&decode_scatter_alpha};
+    return decoded.get();
 }
 
 // -- the backing ------------------------------------------------------------------------------
@@ -548,12 +549,12 @@ void add_window(const LcdGlassSettings& glass, std::uint32_t width, std::uint32_
 // hold its size's values) the wash shows alone, and nothing is read.
 void add_scatter(const LcdGlassSettings& glass, std::uint32_t width, std::uint32_t height,
                  std::vector<float>& light) {
-    const ScatterAlpha* const held = scatter_alpha();
-    const bool shown = held != nullptr && (*held).width > 1U && (*held).height > 1U &&
-                       (*held).alpha.size() == static_cast<std::size_t>((*held).width) * (*held).height;
+    const ScatterAlpha& held = scatter_alpha();
+    const bool shown = held.width > 1U && held.height > 1U &&
+                       held.alpha.size() == static_cast<std::size_t>(held.width) * held.height;
     const double h = static_cast<double>(height);
-    const double step_x = shown ? static_cast<double>((*held).width) / static_cast<double>(width) : 0.0;
-    const double step_y = shown ? static_cast<double>((*held).height) / h : 0.0;
+    const double step_x = shown ? static_cast<double>(held.width) / static_cast<double>(width) : 0.0;
+    const double step_y = shown ? static_cast<double>(held.height) / h : 0.0;
     for (std::uint32_t y = 0U; y < height; ++y) {
         const double wash = glass.wash * clamp_unit(1.0 - (static_cast<double>(y) + 0.5) / h);
         const double sy = (static_cast<double>(y) + 0.5) * step_y - 0.5;
@@ -561,7 +562,7 @@ void add_scatter(const LcdGlassSettings& glass, std::uint32_t width, std::uint32
             double value = 0.0;
             if (shown) {
                 const double turned = static_cast<double>(width - 1U - x) + 0.5;
-                value = glass.scatter * sample_scatter(*held, turned * step_x - 0.5, sy);
+                value = glass.scatter * sample_scatter(held, turned * step_x - 0.5, sy);
             }
             light[static_cast<std::size_t>(y) * width + x] += static_cast<float>(value + wash);
         }

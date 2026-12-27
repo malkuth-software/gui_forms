@@ -1,4 +1,5 @@
 #include "gui_forms/types/item_pieces/item_pieces.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include <atomic>
 #include <cstdlib>
@@ -12,7 +13,7 @@ bool item_pieces_from_environment() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return true;
 #else
-    const bool off = std::getenv("GUI_FORMS_NO_ITEM_PIECES") != nullptr;
+    const bool off = gui_forms::detail::environment_value("GUI_FORMS_NO_ITEM_PIECES") != nullptr;
     return !off;
 #endif
 }

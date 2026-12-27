@@ -25,6 +25,11 @@ The window completes three things a control does not state itself:
   own, the label's text as its name.
 - **Tooltips.** A control with a plain tooltip (`Control::tool_tip_text`) and no
   name is named by it; a named control takes it as its description.
+- **Focus scopes.** While a dialog or any other surface that contains focus is open,
+  the snapshot holds that surface alone, with the overlays opened from it. A menu,
+  a drop-down and a picker are not modal: the window, or the dialog, they opened over
+  stays in the snapshot beside them. An action on a node behind one is refused while
+  it is open, except `collapse` on the control that opened it.
 - **Visibility.** A node wholly outside the viewports of its scrolling ancestors
   is `clipped`; hosts publish it as off screen.
 

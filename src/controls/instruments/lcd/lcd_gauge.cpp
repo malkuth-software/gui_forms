@@ -6,6 +6,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "lcd_backlight_property.hpp"
 #include "lcd_controls_shared.hpp"
 #include "../../../core/engine/lcd/lcd_ink_coverage.hpp"
@@ -458,54 +459,38 @@ void LcdGauge::written(const decltype(backlight)&) {
 
 namespace {
 
-PropertyDescriptor lcd_gauge_backlight_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "backlight";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the lamp behaves: off, on, timed, slow blink or flash.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"lcd_backlight", "off", 0}};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.enumeration = lcd_detail::lcd_backlight_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec lcd_gauge_backlight_spec{
+    .name = "backlight",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the lamp behaves: off, on, timed, slow blink or flash.",
+    .default_value = PropertyDefault::enumerator("lcd_backlight", "off", 0),
+    .effects = Dirty::paint,
+    .enumeration = lcd_detail::lcd_backlight_enum,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_lcd_gauge_backlight() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        lcd_gauge_backlight_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor lcd_gauge_lamp_color_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "lamp_color";
-    descriptor.kind = BindingValueKind::color;
-    descriptor.category = "Appearance";
-    descriptor.description = "The color the lamp lights in.";
-    descriptor.default_value = BindingValue{};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.nullable = true;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_lcd_gauge_lamp_color() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        lcd_gauge_lamp_color_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec lcd_gauge_lamp_color_spec{
+    .name = "lamp_color",
+    .kind = BindingValueKind::color,
+    .category = "Appearance",
+    .description = "The color the lamp lights in.",
+    .default_value = PropertyDefault::null(),
+    .effects = Dirty::paint,
+    .nullable = true,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, LcdGauge::lcd_gauge_property_count>& LcdGauge::lcd_gauge_property_entries() noexcept {
     static constexpr stx::Array<PropertyEntry, 2U> own{{
-        {"backlight", &describe_lcd_gauge_backlight,
+        {"backlight", &describe_property<lcd_gauge_backlight_spec>,
          &read_cell_entry<LcdGauge, decltype(&LcdGauge::backlight), &LcdGauge::backlight>,
          &write_cell_entry<LcdGauge, decltype(&LcdGauge::backlight), &LcdGauge::backlight>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"lamp_color", &describe_lcd_gauge_lamp_color,
+        {"lamp_color", &describe_property<lcd_gauge_lamp_color_spec>,
          &read_cell_entry<LcdGauge, decltype(&LcdGauge::lamp_color), &LcdGauge::lamp_color>,
          &write_cell_entry<LcdGauge, decltype(&LcdGauge::lamp_color), &LcdGauge::lamp_color>,
          nullptr, nullptr, nullptr,

@@ -28,6 +28,7 @@
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms/controls/window_capsule.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
+#include "gui_forms/host/windowing/first_frame_show.hpp"
 
 #include <array>
 #include <chrono>
@@ -63,13 +64,19 @@ public:
     presentation::DirectAcquire acquire(presentation::PresentExtent extent) override;
     presentation::PresentOutcome present(std::span<const presentation::PresentRect> damage) override;
     void release() noexcept override;
+    // The moves the next present hands the host with its rectangles (the
+    // surface's pixels the compose moved in place, in order); present
+    // forgets them.
+    void add_move(SurfaceMove move);
+    void clear_moves() noexcept { moves_.clear(); }
 
 private:
     SurfaceHost& host_;
     SurfaceView view_{};
     std::uint32_t age_{};
-    // The damage in the host's rectangle type, reused.
+    // The damage in the host's rectangle type, and the moves, reused.
     std::vector<SurfaceDeviceRect> rects_{};
+    std::vector<SurfaceMove> moves_{};
 };
 
 // The wake every model's handlers call, from any thread. `queue` is the
@@ -169,6 +176,12 @@ protected:
     // run quits (surface_dialogs.cpp).
     bool run_nested_turns_impl(NestedTurnCondition settled, const void* context) override;
     HostServiceStatus play_sound_cue_impl(const HostSoundCueRequest& request) override;
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+    // The host opens it (SurfaceHost::open_url); open_url_impl is the
+    // placed form's new view.
+    HostServiceStatus open_url_impl(std::string_view url_utf8) override;
+    HostServiceStatus open_url_placed_impl(std::string_view url_utf8, HostUrlPlacement placement) override;
+#endif
 
 private:
     NativeWindow& window_;
@@ -397,13 +410,59 @@ public:
     CursorKind current_cursor{CursorKind::arrow};
     // The touch rules' state for the contacts on this window.
     touch_detail::TouchTracker touch_tracker{};
+    // The first show's ceiling (first_frame_show.hpp): asked for when the
+    // window is shown, answered when its first frame is acknowledged, and
+    // past the ceiling the layer is shown without one.
+    FirstFrameShowGate first_show{};
+
+    // The frame this window's last draw put in the surface, kept until the
+    // host takes the surface (Runtime::acknowledge_presents), as a native
+    // host acknowledges after its window system has taken the pixels: the
+    // paint's receipt (absent for a draw of live frames only), its time and
+    // retained area, the live frames it copied and their share of the
+    // time, the rectangles it painted (client logical units), and whether
+    // it was the window's first frame.
+    struct HeldPresent final {
+        bool held{};
+        stxlib::Optional<PaintReceipt> receipt{};
+        std::uint64_t elapsed{};
+        PresentedArea retained{};
+        std::uint64_t live_duration{};
+        std::vector<PresentedArea> live{};
+        std::vector<Rect> painted{};
+        bool first_frame{};
+    };
+    HeldPresent held_present{};
+    // The host took the surface holding the held frame: the receipt and the
+    // live frames are reported presented, and a first frame shows the
+    // window. A receipt the model refuses for a newer state leaves what it
+    // painted damaged, so the next draw paints it again.
+    void acknowledge_present();
+    // The surface is gone with the held frame in it (the host's context
+    // lost, the window closed): the receipt is forgotten, and a later
+    // draw's receipt stands for it.
+    void drop_present() noexcept;
+    // The first show's ceiling, each turn before the draw: past it the
+    // whole window is damaged for the draw, and a window that still has no
+    // frame after that draw is shown without one.
+    void poll_first_show(FrameTime now);
+    void end_first_show_force();
 
 private:
     bool gather_live_frames();
     void compose_live_frames();
     void report_live_shown(std::size_t source);
-    bool report_presented(const stxlib::Optional<PaintReceipt>& receipt, std::uint64_t elapsed, PresentedArea copied);
+    // Keeps the paint's receipt, area and live frames in held_present for
+    // acknowledge_present.
+    void hold_present(const stxlib::Optional<PaintReceipt>& receipt, std::uint64_t elapsed, PresentedArea copied);
     void paint(DamageRegion& screen, bool regions_taken);
+    // The layer shows its first frame (the desk composes it from this
+    // turn); the window's own show follows at the acknowledgement.
+    void first_frame_drawn();
+    void show_first_frame(const FirstFrameShowStep& step);
+    // The first show's ceiling passed and the window is painted whole by
+    // this turn's draw (poll_first_show).
+    bool first_show_forcing{};
 };
 
 // One host dialog under way (open, save, colour): the run's thread runs
@@ -475,7 +534,7 @@ public:
     void forget_capsule(HostWindowId window);
     // A layer was moved, shown, hidden, restacked or changed state: the
     // next turn composes the difference.
-    void scene_changed() noexcept { scene_dirty_ = true; }
+    void scene_changed() noexcept { scene_request_.request(); }
     // Begins a nested modal loop for `modal`: the desk blocks every window
     // it does not own, and a press held on a window now blocked no longer
     // keeps the pointer, so the modal window takes the release and later
@@ -542,6 +601,9 @@ public:
     // (reference_presentation and direct_buffers always, host_scroll as the
     // policy turns it on).
     [[nodiscard]] HostCapabilities capabilities() const;
+    // Whether the surface can take a frame: none in flight, and the surface
+    // on screen. The windows draw only then (NativeWindow::update).
+    [[nodiscard]] bool surface_free() const noexcept { return !present_pending_ && !surface_inactive_; }
 private:
     void handle(SurfaceInputRecord& record);
     void handle_pointer(const SurfaceInputRecord& record);
@@ -580,10 +642,19 @@ private:
     // The client window and position a surface point reaches for pointer
     // input: the pressed window while a press lasts, else the desk's hit.
     [[nodiscard]] SurfaceDeskHit pointer_target(Point point) const noexcept;
+    // What a compose did with the windows' frames: nothing was handed to
+    // the host (nothing changed, or nothing reached it), the host took them
+    // (presented), it reads them later (pending: a presented record
+    // follows), or they wait in the surface for a later present (the
+    // present failed, the surface was refused or is inactive).
+    enum class ComposeResult : std::uint8_t { nothing, presented, pending, kept };
     // Composes the damage into the host's surface and presents it.
-    void compose();
-    // A layered host's compose (SurfaceHost::layered).
-    void compose_layered();
+    ComposeResult compose();
+    // The host took the surface: every window's held frame is acknowledged
+    // (NativeWindow::acknowledge_present).
+    void acknowledge_presents();
+    // The surface and the frames in it are gone (activation 0).
+    void drop_presents() noexcept;
     // The reference host scroll for one window whose copies are composable:
     // moves the surface's pixels for each eligible copy, in order, and adds
     // the clip of every other one to the surface damage. `foreign` is the
@@ -591,6 +662,11 @@ private:
     // pixels.
     void compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign,
                          presentation::DirectGrant& grant);
+    // Where the host shows a window's raster (presents_from_raster) and the
+    // one layer is an opaque raster covering the whole surface: shows it
+    // with its scroll copies as moves and the damage, writing no surface.
+    // Empty when the compose takes the surface as before.
+    [[nodiscard]] std::optional<ComposeResult> present_raster(std::uint32_t width, std::uint32_t height);
     void gather_damage();
     void build_layers();
     [[nodiscard]] Rect cursor_rect() const noexcept;
@@ -601,8 +677,6 @@ private:
     // The scene and tabs last composed, and this turn's.
     std::vector<SurfaceDeskQuad> quads_;
     std::vector<SurfaceDeskQuad> composed_quads_;
-    // compose_layered's list, reused.
-    std::vector<SurfaceHostLayer> host_layers_;
     std::vector<SurfaceDeskTab> tabs_;
     std::vector<SurfaceDeskTab> composed_tabs_;
     // The surface's damage, logical units, until composed.
@@ -612,10 +686,14 @@ private:
     // The presentation shim over the host's surface (made with the first
     // compose; producer mode) and the policy read when it was made.
     std::unique_ptr<presentation::PresentationShim> presenter_;
+    // The shim's direct path, which the shim owns: compose gives it the
+    // moves of each present.
+    SurfaceHostDirectPath* direct_path_{};
     presentation::PresentPolicy policy_{};
     // This compose's scrolling windows (gather_damage), their painted
     // rectangles (surface logical units), the surface areas moved in place
-    // (device pixels, presented as damage), and the present's rectangles.
+    // (device pixels, given to the host as moves, or composed again when
+    // the present fails), and the present's rectangles.
     std::vector<NativeWindow*> scrolling_;
     DamageRegion scrolling_damage_;
     std::vector<SurfaceDeviceRect> moved_areas_;
@@ -639,12 +717,30 @@ private:
     std::uint64_t dialog_tickets_{};
     std::uint64_t drag_sessions_{};
     std::uint64_t private_windows_{};
-    bool scene_dirty_{true};
+    // The compose the scene owes (scattered reads, ordered writes): every
+    // change requests it (request), next_deadline reads it, and compose
+    // takes it at its settle (take), before it composes, so a request made
+    // while composing (a failed acquire or present) stays for the next
+    // turn. True at first: the first turn composes.
+    class SceneRequest final {
+    public:
+        void request() noexcept { requested_ = true; }
+        [[nodiscard]] bool pending() const noexcept { return requested_; }
+        void take() noexcept { requested_ = false; }
+
+    private:
+        bool requested_{true};
+    };
+    SceneRequest scene_request_{};
     bool frames_wanted_{};
     // The host still reads the last present (SurfacePresentResult::pending).
     bool present_pending_{};
     // Another surface holds the screen (SurfacePresentResult::inactive).
     bool surface_inactive_{};
+    // The host's presented records carry when it drew (the browser's): the
+    // windows' display timing is sampled from them, not from the frame
+    // records' arrival.
+    bool present_times_{};
     // The caret last given to the host (place_input).
     std::optional<Rect> placed_caret_{};
     bool placed_editing_{};

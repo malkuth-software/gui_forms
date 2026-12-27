@@ -22,6 +22,7 @@
 #include <string_view>
 #include <vector>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 namespace gui_forms::host::linux_detail {
 namespace {
@@ -1433,9 +1434,10 @@ void table_cell_init(gpointer raw, gpointer) noexcept {
 // unregistered; the map holds one entry per flag combination used.
 GType object_type(unsigned flags) {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static std::map<unsigned, GType>* const types = new std::map<unsigned, GType>();
-    const std::map<unsigned, GType>::const_iterator found = (*types).find(flags);
-    if (found != (*types).end()) {
+    static gui_forms::detail::ProcessStatic<std::map<unsigned, GType>> held{};
+    std::map<unsigned, GType>& types = held.get();
+    const std::map<unsigned, GType>::const_iterator found = types.find(flags);
+    if (found != types.end()) {
         return (*found).second;
     }
     const std::string name = "GUIFormsAccessible" + std::to_string(flags);
@@ -1472,7 +1474,7 @@ GType object_type(unsigned flags) {
         const GInterfaceInfo table_cell_info{table_cell_init, nullptr, nullptr};
         g_type_add_interface_static(type, ATK_TYPE_TABLE_CELL, &table_cell_info);
     }
-    (*types).emplace(flags, type);
+    types.emplace(flags, type);
     return type;
 }
 // A new object of the type for `flags`; the caller owns its one reference.

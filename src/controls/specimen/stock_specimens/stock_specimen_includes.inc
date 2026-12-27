@@ -128,7 +128,6 @@
 #include "gui_forms/controls/node_canvas.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
 #include "gui_forms/controls/content_surface.hpp"
-#include "gui_forms/controls/hosted_document.hpp"
 #include "gui_forms/controls/content_text_editor.hpp"
 #include "gui_forms/controls/metrics_view.hpp"
 #include "gui_forms/controls/help_book.hpp"

@@ -259,8 +259,13 @@ struct VariableCandidate final {
     std::uint32_t ordinal{variable_undefined};
     // The media condition it holds under, where it has exactly one.
     std::optional<MediaCondition> needs{};
-    // The conditions under which a later palette definition replaces it.
-    std::vector<MediaCondition> replaced_under{};
+    // Where the palette definitions that replace it begin in the name's
+    // variants (NameVariation::variants, in cascade order): it is replaced
+    // under the condition of every variant from that index on. The index,
+    // not a copy of those conditions, so V variants cost V candidates, not
+    // V x V conditions. No palette definition replaces a scoped definition:
+    // past every index.
+    std::uint32_t replaced_from{variable_undefined};
     // A scoped definition's rule node, which matches wherever it wins; 0
     // for a palette definition or none.
     std::uint32_t rule{};
@@ -360,7 +365,9 @@ struct ThemeCompileWork final {
     // Combinations of media and scoped conditions the rules' lowering
     // visited (at most maximum_variable_combinations per rule).
     std::uint64_t variation_worlds{};
-    // Lowered rules written, and their bytes as the E513 budget counts them.
+    // Lowered rules written, and their bytes as the E513 budget counts them,
+    // but for the names each reads: those count their copy (a step and the
+    // name's bytes), not their record size (CompilePass::emit_rule).
     std::uint64_t rules_emitted{};
     std::uint64_t emitted_bytes{};
     // The rules' lowerings, each charged its syntax nodes and selector

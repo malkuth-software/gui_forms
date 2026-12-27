@@ -1,6 +1,7 @@
 #include "../../collections/vector.hpp"
 #include "../../collections/array.hpp"
 #include "theme_material_lowering.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../source_text/theme_source_text.hpp"
 #include "../../resources/bundled_images/bundled_images.hpp"
@@ -535,9 +536,11 @@ constexpr stx::Array<NamedFilter, 13> filter_functions{{
     for (std::size_t column = 0U; column < 4U; ++column) {
         sum = sum + matrix.values[first + column] * straight[column];
     }
+    // The matrix is not yet validated here, so the sum may be NaN, which
+    // std::clamp passes through; the conversion defines it as 0.
     const double clamped = std::clamp(sum, 0.0, 1.0);
     const double scaled = std::floor(clamped * 255.0 + 0.5);
-    const std::uint8_t channel = static_cast<std::uint8_t>(scaled);
+    const std::uint8_t channel = gui_forms::detail::saturating_cast<std::uint8_t>(scaled);
     return channel;
 }
 
@@ -665,6 +668,10 @@ private:
     // of: A-gf-core-15-F1). The value has at least one component.
     [[nodiscard]] std::uint32_t after_first_token() const noexcept;
     [[nodiscard]] std::size_t count(ComponentRange range) const noexcept;
+    // The token a problem with `range` is placed at: its first component's,
+    // or the value's start when the range is empty (a part left by a
+    // trailing comma), so no reader takes a component an empty part lacks.
+    [[nodiscard]] std::uint32_t range_token(ComponentRange range) const noexcept;
     void split(ComponentRange range, std::vector<ComponentRange>& parts) const;
     [[nodiscard]] bool keyword(std::size_t index, std::string_view lower_name) const noexcept;
     [[nodiscard]] PositionWord position_word(std::size_t index) const noexcept;
@@ -861,6 +868,11 @@ std::size_t MaterialReader::count(ComponentRange range) const noexcept {
     return components;
 }
 
+std::uint32_t MaterialReader::range_token(ComponentRange range) const noexcept {
+    const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
+    return token;
+}
+
 // The comma-separated parts of `range`, into `parts`, which is cleared
 // first. An empty part is kept, for its reader to refuse.
 void MaterialReader::split(ComponentRange range, std::vector<ComponentRange>& parts) const {
@@ -1007,7 +1019,7 @@ bool MaterialReader::read_turn_fraction(std::size_t index, double& fraction) {
 // CSS's <position> of one or two values; three or four are not admitted.
 bool MaterialReader::read_position(ComponentRange range, BoxLength& across, BoxLength& down) {
     const std::size_t values = count(range);
-    const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
+    const std::uint32_t token = range_token(range);
     if (values == 0U) {
         return fail(DiagnosticCode::value_syntax, token, "a position");
     }
@@ -1666,7 +1678,7 @@ bool MaterialReader::size_component(std::size_t index) const noexcept {
 bool MaterialReader::read_image_size(ComponentRange range, MaterialImageSize& size) {
     size = MaterialImageSize{};
     const std::size_t values = count(range);
-    const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
+    const std::uint32_t token = range_token(range);
     if (values == 0U || values > 2U) {
         return fail(DiagnosticCode::value_syntax, token, "one or two sizes");
     }
@@ -1717,7 +1729,7 @@ bool MaterialReader::repeat_word(std::size_t index) const noexcept {
 // repeating along one axis only, space and round are not admitted.
 bool MaterialReader::read_image_repeat(ComponentRange range, MaterialImageRepeat& repeat) {
     const std::size_t values = count(range);
-    const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
+    const std::uint32_t token = range_token(range);
     if (values == 0U || values > 2U) {
         return fail(DiagnosticCode::value_syntax, token, "one or two repetitions");
     }
@@ -2324,7 +2336,7 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
             return false;
         }
     }
-    const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
+    const std::uint32_t token = range_token(range);
     if (lengths.count() < 2U) {
         return fail(DiagnosticCode::value_syntax, token, "two to four lengths");
     }
@@ -3250,7 +3262,7 @@ bool MaterialReader::read_glow(ComponentRange range, MaterialGlow& glow) {
             return false;
         }
     }
-    const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
+    const std::uint32_t token = range_token(range);
     if (lengths.count() == 0U) {
         return fail(DiagnosticCode::value_syntax, token, "one or two lengths");
     }
@@ -3461,10 +3473,10 @@ bool MaterialReader::lower_mask_modes() {
     declaration.field = MaterialField::mask_modes;
     declaration.mask_modes.reserve(layers.size());
     for (const ComponentRange range : layers) {
-        const ValueComponent& component = value_.components[range.first];
         if (count(range) != 1U) {
-            return fail(DiagnosticCode::value_syntax, component.token, "one mask mode");
+            return fail(DiagnosticCode::value_syntax, range_token(range), "one mask mode");
         }
+        const ValueComponent& component = value_.components[range.first];
         MaterialMaskMode mode = MaterialMaskMode::alpha;
         if (keyword(range.first, "alpha") || keyword(range.first, "match-source")) {
             mode = MaterialMaskMode::alpha;
@@ -3497,10 +3509,10 @@ bool MaterialReader::lower_mask_composites() {
     declaration.field = MaterialField::mask_composites;
     declaration.mask_composites.reserve(layers.size());
     for (const ComponentRange range : layers) {
-        const ValueComponent& component = value_.components[range.first];
         if (count(range) != 1U) {
-            return fail(DiagnosticCode::value_syntax, component.token, "one mask composite");
+            return fail(DiagnosticCode::value_syntax, range_token(range), "one mask composite");
         }
+        const ValueComponent& component = value_.components[range.first];
         MaterialMaskComposite composite = MaterialMaskComposite::add;
         if (keyword(range.first, "add")) {
             composite = MaterialMaskComposite::add;
@@ -4003,9 +4015,12 @@ bool MaterialReader::lower_focus_mark() {
         lowering_.recipe_fields.push_back(share);
         return true;
     }
+    // Each step is taken only from a component that exists: one component
+    // leaves no inset to step from.
+    const std::size_t components = value_.components.size();
     const std::size_t inset_index = next(0U);
-    const std::size_t share_index = next(inset_index);
-    if (share_index >= value_.components.size() || next(share_index) != value_.components.size()) {
+    const std::size_t share_index = inset_index < components ? next(inset_index) : components;
+    if (share_index >= components || next(share_index) != components) {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "none, or a width, an inset and a share");
     }
     BoxLength bar{};
@@ -4488,7 +4503,7 @@ bool MaterialReader::lower_background_texture() {
 // (read_finish, as a fill writes it; any finish but a glint), then
 // `multiply` and a percentage from 0% to 3%.
 bool MaterialReader::read_texture_layer(ComponentRange range, CanvasTextureLayer& layer) {
-    const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
+    const std::uint32_t token = range_token(range);
     if (count(range) != 3U) {
         return fail(DiagnosticCode::value_syntax, token,
                     "none, or procedural(...) or finish(...), multiply <percentage>");

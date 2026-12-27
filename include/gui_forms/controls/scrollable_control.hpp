@@ -219,6 +219,10 @@ protected:
     virtual void on_auto_scroll_changed(Point previous_position);
     // Layout containers supply their measured content rather than authored child
     // coordinates. This keeps viewport, bars and hit-test clipping in one owner.
+    // A derived arrange that calls it places its children at
+    // scrolled_slot_shift(scroll_position()) added to their unscrolled
+    // slots; its scrolls then move the children's pixels by a scroll copy
+    // and repaint only the band exposed, as this class's arrange does.
     void arrange_scroll_viewport(Size client_size, Size measured_content);
     virtual void adjust_scrollbars(bool display_scrollbars);
     [[nodiscard]] virtual Point scroll_to_control(const Control& control) const;
@@ -247,7 +251,13 @@ protected:
     // before the part was declared. A subclass declaring the ground that
     // paints content of its own calls this first.
     void on_paint(Painter& painter, Rect local_damage) override;
+    // The bars and their corner, drawn above the children
+    // (paints_overlay answers true); each bar shown takes the pointer
+    // before the children beneath it (overlay_hit_rectangles).
     void on_paint_overlay(Painter& painter, Rect local_damage) override;
+    [[nodiscard]] bool paints_overlay() const noexcept override;
+    [[nodiscard]] std::size_t overlay_hit_rectangles(
+        std::span<Rect, maximum_overlay_hit_rectangles> into) const noexcept override;
     void on_detached_from_window() noexcept override;
     // Windows Forms' ScrollControlIntoView on activation: with auto scroll,
     // glides `descendant` into the viewport (at once under reduced motion)
@@ -264,13 +274,17 @@ protected:
     [[nodiscard]] Parts scrollable_parts() const;
 
 private:
-    // update_scrollbars' repaint of the bars after a resize that kept
-    // them, for a control whose other paint keeps its pixels.
+    // The repaint of the bars alone (a resize that kept them, a hover, a
+    // press, autohide showing or hiding them), for a control whose other
+    // paint keeps its pixels.
     void invalidate_scroll_bar_strips(Rect previous_viewport);
     // A scroll copy's repaint of what the bars paint over the viewport (a
     // thumb's contact shadow reaching past the bar), where it is and where
     // the copy moved it by `moved`.
     void invalidate_scroll_bar_ink(Point moved);
+    // How far inside the viewport's right and bottom edges the bars paint
+    // (invalidate_scroll_bar_strips, invalidate_scroll_bar_ink).
+    [[nodiscard]] double scroll_bar_reach() const noexcept;
     friend class ScrollProperties;
     enum class ScrollPart : std::uint8_t {
         none,
@@ -447,9 +461,10 @@ private:
     // scroll moves their pixels exactly; the position itself stays exact.
     // `painted_scroll_position_` is that rounded offset as last arranged.
     // `scroll_copy_pending_`: a scroll left the viewport's repaint to the
-    // next arrange, which records a copy or repaints. `copy_arranged_`: the
-    // last arrange was this class's, which places the children at the
-    // scroll position (a derived arrange that does not call it places them).
+    // next arrange, which records a copy or repaints. `copy_arranged_`: an
+    // arrange set the viewport through arrange_scroll_viewport (this
+    // class's arrange, or a derived one that calls it), and so placed the
+    // children at scrolled_slot_shift of the scroll position.
     Point painted_scroll_position_{};
     bool scroll_copy_pending_{};
     bool copy_arranged_{};

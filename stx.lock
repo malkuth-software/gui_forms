@@ -110,6 +110,33 @@
 # converts clips with.
 # e90adf0 is 4410262 with STXlib e6479bc, the checkpoint's own CI fixes (state layout 17).
 # 535cbdc is e90adf0 with STXlib a2b1de5, its last CI fixes.
+# ad1f50b (claude/windows-stx) is 535cbdc with STXlib b55725e: STXlib's own exception
+# runtime on macOS, Linux and, with a compiler that has the stx target, Windows.
+# 67bb13d is ad1f50b with STXlib 96da177: the exception runtime's landing after pushed arguments (x86-64 Linux).
+# c60a74c (claude/fold-2026-12-22) is stx main with STXlib's fold of 2026-12-22.
+# 30e0e89 is c60a74c with STXlib eef373d: the fold with its proofs complete.
+# 457aae3 takes STXlib f1a00e1: ManagedThread's Windows fixes and the wait before the owner's hook, copy_file's special bits.
+# 471ac3b publishes Skia's process singletons through SkOnce (no guarded statics; ThreadSanitizer sees the publication).
+# d90ba7f takes STXlib f04c79d: test text and the LLVM #224802 switch in STXlib's own builds.
+# a867178 takes STXlib 40ecbca: the generated macOS declarations.
+# 042ded0 takes STXlib 8147d69: ManagedThread's slot fixes and the Windows C library's own data off a run's arena.
+# dbd09df is 042ded0 with harness.lock at template_harness b2c2c01, its STXlib's too.
+# 452540f takes STXlib 77723e4: the Windows API headers declare comctl32's subclassing calls.
+# e860598 adds SkGraphics::Restart, for a guest module used again after its last guest.
+# c0c38ba takes STXlib 189f8fb: a guest's writes leave the host program's SIGPIPE alone.
+# 7458fad takes STXlib 3947096: macOS declarations for the applications built on another host.
+# 0c9c39e takes STXlib 335ff9e: the fix-5-6 ManagedThread and STXlib work.
+# ee1e782 takes the STXC check fixes, and STXlib 8307244: those checks and hand_out linked.
+# a7081c8 takes the reviewed STXC checks, with STXlib's hand_out linked.
+# 490c17e takes STXlib 685febd1: await_end returns once the run's thread is gone (state layout 21).
+# 6531f57 is stx main (stx#37): STXlib 0cfb7dcc, main after stxlib#40 (the reservation fix, the web audio rings fix, their IC records); layout 21.
+# d7fecbc (claude/wasm-simd-land) installed the portable raster tables, pinned the SIMD selectors
+# and included the integer-checked STXlib reverse walks; stx#39 (e49cfd2) carries that work on
+# 6531f57 with STXlib 0c8dc675 (stxlib#49).
+# d8e6378 (claude/web-builder-integration) is e49cfd2 with the STXlib math, the NaN pass,
+# fmin and fmax, the pointer-width records, the blend rows as vectors and blend_colour, on
+# STXlib 43538d93 (the wasm32 regions and stacks).
+# 5a11f31 is stx's 2026-12-26 fold (stx#40): web-builder-integration (d8e6378) and one-blend-r6 (60a3fc2) with harness d58704e and STXlib dc45f6f (stxlib#54: a794f4b, the wasm32 regions, libc++'s -std=c++26 under the msvc target); state layout 22.
 [stx]
 repository = "malkuth-software/stx"
-commit = "535cbdc509adbccf2b0aa3996a9ccd02f9550d8c"
+commit = "5a11f3105f7af8580025a979d95af2c72785c9c9"

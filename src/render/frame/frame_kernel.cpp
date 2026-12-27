@@ -181,6 +181,16 @@ namespace {
     return stx_skia::blit::clip_of_shape(shape);
 }
 
+// Whether the composites clip `input` to its shaped clip's rounded outline
+// itself (composite_clip, as the painter's composites keep a rounded clip:
+// one, not nested, under a map that scales up), needing no coverage.
+[[nodiscard]] bool analytic_rounded_clip(const FrameKernelInput& input) noexcept {
+    const detail::PaintMap& map = input.clip_map;
+    return input.shaped_clip && input.clip_geometry && !input.clip_nested &&
+           input.clip_outline == detail::PaintOutline::rounded_rect && map.b == 0.0 && map.c == 0.0 && map.a > 0.0 &&
+           map.d > 0.0;
+}
+
 // The composite clip: the input's clip as it is, fractional, within the
 // target and the band. The painter's own composites (text, part rasters,
 // coverage drawn as one) clip antialiased to the device clip's fractional
@@ -208,9 +218,7 @@ namespace {
     // clip_rounded_rect_corners): its device rectangle rounded by its
     // largest radius, the rectangle clip cut to it.
     const detail::PaintMap& map = input.clip_map;
-    if (input.shaped_clip && input.clip_geometry && !input.clip_nested &&
-        input.clip_outline == detail::PaintOutline::rounded_rect && map.b == 0.0 && map.c == 0.0 && map.a > 0.0 &&
-        map.d > 0.0) {
+    if (analytic_rounded_clip(input)) {
         const SkRect device = SkRect::MakeXYWH(
             static_cast<SkScalar>(input.clip_rect.x * map.a + map.e), static_cast<SkScalar>(input.clip_rect.y * map.d + map.f),
             static_cast<SkScalar>(input.clip_rect.width * map.a), static_cast<SkScalar>(input.clip_rect.height * map.d));
@@ -257,9 +265,12 @@ namespace {
 // The scratch's coverage blended in `colour` (true when blended).
 [[nodiscard]] bool blend_scratch(const stx_skia::blit::BlitTarget& target, const stx_skia::blit::BlitClip& clip,
                                  const FrameKernelScratch& scratch, const Color colour) {
+    const stx_skia::kernels::CoverageView view = scratch.coverage.view();
     stx_skia::blit::CoverageRow row{};
-    row.coverage = stx_skia::kernels::coverage_source(scratch.coverage.view());
+    row.coverage = stx_skia::kernels::coverage_source(view);
     row.colour = straight(colour);
+    // The runs the generator filled whole, blended without reading them.
+    row.full = view.full;
     const stx_skia::blit::BlitStatus status =
         stx_skia::blit::blend_coverage(target, clip, std::span<const stx_skia::blit::CoverageRow>(&row, 1U));
     return status == stx_skia::blit::BlitStatus::success;
@@ -279,32 +290,63 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     }
 }
 
-// A rounded rectangle (or a ring of two) in device pixels under the
-// identity, antialiased; `inner` empty for a plain one.
-[[nodiscard]] Generated device_rrect_coverage(const SkRRect& outer, const SkRRect* const inner,
-                                              const stx_skia::kernels::Edges edges, const SkIRect& area,
-                                              FrameKernelScratch& scratch) {
-    if (scratch.coverage.area_capacity() < area_pixels(area)) {
-        scratch.coverage.reserve(area_pixels(area), 0U);
-    }
-    const stx_skia::kernels::DeviceMap identity = stx_skia::kernels::identity_map();
-    stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::GeneratorStatus::invalid;
-    if (inner != nullptr) {
-        status = stx_skia::kernels::drrect_coverage(identity, outer, *inner, area, scratch.coverage);
-    } else {
-        status = stx_skia::kernels::rrect_coverage(identity, outer, edges, area, scratch.coverage);
-    }
-    return generated(status);
-}
-
-// A path's coverage under `map`, its scratch grown for its points.
+// A path's coverage under `map`, its scratch grown for its points. The
+// path reaches the converter only as stx_skia's DevicePath, so a point the
+// map sends past the device limit refuses the item.
 [[nodiscard]] Generated mapped_path_coverage(const stx_skia::kernels::DeviceMap& map, const SkPath& path,
                                              const SkIRect& area, FrameKernelScratch& scratch) {
     const std::size_t points = static_cast<std::size_t>(std::max(path.countPoints(), 0));
     scratch.coverage.reserve(area_pixels(area), points);
+    const stx_skia::kernels::MappedPath device = stx_skia::kernels::device_path(map, path, scratch.coverage);
+    if (device.status != stx_skia::kernels::GeneratorStatus::written) {
+        return generated(device.status);
+    }
     const stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::path_coverage(
-        map, path, stx_skia::kernels::Edges::antialiased, area, scratch.coverage);
+        device.path, stx_skia::kernels::Edges::antialiased, area, scratch.coverage);
     return generated(status);
+}
+
+// A device rounded rectangle (or a ring of two, `inner` inside `outer`),
+// antialiased, blended in `colour` as the scan converter makes it
+// (CoverageStream): no coverage stored, the rows clear of the corners as
+// runs. False when refused (nothing drawn).
+[[nodiscard]] bool stream_rrect(const SkRRect& outer, const SkRRect* const inner, const SkIRect& area,
+                                const stx_skia::blit::BlitTarget& target, const stx_skia::blit::BlitClip& clip,
+                                const Color colour, FrameKernelScratch& scratch) {
+    const stx_skia::blit::PixelRect pixels{area.left(), area.top(), area.right(), area.bottom()};
+    if (!scratch.stream.begin(target, clip, straight(colour), stx_skia::blit::CoverageMode::source_over, pixels)) {
+        return false;
+    }
+    const stx_skia::kernels::DeviceMap identity = stx_skia::kernels::identity_map();
+    stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::GeneratorStatus::invalid;
+    if (inner != nullptr) {
+        status = stx_skia::kernels::drrect_coverage(identity, outer, *inner, area, scratch.coverage, &scratch.stream);
+    } else {
+        status = stx_skia::kernels::rrect_coverage(identity, outer, stx_skia::kernels::Edges::antialiased, area,
+                                                   scratch.coverage, &scratch.stream);
+    }
+    return generated(status) != Generated::refused;
+}
+
+// A path under `map`, antialiased, blended in `colour` as it is made, the
+// scratch grown for its points only. A point the map sends past the device
+// limit refuses the item.
+[[nodiscard]] bool stream_path(const stx_skia::kernels::DeviceMap& map, const SkPath& path, const SkIRect& area,
+                               const stx_skia::blit::BlitTarget& target, const stx_skia::blit::BlitClip& clip,
+                               const Color colour, FrameKernelScratch& scratch) {
+    const std::size_t points = static_cast<std::size_t>(std::max(path.countPoints(), 0));
+    scratch.coverage.reserve(0U, points);
+    const stx_skia::kernels::MappedPath device = stx_skia::kernels::device_path(map, path, scratch.coverage);
+    if (device.status != stx_skia::kernels::GeneratorStatus::written) {
+        return generated(device.status) != Generated::refused;
+    }
+    const stx_skia::blit::PixelRect pixels{area.left(), area.top(), area.right(), area.bottom()};
+    if (!scratch.stream.begin(target, clip, straight(colour), stx_skia::blit::CoverageMode::source_over, pixels)) {
+        return false;
+    }
+    const stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::path_coverage(
+        device.path, stx_skia::kernels::Edges::antialiased, area, scratch.coverage, &scratch.stream);
+    return generated(status) != Generated::refused;
 }
 
 // Whether Skia draws a stroke `width` wide as a hairline (SkDrawTreatAsHairline: an antialiased
@@ -436,11 +478,12 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 }
 
 // A device rectangle of whole pixels drawn in a colour: stored when the
-// colour is opaque, else full coverage blended (Skia's rectangle without
-// antialiasing).
+// colour is opaque, else blended at full coverage within `area` (Skia's
+// rectangle without antialiasing covers the pixels between its whole edges;
+// blend_colour blends them as blend_coverage blends a coverage of 255, with
+// no coverage made).
 [[nodiscard]] bool draw_device_rect(const SkRect& device, const Color colour, const stx_skia::blit::BlitTarget& target,
-                                    const stx_skia::blit::BlitClip& clip, const SkIRect& area,
-                                    FrameKernelScratch& scratch) {
+                                    const stx_skia::blit::BlitClip& clip, const SkIRect& area) {
     if (device.isEmpty()) {
         return true;
     }
@@ -456,20 +499,21 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
             stx_skia::blit::store_scaled(target, clip, std::span<const stx_skia::blit::ScaledStoreRow>(&row, 1U));
         return status == stx_skia::blit::BlitStatus::success;
     }
-    const SkRRect shape = SkRRect::MakeRect(device);
-    const Generated made = device_rrect_coverage(shape, nullptr, stx_skia::kernels::Edges::hard, area, scratch);
-    if (made == Generated::nothing) {
+    const SkIRect pixels = device.round();
+    SkIRect covered = pixels;
+    if (!covered.intersect(area)) {
         return true;
     }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, colour);
+    stx_skia::blit::ColourRow row{};
+    row.rect = stx_skia::blit::PixelRect{covered.left(), covered.top(), covered.right(), covered.bottom()};
+    row.colour = straight(colour);
+    const stx_skia::blit::BlitStatus status =
+        stx_skia::blit::blend_colour(target, clip, std::span<const stx_skia::blit::ColourRow>(&row, 1U));
+    return status == stx_skia::blit::BlitStatus::success;
 }
 
 [[nodiscard]] bool draw_fill_blend(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
-                                   const stx_skia::blit::BlitClip& clip, const SkIRect& area,
-                                   FrameKernelScratch& scratch) {
+                                   const stx_skia::blit::BlitClip& clip, const SkIRect& area) {
     // The box is the fill, pixel aligned (the default fills it as
     // fill_rect, which snaps to the same edges).
     const Rect box = input.box;
@@ -477,7 +521,7 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
                                            static_cast<SkScalar>(detail::snap_device_edge(box.y)),
                                            static_cast<SkScalar>(detail::snap_device_edge(box.right())),
                                            static_cast<SkScalar>(detail::snap_device_edge(box.bottom())));
-    return draw_device_rect(device, input.colour, target, clip, area, scratch);
+    return draw_device_rect(device, input.colour, target, clip, area);
 }
 
 // The device pixels a part raster's corners land on (composite_part_scaled
@@ -574,13 +618,12 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 
 // fill_rect: the snapped edges, without antialiasing.
 [[nodiscard]] bool draw_rect_fill(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
-                                  const stx_skia::blit::BlitClip& clip, const SkIRect& area,
-                                  FrameKernelScratch& scratch) {
+                                  const stx_skia::blit::BlitClip& clip, const SkIRect& area) {
     if (!input.rect.finite()) {
         return true;
     }
     const SkRect device = snapped_device_rect(input, input.rect);
-    return draw_device_rect(device, input.colour, target, clip, area, scratch);
+    return draw_device_rect(device, input.colour, target, clip, area);
 }
 
 // fill_rounded_rect_corners: the bounds snap, each corner held to half the
@@ -601,14 +644,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     }
     SkRRect shape{};
     shape.setRectRadii(device, corners.data());
-    const Generated made = device_rrect_coverage(shape, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, input.colour);
+    // Streamed: the rows clear of the corners as runs, the corner rows as
+    // the scan converter makes them (stream_rrect).
+    return stream_rrect(shape, nullptr, area, target, clip, input.colour, scratch);
 }
 
 // stroke_rect: the ring between the snapped outer and inner edges (the
@@ -619,8 +657,7 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 // once, as the painter's even-odd ring draws it, and no pixel inside the
 // ring is visited.
 [[nodiscard]] bool draw_rect_stroke(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
-                                    const stx_skia::blit::BlitClip& clip, const SkIRect& area,
-                                    FrameKernelScratch& scratch) {
+                                    const stx_skia::blit::BlitClip& clip, const SkIRect& area) {
     const double half = input.stroke.width * 0.5;
     if (!std::isfinite(half) || !(half > 0.0) || !input.rect.finite()) {
         return true;
@@ -629,7 +666,7 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     const SkRect inner = snapped_device_rect(input, outset_rect(input.rect, -half));
     const Color colour = input.stroke.color;
     if (inner.isEmpty()) {
-        return draw_device_rect(outer, colour, target, clip, area, scratch);
+        return draw_device_rect(outer, colour, target, clip, area);
     }
     if (outer.isEmpty()) {
         return true;
@@ -649,7 +686,7 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
         if (!side_area.intersect(area)) {
             continue;
         }
-        if (!draw_device_rect(side, colour, target, clip, side_area, scratch)) {
+        if (!draw_device_rect(side, colour, target, clip, side_area)) {
             return false;
         }
     }
@@ -683,21 +720,12 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     }
     SkRRect outer_shape{};
     outer_shape.setRectRadii(outer, outer_corners.data());
-    Generated made = Generated::refused;
     if (inner.isEmpty()) {
-        made = device_rrect_coverage(outer_shape, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
-    } else {
-        SkRRect inner_shape{};
-        inner_shape.setRectRadii(inner, inner_corners.data());
-        made = device_rrect_coverage(outer_shape, &inner_shape, stx_skia::kernels::Edges::antialiased, area, scratch);
+        return stream_rrect(outer_shape, nullptr, area, target, clip, input.stroke.color, scratch);
     }
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, input.stroke.color);
+    SkRRect inner_shape{};
+    inner_shape.setRectRadii(inner, inner_corners.data());
+    return stream_rrect(outer_shape, &inner_shape, area, target, clip, input.stroke.color, scratch);
 }
 
 // draw_line: Skia's stroked line with butt caps (the painter's
@@ -1119,7 +1147,19 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                                              hairline_colour(input, width, input.stroke.color))) {
         return true;
     }
-    const SkIRect drawn = drawn_width == 0.0F ? hairline_reach(map, from, to, area) : area;
+    if (drawn_width != 0.0F) {
+        // A line with a width: its stroked outline streamed into the blend
+        // (CoverageStream), no coverage plane over the item's area.
+        const stx_skia::blit::PixelRect pixels{area.left(), area.top(), area.right(), area.bottom()};
+        if (!scratch.stream.begin(target, clip, straight(input.stroke.color), stx_skia::blit::CoverageMode::source_over,
+                                  pixels)) {
+            return false;
+        }
+        const stx_skia::kernels::GeneratorStatus streamed = stx_skia::kernels::line_coverage(
+            map, from, to, drawn_width, SkPaint::kButt_Cap, area, scratch.coverage, &scratch.stream);
+        return generated(streamed) != Generated::refused;
+    }
+    const SkIRect drawn = hairline_reach(map, from, to, area);
     if (drawn.isEmpty()) {
         return true;
     }
@@ -1133,8 +1173,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     if (made == Generated::refused) {
         return false;
     }
-    const Color colour = drawn_width == 0.0F ? hairline_colour(input, width, input.stroke.color) : input.stroke.color;
-    return blend_scratch(target, clip, scratch, colour);
+    return blend_scratch(target, clip, scratch, hairline_colour(input, width, input.stroke.color));
 }
 
 // A hairline path of straight edges (straight_hairline_path): each edge,
@@ -1208,14 +1247,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     const SkPathFillType fill =
         input.fill_rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
     const SkPath path = skia_paint_path::built_path(view, fill);
-    const Generated made = mapped_path_coverage(device_map(input), path, area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, input.colour);
+    return stream_path(device_map(input), path, area, target, clip, input.colour, scratch);
 }
 
 // stroke_path: the outline Skia's stroker makes of the path under the
@@ -1260,14 +1292,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     if (!outline.prepare(path, stroke, stroke_resolution(input))) {
         return false;
     }
-    const Generated made = mapped_path_coverage(device_map(input), outline.outline(), area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, style.color);
+    return stream_path(device_map(input), outline.outline(), area, target, clip, style.color, scratch);
 }
 
 // ---- turned and skewed maps ----------------------------------------------
@@ -1445,14 +1470,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         filled = outline.outline();
     }
     const SkPath device = filled.makeTransform(matrix);
-    const Generated made = mapped_path_coverage(stx_skia::kernels::identity_map(), device, area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, colour);
+    return stream_path(stx_skia::kernels::identity_map(), device, area, target, clip, colour, scratch);
 }
 
 // ---- gradients ----------------------------------------------------------
@@ -1905,14 +1923,7 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     if (!own.transform(matrix, &device)) {
         return false;
     }
-    const Generated made = device_rrect_coverage(device, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, input.colour);
+    return stream_rrect(device, nullptr, area, target, clip, input.colour, scratch);
 }
 
 [[nodiscard]] bool draw_shadow(const FrameKernelInput& input, const FrameTarget& frame_target,
@@ -2296,23 +2307,7 @@ void mapped_rect(const FrameKernelInput& input, const Rect rect, FrameImagePlan&
 // its tile and the image's recorded pixel size are usable and its wrap
 // known; the painter's otherwise.
 void pattern_payload(const detail::PixelsPayload& pixels, FrameKernelInput& input) noexcept {
-    const Size tile = pixels.tile_size;
-    const Size source = pixels.source_pixel_size;
-    const bool known_wrap = pixels.wrap == ImagePatternWrap::tile || pixels.wrap == ImagePatternWrap::mirror ||
-                            pixels.wrap == ImagePatternWrap::clamp;
-    const double limit = static_cast<double>(stx_skia::blit::maximum_extent);
-    const bool usable = known_wrap && std::isfinite(tile.width) && std::isfinite(tile.height) && tile.width > 0.0 &&
-                        tile.height > 0.0 && source.width >= 1.0 && source.height >= 1.0 && source.width <= limit &&
-                        source.height <= limit && source.width == std::floor(source.width) &&
-                        source.height == std::floor(source.height);
-    if (!usable) {
-        return;
-    }
-    input.image = pixels.image;
-    input.own_size = tile;
-    input.shown_width = static_cast<std::uint32_t>(source.width);
-    input.shown_height = static_cast<std::uint32_t>(source.height);
-    input.image_plan.wrap = pattern_wrap(pixels.wrap);
+    frame_pattern_input(pixels.image, pixels.tile_size, pixels.source_pixel_size, pixels.wrap, input);
 }
 
 // The payload's share of the input, by kind.
@@ -2367,7 +2362,13 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
             break;
         }
         const PartRaster& raster = *drawn;
-        input.source = unchecked_view(raster.pixels());
+        // A sliced raster holds no pixels: the generator leases them for
+        // the frame (FrameGenerator::resolve_sliced).
+        if (raster.sliced()) {
+            input.sliced_raster = &raster;
+        } else {
+            input.source = unchecked_view(raster.pixels());
+        }
         input.source_width = raster.extent().width;
         input.source_height = raster.extent().height;
         input.source_row_bytes = raster.row_bytes();
@@ -2645,6 +2646,25 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
 
 } // namespace
 
+void frame_pattern_input(const ImageId image, const Size tile, const Size source, const ImagePatternWrap wrap,
+                         FrameKernelInput& input) noexcept {
+    const bool known_wrap = wrap == ImagePatternWrap::tile || wrap == ImagePatternWrap::mirror ||
+                            wrap == ImagePatternWrap::clamp;
+    const double limit = static_cast<double>(stx_skia::blit::maximum_extent);
+    const bool usable = known_wrap && std::isfinite(tile.width) && std::isfinite(tile.height) && tile.width > 0.0 &&
+                        tile.height > 0.0 && source.width >= 1.0 && source.height >= 1.0 && source.width <= limit &&
+                        source.height <= limit && source.width == std::floor(source.width) &&
+                        source.height == std::floor(source.height);
+    if (!usable) {
+        return;
+    }
+    input.image = image;
+    input.own_size = tile;
+    input.shown_width = static_cast<std::uint32_t>(source.width);
+    input.shown_height = static_cast<std::uint32_t>(source.height);
+    input.image_plan.wrap = pattern_wrap(wrap);
+}
+
 bool frame_kernel_input(const FrameBatchItem& item, const double batch_scale, FrameKernelInput& input) noexcept {
     if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) {
         return false;
@@ -2761,7 +2781,9 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
         if (!input.clip_geometry || input.clip_nested) {
             return false;
         }
-    } else if (input.shaped_clip) {
+    } else if (input.shaped_clip && !(analytic_rounded_clip(input) && !input.transformed && !input.scaled_frame)) {
+        // Under any other shaped clip than a rounded outline the composites
+        // keep themselves (composite_clip), its coverage, whole.
         const std::size_t entries =
             static_cast<std::size_t>(input.clip_width) * static_cast<std::size_t>(input.clip_height);
         if (entries == 0U || input.clip_coverage.size() < entries) {
@@ -2947,10 +2969,10 @@ bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& f
         return draw_turned_shape(input, target, *clip, *area, scratch);
     }
     switch (input.kind) {
-    case FrameRouteKind::fill_blend: return draw_fill_blend(input, target, *clip, *area, scratch);
-    case FrameRouteKind::rect_fill: return draw_rect_fill(input, target, *clip, *area, scratch);
+    case FrameRouteKind::fill_blend: return draw_fill_blend(input, target, *clip, *area);
+    case FrameRouteKind::rect_fill: return draw_rect_fill(input, target, *clip, *area);
     case FrameRouteKind::rounded_rect_fill: return draw_rounded_rect_fill(input, target, *clip, *area, scratch);
-    case FrameRouteKind::rect_stroke: return draw_rect_stroke(input, target, *clip, *area, scratch);
+    case FrameRouteKind::rect_stroke: return draw_rect_stroke(input, target, *clip, *area);
     case FrameRouteKind::rounded_rect_stroke: return draw_rounded_rect_stroke(input, target, *clip, *area, scratch);
     case FrameRouteKind::line: return draw_line(input, target, *clip, *area, scratch);
     case FrameRouteKind::path_fill: return draw_path_fill(input, target, *clip, *area, scratch);

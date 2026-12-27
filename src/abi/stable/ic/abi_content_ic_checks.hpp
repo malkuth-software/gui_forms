@@ -9,8 +9,6 @@
 
 namespace gui_forms::abi1::ic_content {
 
-// 16
-inline constexpr uint32_t hosted_input_report_size_1_4 = 0x10ULL;
 // 32
 inline constexpr uint32_t request_size_1_4 = 0x20ULL;
 // 80
@@ -43,24 +41,6 @@ inline constexpr uint32_t statistics_size_1_4 = 0x50ULL;
 // gf_content_table::program_running: not_null(running); else returns GF_STATUS_INVALID_ARGUMENT.
 [[nodiscard]] constexpr bool admits_program_running_running(const uint32_t* running) noexcept {
     const bool result = running != nullptr;
-    return result;
-}
-
-// gf_content_table::hosted_input: not_null(report); else returns GF_STATUS_INVALID_ARGUMENT.
-[[nodiscard]] constexpr bool admits_hosted_input_report(const gf_hosted_input_report* report) noexcept {
-    const bool result = report != nullptr;
-    return result;
-}
-
-// gf_content_table::hosted_input: report_size >= hosted_input_report_size_1_4; else returns GF_STATUS_INVALID_ARGUMENT.
-[[nodiscard]] constexpr bool admits_hosted_input_report_size(const uint32_t report_size) noexcept {
-    const bool result = report_size >= hosted_input_report_size_1_4;
-    return result;
-}
-
-// gf_content_table::hosted_support: not_null(support); else returns GF_STATUS_INVALID_ARGUMENT.
-[[nodiscard]] constexpr bool admits_hosted_support_support(const gf_hosted_support* support) noexcept {
-    const bool result = support != nullptr;
     return result;
 }
 

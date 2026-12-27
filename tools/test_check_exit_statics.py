@@ -40,12 +40,37 @@ class ExitStaticsTests(unittest.TestCase):
         ])
         self.assertEqual(rules(text), [2, 6, 10, 13, 14])
 
-    def test_never_destroyed_and_trivial_forms_pass(self) -> None:
+    def test_statics_made_with_new_are_findings(self) -> None:
+        # Never destroyed, but built from the arena of the ManagedThread run
+        # that calls first: pointers of every kind, on one line or two, and
+        # placement new beside its own storage.
         text: str = '\n'.join([
             'Registry& registry() {',
             '    static Registry* const value = new Registry();',
             '    return *value;',
             '}',
+            'const std::map<int, Table>& tables() {',
+            '    static const std::map<int, Table>* const held =',
+            '        new const std::map<int, Table>(make_tables());',
+            '    return *held;',
+            '}',
+            'const Image* image() noexcept {',
+            '    static const Image* const decoded = new (std::nothrow) Image(decode());',
+            '    return decoded;',
+            '}',
+            'Cache& cache() noexcept {',
+            '    static Cache* const placed = ::new (static_cast<void*>(storage)) Cache();',
+            '    return *placed;',
+            '}',
+            'void once() {',
+            '    static Work* work{new Work()};',
+            '    Work* const local = new Work();',
+            '}',
+        ])
+        self.assertEqual(rules(text), [2, 6, 11, 15, 19])
+
+    def test_trivial_forms_pass(self) -> None:
+        text: str = '\n'.join([
             'std::atomic<std::uint64_t>& counter() noexcept {',
             '    static std::atomic<std::uint64_t> counter{0U};',
             '    return counter;',

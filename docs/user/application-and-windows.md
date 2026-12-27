@@ -43,6 +43,11 @@ gf::Application& application = *created.application;     // owned by created.app
   color scheme and the rest of `PresentationSettings`) every window starts
   from until the host reports its own;
 - `image_limits`: the quotas of the shared image registry;
+- `damage_limits`: how many rectangles damage keeps before it becomes their
+  bounds (`DamageLimits`): `region_rectangles` for every `DamageRegion`
+  (64), and `present_rectangles` for one present of GUI.Forms' window
+  manager (32). Each is clamped to 1 through 256 and holds for the process
+  while the application is current;
 - `connect_host`: whether `create` connects to the native host (true by
   default; see [Start order](#start-order)).
 
@@ -260,7 +265,7 @@ Later C ABI versions add slots, each additively:
 | `properties.get`, `set`, `reset` on a window (schema component type `window`) | the window properties above | 1.2 and later |
 | `windows.key_state`, `windows.focused_control` | read keys and focus ([Input and focus](input-and-focus.md#key-events)) | 1.2 and later |
 | `GF_TABLE_CLASSES` | objects made from class tables: a C or C# program overrides a stock class's raisers (`on_click`, `on_key_down`, `on_paint_background` and the rest) for the objects it makes, as a C++ subclass does ([Overriding the raisers](input-and-focus.md#overriding-the-raisers)); generated into `gui_forms/c/gf_abi_classes.h`, which `gf_abi.h` includes | 1.3 and later |
-| `GF_TABLE_CONTENT` | the content boundary: content surfaces and hosted content ([Content surfaces](content-surfaces.md)) | 1.4 and later |
+| `GF_TABLE_CONTENT` | the content boundary: content surfaces and the content editor ([Content surfaces](content-surfaces.md)) | 1.4 and later |
 | `windows.declare_band`, `undeclare_band`, the other band slots and the window shaping slots | reserve and drive the window outer band; ask for and report corner shapes ([The window band](window-band.md)) | 1.5 and later |
 | `windows.pointer_location` | where the pointer is, as a window last saw it | 1.5 and later |
 | `application.set_program_identity` (`gf_program_identity`), `windows.show_business_card`, `diagnostics.set_diagnostic_overlay`, `toggle_diagnostic_overlay` | the business card and its counters card | 1.5 and later |

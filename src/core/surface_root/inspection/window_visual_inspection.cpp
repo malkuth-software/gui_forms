@@ -85,6 +85,7 @@ VisualPaintOperation public_operation(detail::DisplayOperation operation) {
     case Private::fill_focal_radial_gradient: return VisualPaintOperation::fill_focal_radial_gradient;
     case Private::begin_transform: return VisualPaintOperation::begin_transform;
     case Private::end_transform: return VisualPaintOperation::end_transform;
+    case Private::draw_image_projected: return VisualPaintOperation::draw_image_projected;
     }
     throw std::logic_error("GUI.Forms display operation has no inspection spelling");
 }
@@ -241,8 +242,8 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
     ensure_layout(true);
 
     VisualInspectionSnapshot snapshot;
-    snapshot.content_revision = frame_.content_revision;
-    snapshot.display_generation = display_generation_;
+    snapshot.content_revision = frame_.cycle.content_revision();
+    snapshot.display_generation = frame_.cycle.display_generation();
     snapshot.client_size = client_extent_.size();
     snapshot.device_scale = scale_;
     snapshot.text_scale = presentation_settings().text_scale;

@@ -22,6 +22,7 @@
 // with a release store, and readers look only below it.
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 
 #include "gui_forms/typography/font_families/font_families.hpp"
@@ -188,7 +189,7 @@ AppFontUnload unload_app_font_family(FontFamilyId family) noexcept {
     std::shared_ptr<const AppFontBytes> held{};
     AppFontUnload result = AppFontUnload::not_loaded;
     {
-        const stxlib::ScopedLock lock(app_font_registration());
+        const gui_forms::detail::ProcessLock lock(app_font_registration());
         AppFontEntry& entry = table.entries[index];
         if (!holds_name(entry.state.load(std::memory_order_relaxed))) {
             return result;
@@ -283,7 +284,7 @@ AppFontLoad load_app_font_family(std::string_view name, std::span<const AppFontF
     AppFontTable& table = app_font_table();
     FontFamilyId family{};
     {
-        const stxlib::ScopedLock lock(app_font_registration());
+        const gui_forms::detail::ProcessLock lock(app_font_registration());
         const std::size_t given = table.given.load(std::memory_order_relaxed);
         for (std::size_t index = 0U; index < given; ++index) {
             const AppFontEntry& entry = table.entries[index];
@@ -357,7 +358,7 @@ AppFontState app_font_family_state(FontFamilyId family) noexcept {
         return state;
     }
     // An unloading family becomes released once the last engine's reference is gone.
-    const stxlib::ScopedLock lock(app_font_registration());
+    const gui_forms::detail::ProcessLock lock(app_font_registration());
     if (!entry.unloaded.expired()) {
         return AppFontState::unloading;
     }
@@ -395,7 +396,7 @@ bool known_font_family(FontFamilyId family) noexcept {
 FontFamilyId app_font_family_named(std::string_view name) {
     FontFamilyId result{};
     AppFontTable& table = app_font_table();
-    const stxlib::ScopedLock lock(app_font_registration());
+    const gui_forms::detail::ProcessLock lock(app_font_registration());
     const std::size_t given = table.given.load(std::memory_order_relaxed);
     for (std::size_t index = 0U; index < given; ++index) {
         const AppFontEntry& entry = table.entries[index];
@@ -438,7 +439,7 @@ std::size_t app_font_family_faces(FontFamilyId family, std::span<AppFontFaceSour
         return 0U;
     }
     AppFontTable& table = app_font_table();
-    const stxlib::ScopedLock lock(app_font_registration());
+    const gui_forms::detail::ProcessLock lock(app_font_registration());
     const AppFontEntry& entry = table.entries[index];
     if (entry.state.load(std::memory_order_relaxed) != AppFontState::live) {
         return 0U;

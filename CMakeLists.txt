@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+# A Mac's own build. A cross build on a Mac takes its target from the toolchain
+# file (cmake/llvm-linux.cmake, STXlib's cmake/macos-from-linux.cmake).
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT STXMAC_ARCH AND NOT GUI_FORMS_LINUX_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "Minimum supported macOS")
     set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Supported Apple architecture")
     if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
@@ -70,9 +72,10 @@ if(EMSCRIPTEN)
     set(GUI_FORMS_LOCALIZABLE_PLUGIN OFF CACHE BOOL "Build the localizable-literal Clang plugin")
     set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
 endif()
-# A FreeBSD build is always a cross build (cmake/llvm-freebsd.cmake): the Clang
+# A FreeBSD build is always a cross build (cmake/llvm-freebsd.cmake), and a Linux
+# build from a sysroot is one on any host (cmake/llvm-linux.cmake): the Clang
 # plugin passes load into the build host's LLVM, so they are built for no target.
-if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND CMAKE_CROSSCOMPILING)
+if(CMAKE_CROSSCOMPILING AND (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
     set(GUI_FORMS_LOCALIZABLE_PLUGIN OFF CACHE BOOL "Build the localizable-literal Clang plugin")
     set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
 endif()
@@ -109,6 +112,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # The high-integrity configuration settles the options below before they are
 # declared, and refuses a configure that contradicts it (cmake/HighIntegrity.cmake).
 include(cmake/HighIntegrity.cmake)
+# The guest configuration (GUIForms::Guest, docs/user/guest-ui.md) settles its
+# options the same way (cmake/Guest.cmake).
+include(cmake/Guest.cmake)
 
 # The tests live in malkuth-software/gui_forms_tests and build against the
 # test cache this tree describes (cmake/TestCache.cmake, tools/test_cache.py).
@@ -268,6 +274,15 @@ include(cmake/LocalizablePlugin.cmake)
 if(MINGW)
     add_link_options(-static)
 endif()
+# Function tracing (stxlib/tracing.hpp): with a compiler that has it and an
+# STXlib built with the trace runtime, every C++ function of 32 instructions
+# or more, or with a loop, tests one word as it begins and as it leaves, and
+# records both while GUI_FORMS_TRACE=1. The targets defined from here on are
+# traced at the end of this file, each with the runtime linked
+# (cmake/FunctionTrace.cmake); the ones defined so far are not.
+option(GUI_FORMS_FUNCTION_TRACE "Build GUI.Forms' functions so that a run can trace them" ON)
+include(cmake/FunctionTrace.cmake)
+gui_forms_directory_targets("${CMAKE_CURRENT_SOURCE_DIR}" _gf_untraced_targets)
 # Linker pruning for Release programs and the C ABI library, the modules
 # that ship (one module each, above). Every function and datum gets its own
 # section (ELF and PE; Mach-O's subsections need no flag), and each linked
@@ -388,7 +403,8 @@ endif()
 # library's export list keeps them local.
 add_library(gui_forms_memory STATIC
     src/core/allocation/library_memory/library_memory.cpp
-    src/core/allocation/allocation_sites/allocation_sites.cpp)
+    src/core/allocation/allocation_sites/allocation_sites.cpp
+    src/core/threading/process_memory_scope.cpp)
 add_library(GUIForms::Memory ALIAS gui_forms_memory)
 # The post-start-up allocation measurement (STXC G2; include/gui_forms/
 # allocation/allocation_sites/allocation_sites.hpp): a diagnostic build that
@@ -725,6 +741,8 @@ add_custom_command(
 
 add_library(gui_forms_core STATIC
     src/core/application/application.cpp
+    src/core/application/function_trace.cpp
+    src/core/diagnostics/function_trace/function_trace_summary.cpp
     src/core/application/host_start.cpp
     src/core/host/session/session_directory.cpp
     src/core/host/session/model_dialogs.cpp
@@ -811,6 +829,9 @@ add_library(gui_forms_core STATIC
     src/core/engine/light_planes/light_planes.cpp
     src/core/resources/bundled_images/bundled_images.cpp
     src/core/resources/theme_bakes/theme_bakes.cpp
+    src/core/theme/theme_bake/theme_bake.cpp
+    src/core/theme/theme_bake/inline_style_bake.cpp
+    src/core/theme/theme_bake/program_theme_bake.cpp
     src/core/resources/application_identity/application_identity.cpp
     src/core/resources/page_files/content_arrival.cpp
     src/core/resources/page_files/page_files.cpp
@@ -848,6 +869,7 @@ add_library(gui_forms_core STATIC
     src/core/engine/theme_engine/theme_engine.cpp
     src/core/engine/theme_rules/theme_rules.cpp
     src/core/engine/theme_compiler/theme_compiler.cpp
+    src/core/engine/theme_compiler/theme_compiler_seam.cpp
     src/core/engine/theme_recipes/theme_recipes.cpp
     src/core/theme/theme_rules/theme_rules_values.cpp
     src/core/engine/theme_rules/rule_match_index.cpp
@@ -956,12 +978,7 @@ add_library(gui_forms_core STATIC
     src/core/content/channel/content_channel.cpp
     src/core/content/frame_sink/content_frame_sink.cpp
     src/core/content/editing/content_text_layout.cpp
-    src/core/content/hosted/hosted_channel.cpp
-    src/core/content/hosted/hosted_protocol.cpp
-    src/core/content/hosted/hosted_program_link.cpp
-    src/core/content/hosted/hosted_program_wire.cpp
-    src/core/content/hosted/hosted_document_state.cpp
-    src/core/content/hosted/hosted_automation_hook.cpp
+    src/core/content/execution/content_execution.cpp
     src/core/content/operation/content_worker.cpp
     src/core/content/types/content_types.cpp
     src/core/content/watchdog/content_watchdog.cpp
@@ -1027,6 +1044,8 @@ add_library(gui_forms_core STATIC
     src/core/host/image/clipboard_png.cpp
     src/core/image/png_pixels.cpp
     src/core/image/resource_pixels.cpp
+    src/core/image/picture_decode_queue.cpp
+    src/core/image/picture_fit.cpp
     src/core/image/png_color.cpp
     src/core/image/png_scale.cpp
     src/core/image/color_conversion.cpp
@@ -1157,15 +1176,6 @@ endif()
 # The 3D scene's surfaces are stxlib::conv too (gui_forms_plot_primitives).
 # rtf_conversion's reader and writer; no stx_rtf2md type is public.
 target_link_libraries(gui_forms_core PRIVATE stx_rtf2md::stx_rtf2md)
-# Hosted content's parent end (include/gui_forms/content/hosted): POSIX
-# processes, shared memory and a socket pair on macOS and Linux; on Windows
-# CreateProcessW in a job object, a pagefile-backed section and an
-# overlapped named pipe.
-if(WIN32)
-    target_sources(gui_forms_core PRIVATE src/surface/windows/hosted/hosted_content_windows.cpp)
-else()
-    target_sources(gui_forms_core PRIVATE src/surface/posix/hosted/hosted_content_posix.cpp)
-endif()
 # The calling thread's stack as text, for diagnostics (the dispose trace).
 if(WIN32)
     target_sources(gui_forms_core PRIVATE src/surface/windows/diagnostics/stack_text_windows.cpp)
@@ -1306,19 +1316,6 @@ else()
 endif()
 target_link_libraries(gui_forms_sealed_pages_objects PRIVATE gui_forms_core)
 set_target_properties(gui_forms_sealed_pages_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
-# The hosted program's end (include/gui_forms/content/hosted/hosted_client.hpp):
-# what a program started by make_hosted_content links. macOS, Linux and
-# Windows.
-if(WIN32)
-    add_library(gui_forms_hosted_client STATIC src/surface/windows/hosted/hosted_client_windows.cpp
-                src/core/content/hosted/hosted_client_common.cpp)
-else()
-    add_library(gui_forms_hosted_client STATIC src/surface/posix/hosted/hosted_client_posix.cpp
-                src/core/content/hosted/hosted_client_common.cpp)
-endif()
-target_link_libraries(gui_forms_hosted_client PUBLIC gui_forms_core)
-set_target_properties(gui_forms_hosted_client PROPERTIES POSITION_INDEPENDENT_CODE ON)
-add_library(GUIForms::HostedClient ALIAS gui_forms_hosted_client)
 if(WIN32 AND GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
     # The transactional DIB frame store: the Win32 host and three tests.
     add_library(gui_forms_dib_frame_store_objects OBJECT src/surface/windows/raster/dib_frame_store.cpp)
@@ -1603,8 +1600,6 @@ add_library(gui_forms_controls STATIC
     src/controls/badge/badge.cpp
     src/controls/indicator_lamp/indicator_lamp.cpp
     src/controls/content_surface/content_surface.cpp
-    src/controls/hosted_document/hosted_document.cpp
-    src/controls/automation/router/frame_paths.cpp
     src/controls/content_text_editor/content_text_editor.cpp
     src/controls/info_banner/info_banner.cpp
     src/controls/empty_state/empty_state.cpp
@@ -1814,6 +1809,7 @@ add_library(gui_forms_controls STATIC
     src/controls/guidance/error_glyph/error_glyph.cpp
     src/controls/guidance/error_provider/error_provider.cpp
     src/controls/guidance/help_provider/help_provider.cpp
+    src/controls/laid_text_selection/laid_text_selection.cpp
     src/controls/help/help_book/help_book.cpp
     src/controls/help/help_book_viewer/help_book_viewer.cpp
     src/controls/help/help_book_system/help_book_system.cpp
@@ -2104,15 +2100,6 @@ install(DIRECTORY include/gui_forms
 # The full consumer-macro shield, generated into the build tree and installed
 # beside these headers (cmake/ConsumerShield.cmake).
 include(cmake/ConsumerShield.cmake)
-# The hosted program's end: installed in GUIFormsTargets as
-# GUIForms::HostedClient, the library a program started by
-# make_hosted_content links (tests/hosted_client_consumer).
-if(TARGET gui_forms_hosted_client)
-    set_target_properties(gui_forms_hosted_client PROPERTIES EXPORT_NAME HostedClient)
-    install(TARGETS gui_forms_hosted_client
-            EXPORT GUIFormsTargets
-            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
-endif()
 install(EXPORT GUIFormsTargets
         FILE GUIFormsTargets.cmake
         NAMESPACE GUIForms::
@@ -2345,47 +2332,13 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         find_library(GUI_FORMS_USERNOTIFICATIONS UserNotifications REQUIRED)
         set(_gf_user_notifications ${GUI_FORMS_USERNOTIFICATIONS})
     endif()
+    # The host's sources (cmake/MacosHostSources.cmake), shared with a guest
+    # module's own copy (cmake/Guest.cmake).
+    include(cmake/MacosHostSources.cmake)
     add_library(gui_forms_host_macos STATIC
-        src/surface/macos/application/macos_host.mm
-        src/surface/macos/application/macos_application_run.mm
-        src/surface/macos/application/macos_host_start.mm
-        src/surface/macos/application/macos_identity_icon.mm
-        src/surface/macos/application/macos_window_delegates.mm
-        src/surface/macos/application/macos_window_requests.mm
-        src/surface/macos/application/macos_main_work.mm
-        src/surface/macos/application/macos_values.mm
-        src/surface/macos/application/macos_bundled_fonts.mm
-        src/surface/macos/application/macos_splashscreen.mm
-        src/host/macos/application/live_surface_damage.cpp
-        src/surface/macos/view/macos_view.mm
-        src/surface/macos/view/macos_view_scheduling.mm
-        src/surface/macos/view/macos_view_drawing.mm
-        src/surface/macos/view/macos_view_input.mm
-        src/surface/macos/view/macos_touch_source.mm
-        src/host/touch/touch_contact_rules.cpp
-        src/host/touch/touch_digitizer.cpp
-        src/host/touch/touch_glass_mapping.cpp
-        src/host/touch/touch_hid_descriptor.cpp
-        src/host/touch/touch_surface_routes.cpp
-        src/surface/macos/view/macos_view_accessibility.mm
-        src/surface/macos/view/macos_view_diagnostics.mm
-        src/surface/macos/accessibility/macos_accessibility_element.mm
-        src/surface/macos/accessibility/macos_accessibility_text.mm
-        src/surface/macos/application/application_menu.mm
-        src/surface/macos/services/appkit_host_services.mm
-        src/surface/macos/services/appkit_clipboard_image.mm
-        src/surface/macos/services/appkit_printing.mm
-        src/surface/macos/services/appkit_status_items.mm
-        src/surface/macos/compositor/macos_compositor.mm
-        src/host/macos/locale/icu_date_pattern.cpp
+        ${GUI_FORMS_MACOS_HOST_SOURCES}
         $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>
     )
-    # The user's locale (CoreFoundation), which a high-integrity build does
-    # not read (cmake/HighIntegrity.cmake).
-    if(NOT GUI_FORMS_HIGH_INTEGRITY)
-        target_sources(gui_forms_host_macos PRIVATE src/surface/macos/locale/macos_locale.cpp)
-        target_sources(gui_forms_host_macos PRIVATE src/surface/macos/services/appkit_desktop_notifications.mm)
-    endif()
     target_include_directories(gui_forms_host_macos PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src/host/macos
     )
@@ -2426,11 +2379,6 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         GUI_FORMS_APPLICATION_MACOS=1 GUI_FORMS_APPLICATION_SKIA=1)
     set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
         gui_forms_skia gui_forms_host_macos)
-    if(GUI_FORMS_ENABLE_SKIA)
-        # The hosted program host (src/host/hosted), chosen at run time.
-        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
-        list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
-    endif()
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
@@ -2478,6 +2426,11 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         set(GUI_FORMS_LINUX_PKG_MODULES gio-2.0)
     endif()
     pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET ${GUI_FORMS_LINUX_PKG_MODULES})
+    # pkg-config implementations order the libraries differently, and the
+    # program lists them in link order: one order for every build machine.
+    get_target_property(GUI_FORMS_ATK_LIBRARIES PkgConfig::GUI_FORMS_ATK INTERFACE_LINK_LIBRARIES)
+    list(SORT GUI_FORMS_ATK_LIBRARIES)
+    set_target_properties(PkgConfig::GUI_FORMS_ATK PROPERTIES INTERFACE_LINK_LIBRARIES "${GUI_FORMS_ATK_LIBRARIES}")
     if(TARGET X11::Xcursor)
         set(GUI_FORMS_XCURSOR_AVAILABLE ON)
     endif()
@@ -2509,6 +2462,10 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         $<$<NOT:$<BOOL:${GUI_FORMS_HIGH_INTEGRITY}>>:src/surface/linux/services/linux_desktop_notifications.cpp>
         src/surface/linux/services/linux_dialogs.cpp
         src/surface/linux/compositor/x11_compositor.cpp)
+    # The guest's X11 host (cmake/Guest.cmake).
+    if(GUI_FORMS_GUEST)
+        target_sources(gui_forms_host_linux PRIVATE src/surface/linux/application/linux_guest.cpp)
+    endif()
     # The environment's POSIX locale (LC_ALL, LC_TIME, LANG), which a
     # high-integrity build does not read (cmake/HighIntegrity.cmake).
     if(NOT GUI_FORMS_HIGH_INTEGRITY)
@@ -2531,6 +2488,13 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
             src/host/linux/settings/desktop_bus_parse.cpp
             src/surface/linux/services/linux_desktop_bus.cpp
             src/surface/linux/settings/desktop_bus_watch.cpp)
+        # A guest's file-open chooser: the XDG desktop portal's
+        # (cmake/Guest.cmake).
+        if(GUI_FORMS_GUEST)
+            target_sources(gui_forms_host_linux PRIVATE
+                src/host/linux/services/portal_file_chooser_parse.cpp
+                src/surface/linux/services/linux_portal_file_chooser.cpp)
+        endif()
         target_link_libraries(gui_forms_host_linux PRIVATE stxlib::dbus)
         target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_LINUX_DBUS=1)
     endif()
@@ -2575,15 +2539,11 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         GUI_FORMS_APPLICATION_LINUX=1 GUI_FORMS_APPLICATION_SKIA=1)
     set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
         gui_forms_host_linux gui_forms_skia)
-    if(GUI_FORMS_ENABLE_SKIA)
-        # The hosted program host (src/host/hosted), chosen at run time.
-        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
-        list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
-    endif()
     if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST)
         # The framebuffer host, chosen at run time (GUI_FORMS_HOST=framebuffer).
         target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_FRAMEBUFFER=1)
-        list(APPEND _gf_application_archives gui_forms_host_framebuffer)
+        # Its window manager comes with it; the touch rules are the X11 host's own.
+        list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_framebuffer)
     endif()
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
@@ -2625,14 +2585,6 @@ if(GUI_FORMS_ENABLE_SKIA)
     target_link_libraries(gui_forms_touch_rules PUBLIC gui_forms_core)
     target_link_libraries(gui_forms_host_surface PUBLIC gui_forms_core gui_forms_controls gui_forms_skia
         gui_forms_touch_rules)
-    if(NOT EMSCRIPTEN)
-        # A program a frame program runs as one of its documents
-        # (src/host/hosted): the window manager's layered mode over the
-        # hosted channel. Linked whole into every desktop Application
-        # library, which chooses it at run time from the environment.
-        add_library(gui_forms_host_hosted STATIC src/host/hosted/hosted_host.cpp)
-        target_link_libraries(gui_forms_host_hosted PUBLIC gui_forms_host_surface gui_forms_hosted_client)
-    endif()
 endif()
 
 if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST)
@@ -2657,9 +2609,9 @@ if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST)
             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
             $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
         target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_FRAMEBUFFER=1
-            GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY=1 GUI_FORMS_APPLICATION_SKIA=1 GUI_FORMS_APPLICATION_HOSTED=1)
+            GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY=1 GUI_FORMS_APPLICATION_SKIA=1)
         set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
-            gui_forms_host_surface gui_forms_touch_rules gui_forms_host_hosted gui_forms_hosted_client
+            gui_forms_host_surface gui_forms_touch_rules
             gui_forms_host_framebuffer gui_forms_skia)
         if(TARGET gui_forms_text_engine)
             list(APPEND _gf_application_archives gui_forms_text_engine)
@@ -2830,15 +2782,9 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
             GUI_FORMS_APPLICATION_WINDOWS=1 GUI_FORMS_APPLICATION_SKIA=1)
         set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES
             user32 gdi32 imm32 ole32 oleaut32 oleacc uiautomationcore uuid comdlg32 shell32)
-        set(_gf_windows_hosted_archives)
-        if(GUI_FORMS_ENABLE_SKIA)
-            # The hosted program host (src/host/hosted), chosen at run time.
-            target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
-            set(_gf_windows_hosted_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
-        endif()
         gui_forms_application_library(gui_forms_application
             ARCHIVES gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls gui_forms_host_windows
-                     gui_forms_skia gui_forms_text_engine ${_gf_windows_hosted_archives}
+                     gui_forms_skia gui_forms_text_engine
             LIBRARIES ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
         gui_forms_install_bundled_fonts()
     endif()
@@ -2860,11 +2806,15 @@ if(GUI_FORMS_MCP)
         src/controls/automation/control/automation_control.cpp
         src/controls/automation/core/automation_arguments.cpp
         src/controls/automation/core/automation_outline.cpp
+        src/controls/automation/core/automation_window_trees.cpp
         src/controls/automation/core/automation_input.cpp
         src/controls/automation/core/automation_reads.cpp
         src/controls/automation/core/automation_core.cpp
         src/controls/automation/core/automation_dialogs.cpp
-        src/controls/automation/core/automation_router.cpp
+        src/controls/automation/guest/automation_scope.cpp
+        src/controls/automation/guest/guest_automation.cpp
+        src/controls/automation/guest/guest_providers.cpp
+        src/controls/automation/guest/guest_wire.cpp
         src/controls/automation/model_extensions/model_form_tools.cpp
         src/controls/automation/model_extensions/model_help_tools.cpp
         src/controls/automation/model_extensions/model_inspect_sections.cpp
@@ -2919,7 +2869,6 @@ if(GUI_FORMS_MCP)
         endif()
         add_library(gui_forms_automation STATIC
             src/runtime/automation/automation_run.cpp
-            src/runtime/automation/hosted_automation.cpp
             src/runtime/automation/automation_script.cpp
             src/runtime/automation/attach_protocol.cpp
             src/runtime/automation/attach_server.cpp
@@ -2974,6 +2923,10 @@ if(GUI_FORMS_MCP)
                                 "with -DGUI_FORMS_MCP=OFF")
         endif()
     endif()
+else()
+    # Guest automation's declarations without the automation: every call
+    # answers that this build has none (guest_automation_absent.cpp).
+    target_sources(gui_forms_controls PRIVATE src/controls/automation/guest/guest_automation_absent.cpp)
 endif()
 
 # Every archive the Application library holds
@@ -4040,6 +3993,53 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
         src/core/engine/motion_value/motion_value.cpp
         PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
 endif()
+
+# GUIForms::Guest (cmake/Guest.cmake, docs/user/guest-ui.md): GUI.Forms as a
+# guest UI, a static library an embedder links into its own module with
+# gui_forms_guest_module. It holds GuestSurface and the module's guest
+# bookkeeping, and links the engine and the one desktop host of the platform,
+# whose guest half is compiled in a guest build only.
+if(GUI_FORMS_GUEST)
+    # The host: Windows' and X11's are linked from their libraries; macOS'
+    # is compiled into each module (gui_forms_guest_module), with the
+    # module's own Objective-C class prefix.
+    set(_gf_guest_host "")
+    foreach(_gf_candidate IN ITEMS gui_forms_host_windows gui_forms_host_linux)
+        if(TARGET ${_gf_candidate})
+            set(_gf_guest_host ${_gf_candidate})
+        endif()
+    endforeach()
+    if(_gf_guest_host STREQUAL "" AND NOT TARGET gui_forms_host_macos)
+        message(FATAL_ERROR "GUI_FORMS_GUEST needs a desktop host (Windows, macOS or X11)")
+    endif()
+    add_library(gui_forms_guest STATIC
+        src/host/guest/guest_surface.cpp
+        src/host/guest/guest_module.cpp)
+    add_library(GUIForms::Guest ALIAS gui_forms_guest)
+    set_target_properties(gui_forms_guest PROPERTIES EXPORT_NAME Guest OUTPUT_NAME gui_forms_guest)
+    target_include_directories(gui_forms_guest PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_compile_features(gui_forms_guest PUBLIC cxx_std_20)
+    target_compile_definitions(gui_forms_guest PUBLIC GUI_FORMS_GUEST_BUILD=1)
+    target_link_libraries(gui_forms_guest
+        PUBLIC ${_gf_guest_host} gui_forms_controls gui_forms_skia gui_forms_core GUIForms::Threading
+               stxlib::state)
+endif()
+
+# Function tracing (above; cmake/FunctionTrace.cmake): -fstx-trace and the
+# trace runtime, together, for every target defined since the option, then
+# the guard that nothing here is traced without the runtime. Before the test
+# cache's description, which records each target's links as they are now.
+if(GUI_FORMS_FUNCTION_TRACE)
+    gui_forms_trace_targets("${CMAKE_CURRENT_SOURCE_DIR}" EXCEPT ${_gf_untraced_targets} RESULT _gf_traced)
+    if(_gf_traced)
+        # Reading the trace adds nothing to it.
+        set_source_files_properties(src/core/diagnostics/function_trace/function_trace_summary.cpp PROPERTIES
+            COMPILE_OPTIONS -fno-stx-trace)
+    endif()
+endif()
+gui_forms_check_function_trace("${CMAKE_CURRENT_SOURCE_DIR}")
 
 # The test cache's description, after the last target (cmake/TestCache.cmake).
 gui_forms_describe_test_cache()

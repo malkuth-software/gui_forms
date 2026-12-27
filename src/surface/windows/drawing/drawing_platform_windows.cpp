@@ -2,6 +2,9 @@
 // HDC leases over GDI DIB sections. Kept in the surface, since Win32 types
 // stay in src/surface/windows/ (tools/check_platform_headers.py).
 #include "../../../abi/drawing_platform.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
+#include "gui_forms/detail/environment.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -12,9 +15,11 @@
 #include "gui_forms/c/gf_abi.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <span>
 #include <stdexcept>
 #include <type_traits>
@@ -41,13 +46,13 @@ struct HdcLease final {
 // SelectObject, DeleteDC or DeleteObject under the loader lock, and a thread
 // still inside a lease call never meets a destroyed mutex.
 stxlib::Mutex& lease_mutex() {
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+    static gui_forms::detail::ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 
 std::unordered_map<std::uint64_t, HdcLease>& leases() {
-    static std::unordered_map<std::uint64_t, HdcLease>* const value = new std::unordered_map<std::uint64_t, HdcLease>();
-    return *value;
+    static gui_forms::detail::ProcessStatic<std::unordered_map<std::uint64_t, HdcLease>> value{};
+    return value.get();
 }
 
 std::uint64_t next_lease{1U};
@@ -389,7 +394,7 @@ bool borrowable_dib(HDC device, BorrowableDib& dib) noexcept {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // Read once (B3): getenv walks the environment on every call. A
     // high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-    static const bool borrowing_refused = std::getenv("GUI_DRAWING_NO_BORROW") != nullptr;
+    static const bool borrowing_refused = gui_forms::detail::environment_value("GUI_DRAWING_NO_BORROW") != nullptr;
     if (borrowing_refused) {
         return false;
     }
@@ -513,7 +518,7 @@ gd_result capture_surface(std::uintptr_t source, std::uint32_t kind,
     // No environment variable is read (cmake/HighIntegrity.cmake), so nothing is traced.
     constexpr bool traced = false;
 #else
-    static const bool traced = std::getenv("GUI_DRAWING_TRACE_NATIVE_SURFACES") != nullptr;
+    static const bool traced = gui_forms::detail::environment_value("GUI_DRAWING_TRACE_NATIVE_SURFACES") != nullptr;
 #endif
     if (traced && !ok) {
         // Nowhere to report a failed write to standard error.
@@ -797,7 +802,7 @@ gd_result acquire_hdc(Bitmap& bitmap, std::uintptr_t& output,
     }
     std::memcpy(pixels, snapshot.pixels().data(), snapshot.pixels().size());
     mark_untouched_alpha(static_cast<std::uint8_t*>(pixels), snapshot.pixels().size());
-    const stxlib::ScopedLock lock(lease_mutex());
+    const gui_forms::detail::ProcessLock lock(lease_mutex());
     const std::uint64_t token = next_lease++;
     if (token == 0U) {
         SelectObject(device, previous);

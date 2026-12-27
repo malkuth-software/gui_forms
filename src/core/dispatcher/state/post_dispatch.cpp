@@ -5,7 +5,9 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <optional>
 #include <stdexcept>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
 
@@ -353,6 +355,16 @@ PostOutcome post_dispatch_outcome(const std::shared_ptr<DispatcherState>& state,
         return PostOutcome::closed;
     }
 
+    // Posted from a ManagedThread (content_execution.hpp): the work, its
+    // operation and its callback leave that thread, whose arena goes at a
+    // kill, so they are the process heap's. The callback is copied there
+    // (its captures with it) and the arena's copy released.
+    std::optional<stxlib::ProcessHeapScope> process_heap{};
+    if (stxlib::ManagedThread::on_managed_thread()) {
+        process_heap.emplace();
+        std::function<void()> process_owned(callback);
+        callback = std::move(process_owned);
+    }
     std::shared_ptr<DispatchWork> work = gui_forms::detail::make_library_shared<DispatchWork>();
     RevocableInvokes* const revocable = synchronous ? thread_revocable_invokes : nullptr;
     if (revocable != nullptr) {

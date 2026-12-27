@@ -1,8 +1,10 @@
 #include "gui_forms/platform/windows_compatibility_paint_endpoint/windows_compatibility_paint_endpoint.hpp"
 
 #include "gui_forms/live_surface.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include "windows_compatibility_paint_endpoint_metrics.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 
 #include <stxlib/threads.hpp>
 #include <windows.h>
@@ -96,13 +98,13 @@ public:
     // must not meet a destroyed publisher, and a joinable thread must not
     // reach a destructor.
     static CompatibilityPublisher& instance() noexcept {
-        static CompatibilityPublisher* const publisher = new CompatibilityPublisher();
-        return *publisher;
+        static gui_forms::detail::ProcessStatic<CompatibilityPublisher> publisher{};
+        return publisher.get();
     }
 
     // An endpoint was created; false when the thread cannot start.
     bool register_endpoint() noexcept {
-        const stxlib::ScopedLock lifecycle(lifecycle_mutex_);
+        const gui_forms::detail::ProcessLock lifecycle(lifecycle_mutex_);
         if (endpoints_ == 0U) {
             {
                 const stxlib::ScopedLock lock(mutex_);
@@ -145,7 +147,7 @@ public:
     // (A-gf-host-03-F11).
     [[nodiscard]] bool enqueue(void* endpoint, Publish publish) noexcept {
         {
-            const stxlib::ScopedLock lock(mutex_);
+            const gui_forms::detail::ProcessLock lock(mutex_);
             try {
                 queue_.push_back(QueuedEndpoint{endpoint, publish});
             } catch (...) {

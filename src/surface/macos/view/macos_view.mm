@@ -159,6 +159,15 @@ NSRect run_view_accessibility_frame(GUIFormsView* object) {
 void run_view_screen_parameters_changed(GUIFormsView* object, NSNotification* notification) {
     [object answerScreenParametersChanged:notification];
 }
+BOOL run_view_become_first_responder(GUIFormsView* object) {
+    return [object answerBecomeFirstResponder];
+}
+BOOL run_view_resign_first_responder(GUIFormsView* object) {
+    return [object answerResignFirstResponder];
+}
+BOOL run_view_is_opaque(GUIFormsView* object) {
+    return [object answerIsOpaque];
+}
 NSString* run_view_accessibility_label(GUIFormsView* object) {
     return [object answerAccessibilityLabel];
 }
@@ -387,6 +396,11 @@ void link_view_categories() noexcept {
         _appKitVisible = NO;
         _firstShowPhase = MacFirstShowPhase::none;
         _presentColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        _displayRequestedCount = 0U;
+        _displayRequestedWhole = NO;
+        _drawRequestedCount = 0U;
+        _drawRequestedWhole = YES;
+        _presentClipCount = 0U;
         _wakeSource = dispatch_source_create(
             DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
         // dispatch_source_create answers NULL when it cannot make the
@@ -513,6 +527,92 @@ void link_view_categories() noexcept {
     return YES;
 }
 
+- (void)markGuestWithContent:(NSView*)content {
+    _guest = YES;
+    _guestContent = content;
+}
+
+- (BOOL)isGuest {
+    return _guest;
+}
+
+- (void)setGuestLossCall:(GUIFormsGuestLossCall)call context:(void*)context {
+    _guestLost = call;
+    _guestLostContext = context;
+    if (call == nullptr) {
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(guestLossCheck) object:nil];
+        _guestLossCheckPosted = NO;
+        [self observeGuestWindow:nil];
+        return;
+    }
+    [self observeGuestWindow:self.window];
+}
+
+- (void)noteGuestDetaching:(BOOL)detaching {
+    _guestDetaching = detaching;
+}
+
+// Follows `window`'s close (NSWindowWillCloseNotification) in place of the
+// window followed before; nil follows none.
+- (void)observeGuestWindow:(NSWindow*)window {
+    NSWindow* const observed = _guestObservedWindow;
+    if (observed == window) {
+        return;
+    }
+    NSNotificationCenter* const center = [NSNotificationCenter defaultCenter];
+    if (observed != nil) {
+        [center removeObserver:self name:NSWindowWillCloseNotification object:observed];
+    }
+    _guestObservedWindow = window;
+    if (window != nil && _guestLost != nullptr) {
+        [center addObserver:self selector:@selector(guestWindowWillClose:) name:NSWindowWillCloseNotification
+                     object:window];
+    }
+}
+
+// One check on the main run loop's next turn, in its common modes, so that
+// it runs inside the embedder's modal and tracking loops too.
+- (void)postGuestLossCheck {
+    if (_guestLossCheckPosted == YES || _guestLost == nullptr) {
+        return;
+    }
+    _guestLossCheckPosted = YES;
+    [self performSelector:@selector(guestLossCheck) withObject:nil afterDelay:0.0
+                  inModes:@[ NSRunLoopCommonModes ]];
+}
+
+- (void)guestWindowWillClose:(NSNotification*)notification {
+    static_cast<void>(notification);
+    if (_guestDetaching == YES) {
+        return;
+    }
+    _guestWindowClosing = YES;
+    [self postGuestLossCheck];
+}
+
+// The view left its window, or its window closed, and the guest host did
+// not take it out: the parent is gone (an embedder that moved its view to
+// another window meanwhile has not lost it).
+- (void)guestLossCheck {
+    _guestLossCheckPosted = NO;
+    const BOOL closing = _guestWindowClosing;
+    _guestWindowClosing = NO;
+    if (_guest == NO || _guestDetaching == YES || _guestLost == nullptr) {
+        return;
+    }
+    if (self.window != nil && closing == NO) {
+        return;
+    }
+    _guestLost(_guestLostContext);
+}
+
+- (void)noteGuestVisible:(BOOL)visible {
+    if (_guest == NO) {
+        return;
+    }
+    [self notifyOcclusion:visible == YES ? NO : YES];
+}
+
 - (NSView*)hostContentView {
     const bool nonOpaque = _model != nullptr && (*_model).non_opaque_declared();
     NSView* const content = gui_forms::host::detail::make_macos_content_view(self, nonOpaque);
@@ -582,7 +682,8 @@ void link_view_categories() noexcept {
         return;
     }
     NSWindow* const window = self.window;
-    const BOOL active = NSApp.isActive && window.isKeyWindow ? YES : NO;
+    const BOOL holdsKeyboard = _guest == NO || window.firstResponder == self ? YES : NO;
+    const BOOL active = NSApp.isActive && window.isKeyWindow && holdsKeyboard == YES ? YES : NO;
     [self notifyActivation:active];
     // A first show still under way owns visibility until AppKit reports.
     if (_firstShowPhase != MacFirstShowPhase::none) {
@@ -946,10 +1047,28 @@ void link_view_categories() noexcept {
 }
 
 - (BOOL)becomeFirstResponder {
+    return gui_forms::detail::call_failing_fast(
+        "macos.view.becomeFirstResponder", &run_view_become_first_responder, self);
+}
+
+- (BOOL)answerBecomeFirstResponder {
+    // A guest is never its window's whole content: it is active while it
+    // holds the keyboard (no window delegate reports key status for it).
+    if (_guest == YES) {
+        [self notifyActivation:YES];
+    }
     return YES;
 }
 
 - (BOOL)resignFirstResponder {
+    return gui_forms::detail::call_failing_fast(
+        "macos.view.resignFirstResponder", &run_view_resign_first_responder, self);
+}
+
+- (BOOL)answerResignFirstResponder {
+    if (_guest == YES) {
+        [self notifyActivation:NO];
+    }
     return YES;
 }
 
@@ -994,6 +1113,9 @@ void link_view_categories() noexcept {
 
 - (void)answerViewDidMoveToWindow {
     [super viewDidMoveToWindow];
+    if (_guest == YES) {
+        [self observeGuestWindow:self.window];
+    }
     [self adoptWindowColorSpace];
     [self notifyScaleChanged];
     [self notifyDisplaysChanged];
@@ -1006,7 +1128,8 @@ void link_view_categories() noexcept {
 
 - (void)adoptWindowColorSpace {
     NSWindow* const window = self.window;
-    if (window == nil || _presentColorSpace == nullptr) {
+    // A guest's window is the embedder's: its colour space stays theirs.
+    if (window == nil || _presentColorSpace == nullptr || _guest == YES) {
         return;
     }
     NSColorSpace* const raster = NSColorSpace.sRGBColorSpace;
@@ -1030,6 +1153,11 @@ void link_view_categories() noexcept {
 }
 
 - (void)answerViewWillMoveToWindow:(NSWindow*)newWindow {
+    // A guest's view leaving its window by the embedder's hand (its view
+    // removed or released, its window torn down): checked on the next turn.
+    if (_guest == YES && newWindow == nil && _guestDetaching == NO) {
+        [self postGuestLossCheck];
+    }
     if (newWindow == nil && _wakeSource != nil) {
         dispatch_source_set_timer(_wakeSource, DISPATCH_TIME_FOREVER,
                                   DISPATCH_TIME_FOREVER, 0);
@@ -1247,6 +1375,42 @@ void link_view_categories() noexcept {
         "macos.view.performDragOperation:", &run_view_perform_drag_operation, self, sender);
 }
 #endif
+
+// Output goes out opaque: an opaque window's view is opaque, so AppKit
+// keeps the layer's earlier pixels under a draw's dirty rectangle rather
+// than clearing them, and a draw presents only the rectangles that changed
+// (presentCopyClip:). A window granted a non-opaque backdrop (stage T5)
+// presents alpha, and its view is not opaque.
+- (BOOL)isOpaque {
+    return gui_forms::detail::call_failing_fast("macos.view.isOpaque", &run_view_is_opaque, self);
+}
+
+- (BOOL)answerIsOpaque {
+    return self.window == nil || self.window.opaque == YES;
+}
+
+// Every request the view makes is recorded for the next draw: AppKit
+// coalesces a layer-backed view's requests into their bounding box, and
+// the draw copies only what was asked for (presentCopyClip:).
+- (void)setNeedsDisplayInRect:(NSRect)rect {
+    if (_displayRequestedWhole == NO) {
+        if (_displayRequestedCount < _displayRequested.size()) {
+            _displayRequested[_displayRequestedCount] =
+                GFRect{rect.origin.x, rect.origin.y, rect.size.width, rect.size.height};
+            ++_displayRequestedCount;
+        } else {
+            _displayRequestedWhole = YES;
+        }
+    }
+    [super setNeedsDisplayInRect:rect];
+}
+
+- (void)setNeedsDisplay:(BOOL)needsDisplay {
+    if (needsDisplay) {
+        _displayRequestedWhole = YES;
+    }
+    [super setNeedsDisplay:needsDisplay];
+}
 
 - (void)drawRect:(NSRect)dirtyRect {
     ++_nativeDrawCount;

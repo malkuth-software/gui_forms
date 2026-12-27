@@ -4,6 +4,7 @@
 #include "stxlib/math.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -86,9 +87,10 @@ BulgeFields bulge_fields(Size size, bool dent) noexcept {
 // A value in [0, 1] as a byte: floor(v · 255 + 0.5), the engine's one
 // quantization rule.
 std::uint8_t quantize_unit(double value) noexcept {
+    // std::clamp passes NaN through; the conversion stores it as 0.
     const double clamped = std::clamp(value, 0.0, 1.0);
     const double scaled = std::floor(clamped * 255.0 + 0.5);
-    const std::uint8_t byte = static_cast<std::uint8_t>(scaled);
+    const std::uint8_t byte = gui_forms::detail::saturating_cast<std::uint8_t>(scaled);
     return byte;
 }
 

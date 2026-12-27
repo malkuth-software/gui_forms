@@ -19,11 +19,13 @@
 //   end items: a shaped clip is a save, a clip and a restore).
 // - Within a segment the items are taken level by level (items of one
 //   level reach no common device pixel), each level's items by their order
-//   key, and cut into runs (consecutive items of one kind). A level whose
-//   items cover at least minimum_parallel_frame_pixels device pixels goes to
-//   the pool, one task per worker with its own scratch, reused across
-//   frames; a large store or copy item is cut into bands of rows, one task
-//   each. A smaller level runs on the calling thread.
+//   key, and cut into runs (consecutive items of one kind). A level goes to
+//   the pool by its estimated work, not its pixels (frame_level_slots): one
+//   slot per frame_work_quantum of work, at most one per task and per
+//   processor, each slot a worker with its own scratch, reused across
+//   frames; only those slots are published and woken. A level of less than
+//   two quanta runs on the calling thread and wakes nobody. A large store or
+//   copy item is cut into bands of rows, one task each.
 // - While a corpus capture is set (frame_corpus.hpp; tests and tools
 //   only), the batch is drawn item by item in batch order instead, each
 //   item's old route captured before its route draws it.
@@ -37,6 +39,7 @@
 #include "gui_forms/threading.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -48,8 +51,41 @@ namespace gui_forms::render::frame {
 
 class FrameCorpusWriter;
 
-// Below this many device pixels a level stays on the calling thread.
-inline constexpr std::uint64_t minimum_parallel_frame_pixels = 256U * 1024U;
+// A task's estimated work: its device pixels times its kind's cost per
+// pixel, in sixteenths of a translucent fill's pixel (stx_skia's
+// blend_colour). Measured with stx_skia's isa_workload --blitters (NUC,
+// i7-1165G7, 2026-12-26, medians over alternating frames): an opaque store
+// or a solid copy costs half a translucent fill's pixel (8); an
+// antialiased rounded rectangle or path, coverage made and blended, about
+// two and a half to three (40, 44). The rest are estimated from the same
+// kernels' stages, not measured on their own: a coverage mask or glyph run
+// blended (24), an image blended (24), a gradient (32), a shadow, its blur
+// included (48). One table on every host: the decision is a frame's shape,
+// not its machine.
+inline constexpr std::uint32_t frame_work_store = 8U;
+inline constexpr std::array<std::uint32_t, frame_route_kind_count> frame_kind_cost{
+    8U,   // fill_store
+    16U,  // fill_blend
+    24U,  // pixels_in_place (blended; a solid copy costs frame_work_store)
+    24U,  // pixels_other
+    24U,  // coverage_mask
+    16U,  // rect_fill (an opaque one costs frame_work_store)
+    44U,  // rounded_rect_fill
+    16U,  // rect_stroke
+    44U,  // rounded_rect_stroke
+    40U,  // line
+    40U,  // path_fill
+    40U,  // path_stroke
+    32U,  // gradient
+    48U,  // shadow
+    24U,  // glyphs
+};
+// One slot's worth of work: a megapixel of translucent fill (about 0.3 ms on
+// the NUC, under a millisecond on the web), against which a worker's wake (a
+// futex notify, on the web across Web Workers, and a scheduling hop) is
+// small. A level of less than two quanta stays on the caller. One value on
+// every host, until a measurement of the web's wake shows it needs its own.
+inline constexpr std::uint64_t frame_work_quantum = 16ULL * 1024ULL * 1024ULL;
 // A store or copy item of more pixels than this is cut into bands of rows.
 inline constexpr std::uint64_t minimum_banded_item_pixels = 128U * 1024U;
 // The most worker tasks one level is cut into.
@@ -57,6 +93,15 @@ inline constexpr std::size_t maximum_frame_tasks = 8U;
 
 struct FrameWorker;
 struct FrameTask;
+
+// The slots a level of `tasks` tasks and `work` estimated work (in
+// frame_kind_cost's units) is drawn in, with `processors` slots available:
+// one per frame_work_quantum, at most `tasks` and `processors`; 1 (the
+// calling thread, no worker woken) below two quanta.
+[[nodiscard]] std::size_t frame_level_slots(std::uint64_t work, std::size_t tasks, std::size_t processors) noexcept;
+// A task's estimated work: `pixels` of `kind`, an opaque fill or a solid
+// copy (`stored`) at frame_work_store.
+[[nodiscard]] std::uint64_t frame_task_work(FrameRouteKind kind, bool stored, std::uint64_t pixels) noexcept;
 
 // A registered image's pixels (premultiplied BGRA8), borrowed from the
 // painter that registered it (FrameGenerator::set_image_source), or its
@@ -93,6 +138,21 @@ public:
     // group or transform open) and draw into `target`.
     std::uint64_t draw(const FrameBatch& batch, const FrameTarget& target, Painter& painter);
 
+    // One painter call drawn now by its kernel, outside any batch: the
+    // painter's immediate draws (a framebuffer's, a group's layer's, and
+    // those a batch's default replays), so every path blends with the one
+    // arithmetic (ADR-004). `input` is resolved as a batch item is (its
+    // image, live frame or sliced raster, held for this call alone), taken
+    // as frame_kernel_takes takes it, and drawn on the calling thread with
+    // the first worker's scratch, once per rectangle of the target's clip.
+    // False, nothing written, where no kernel takes it: the caller then
+    // draws it its own way. The target's clip rectangles are disjoint and
+    // the kinds' refusals do not depend on them, so a call drawn into the
+    // first is drawn into every one. From the generator's own thread, never
+    // while a level runs on the workers; may reserve scratch (throws on
+    // exhaustion, the rectangles not yet reached left as they were).
+    [[nodiscard]] bool draw_now(FrameKernelInput& input, const FrameTarget& target);
+
     // Where a pixels item's image is read from (the painter's registry):
     // the image painter then draws it (paint_frame_image). None: no kernel
     // takes an image.
@@ -118,12 +178,17 @@ private:
     // on whole device pixels at its own size (the painter's pixel-exact
     // copy); otherwise left to the painter.
     void resolve_live(FrameKernelInput& input);
+    // A sliced part raster's pixels item (FrameKernelInput::sliced_raster):
+    // its pixels assembled from its reference for the frame (a lease held
+    // in held_slices_) and set as the source, then planned as any raster's.
+    void resolve_sliced(FrameKernelInput& input);
     // draw without a corpus capture: the items classified, kernel segments
     // drawn, the rest replayed.
     std::uint64_t draw_batch(const FrameBatch& batch, const FrameTarget& target, Painter& painter);
     // The images and frames this draw's inputs read, held until it ends.
     std::vector<std::shared_ptr<const void>> held_images_{};
     std::vector<LiveSurfaceFrame> held_frames_{};
+    std::vector<std::shared_ptr<const PartRaster>> held_slices_{};
     FrameImageSource image_source_{};
     const void* image_context_{};
     // Which items the kernels draw (takes_) and their inputs (inputs_,
@@ -132,7 +197,7 @@ private:
     // A task, or bands of tasks, for inputs_[input_index] (batch item `index`).
     void push_tasks(std::size_t input_index, std::uint32_t level, std::size_t index, const FrameTarget& target);
     void draw_segment(const FrameBatch& batch, std::size_t begin, std::size_t end, const FrameTarget& target);
-    void run_level(const FrameTarget& target, std::size_t begin, std::size_t end, std::uint64_t pixels,
+    void run_level(const FrameTarget& target, std::size_t begin, std::size_t end, std::uint64_t work,
                    FrameGenerateCounts* counts);
     std::uint64_t draw_captured(const FrameBatch& batch, const FrameTarget& target, Painter& painter,
                                 FrameCorpusWriter& corpus);

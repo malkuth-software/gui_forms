@@ -1,9 +1,12 @@
-// GF_TABLE_DISPATCH: callbacks posted to the UI thread. See gf_abi.h.
+// GF_TABLE_DISPATCH: callbacks posted to the UI thread, and a callback's
+// failure given back to its client. See gf_abi.h.
 
 #include "abi_tables.hpp"
 
+#include "../failure/abi_callback_failure.hpp"
 #include "../registry/abi_registry.hpp"
 #include "../ic/abi_dispatch_ic_checks.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 
 #include <cstdint>
@@ -21,7 +24,13 @@ gf_status dispatch_begin_invoke_body(gf_object target, const gf_callback* callba
     if (read != GF_STATUS_OK) {
         return read;
     }
-    std::unique_ptr<CallbackBinding> binding = std::make_unique<CallbackBinding>(copy);
+    // The binding goes to the target's thread and may outlive a ManagedThread
+    // that posts it: the process heap's.
+    std::unique_ptr<CallbackBinding> binding;
+    {
+        const gui_forms::detail::ProcessMemoryScope process;
+        binding = std::make_unique<CallbackBinding>(copy);
+    }
     gf_status posted = GF_STATUS_INVALID_STATE;
     try {
         posted = registry().post(target, binding, begin_invoke_slot);
@@ -60,11 +69,50 @@ gf_status GF_CALL dispatch_run_pending(std::uint64_t* invoked) noexcept {
     return call_slot(run_pending_slot, dispatch_run_pending_body, invoked);
 }
 
+// A callback's failure (since 1.13). These four are not library calls in the
+// sense they report on: they go through no slot gate, so they neither drop
+// the failure of the call that returned last nor change the thread's error
+// detail. None throws.
+
+gf_status GF_CALL dispatch_callback_failed(gf_callback_failure* failure) noexcept {
+    if (!ic_dispatch::admits_callback_failed_failure(failure)) {
+        return GF_STATUS_INVALID_ARGUMENT;
+    }
+    const gf_status kept = keep_callback_failure(*failure);
+    return kept;
+}
+
+gf_status GF_CALL dispatch_take_callback_failure(const void* owner, void** exception,
+                                                 std::uint64_t* report) noexcept {
+    if (!ic_dispatch::admits_take_callback_failure_outputs(owner, exception)) {
+        return GF_STATUS_INVALID_ARGUMENT;
+    }
+    const gf_status taken = take_returned_failure(owner, exception, report);
+    return taken;
+}
+
+gf_status GF_CALL dispatch_write_failure_report(std::uint64_t report) noexcept {
+    const gf_status written = write_failure_report(report);
+    return written;
+}
+
+gf_status GF_CALL dispatch_failure_route(gf_failure_route* route) noexcept {
+    if (!ic_dispatch::admits_failure_route_route(route)) {
+        return GF_STATUS_INVALID_ARGUMENT;
+    }
+    *route = failure_route();
+    return GF_STATUS_OK;
+}
+
 constexpr gf_dispatch_table table{
     .struct_size = sizeof(gf_dispatch_table),
     .abi_minor = GF_ABI_MINOR,
     .begin_invoke = &dispatch_begin_invoke,
     .run_pending = &dispatch_run_pending,
+    .callback_failed = &dispatch_callback_failed,
+    .take_callback_failure = &dispatch_take_callback_failure,
+    .write_failure_report = &dispatch_write_failure_report,
+    .failure_route = &dispatch_failure_route,
 };
 
 } // namespace

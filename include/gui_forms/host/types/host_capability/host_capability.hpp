@@ -100,14 +100,8 @@ enum class HostCapability : std::uint64_t {
     // holds the portable default. macOS, Linux and Windows (the user's
     // locale through GetLocaleInfoEx). Host protocol version 14.
     locale = 1ULL << 36U,
-    // Hosted content runs here (content/hosted/hosted_content.hpp): a
-    // sub-surface program in its own process, frames through shared memory
-    // and input through a channel; its crash leaves the application running
-    // (owner decisions 2026-11-13, "The two topologies"). macOS, Linux and
-    // Windows.
-    // In the C ABI as GF_HOST_CAPABILITY_HOSTED_CONTENT (since 1.4).
-    // Additive flag; no protocol version change.
-    hosted_content = 1ULL << 37U,
+    // Bit 37 is retired: it was hosted_content (a sub-surface program in a
+    // process of its own), removed before the 1.0.9 promise. Never reused.
     // Relative pointer mode (cp34; host protocol version 15;
     // events/relative_pointer). relative_pointer: the host sends motion
     // deltas (HostRelativeMotionEvent) and hides and locks the pointer;
@@ -214,6 +208,26 @@ inline constexpr HostCapability high_integrity_compiled_out_capabilities =
     HostCapability::typed_drag_source | HostCapability::typed_drag_destination | HostCapability::clipboard |
     HostCapability::desktop_notifications | HostCapability::printing | HostCapability::print_dialog;
 #endif
+#endif
+
+#if defined(GUI_FORMS_GUEST_BUILD)
+// What a guest never offers (GUIForms::Guest, docs/user/guest-ui.md): it
+// lives inside a native view another program owns and makes nothing
+// outside that view's rectangle (owner ruling C, 2026-12-21: in-surface
+// overlays only, the native file-open chooser excepted). No other native
+// window (runtime windows, popups, splashes, native menus), no frame,
+// ordering, backdrop or corner of a top-level window, no notification-area
+// icon, desktop notification or print dialog, no frame capture to a file.
+// Every host removes them from its report and HostServices from its own,
+// so a request is refused as unsupported and the model draws popups and
+// menus inside the surface, as on the browser host.
+inline constexpr HostCapability guest_withheld_capabilities =
+    HostCapability::notification_area | HostCapability::notification_area_messages |
+    HostCapability::notification_area_menus | HostCapability::runtime_windows | HostCapability::window_frames |
+    HostCapability::window_ordering | HostCapability::transient_surfaces |
+    HostCapability::opaque_transient_surfaces | HostCapability::window_backdrops | HostCapability::window_corners |
+    HostCapability::menus | HostCapability::desktop_notifications | HostCapability::printing |
+    HostCapability::print_dialog | HostCapability::frame_capture;
 #endif
 
 [[nodiscard]] constexpr bool has_capability(HostCapability available,

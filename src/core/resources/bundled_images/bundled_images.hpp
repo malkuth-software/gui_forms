@@ -56,6 +56,11 @@ struct BundledImage final {
 // (named_bundled_image_ids).
 [[nodiscard]] const BundledImage* find_bundled_image(std::string_view name) noexcept;
 
+// The name of the loaded bundled image `image` (`window-light-0`), or empty
+// where it names none. Names nothing (find_bundled_image names): a theme
+// bake writes a theme's bundled images by name, since their ids depend on
+// which bakes a program carries, and its reader finds them by name again.
+[[nodiscard]] std::string_view bundled_image_name(ImageId image) noexcept;
 // Whether `image` carries the bundled-image tag (whether or not it names a
 // shipped image).
 [[nodiscard]] bool is_bundled_image(ImageId image) noexcept;

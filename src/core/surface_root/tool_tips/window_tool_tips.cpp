@@ -95,6 +95,31 @@ void SurfaceRoot::show_tool_tip(const Control::Ptr& target, stxlib::Optional<std
     (*tool_tips_).show_program(target, duration);
 }
 
+void SurfaceRoot::show_tool_tip_at(const Control::Ptr& target, std::string text, const Point location,
+                                   stxlib::Optional<std::chrono::milliseconds> duration) {
+    require_root_thread("tooltip show at a point");
+    if (!target || !(*target).is_alive() || (*target).attached_surface_root() != this) {
+        throw std::invalid_argument("GUI.Forms tooltip target must be a live control attached to its Window");
+    }
+    if (text.empty()) {
+        throw std::invalid_argument("GUI.Forms tooltip text may not be empty");
+    }
+    if (duration.present() && (*duration.value()).count() < 0) {
+        throw std::invalid_argument("GUI.Forms tooltip duration may not be negative");
+    }
+    // Blank text (white space only) never shows, whoever asks (owner rule,
+    // 2026-11-09).
+    if (!tool_tip_text_shows(text)) {
+        return;
+    }
+    // The point as a one-pixel anchor in window coordinates; the bubble
+    // stands below it, as for a part of the target.
+    const Point at = (*target).point_to_window(location);
+    end_tool_tip_request(true);
+    (*tool_tips_).show_program_item(target, "gui_forms.tool-tip-at", std::move(text), Rect{at.x, at.y, 1.0, 1.0},
+                                    duration);
+}
+
 std::uint64_t SurfaceRoot::request_tool_tip(const Control::Ptr& owner, ToolTipRequest request,
                                             std::weak_ptr<SurfaceRequestAnswer> answer) {
     require_root_thread("tooltip request");

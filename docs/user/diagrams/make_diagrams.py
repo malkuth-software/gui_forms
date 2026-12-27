@@ -1161,19 +1161,18 @@ def live_surface_window():
 
 
 
-# ---------------------------------------------------------------- surfaces: four producers, one route
+# ---------------------------------------------------------------- surfaces: three producers, one route
 @figure
 def unified_surface():
     s = Svg()
-    y = s.header('GUI.Forms surfaces: four producers, one route',
+    y = s.header('GUI.Forms surfaces: three producers, one route',
                  'A surface is a rectangle of a window drawn off its UI thread and shown by copying finished frames. ' + LEGEND)
     y = s.begin_band(y + 8, 'PRODUCERS', 'off a window\'s UI thread')
     items = [('raw producer', ['application code on its thread', 'writes pixels', 'no input, no theme']),
              ('sub-surface', ['GUI.Forms control tree, own thread', 'own marks, layout, paint, dispatcher', 'shows its window\'s theme']),
-             ('content surface program', ['a program\'s own engine, on a thread', 'own fonts and look', 'stop token; abandoned after a grace']),
-             ('hosted content', ['a program in its own process', 'frame slots over a channel', 'can be forced to end'])]
+             ('content surface program', ['a program\'s own engine, on a thread', 'own fonts and look', 'stop token; abandoned after a grace'])]
     items = [(t, ['; '.join(sub)]) for t, sub in items]
-    w = (R - L - 24 - 3 * 8) / 4
+    w = (R - L - 24 - 2 * 8) / 3
     h = max(len(wrap(t, w - 18, SZ, True)) * 18 + sum(len(wrap(x_, w - 18)) for x_ in sub) * LH + 12 for t, sub in items)
     pr = [s.node(L + 12 + i * (w + 8), y, w, t, sub, ACC, h) for i, (t, sub) in enumerate(items)]
     pb = s.end_band(pr[0].b + 12)
@@ -1202,10 +1201,10 @@ def unified_surface():
         tx = min(max(px, pool.x + 20), pool.r - 20)
         s.writes([(px, p.b), (px, g), (tx, g), (tx, pool.y)] if px != tx else [(px, p.b), (px, pool.y)], ACC)
     # services and producers
-    bx = pr[2].r - 22
+    bx = pr[2].x + pr[2].w / 2
     s.writes([(bx, pr[2].b), (bx, svc.y)], ACC)
     ax = svc.r - 20
-    s.writes([(ax, svc.y), (ax, pr[3].b)], GRN)
+    s.writes([(ax, svc.y), (ax, pr[2].b)], GRN)
     s.labels(ax - 8, lb + 20, wrap('writes size, scale, epoch; forwards input', ax - bx - 22), GRN, 'end')
     s.labels(ax - 8, ly + 26, wrap('returns unhandled keys; publishes semantics, heartbeat (per kind)', ax - bx - 22), ACC, 'end', bg=BAND)
     # window reads and retires
@@ -1216,12 +1215,12 @@ def unified_surface():
     s.labels(tx_ - 8, lb + 20, ['retires older', 'frames'], GRN, 'end')
     y = db + 26
     for t in ['Window: UI thread; never waits for a producer.',
-              'All four publish through a LiveSurface. Services differ by who is inside: foreign code gets a watchdog and '
+              'All three publish through a LiveSurface. Services differ by who is inside: foreign code gets a watchdog and '
               'abandonment; GUI.Forms\' own controls get a window\'s theme, ordered input and unhandled keys back.']:
         y = s.para(L, y, t) + 6
     y = s.para(L, y, 'Each kind keeps its own input rule and its own stop.', R - L, SZ, INK) + 6
     s.h = y - 6
-    s.out('unified-surface.svg', 'GUI.Forms surfaces: four producers publish through one live surface to one window')
+    s.out('unified-surface.svg', 'GUI.Forms surfaces: three producers publish through one live surface to one window')
 
 
 # ---------------------------------------------------------------- generation

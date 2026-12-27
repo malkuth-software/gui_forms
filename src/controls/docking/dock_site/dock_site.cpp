@@ -1814,7 +1814,13 @@ void DockSite::finish_layout_pass(const PreviousPass& previous, Size surface, bo
     }
     // The site takes focus (for its seams) only while it has some, and while
     // a drag runs (for its keys).
-    focusable = !seams_.empty() || drag_.phase != DockDragPhase::idle;
+    // Its node offers focus only then (semantic_descriptor): the window
+    // refuses focus to a site that cannot take it.
+    const bool takes_focus = !seams_.empty() || drag_.phase != DockDragPhase::idle;
+    if (focusable.read() != takes_focus) {
+        focusable = takes_focus;
+        invalidate(Dirty::semantics);
+    }
     // Over the stacks' node IDs, copied first: a factory's layout edit
     // replaces stacks_ (A-gf-controls-03-F2).
     stx::Vector<DockNodeId> shown_stacks(stacks_.size());
@@ -3575,7 +3581,12 @@ SemanticDescriptor DockSite::semantic_descriptor() const {
     descriptor.role = SemanticRole::group;
     descriptor.name = accessible_name.read().empty() ? "Docking workspace" : accessible_name.read();
     descriptor.description = accessible_description.read();
-    descriptor.actions = {SemanticAction::focus};
+    // Focus only while the site can take it (finish_layout_pass): a site
+    // with no seam has nothing of its own to focus, and the window refuses
+    // focus to it, so offering the action would publish one that fails.
+    if (focusable.read()) {
+        descriptor.actions = {SemanticAction::focus};
+    }
     descriptor.exposed = true;
     return descriptor;
 }

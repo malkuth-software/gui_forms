@@ -6,6 +6,7 @@
 
 #include "gui_forms/controls/tab_control.hpp"
 #include "gui_forms/controls/tab_page.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <memory>
 
@@ -45,8 +46,9 @@ form_language::FormSchema registry_form_schema() {
 }
 
 const form_language::FormSchema& process_registry_schema() {
-    static const form_language::FormSchema* const schema = new form_language::FormSchema(registry_form_schema());
-    return *schema;
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const detail::ProcessStatic<const form_language::FormSchema> schema{&registry_form_schema};
+    return schema.get();
 }
 
 } // namespace gui_forms::form_catalog

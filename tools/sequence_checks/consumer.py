@@ -11,7 +11,7 @@ import sys
 
 
 CASES = re.compile(
-    r'splash_baker_tests|hosted_content_tests|skia_splash_bake_tests|'
+    r'splash_baker_tests|skia_splash_bake_tests|'
     r'dock_site|stock_icons|business_card|lcd_|light_map|engine_light|band_|window_band|'
     r'plot_series|vector_drawing|drawing_replay|anatomy|task_dialog|automation_help|'
     r'borrowed_view|frame_corpus|plot_scale|theme_compiler|stock_anatom|shader|'
@@ -147,8 +147,14 @@ def main() -> None:
         sys.exit('No test executables matched')
     print('Selected', selected, flush=True)
     run('test-build-output', ['cmake', '--build', str(testbuild), '-j', '3', '--target', *selected, '--', '-k', '0'])
-    run('test-output', ['ctest', '--test-dir', str(testbuild), '-R', '^(' + '|'.join(selected) + '|gui_forms_borrowed_view_.*)$',
-                        '--no-tests=error', '--output-on-failure', '-j', '3', '--timeout', '180'])
+    # Selection is process-wide. Run each consumer from a fresh process
+    # on each path and keep separate diagnostics for the two runs.
+    for path in ('autovectorized', 'intrinsics'):
+        environment = dict(os.environ, STX_SIMD_PATH=path)
+        run('test-output-' + path, ['ctest', '--test-dir', str(testbuild), '-R',
+                                    '^(' + '|'.join(selected) + '|gui_forms_borrowed_view_.*)$',
+                                    '--no-tests=error', '--output-on-failure', '-j', '3', '--timeout', '180'],
+            env=environment)
 
 
 if __name__ == '__main__':

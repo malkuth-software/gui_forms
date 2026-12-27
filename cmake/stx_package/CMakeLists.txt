@@ -57,6 +57,13 @@ if(MINGW)
     add_link_options(-static)
 endif()
 
+# Function tracing, as in GUI.Forms' CMakeLists.txt: every C++ function of the
+# package can be traced by the program that links it. The package's targets
+# are traced after the last of them is defined, below, each with the trace
+# runtime linked (../FunctionTrace.cmake); STXlib traces its own.
+option(GUI_FORMS_FUNCTION_TRACE "Build the functions so that a run can trace them" ON)
+include("${_stx_gui_cmake}/FunctionTrace.cmake")
+
 # --- component `stx`: the stx root, without stx_skia and without tests -------
 set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME stx)
 set(STX_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -73,6 +80,30 @@ else()
     set(STX_SKIA_SWIZZLE_ONLY ON CACHE BOOL "" FORCE)
 endif()
 add_subdirectory("${GUI_FORMS_STX_SOURCE_DIR}/stx_skia" stx_skia)
+
+# The package's targets, traced with the runtime linked, but STXlib's: the
+# STXlib that stx fetches traces its libraries itself and never its state.
+set(_stx_traced FALSE)
+if(GUI_FORMS_FUNCTION_TRACE)
+    get_target_property(_stx_stxlib_source stxlib_boundary SOURCE_DIR)
+    gui_forms_trace_targets("${CMAKE_CURRENT_SOURCE_DIR}" EXCEPT_UNDER "${_stx_stxlib_source}" RESULT _stx_traced)
+endif()
+gui_forms_check_function_trace("${CMAKE_CURRENT_SOURCE_DIR}")
+
+# Left out of the trace: files whose functions each handle a few bytes or one
+# row and are called millions of times a run (counted over the Gallery's
+# pages). Their time is their caller's.
+if(_stx_traced)
+    set_property(SOURCE "${GUI_FORMS_STX_SOURCE_DIR}/stx_zlib/src/inflate.cpp"
+        "${GUI_FORMS_STX_SOURCE_DIR}/stx_zlib/src/checksum.cpp"
+        TARGET_DIRECTORY stx_zlib APPEND PROPERTY COMPILE_OPTIONS -fno-stx-trace)
+    if(TARGET stx_skia)
+        set(_stx_skia_rows SkBlitter SkBlitter_ARGB32 SkBlitRow_D32 SkScan_AAAPath)
+        list(TRANSFORM _stx_skia_rows PREPEND "${GUI_FORMS_STX_SOURCE_DIR}/stx_skia/skia/src/core/")
+        list(TRANSFORM _stx_skia_rows APPEND .cpp)
+        set_property(SOURCE ${_stx_skia_rows} TARGET_DIRECTORY stx_skia APPEND PROPERTY COMPILE_OPTIONS -fno-stx-trace)
+    endif()
+endif()
 
 # The stx source's data the GUI.Forms build and its packages read: the
 # markdown corpus, and every licence file packaging/licenses.json names under

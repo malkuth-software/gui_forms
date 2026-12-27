@@ -16,6 +16,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "list_box_ic_checks.hpp"
 #include "../../scrollable_control/row_scroll.hpp"
@@ -1190,16 +1191,8 @@ namespace {
 
 // The items collection in its BindingValue form (text_items_property.hpp):
 // a hand table entry (extra_entries) over the CollectionCell.
-PropertyDescriptor list_box_items_descriptor() {
-    PropertyDescriptor descriptor = text_items_property::descriptor("Ordered text items the list shows.");
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_list_box_items() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_box_items_descriptor(), PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec list_box_items_spec =
+    text_items_property::spec("Ordered text items the list shows.");
 
 } // namespace
 
@@ -1242,7 +1235,7 @@ const std::array<PropertyEntry, ListBox::list_box_property_count>& ListBox::list
          &write_cell_entry<ListBox, decltype(&ListBox::selection_mode), &ListBox::selection_mode>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"items", &describe_list_box_items,
+        {"items", &describe_property<list_box_items_spec>,
          &read_member_entry<ListBox, decltype(&ListBox::items_property_value), &ListBox::items_property_value>,
          &write_member_entry<ListBox, decltype(&ListBox::set_items_property), &ListBox::set_items_property>,
          &reset_member_entry<ListBox, decltype(&ListBox::reset_items_property), &ListBox::reset_items_property>, &should_serialize_member_entry<ListBox, decltype(&ListBox::should_serialize_items_property), &ListBox::should_serialize_items_property>, nullptr,

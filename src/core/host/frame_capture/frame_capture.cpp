@@ -89,7 +89,7 @@ bool complete_frame_capture(std::string_view path, std::span<const std::byte> en
 std::vector<std::byte> encode_presented_frame(SurfaceRoot& window, const double scale,
                                               const image::PngEncodeInput& input) {
     std::vector<std::byte> encoded;
-    if (!window.band_presented()) {
+    if (!window.composes_at_present()) {
         if (!image::encode_png(input, encoded)) {
             encoded.clear();
         }
@@ -98,7 +98,7 @@ std::vector<std::byte> encode_presented_frame(SurfaceRoot& window, const double 
     if (input.width == 0U || input.height == 0U || input.row_bytes < static_cast<std::uint64_t>(input.width) * 4U) {
         return encoded;
     }
-    // The copy is whole rows, the last padded, so the band composes into it.
+    // The copy is whole rows, the last padded, so the band and the focus ring compose into it.
     const std::size_t frame_bytes = static_cast<std::size_t>(input.row_bytes) * input.height;
     const std::size_t given = std::min(input.pixels.size(), frame_bytes);
     std::vector<std::byte> copy(frame_bytes, std::byte{0});

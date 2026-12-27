@@ -15,6 +15,8 @@
 
 namespace gui_forms::detail {
 
+class MaterialReferences;
+
 class RecordingPainter final : public Painter {
 public:
     explicit RecordingPainter(TextMetricsProvider* text_metrics = nullptr) noexcept {
@@ -215,9 +217,15 @@ public:
     void fill_image_pattern(ImageId image, Size source_pixel_size,
                             Rect destination, Size logical_tile_size,
                             ImagePatternWrap wrap, double opacity) override;
+    // Records nothing for a quad that is not valid_paint_quad or an
+    // opacity that is not finite, as the painters draw nothing for them.
+    void draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity) override;
 
+    // The chunk of what was recorded, carrying `overlay` (DisplayChunk::
+    // overlay: a chunk another recording finished, or none).
     [[nodiscard]] std::shared_ptr<const DisplayChunk> finish(
-        std::uint64_t generation, PaintPlane plane, Rect logical_bounds);
+        std::uint64_t generation, PaintPlane plane, Rect logical_bounds,
+        std::shared_ptr<const DisplayChunk> overlay = {});
 
     // Leaves the recorder as a fresh one made with `text_metrics` and
     // `raster_scale` would be (no commands, no inherited chunk, no saves,
@@ -237,6 +245,13 @@ public:
     // PaintListWriter::set_keeper): set after the recording begins, cleared
     // when the next begins; none keeps nothing.
     void set_paint_keeper(PaintKeeper* keeper) noexcept { state_.keeper = keeper; }
+    // The window's material slice references (material_raster.hpp), which
+    // every material this recording bakes shares: set after the recording
+    // begins, cleared by reset. Without them a material's reference serves
+    // its own raster alone.
+    void set_material_references(MaterialReferences* references) noexcept {
+        state_.material_references = references;
+    }
 
     // Where an emitter may write a finished product straight to this
     // picture's list (drawing sub-plan 9, direct_emission.hpp): the side
@@ -430,6 +445,8 @@ private:
         bool prepared_text_drawn{};
         // set_paint_keeper.
         PaintKeeper* keeper{};
+        // set_material_references.
+        MaterialReferences* material_references{};
         // Whether direct_target opened the side writer in this recording.
         bool side_open{};
     };

@@ -186,8 +186,7 @@ void AutomationControl::user_took_back() {
                   : "the user took back control of the program: your work was interrupted; acts now ask the user "
                     "again";
     // The program's questions are the user's again from here.
-    std::vector<gui_forms::detail::ModelQuestion> dropped{};
-    gui_forms::detail::end_model_questions(0U, dropped);
+    gui_forms::detail::end_owner_model_questions(question_owner_);
     release(ControlRelease::user_took_back);
 }
 

@@ -259,111 +259,6 @@
       "returns": {}
     },
     {
-      "name": "gf_abi.content.start_hosted.alive",
-      "mode": "legal",
-      "call": "start_hosted",
-      "kind": "member",
-      "thread": "ui",
-      "state": "alive",
-      "moves": null,
-      "inputs": [
-        {
-          "name": "self",
-          "type": "gf_abi::content",
-          "state": "alive"
-        }
-      ],
-      "requires": [],
-      "fails": [
-        {
-          "failure": "invalid_argument",
-          "when": "GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot size over the limit.",
-          "leaves": "unchanged"
-        },
-        {
-          "failure": "limit_exceeded",
-          "when": "code: a hosted program takes at most GF_HOSTED_MAXIMUM_ARGUMENTS arguments",
-          "leaves": "unchanged"
-        },
-        {
-          "failure": "unsupported_capability",
-          "when": "code: hosted content is not available on this platform (GF_HOST_CAPABILITY_HOSTED_CONTENT)",
-          "leaves": "unchanged"
-        }
-      ],
-      "returns": {}
-    },
-    {
-      "name": "gf_abi.content.start_hosted.disposing",
-      "mode": "legal",
-      "call": "start_hosted",
-      "kind": "member",
-      "thread": "ui",
-      "state": "disposing",
-      "moves": null,
-      "inputs": [
-        {
-          "name": "self",
-          "type": "gf_abi::content",
-          "state": "disposing"
-        }
-      ],
-      "requires": [],
-      "fails": [
-        {
-          "failure": "invalid_argument",
-          "when": "GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot size over the limit.",
-          "leaves": "unchanged"
-        },
-        {
-          "failure": "limit_exceeded",
-          "when": "code: a hosted program takes at most GF_HOSTED_MAXIMUM_ARGUMENTS arguments",
-          "leaves": "unchanged"
-        },
-        {
-          "failure": "unsupported_capability",
-          "when": "code: hosted content is not available on this platform (GF_HOST_CAPABILITY_HOSTED_CONTENT)",
-          "leaves": "unchanged"
-        }
-      ],
-      "returns": {}
-    },
-    {
-      "name": "gf_abi.content.start_hosted.disposed",
-      "mode": "legal",
-      "call": "start_hosted",
-      "kind": "member",
-      "thread": "ui",
-      "state": "disposed",
-      "moves": null,
-      "inputs": [
-        {
-          "name": "self",
-          "type": "gf_abi::content",
-          "state": "disposed"
-        }
-      ],
-      "requires": [],
-      "fails": [
-        {
-          "failure": "invalid_argument",
-          "when": "GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot size over the limit.",
-          "leaves": "unchanged"
-        },
-        {
-          "failure": "limit_exceeded",
-          "when": "code: a hosted program takes at most GF_HOSTED_MAXIMUM_ARGUMENTS arguments",
-          "leaves": "unchanged"
-        },
-        {
-          "failure": "unsupported_capability",
-          "when": "code: hosted content is not available on this platform (GF_HOST_CAPABILITY_HOSTED_CONTENT)",
-          "leaves": "unchanged"
-        }
-      ],
-      "returns": {}
-    },
-    {
       "name": "gf_abi.content.terminate.alive",
       "mode": "legal",
       "call": "terminate",
@@ -1207,182 +1102,6 @@
       "mode": "misuse",
       "call": "program_running",
       "violates": "not_null(running)",
-      "expect": {
-        "kind": "value",
-        "value": "GF_STATUS_INVALID_ARGUMENT"
-      },
-      "leaves": "unchanged"
-    },
-    {
-      "name": "gf_abi.content.hosted_input.alive",
-      "mode": "legal",
-      "call": "hosted_input",
-      "kind": "member",
-      "thread": "ui",
-      "state": "alive",
-      "moves": null,
-      "inputs": [
-        {
-          "name": "self",
-          "type": "gf_abi::content",
-          "state": "alive"
-        },
-        {
-          "name": "report",
-          "type": "gf_hosted_input_report*",
-          "bounded_by": [
-            "not_null(report)"
-          ]
-        },
-        {
-          "name": "report_size",
-          "type": "uint32_t",
-          "bounded_by": [
-            "report_size >= hosted_input_report_size_1_4"
-          ]
-        }
-      ],
-      "requires": [
-        "not_null(report)",
-        "report_size >= hosted_input_report_size_1_4"
-      ],
-      "fails": [],
-      "returns": {},
-      "refusal_order": [
-        "hosted_input_report",
-        "hosted_input_report_size"
-      ]
-    },
-    {
-      "name": "gf_abi.content.hosted_input.disposing",
-      "mode": "legal",
-      "call": "hosted_input",
-      "kind": "member",
-      "thread": "ui",
-      "state": "disposing",
-      "moves": null,
-      "inputs": [
-        {
-          "name": "self",
-          "type": "gf_abi::content",
-          "state": "disposing"
-        },
-        {
-          "name": "report",
-          "type": "gf_hosted_input_report*",
-          "bounded_by": [
-            "not_null(report)"
-          ]
-        },
-        {
-          "name": "report_size",
-          "type": "uint32_t",
-          "bounded_by": [
-            "report_size >= hosted_input_report_size_1_4"
-          ]
-        }
-      ],
-      "requires": [
-        "not_null(report)",
-        "report_size >= hosted_input_report_size_1_4"
-      ],
-      "fails": [],
-      "returns": {},
-      "refusal_order": [
-        "hosted_input_report",
-        "hosted_input_report_size"
-      ]
-    },
-    {
-      "name": "gf_abi.content.hosted_input.disposed",
-      "mode": "legal",
-      "call": "hosted_input",
-      "kind": "member",
-      "thread": "ui",
-      "state": "disposed",
-      "moves": null,
-      "inputs": [
-        {
-          "name": "self",
-          "type": "gf_abi::content",
-          "state": "disposed"
-        },
-        {
-          "name": "report",
-          "type": "gf_hosted_input_report*",
-          "bounded_by": [
-            "not_null(report)"
-          ]
-        },
-        {
-          "name": "report_size",
-          "type": "uint32_t",
-          "bounded_by": [
-            "report_size >= hosted_input_report_size_1_4"
-          ]
-        }
-      ],
-      "requires": [
-        "not_null(report)",
-        "report_size >= hosted_input_report_size_1_4"
-      ],
-      "fails": [],
-      "returns": {},
-      "refusal_order": [
-        "hosted_input_report",
-        "hosted_input_report_size"
-      ]
-    },
-    {
-      "name": "gf_abi.content.hosted_input.misuse.hosted_input_report",
-      "mode": "misuse",
-      "call": "hosted_input",
-      "violates": "not_null(report)",
-      "expect": {
-        "kind": "value",
-        "value": "GF_STATUS_INVALID_ARGUMENT"
-      },
-      "leaves": "unchanged"
-    },
-    {
-      "name": "gf_abi.content.hosted_input.misuse.hosted_input_report_size",
-      "mode": "misuse",
-      "call": "hosted_input",
-      "violates": "report_size >= hosted_input_report_size_1_4",
-      "expect": {
-        "kind": "value",
-        "value": "GF_STATUS_INVALID_ARGUMENT"
-      },
-      "leaves": "unchanged"
-    },
-    {
-      "name": "gf_abi.content.hosted_support",
-      "mode": "legal",
-      "call": "hosted_support",
-      "kind": "static",
-      "thread": "any",
-      "state": null,
-      "moves": null,
-      "inputs": [
-        {
-          "name": "support",
-          "type": "gf_hosted_support*",
-          "bounded_by": [
-            "not_null(support)"
-          ]
-        }
-      ],
-      "requires": [
-        "not_null(support)"
-      ],
-      "fails": [],
-      "returns": {}
-    },
-    {
-      "name": "gf_abi.content.hosted_support.misuse.hosted_support_support",
-      "mode": "misuse",
-      "call": "hosted_support",
-      "violates": "not_null(support)",
       "expect": {
         "kind": "value",
         "value": "GF_STATUS_INVALID_ARGUMENT"
@@ -3520,6 +3239,81 @@
         "value": "GF_STATUS_INVALID_ARGUMENT"
       },
       "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.content.program_diagnostics.alive",
+      "mode": "legal",
+      "call": "program_diagnostics",
+      "kind": "member",
+      "thread": "ui",
+      "state": "alive",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::content",
+          "state": "alive"
+        }
+      ],
+      "requires": [],
+      "fails": [
+        {
+          "failure": "invalid_argument",
+          "when": "code: the output record is null or smaller than its 1.0 size",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.content.program_diagnostics.disposing",
+      "mode": "legal",
+      "call": "program_diagnostics",
+      "kind": "member",
+      "thread": "ui",
+      "state": "disposing",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::content",
+          "state": "disposing"
+        }
+      ],
+      "requires": [],
+      "fails": [
+        {
+          "failure": "invalid_argument",
+          "when": "code: the output record is null or smaller than its 1.0 size",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.content.program_diagnostics.disposed",
+      "mode": "legal",
+      "call": "program_diagnostics",
+      "kind": "member",
+      "thread": "ui",
+      "state": "disposed",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::content",
+          "state": "disposed"
+        }
+      ],
+      "requires": [],
+      "fails": [
+        {
+          "failure": "invalid_argument",
+          "when": "code: the output record is null or smaller than its 1.0 size",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
     }
   ]
 }

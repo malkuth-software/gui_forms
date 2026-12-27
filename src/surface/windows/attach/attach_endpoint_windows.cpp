@@ -675,8 +675,11 @@ void door_stream_ended(void* context, io::StreamId stream, const io::StreamEnd&)
         } catch (...) {
             // Out of memory: as above.
         }
+        // Notified under the mutex: the destructor that waits for the
+        // streams and listeners cannot free the condition variable first
+        // (audit R-044).
+        state.changed.notify_all();
     }
-    state.changed.notify_all();
 }
 
 void door_accepted(void* context, io::ListenerId listener, io::StreamId stream, stxlib::i64) noexcept {
@@ -707,8 +710,8 @@ void door_listener_ended(void* context, io::ListenerId, const io::StreamEnd&) no
         if (state.listeners > 0U) {
             state.listeners -= 1U;
         }
+        state.changed.notify_all();
     }
-    state.changed.notify_all();
 }
 
 io::ListenerOptions door_options(DoorState& state, bool input) noexcept {

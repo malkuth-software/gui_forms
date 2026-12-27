@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "include/gui_forms/c/gf_abi_dispatch.ic.toml",
-    "sha256": "fab39edc50a8f9f7be0422329273b2d5e841d659e0596951a2365516bc277ddc"
+    "sha256": "3e075f2aef6b1e213f054dc03910902649d558ae3a14434d8be7cedfd8986e4e"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [
@@ -22,6 +22,63 @@
       "id": "gf_abi.dispatch.run_pending.refusal.run_pending_invoked",
       "kind": "refusal-leaves",
       "statement": "Unless not_null(invoked), run_pending changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.dispatch.callback_failed.requires.callback_failed_failure",
+      "kind": "entry-check",
+      "statement": "callback_failed runs only when not_null(failure); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_dispatch::admits_callback_failed_failure, called in src/abi/stable/tables/abi_dispatch.cpp"
+    },
+    {
+      "id": "gf_abi.dispatch.callback_failed.refusal.callback_failed_failure",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(failure), callback_failed changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.dispatch.take_callback_failure.requires.take_callback_failure_outputs",
+      "kind": "entry-check",
+      "statement": "take_callback_failure runs only when not_null(owner) and not_null(exception); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_dispatch::admits_take_callback_failure_outputs, called in src/abi/stable/tables/abi_dispatch.cpp"
+    },
+    {
+      "id": "gf_abi.dispatch.take_callback_failure.refusal.take_callback_failure_outputs",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(owner) and not_null(exception), take_callback_failure changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.dispatch.failure_route.requires.failure_route_route",
+      "kind": "entry-check",
+      "statement": "failure_route runs only when not_null(route); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_dispatch::admits_failure_route_route, called in src/abi/stable/tables/abi_dispatch.cpp"
+    },
+    {
+      "id": "gf_abi.dispatch.failure_route.refusal.failure_route_route",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(route), failure_route changes nothing observable.",
       "level": "none",
       "tool": null,
       "premises": [],

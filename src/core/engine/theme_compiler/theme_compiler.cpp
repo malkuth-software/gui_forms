@@ -28,6 +28,7 @@
 #include "../../theme/theme/theme_access.hpp"
 #include "built_in_theme.hpp"
 #include "composite_look_compile.hpp"
+#include "theme_compiler_seam.hpp"
 #include "../../theme/theme_compiler/content_parts_sheet.hpp"
 #include "control_inline_style.hpp"
 #include "../../theme/theme_compiler/theme_image_lease.hpp"
@@ -1202,7 +1203,7 @@ void layer_variant(VerifiedThemePack& pack, const ThemeCompileOptions& options) 
 
 } // namespace
 
-ThemeCompileResult compile_theme_package(const ThemePackage& package, const ThemeLibrary& library,
+ThemeCompileResult detail::compiler_entry::compile_theme_package(const ThemePackage& package, const ThemeLibrary& library,
                                          ImageRegistry& images, const ThemeCompileOptions& options) {
     theme_language::ThemePackageBytes bytes{};
     bytes.manifest = package.manifest;
@@ -1228,7 +1229,7 @@ ThemeCompileResult compile_theme_package(const ThemePackage& package, const Them
 
 namespace detail {
 
-ThemeCompileResult compile_theme_package_counted(const ThemePackage& package, ImageRegistry& images,
+ThemeCompileResult compiler_entry::compile_theme_package_counted(const ThemePackage& package, ImageRegistry& images,
                                                  const ThemeCompileOptions& options, std::uint64_t& operations) {
     theme_language::ThemePackageBytes bytes{};
     bytes.manifest = package.manifest;
@@ -1251,14 +1252,14 @@ ThemeCompileResult compile_theme_package_counted(const ThemePackage& package, Im
 
 } // namespace detail
 
-ThemeValidation validate_theme_packages(std::span<const ThemePackage> packages, const ThemeLibrary& library,
+ThemeValidation detail::compiler_entry::validate_theme_packages(std::span<const ThemePackage> packages, const ThemeLibrary& library,
                                         const ThemeCompileOptions& options) {
     // The registry outlives the compiled theme, whose leases remove its
     // images from it when the theme is released at the end of this scope.
     ImageRegistry images{};
     ThemeValidation validation{};
     {
-        const ThemeCompileResult result = compile_theme_packages(packages, library, images, options);
+        const ThemeCompileResult result = detail::compiler_entry::compile_theme_packages(packages, library, images, options);
         validation.valid = result.succeeded();
         const std::span<const ThemeCompileDiagnostic> found = result.diagnostics();
         validation.diagnostics.assign(found.begin(), found.end());
@@ -1266,7 +1267,7 @@ ThemeValidation validate_theme_packages(std::span<const ThemePackage> packages, 
     return validation;
 }
 
-ThemeCompileResult compile_theme_packages(std::span<const ThemePackage> packages, const ThemeLibrary& library,
+ThemeCompileResult detail::compiler_entry::compile_theme_packages(std::span<const ThemePackage> packages, const ThemeLibrary& library,
                                           ImageRegistry& images, const ThemeCompileOptions& options) {
     if (packages.size() > maximum_theme_packages) {
         return refusal(problem_of(DiagnosticCode::manifest_invalid, std::string(theme_language::theme_manifest_file),
@@ -1313,7 +1314,7 @@ std::shared_ptr<const Theme> default_compiled_theme() {
     return theme;
 }
 
-ThemeCompileResult compile_installed_theme(std::string_view name, const ThemeLibrary& library, ImageRegistry& images,
+ThemeCompileResult detail::compiler_entry::compile_installed_theme(std::string_view name, const ThemeLibrary& library, ImageRegistry& images,
                                            const ThemeCompileOptions& options) {
     const VerifiedThemePack* const root =
         library.size() == 0U ? nullptr : ThemeLibraryAccess::index(library).find(name);
@@ -1326,7 +1327,7 @@ ThemeCompileResult compile_installed_theme(std::string_view name, const ThemeLib
                            options, ThemeRuleSet::program, (*root).manifest.name, std::span<const UserIcon>{});
 }
 
-ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLibrary& program, ImageRegistry& images,
+ThemeCompileResult detail::compiler_entry::compile_user_theme(const UserThemeFiles& files, const ThemeLibrary& program, ImageRegistry& images,
                                       const ThemeCompileOptions& options, ThemeRuleSet set, UserThemeHeader* header) {
     const std::string main_name = files.name + ".css";
     // The folder, checked whole before anything is read.
@@ -1877,9 +1878,10 @@ std::string detail::inline_restyle_kept(std::string_view file, std::span<const T
     return message;
 }
 
-std::shared_ptr<const detail::ControlInlineStyle> detail::compile_inline_style(
-    std::string_view text, const ControlAnatomy& anatomy, std::string_view stable_id, std::string_view file,
-    const Theme& theme, std::vector<ThemeCompileDiagnostic>& diagnostics) {
+bool detail::compile_inline_style_sheet(std::string_view text, const ControlAnatomy& anatomy,
+                                        std::string_view stable_id, std::string_view file, const Theme& theme,
+                                        std::vector<ThemeCompileDiagnostic>& diagnostics, ThemeRuleSheet& sheet,
+                                        bool& bound) {
     const theme_language::ThemeSource source{.file = file, .text = text};
     // The theme's program primitives, else the process's installed ones.
     const PrimitiveRegistry& registry = detail::sheet_primitive_registry(theme.engine().registry());
@@ -1895,7 +1897,6 @@ std::shared_ptr<const detail::ControlInlineStyle> detail::compile_inline_style(
         .requires_engine = current_engine_version,
         .form = theme_language::ThemeSheetForm::inline_style,
         .theme_names = record.defined_names};
-    ThemeRuleSheet sheet{};
     theme_language::ThemeCompiler compiler{};
     theme_language::ThemeDiagnosticList found{};
     const std::size_t own_first = diagnostics.size();
@@ -1904,7 +1905,7 @@ std::shared_ptr<const detail::ControlInlineStyle> detail::compile_inline_style(
         diagnostics.push_back(public_diagnostic(diagnostic));
     }
     if (outcome != theme_language::CompileOutcome::compiled) {
-        return nullptr;
+        return false;
     }
     // A style defining custom properties, or reading one the theme in
     // effect defines, is compiled against that theme (P12b): the theme's
@@ -1916,7 +1917,7 @@ std::shared_ptr<const detail::ControlInlineStyle> detail::compile_inline_style(
     compiler.append_defined_names(defined);
     std::sort(defined.begin(), defined.end());
     const bool reads_theme = compiler.reads_theme_names();
-    const bool bound = !defined.empty() || reads_theme;
+    bound = !defined.empty() || reads_theme;
     if (bound) {
         const ThemeRecompile recompile{.text = text,
                                        .compiler = compiler,
@@ -1925,9 +1926,21 @@ std::shared_ptr<const detail::ControlInlineStyle> detail::compile_inline_style(
                                        .declarations = reads_theme,
                                        .own_first = own_first};
         if (!append_theme_readers(recompile, anatomy, stable_id, file, record, sheet, diagnostics)) {
-            return nullptr;
+            return false;
         }
     }
+    return true;
+}
+
+std::shared_ptr<const detail::ControlInlineStyle> detail::compiler_entry::compile_inline_style(
+    std::string_view text, const ControlAnatomy& anatomy, std::string_view stable_id, std::string_view file,
+    const Theme& theme, std::vector<ThemeCompileDiagnostic>& diagnostics) {
+    ThemeRuleSheet sheet{};
+    bool bound = false;
+    if (!detail::compile_inline_style_sheet(text, anatomy, stable_id, file, theme, diagnostics, sheet, bound)) {
+        return nullptr;
+    }
+    const PrimitiveRegistry& registry = detail::sheet_primitive_registry(theme.engine().registry());
     const CompiledThemeRules* const against = bound ? &theme.engine().rules() : nullptr;
     std::shared_ptr<ControlInlineStyle> style = gui_forms::detail::make_library_shared<ControlInlineStyle>();
     (*style).text = std::string(text);
@@ -1957,7 +1970,7 @@ bool theme_look_definition(const ThemeRule& rule, std::size_t from, std::span<co
 
 } // namespace
 
-std::shared_ptr<const CompiledThemeRules> detail::compile_theme_look(
+std::shared_ptr<const CompiledThemeRules> detail::compiler_entry::compile_theme_look(
     std::string_view text, std::string_view file, std::span<const ControlAnatomy> controls, const Theme& theme,
     std::vector<ThemeCompileDiagnostic>& diagnostics) {
     const detail::ThemeSourceRecord& record = ThemeAccess::source(theme);
@@ -2067,7 +2080,7 @@ std::shared_ptr<const CompiledThemeRules> detail::compile_theme_look(
     return compiled;
 }
 
-detail::BuiltInThemeCompilation detail::compile_built_in_theme(const ThemeDefinition& floor, std::string_view file,
+detail::BuiltInThemeCompilation detail::compiler_entry::compile_built_in_theme(const ThemeDefinition& floor, std::string_view file,
                                                                std::string_view sheet,
                                                                std::span<const ControlAnatomy> given,
                                                                const SystemColourHints& colours) {
@@ -2132,7 +2145,7 @@ ControlVisualRecipe floor_recipe_structure(const SheetStructure& structure) {
 
 } // namespace
 
-detail::FloorTheme detail::evaluate_floor_theme(std::string_view id, std::string_view file, std::string_view sheet,
+detail::FloorTheme detail::compiler_entry::evaluate_floor_theme(std::string_view id, std::string_view file, std::string_view sheet,
                                                 std::string_view dark_file, std::string_view dark_sheet,
                                                 const SheetStructure* structure, const SystemColourHints& colours) {
     FloorTheme result{};
@@ -2205,7 +2218,7 @@ detail::FloorTheme detail::evaluate_floor_theme(std::string_view id, std::string
     return result;
 }
 
-detail::FloorSheetEvaluation detail::evaluate_floor_sheet(std::string_view file, std::string_view sheet,
+detail::FloorSheetEvaluation detail::compiler_entry::evaluate_floor_sheet(std::string_view file, std::string_view sheet,
                                                           const ControlVisualRecipe& structure,
                                                           ThemeDefinition& definition,
                                                           const SystemColourHints& colours) {
@@ -2225,5 +2238,15 @@ detail::FloorSheetEvaluation detail::evaluate_floor_sheet(std::string_view file,
     result.evaluated = true;
     return result;
 }
+
+// The compiler's entries (theme_compiler_seam.hpp), named only by a bakes
+// source that keeps the compiler.
+const detail::ThemeCompilerEntries detail::theme_compiler_entries{
+    &detail::compiler_entry::compile_theme_package,   &detail::compiler_entry::compile_theme_package_counted,
+    &detail::compiler_entry::validate_theme_packages, &detail::compiler_entry::compile_theme_packages,
+    &detail::compiler_entry::compile_installed_theme, &detail::compiler_entry::compile_user_theme,
+    &detail::compiler_entry::compile_inline_style,    &detail::compiler_entry::compile_theme_look,
+    &detail::compiler_entry::compile_built_in_theme,  &detail::compiler_entry::evaluate_floor_theme,
+    &detail::compiler_entry::evaluate_floor_sheet,    &detail::compiler_entry::compile_built_in_package};
 
 } // namespace gui_forms

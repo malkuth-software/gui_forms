@@ -34,8 +34,8 @@
 # optimisation (GUI_FORMS_LTO) merges with llvm-ar too: its archives hold
 # LLVM 23 bitcode, whose symbols Apple's libtool reads through Xcode's
 # libLTO, an older LLVM, and ld64.lld needs them in the archive's index.
-# A macOS build on Linux or Windows (STXlib's cmake/macos-from-linux.cmake)
-# has no libtool and merges with llvm-ar, in the Darwin archive format.
+# A macOS build through STXlib's cmake/macos-from-linux.cmake uses nothing of
+# Apple's on any host and merges with llvm-ar, in the Darwin archive format.
 if(NOT TARGET gui_forms_application OR EMSCRIPTEN)
     return()
 endif()
@@ -59,7 +59,7 @@ foreach(_gf_package_dependency IN ITEMS stx_skia::stx_skia gui_forms_theme_bakes
 endforeach()
 
 set(_gf_package_libtool OFF)
-if(APPLE AND CMAKE_HOST_APPLE AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE)
+if(APPLE AND CMAKE_HOST_APPLE AND NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE)
     set(_gf_package_libtool ON)
 endif()
 # A merger cached by a configure with the other LTO setting is found again.
@@ -143,6 +143,10 @@ find_dependency(X11)
 find_dependency(PkgConfig)
 if(NOT TARGET PkgConfig::GUI_FORMS_ATK)
     pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET @GUI_FORMS_LINUX_PKG_MODULES_TEXT@)
+    # One link order on every build machine (GUI.Forms' CMakeLists.txt).
+    get_target_property(_gui_forms_atk_libraries PkgConfig::GUI_FORMS_ATK INTERFACE_LINK_LIBRARIES)
+    list(SORT _gui_forms_atk_libraries)
+    set_target_properties(PkgConfig::GUI_FORMS_ATK PROPERTIES INTERFACE_LINK_LIBRARIES "${_gui_forms_atk_libraries}")
 endif()
 ]=])
     # The modules the host was built with (GUI_FORMS_LINUX_ACCESSIBILITY).

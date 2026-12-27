@@ -23,8 +23,14 @@ namespace gui_forms::render {
 // Ends stx_skia for the process (SkGraphics::Shutdown): frees its caches and
 // singletons. Application::shutdown calls it once, after every SkiaRaster and
 // every image or font registered through one is destroyed. Any later stx_skia
-// use stops the program.
+// use stops the program, unless restart_skia_library came between.
 void shutdown_skia_library();
+
+// Begins stx_skia again, directly after shutdown_skia_library
+// (SkGraphics::Restart; at any other time it stops the program). For a guest
+// module alone, which its host may use again without unloading it
+// (src/host/guest/guest_module.cpp); Application::shutdown never calls it.
+void restart_skia_library();
 
 class SkiaRaster final : public Painter {
 public:
@@ -345,6 +351,9 @@ public:
     void draw_image_region_sampled(ImageId image, Rect source,
                                    Rect destination, ImageSampling sampling,
                                    double opacity) override;
+    // Through the projective matrix that takes the region's corners to the
+    // quad's (SkMatrix::setPolyToPoly), linear sampling, antialiased edges.
+    void draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity) override;
     void fill_image_pattern(ImageId image, Size source_pixel_size,
                             Rect destination, Size logical_tile_size,
                             ImagePatternWrap wrap, double opacity) override;
@@ -365,6 +374,11 @@ public:
     // allocated. Each draws its content directly, clipped to its bounds,
     // without its opacity or composite.
     [[nodiscard]] std::uint64_t group_refusals() const noexcept;
+    // The bytes the paint groups' isolation surfaces hold between frames:
+    // each is sized to its group's device rectangle within the damage, and
+    // end_frame lets go of one that no group of this frame needed, or that
+    // is more than twice the largest that did.
+    [[nodiscard]] std::uint64_t group_surface_bytes() const noexcept;
     // Path clips rasterised since the raster was made: each mask clip_path
     // makes (once per path, shared by the composites and Skia's draws), and
     // each path Skia's clip follows itself. A paint list's kept coverage

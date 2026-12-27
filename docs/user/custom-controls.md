@@ -428,7 +428,11 @@ declared parts stops the process.
 ## When your routines run
 
 Your paint routines (`on_paint_background`, `on_paint`, `on_paint_overlay`)
-run in the frame's describe step, never while the window draws:
+run in the frame's describe step, never while the window draws. What
+`on_paint_overlay` draws lies beneath your control's children unless your
+class answers `paints_overlay` with true, for its whole life: it is then
+drawn above them, and `overlay_hit_rectangles` names where it takes the
+pointer before them. The routines run:
 
 - once a frame at most, and only when your control owes its description
   and is shown;

@@ -20,9 +20,9 @@ method into your own project. The method works only when it is copied exactly.
 
 ## The loop: edit, commit, push
 
-A push needs no build step by hand. `.github/workflows/native.yml` runs one job per platform (`macos-15`,
-`ubuntu-24.04`, `ubuntu-24.04-arm`, `windows-2022`, and `windows-11-arm` on a
-push to `main`). Each job:
+A push needs no build step by hand. `.github/workflows/native.yml` runs one job per platform (`ubuntu-24.04`,
+`ubuntu-24.04-arm`, `windows-2022`, `windows-11-arm` on a push to `main`, and macOS arm64 on the
+Linux build host, whose result `macos-15` runs). Each job:
 
 1. reuses an earlier successful result for the identical tree if one exists;
 2. otherwise restores the closest object cache, compiles only what changed
@@ -75,7 +75,7 @@ deployment target and the matched libc++ runtime in `GUI_FORMS_LLVM_RUNTIME`.
 
 | Platform | Runner | Compiler source |
 |---|---|---|
-| macOS arm64 | `macos-15` | Our `llvm-23.1.7-gf1-macos-arm64` package (template_harness `harness/pinned_toolchain.py`) and the pinned, patched `ld64.lld` (template_harness `harness/toolchain.lock`), plus libc++, libc++abi and libunwind built from SHA-256-pinned 23.1.7 source for macOS 14 (`tools/build_macos_runtimes.py`) |
+| macOS arm64 | the Linux build host (`macos-15` runs the result) | The pinned LLVM 23.1.7 of the Linux row with the patched `ld64.lld` built for linux-x64 (template_harness `harness/toolchain.lock`, `[lld_host."linux-x64"]`), STXlib's `cmake/macos-from-linux.cmake` and generated declarations, and STXlib's libc++, libc++abi, libunwind and compiler-rt built from SHA-256-pinned 23.1.7 source for macOS 14 (`tools/macos_cross.py`) |
 | Linux x64, arm64 | `ubuntu-24.04`, `ubuntu-24.04-arm` | LLVM's own 23.1.7 release archive, sha256-pinned in template_harness `harness/toolchain.lock` and installed by `harness/linux_llvm.py` as `/usr/lib/llvm-23` |
 | Windows x64, arm64 | `windows-2022`, `windows-11-arm` | LLVM's own `clang+llvm-23.1.7-<arch>-pc-windows-msvc` archive with CMake's, Ninja's and ccache's own releases, sha256-pinned in template_harness `harness/windows_toolchain.json`, building `<arch>-pc-windows-msvc` on STXlib's own runtime (`tools/own_runtime.py`) |
 

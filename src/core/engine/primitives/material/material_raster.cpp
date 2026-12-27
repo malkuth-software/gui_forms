@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <utility>
 
 namespace gui_forms::detail {
 namespace {
@@ -116,6 +117,12 @@ double material_raster_outset(const SurfaceMaterial& material) noexcept {
 
 std::shared_ptr<const PartRaster> bake_material_raster(const SurfaceMaterial& authored, Size logical_size,
                                                        DeviceScale scale, double outset) {
+    return bake_material_raster(authored, logical_size, scale, outset, nullptr);
+}
+
+std::shared_ptr<const PartRaster> bake_material_raster(const SurfaceMaterial& authored, Size logical_size,
+                                                       DeviceScale scale, double outset,
+                                                       MaterialReferences* const references) {
     const double value = scale.value;
     if (!(value >= minimum_device_scale && value <= maximum_device_scale)) {
         return nullptr;
@@ -149,32 +156,91 @@ std::shared_ptr<const PartRaster> bake_material_raster(const SurfaceMaterial& au
     const PrimitiveSlicePlan plan = engine_primitives::material_slice_plan(material, target, extent, outset);
     const bool sliced =
         plan.across.outcome == SliceAxisOutcome::sliced || plan.down.outcome == SliceAxisOutcome::sliced;
-    PrimitiveTarget baked = target;
-    DeviceExtent baked_extent = extent;
-    if (sliced) {
-        baked.logical_size = plan.reference_size;
-        baked_extent = plan.reference_extent;
-    }
-    const engine_primitives::BakeEffort effort = engine_primitives::material_bake_effort(material, baked, outset);
-    if (effort > engine_primitives::maximum_material_bake_effort) {
-        return nullptr;
-    }
-    const std::shared_ptr<PartRaster> drawn = PartRaster::create(baked_extent, scale);
-    if (!drawn) {
-        return nullptr;
-    }
-    engine_primitives::bake_material(material, baked, (*drawn).view(), outset);
     if (!sliced) {
+        const engine_primitives::BakeEffort effort = engine_primitives::material_bake_effort(material, target, outset);
+        if (effort > engine_primitives::maximum_material_bake_effort) {
+            return nullptr;
+        }
+        const std::shared_ptr<PartRaster> drawn = PartRaster::create(extent, scale);
+        if (!drawn) {
+            return nullptr;
+        }
+        engine_primitives::bake_material(material, target, (*drawn).view(), outset);
         record_material_interior(*drawn, material, logical_size, value, outset);
         return drawn;
     }
-    const std::shared_ptr<PartRaster> assembled = PartRaster::create(extent, scale);
-    if (!assembled) {
-        return nullptr;
+    // Sliced: the raster is the reference through the plan's slices, the
+    // reference shared by every control of this material (E7r).
+    std::shared_ptr<const PartRaster> reference{};
+    if (references != nullptr) {
+        reference = (*references).find(material, plan.reference_extent, scale, outset);
     }
-    assemble_slices(*drawn, plan, (*assembled).view());
-    record_material_interior(*assembled, material, logical_size, value, outset);
-    return assembled;
+    if (!reference) {
+        PrimitiveTarget baked = target;
+        baked.logical_size = plan.reference_size;
+        const engine_primitives::BakeEffort effort = engine_primitives::material_bake_effort(material, baked, outset);
+        if (effort > engine_primitives::maximum_material_bake_effort) {
+            return nullptr;
+        }
+        const std::shared_ptr<PartRaster> drawn = PartRaster::create(plan.reference_extent, scale);
+        if (!drawn) {
+            return nullptr;
+        }
+        engine_primitives::bake_material(material, baked, (*drawn).view(), outset);
+        // The reference's interior, mapped through the slices to the raster's.
+        record_material_interior(*drawn, material, plan.reference_size, value, outset);
+        reference = drawn;
+        if (references != nullptr) {
+            (*references).hold(material, plan.reference_extent, scale, outset, reference);
+        }
+    }
+    std::shared_ptr<PartRaster> raster = PartRaster::create_sliced(reference, part_raster_slices(plan), extent);
+    return raster;
+}
+
+std::shared_ptr<const PartRaster> MaterialReferences::find(const SurfaceMaterial& material, const DeviceExtent extent,
+                                                           const DeviceScale scale, const double outset) noexcept {
+    for (Entry& entry : entries_) {
+        if (entry.extent == extent && entry.scale == scale && entry.outset == outset && entry.material == material) {
+            uses_ = uses_ + 1U;
+            entry.last_used = uses_;
+            return entry.reference;
+        }
+    }
+    return nullptr;
+}
+
+void MaterialReferences::hold(const SurfaceMaterial& material, const DeviceExtent extent, const DeviceScale scale,
+                              const double outset, std::shared_ptr<const PartRaster> reference) {
+    if (!reference) {
+        return;
+    }
+    const std::size_t incoming = (*reference).held_bytes();
+    if (incoming > material_reference_budget_bytes) {
+        return;
+    }
+    // The least recently used go first until the reference fits.
+    while (bytes_ + incoming > material_reference_budget_bytes && !entries_.empty()) {
+        std::size_t oldest = 0U;
+        for (std::size_t index = 1U; index < entries_.size(); ++index) {
+            if (entries_[index].last_used < entries_[oldest].last_used) {
+                oldest = index;
+            }
+        }
+        bytes_ = bytes_ - (*entries_[oldest].reference).held_bytes();
+        entries_[oldest] = std::move(entries_.back());
+        entries_.pop_back();
+    }
+    uses_ = uses_ + 1U;
+    Entry entry{};
+    entry.material = material;
+    entry.extent = extent;
+    entry.scale = scale;
+    entry.outset = outset;
+    entry.reference = std::move(reference);
+    entry.last_used = uses_;
+    entries_.push_back(std::move(entry));
+    bytes_ = bytes_ + incoming;
 }
 
 } // namespace gui_forms::detail

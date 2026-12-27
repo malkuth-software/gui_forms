@@ -1,8 +1,10 @@
 #include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/collections/array.hpp"
 #include "../../../core/collections/vector.hpp"
 #include "gui_forms/controls/plot_series_item.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -21,14 +23,11 @@ namespace {
 
 // The PlotSeriesKind enumeration, numbered as declared. Static storage; any
 // thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> plot_series_kind_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "plot_series_kind",
-            {{"line", 0}, {"stairs", 1}, {"scatter", 2}, {"shaded", 3}, {"bars", 4}, {"stems", 5}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 6U> plot_series_kind_enum_choices{{
+    {"line", 0}, {"stairs", 1}, {"scatter", 2}, {"shaded", 3}, {"bars", 4}, {"stems", 5},
+}};
+constexpr PropertyEnumerationSpec plot_series_kind_enum_spec{"plot_series_kind", plot_series_kind_enum_choices, false};
+constexpr PropertyEnumerationSource plot_series_kind_enum = &property_enumeration<plot_series_kind_enum_spec>;
 
 // Whether `xs` never decreases, gaps aside.
 bool never_decreases(std::span<const double> xs) noexcept {

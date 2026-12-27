@@ -1,6 +1,8 @@
 // The browser host's program half (web_surface_host.hpp): the canvas as the
 // window manager's surface, and the public entry points (web_host.hpp).
 #include "../../../core/collections/array.hpp"
+#include "gui_forms/detail/environment.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "../../../host/web/application/web_surface_host.hpp"
 #include "../../../host/web/fonts/sealed_pages_web.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
@@ -13,6 +15,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -20,7 +23,18 @@
 #include <vector>
 
 #if defined(__EMSCRIPTEN__)
+#include <emscripten/atomic.h>
+#include <emscripten/emscripten.h>
+#include <emscripten/eventloop.h>
+#include <emscripten/proxying.h>
+#include <emscripten/heap.h>
 #include <emscripten/threading.h>
+#include <malloc.h>
+#include <pthread.h>
+#include <unistd.h>
+
+// The linker's end of the static data and the main stack.
+extern "C" char __heap_base;
 #endif
 
 namespace gui_forms::host::web_detail {
@@ -36,12 +50,137 @@ namespace {
 // the run and the page may read it until the document goes away.
 WebPresentFrame present_record{};
 
+WebPresentVariant record_variant() noexcept {
+    const WebPresentVariant variant = static_cast<WebPresentVariant>(present_record.variant.load());
+    return variant;
+}
+
+bool presenter_variant(WebPresentVariant variant) noexcept {
+    const bool presenter = variant == WebPresentVariant::presenter ||
+                           variant == WebPresentVariant::presenter_page_paced || variant == WebPresentVariant::bitmap;
+    return presenter;
+}
+
+#if defined(__EMSCRIPTEN__)
+// On the presenter's thread: a ring delivered as a proxied call.
+void presenter_doorbell(void* unused) {
+    static_cast<void>(unused);
+    gf_web_js_presenter_doorbell();
+}
+
+// The presenter's start routine. Everything it does after this is a
+// callback in its worker's event loop: it returns with the runtime kept
+// alive, so the worker never blocks and goes back to the browser.
+void* presenter_main(void* unused) {
+    static_cast<void>(unused);
+    gf_web_js_presenter_start(&present_record);
+    // The page hands this thread its canvas once its listener is installed.
+    const std::uint32_t self = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pthread_self()));
+    gf_web_js_presenter_ready(&present_record, self);
+    emscripten_runtime_keepalive_push();
+    return nullptr;
+}
+
+// Starts the presenter; false when no thread could be made.
+bool start_presenter() {
+    pthread_attr_t attributes;
+    if (pthread_attr_init(&attributes) != 0) {
+        return false;
+    }
+    static_cast<void>(pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED));
+    pthread_t thread{};
+    const int created = pthread_create(&thread, &attributes, &presenter_main, nullptr);
+    static_cast<void>(pthread_attr_destroy(&attributes));
+    if (created != 0) {
+        return false;
+    }
+    present_record.presenter.store(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread)));
+    return true;
+}
+#endif
+
+} // namespace
+
+void ring_presenter() noexcept {
+#if defined(__EMSCRIPTEN__)
+    present_record.doorbell.fetch_add(1U);
+    // Read after the ring: a presenter that sets its wake mode later reads
+    // the record when it starts, so it sees this ring as well.
+    const WebPresenterWake wake = static_cast<WebPresenterWake>(present_record.wake_mode.load());
+    if (wake == WebPresenterWake::notify) {
+        static_cast<void>(emscripten_atomic_notify(&present_record.doorbell, UINT32_MAX));
+        return;
+    }
+    const std::uint32_t thread = present_record.presenter.load();
+    if (wake == WebPresenterWake::proxied && thread != 0U) {
+        const pthread_t target = reinterpret_cast<pthread_t>(static_cast<std::uintptr_t>(thread));
+        static_cast<void>(
+            emscripten_proxy_async(emscripten_proxy_get_system_queue(), target, &presenter_doorbell, nullptr));
+    }
+#endif
+}
+
+void web_memory_census(double* out) noexcept {
+#if defined(__EMSCRIPTEN__)
+    // Linear memory and its break; dlmalloc's own statistics (C code, and
+    // what malloc serves; STXlib takes its regions from the break beside
+    // it); the surface; the stack a thread gets by default.
+    const struct mallinfo info = mallinfo();
+    pthread_attr_t attributes;
+    std::size_t stack = 0U;
+    if (pthread_attr_init(&attributes) == 0) {
+        static_cast<void>(pthread_attr_getstacksize(&attributes, &stack));
+        static_cast<void>(pthread_attr_destroy(&attributes));
+    }
+    out[0] = static_cast<double>(emscripten_get_heap_size());
+    out[1] = static_cast<double>(reinterpret_cast<std::uintptr_t>(sbrk(0)));
+    out[2] = static_cast<double>(reinterpret_cast<std::uintptr_t>(&__heap_base));
+    out[3] = static_cast<double>(static_cast<unsigned int>(info.arena));
+    out[4] = static_cast<double>(static_cast<unsigned int>(info.hblkhd));
+    out[5] = static_cast<double>(static_cast<unsigned int>(info.uordblks));
+    out[6] = static_cast<double>(static_cast<unsigned int>(info.fordblks));
+    out[7] = static_cast<double>(present_record.width) * static_cast<double>(present_record.height) * 4.0;
+    out[8] = static_cast<double>(stack);
+#else
+    static_cast<void>(out);
+#endif
+}
+
+void note_web_input() noexcept {
+#if defined(__EMSCRIPTEN__)
+    double none = 0.0;
+    static_cast<void>(present_record.input_at.compare_exchange_strong(none, emscripten_get_now()));
+#endif
+}
+
+namespace {
+
+// The program's slots in the record's stats (web_host.js names them).
+enum class ProgramStat : std::size_t {
+    damage_pixels = 20U,
+    moved_pixels = 21U,
+    scrolls_refused = 22U,
+    scroll_refused_pixels = 23U,
+    unused = 24U,
+    turn_ms = 25U,
+    scrolls = 26U,
+    presents = 27U,
+};
+
+void add_stat(ProgramStat slot, double value) noexcept {
+    present_record.stats[static_cast<std::size_t>(slot)] += value;
+}
+
+void set_frame(std::size_t entry, WebFrameField field, double value) noexcept {
+    present_record.frames[entry * WebPresentFrame::frame_fields + static_cast<std::size_t>(field)] = value;
+}
+
 } // namespace
 
 surface_detail::SurfaceInputQueue& web_input_queue() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static surface_detail::SurfaceInputQueue* const queue = new surface_detail::SurfaceInputQueue();
-    return *queue;
+    static gui_forms::detail::ProcessStatic<surface_detail::SurfaceInputQueue> queue{};
+    return queue.get();
 }
 
 std::filesystem::path web_fonts_directory() {
@@ -49,7 +188,7 @@ std::filesystem::path web_fonts_directory() {
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     std::filesystem::path directory("/gui_forms/fonts");
 #else
-    const char* override_path = std::getenv("GUI_FORMS_FONT_DIR");
+    const char* override_path = gui_forms::detail::environment_value("GUI_FORMS_FONT_DIR");
     std::filesystem::path directory =
         override_path != nullptr && override_path[0] != '\0' ? std::filesystem::path(override_path)
                                                              : std::filesystem::path("/gui_forms/fonts");
@@ -80,6 +219,19 @@ surface_detail::SurfaceHostStart WebSurfaceHost::start() {
     double height = 0.0;
     double ratio = 1.0;
     gf_web_js_attach(&present_record, &width, &height, &ratio);
+    // The page chose who presents by its features (web_host.js,
+    // pageVariant). A presenter that cannot be made leaves the page's main
+    // thread presenting, as where there is no OffscreenCanvas.
+    if (presenter_variant(record_variant())) {
+        bool started = false;
+#if defined(__EMSCRIPTEN__)
+        started = start_presenter();
+#endif
+        if (!started) {
+            present_record.variant.store(static_cast<std::uint32_t>(WebPresentVariant::legacy));
+            gf_web_js_present_on_page();
+        }
+    }
     surface_detail::SurfaceHostStart start{};
     start.extent = Size{std::max(1.0, width), std::max(1.0, height)};
     start.scale = std::isfinite(ratio) && ratio > 0.0 ? ratio : 1.0;
@@ -102,9 +254,18 @@ surface_detail::SurfaceView WebSurfaceHost::acquire_surface(std::uint32_t width,
         return view;
     }
     const std::size_t bytes = static_cast<std::size_t>(wanted);
-    surface_.assign(bytes, 0U);
+    // Kept across presents: a compose writes only its rectangles, and the
+    // page uploads only those, so clearing the whole buffer each frame (12
+    // MB at 1024x768 and a scale of 2) bought nothing. A new size starts
+    // clear.
+    if (surface_.size() != bytes) {
+        surface_.assign(bytes, 0U);
+    }
     width_ = width;
     height_ = height;
+#if defined(__EMSCRIPTEN__)
+    acquired_at_ = emscripten_get_now();
+#endif
     view.pixels = surface_.data();
     view.row_bytes = static_cast<std::size_t>(width) * 4U;
     view.width = width;
@@ -112,21 +273,177 @@ surface_detail::SurfaceView WebSurfaceHost::acquire_surface(std::uint32_t width,
     return view;
 }
 
-surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const surface_detail::SurfaceDeviceRect> damage) {
+surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                             std::span<const surface_detail::SurfaceMove> moves) {
     if (surface_.empty() || present_record.pending.load(std::memory_order_acquire) != 0U) {
         return surface_detail::SurfacePresentResult::failed;
     }
-    present_record.width = width_;
-    present_record.height = height_;
-    present_record.pixels = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface_.data()));
-    present_record.row_bytes = width_ * 4U;
-    static_cast<void>(fill_web_present_rects(present_record, damage));
+    surface_detail::SurfaceView view{};
+    view.pixels = surface_.data();
+    view.row_bytes = static_cast<std::size_t>(width_) * 4U;
+    view.width = width_;
+    view.height = height_;
+    const surface_detail::SurfacePresentResult result = publish(view, damage, moves);
+    return result;
+}
+
+surface_detail::SurfacePresentResult WebSurfaceHost::present_from(
+    const surface_detail::SurfaceView& source, std::span<const surface_detail::SurfaceDeviceRect> damage,
+    std::span<const surface_detail::SurfaceMove> moves) {
+    if (source.pixels == nullptr || present_record.pending.load(std::memory_order_acquire) != 0U) {
+        return surface_detail::SurfacePresentResult::failed;
+    }
+    // The page reads the window's raster, so the surface, which would hold
+    // a copy of it, goes: a window's worth of memory (6 MB at 1024 by 768
+    // and a scale of 2). The manager acquires it anew, and composes it
+    // whole, when something is drawn over the window again.
+    if (!surface_.empty()) {
+        std::vector<std::uint8_t>().swap(surface_);
+    }
+    const surface_detail::SurfacePresentResult result = publish(source, damage, moves);
+    return result;
+}
+
+surface_detail::SurfacePresentResult WebSurfaceHost::publish(const surface_detail::SurfaceView& view,
+                                                             std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                             std::span<const surface_detail::SurfaceMove> moves) {
+    present_record.width = view.width;
+    present_record.height = view.height;
+    present_record.pixels = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view.pixels));
+    present_record.row_bytes = static_cast<std::uint32_t>(view.row_bytes);
+    static_cast<void>(fill_web_present(present_record, damage, moves, joined_));
+#if defined(__EMSCRIPTEN__)
+    present_record.published_at = emscripten_get_now();
+#endif
+    record_frame(damage, moves);
+    present_record.published.fetch_add(1U);
     present_record.pending.store(1U, std::memory_order_release);
-    gf_web_js_request_present();
+    if (presenter_variant(record_variant())) {
+        // The presenter uploads on the ring and releases the pixels with
+        // the presented record: the wait is one upload, not a display frame.
+        ring_presenter();
+    } else {
+        gf_web_js_request_present();
+    }
     return surface_detail::SurfacePresentResult::pending;
 }
 
-void WebSurfaceHost::want_frames(bool wanted) { gf_web_js_want_frames(wanted ? 1 : 0); }
+void WebSurfaceHost::record_frame(std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                  std::span<const surface_detail::SurfaceMove> moves) noexcept {
+    const std::uint32_t seq = present_record.published.load() + 1U;
+    const std::size_t entry = (seq - 1U) % WebPresentFrame::frame_entries;
+    std::fill_n(present_record.frames.begin() + static_cast<std::ptrdiff_t>(entry * WebPresentFrame::frame_fields),
+                WebPresentFrame::frame_fields, 0.0);
+    const double presented_at = present_record.published_at;
+    const double input_at = present_record.input_at.exchange(0.0);
+    set_frame(entry, WebFrameField::seq, static_cast<double>(seq));
+    set_frame(entry, WebFrameField::acquired_at, acquired_at_);
+    set_frame(entry, WebFrameField::presented_at, presented_at);
+    set_frame(entry, WebFrameField::previous_release_at, present_record.released_at);
+    set_frame(entry, WebFrameField::input_at, input_at);
+    double area = 0.0;
+    std::int32_t left = INT32_MAX;
+    std::int32_t top = INT32_MAX;
+    std::int32_t right = INT32_MIN;
+    std::int32_t bottom = INT32_MIN;
+    for (const surface_detail::SurfaceDeviceRect& rect : damage) {
+        area += static_cast<double>(rect.right - rect.left) * static_cast<double>(rect.bottom - rect.top);
+        left = std::min(left, rect.left);
+        top = std::min(top, rect.top);
+        right = std::max(right, rect.right);
+        bottom = std::max(bottom, rect.bottom);
+    }
+    set_frame(entry, WebFrameField::rect_count, static_cast<double>(damage.size()));
+    set_frame(entry, WebFrameField::damage_pixels, area);
+    if (!damage.empty()) {
+        set_frame(entry, WebFrameField::damage_left, left);
+        set_frame(entry, WebFrameField::damage_top, top);
+        set_frame(entry, WebFrameField::damage_right, right);
+        set_frame(entry, WebFrameField::damage_bottom, bottom);
+    }
+    double moved = 0.0;
+    for (const surface_detail::SurfaceMove& move : moves) {
+        moved += static_cast<double>(move.source.right - move.source.left) *
+                 static_cast<double>(move.source.bottom - move.source.top);
+    }
+    for (std::size_t index = 0U; index < std::min<std::size_t>(damage.size(), 3U); ++index) {
+        const std::size_t first = static_cast<std::size_t>(WebFrameField::first_rects) + index * 4U;
+        present_record.frames[entry * WebPresentFrame::frame_fields + first] = damage[index].left;
+        present_record.frames[entry * WebPresentFrame::frame_fields + first + 1U] = damage[index].top;
+        present_record.frames[entry * WebPresentFrame::frame_fields + first + 2U] = damage[index].right;
+        present_record.frames[entry * WebPresentFrame::frame_fields + first + 3U] = damage[index].bottom;
+    }
+    if (!moves.empty()) {
+        set_frame(entry, WebFrameField::move_left, moves[0].source.left);
+        set_frame(entry, WebFrameField::move_top, moves[0].source.top);
+        set_frame(entry, WebFrameField::move_right, moves[0].source.right);
+        set_frame(entry, WebFrameField::move_bottom, moves[0].source.bottom);
+        set_frame(entry, WebFrameField::move_dx, moves[0].dx);
+        set_frame(entry, WebFrameField::move_dy, moves[0].dy);
+    }
+    set_frame(entry, WebFrameField::move_count, static_cast<double>(moves.size()));
+    set_frame(entry, WebFrameField::moved_pixels, moved);
+    // The trace's records of this compose: those after the last present read.
+    const std::size_t kept = trace_.fill(trace_records_);
+    const std::uint64_t total = trace_.total();
+    const std::uint64_t fresh = std::min<std::uint64_t>(total - trace_read_, kept);
+    trace_read_ = total;
+    double scrolls = 0.0;
+    double scroll_pixels = 0.0;
+    double refused = 0.0;
+    double refused_pixels = 0.0;
+    for (std::size_t index = kept - static_cast<std::size_t>(fresh); index < kept; ++index) {
+        const presentation::PresentTraceRecord& record = trace_records_[index];
+        if (record.event == presentation::PresentTraceEvent::scroll) {
+            scrolls += 1.0;
+            scroll_pixels += static_cast<double>(record.pixel_count);
+        } else if (record.event == presentation::PresentTraceEvent::scroll_refused) {
+            refused += 1.0;
+            refused_pixels += static_cast<double>(record.pixel_count);
+        }
+    }
+    set_frame(entry, WebFrameField::scrolls, scrolls);
+    set_frame(entry, WebFrameField::scroll_pixels, scroll_pixels);
+    set_frame(entry, WebFrameField::scrolls_refused, refused);
+    set_frame(entry, WebFrameField::scroll_refused_pixels, refused_pixels);
+    set_frame(entry, WebFrameField::surface_pixels,
+              static_cast<double>(present_record.width) * static_cast<double>(present_record.height));
+    add_stat(ProgramStat::presents, 1.0);
+    add_stat(ProgramStat::damage_pixels, area);
+    add_stat(ProgramStat::moved_pixels, moved);
+    add_stat(ProgramStat::scrolls, scrolls);
+    add_stat(ProgramStat::scrolls_refused, refused);
+    add_stat(ProgramStat::scroll_refused_pixels, refused_pixels);
+    // From the later of the last release and the first input since: the
+    // records handled, the windows' paint and the compose.
+    add_stat(ProgramStat::turn_ms, presented_at - std::max(present_record.released_at, input_at));
+}
+
+presentation::PresentTrace* WebSurfaceHost::presentation_trace() noexcept {
+    trace_.set_enabled(true);
+    return &trace_;
+}
+
+void WebSurfaceHost::want_frames(bool wanted) {
+    present_record.frames_wanted.store(wanted ? 1U : 0U);
+    // The pacing thread posts the frame records: the presenter reads the
+    // word on the ring (and tells the page where the page paces), or the
+    // page's main thread hears it here.
+    if (presenter_variant(record_variant())) {
+        ring_presenter();
+        return;
+    }
+    gf_web_js_want_frames(wanted ? 1 : 0);
+}
+
+presentation::PresentPolicy WebSurfaceHost::presentation_policy() const {
+    // The page applies a present's moves on its texture and uploads only
+    // the exposed bands and the damage, so a scroll copy saves both the
+    // window's paint and the upload. GUI_FORMS_PRESENT adds nothing here.
+    presentation::PresentPolicy policy = SurfaceHost::presentation_policy();
+    policy.host_scroll = true;
+    return policy;
+}
 
 void WebSurfaceHost::set_title(std::string_view title) {
     const std::string text(title);
@@ -147,6 +464,16 @@ void WebSurfaceHost::place_text_input(Rect caret, bool editing) {
 }
 
 void WebSurfaceHost::toggle_full_screen() { gf_web_js_full_screen(); }
+
+HostServiceStatus WebSurfaceHost::open_url(std::string_view url, HostUrlPlacement placement) {
+    const std::string address(url);
+    const int same_view = placement == HostUrlPlacement::this_view ? 1 : 0;
+    if (gf_web_js_open_url(address.c_str(), same_view) == 0) {
+        const HostServiceStatus refused{HostServiceError::backend_failure};
+        return refused;
+    }
+    return {};
+}
 
 HostServiceStatus WebSurfaceHost::start_dialog(const HostDialogRequest& request, std::uint64_t ticket) {
     // The page carries the ticket as a JavaScript number, exact below 2^53.
@@ -292,7 +619,9 @@ HostCapabilities web_capabilities() {
                 HostCapability::window_ordering | HostCapability::transparent_windows |
                 HostCapability::compositor_notifications | HostCapability::transient_surfaces |
                 // The canvas outside the browser's visual viewport (stage VA).
-                HostCapability::safe_insets,
+                HostCapability::safe_insets |
+                // Addresses open in this tab or a new one (open_url).
+                HostCapability::open_url,
             pc_key_map()};
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).

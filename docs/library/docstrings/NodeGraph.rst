@@ -46,7 +46,8 @@ undo_limits
     default. When a new step passes either limit the oldest steps are
     dropped, except the newest, which always stays. `maximum_steps` 0 turns
     recording off and empties the log. `set_undo_limits` discards the redo
-    steps, applies the new bound and reserves the step table.
+    steps, applies the new bound at once, also while a group is open, and
+    reserves the step table.
 undo_steps
     The number of steps `undo` can revert.
 redo_steps
@@ -55,6 +56,12 @@ redo_steps
 undo_bytes
     The log's size estimate in bytes: each record's fixed size plus the
     texts, ports and positions it keeps. `undo_limits` bounds it.
+formed_steps
+    The steps formed since the graph was made, less those a rollback took
+    back. The bound dropping old steps, `undo`, `redo`, `clear_undo` and
+    `load` leave it as it is, so a consumer that keeps a list of its own
+    beside the log reads from it how many steps a change formed, and from
+    `undo_steps` how many the bound dropped.
 
 Methods
 -------
@@ -126,11 +133,13 @@ begin_undo_group
     group forms none.
 end_undo_group
     Closes one level of the open group; closing the outermost level ends
-    the step. `GraphStatus::no_group` when no group is open.
+    the step, and only then does the log's bound drop its oldest steps.
+    `GraphStatus::no_group` when no group is open.
 rollback_undo_group
     Cancels the open group, as Escape during a drag does: reverts every
     operation recorded since the outermost begin, newest first and exactly
-    as undo does, removes the group's step, and closes every level. Lamp
+    as undo does, removes the group's step, and closes every level. The
+    oldest steps are as they were before the group began. Lamp
     writes inside the group stay. `no_group` without an open group;
     `nothing_to_undo` when recording is off, the group then closed with its
     operations kept. Never allocates.

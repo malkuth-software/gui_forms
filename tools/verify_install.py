@@ -78,9 +78,6 @@ def main() -> None:
     parser.add_argument("--feature-components", action="store_true",
                         help="The prefix holds build_sdk.py --features all's components: build and run a consumer "
                              "of Application, TextMasks, Audio and AudioLoopTransport (requires --native)")
-    parser.add_argument("--hosted-client", action="store_true",
-                        help="Build and run tests/hosted_client_consumer: a parent starting a hosted program "
-                             "through Controls, and the program linking HostedClient")
     parser.add_argument("--sdk-consumer", action="store_true",
                         help="Build and run tests/sdk_consumer, which links every public component (the controls, "
                              "a composite, an application font family, the drawing raster seam, TextMasks and the "
@@ -143,13 +140,6 @@ def main() -> None:
                 + package_arguments)
             run(["cmake", "--build", str(feature_build), "--parallel", "2"])
             print(run(["ctest", "--test-dir", str(feature_build), "--output-on-failure"]))
-        if args.hosted_client:
-            hosted: Path = scratch_path / "hosted-client-consumer"
-            shutil.copytree(tests / "tests" / "hosted_client_consumer", hosted)
-            hosted_build: Path = scratch_path / "hosted-client-build"
-            run(["cmake", "-S", str(hosted), "-B", str(hosted_build)] + package_arguments)
-            run(["cmake", "--build", str(hosted_build), "--parallel", "2"])
-            print(run(["ctest", "--test-dir", str(hosted_build), "--output-on-failure"]))
         if args.sdk_consumer:
             # The SDK-consumer link test against this prefix (tools/sdk_consumer_link.py).
             consumer_arguments: list[str] = list(package_arguments[1:])

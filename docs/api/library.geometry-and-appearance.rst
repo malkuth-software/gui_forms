@@ -480,10 +480,16 @@ Related types
      - One part's pixels as the engine keeps them (T2 plan, PartRaster): premultiplied BGRA8 in device pixels, in PartRasterView's layout, made for one display scale.
    * - :cpp:class:`PartRasterInterior <gui_forms::PartRasterInterior>`
      - A rectangle of a part raster's pixels, [left, right) by [top, bottom); empty when right <= left or bottom <= top.
+   * - :cpp:class:`PartRasterPixels <gui_forms::PartRasterPixels>`
+     - A part raster's pixels for one use (PartRaster::lease): ``raster`` is the raster itself when it holds its pixels, or ``assembled``, made from a sliced raster's reference for this use.
    * - :cpp:class:`PartRasterRequest <gui_forms::PartRasterRequest>`
      - What a part needs drawn: the primitive a rule selected, its parameters, the part's target, and the destination extent in device pixels (normally the logical size grown by the primitive's outsets, times the scale, rounded up).
    * - :cpp:class:`PartRasterResult <gui_forms::PartRasterResult>`
      - What ``EnginePartTable::raster_for`` returned: the part's ``raster``, null when ``status`` is ``stale_record`` or ``refused``, and the ``status`` saying whether it was cached, drawn into reused or new storage, drawn without caching, or a shared bake.
+   * - :cpp:class:`PartRasterSliceAxis <gui_forms::PartRasterSliceAxis>`
+     - One axis of a sliced part raster (PartRaster::create_sliced, E7r): kept as long as the reference along it when ``sliced`` is false; otherwise its first ``start`` and last ``end`` pixels are the reference's first and last, and between them the run of ``period`` pixels from ``start`` repeats (a period of 0 is read as 1).
+   * - :cpp:class:`PartRasterSlices <gui_forms::PartRasterSlices>`
+     - Both axes of a sliced part raster.
    * - :cpp:class:`PartRasterView <gui_forms::PartRasterView>`
      - A borrowed destination for one part's pixels.
    * - :cpp:class:`PartRecordAcquisition <gui_forms::PartRecordAcquisition>`
@@ -6829,10 +6835,26 @@ Related types
 
    ``#include <gui_forms/types/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/types/part_raster/part_raster.hpp>`)
 
-   One part's pixels as the engine keeps them (T2 plan, PartRaster): premultiplied BGRA8 in device pixels, in PartRasterView's layout, made for one display scale. Rows are tight: row_bytes is width \* 4. Lifetime: create() makes a raster with every pixel transparent; its maker fills it through view() and then shares it read-only, as std::shared_ptr<const PartRaster>, with every recorded command that composites it (Painter::draw_part_raster). Recorded commands keep it alive until their display chunk is rebuilt or retired.
+   One part's pixels as the engine keeps them (T2 plan, PartRaster): premultiplied BGRA8 in device pixels, in PartRasterView's layout, made for one display scale. Rows are tight: row_bytes is width \* 4. Lifetime: create() makes a raster with every pixel transparent; its maker fills it through view() and then shares it read-only, as std::shared_ptr<const PartRaster>, with every recorded command that composites it (Painter::draw_part_raster). Recorded commands keep it alive until their display chunk is rebuilt or retired. A sliced raster (create_sliced) holds no pixels: it is a shared reference, its slices and the extent they are assembled to. Every part of one material, state and scale shares the one reference, whatever its size, and draws it through its slices; its pixels are assembled only for a use that reads them (lease), and released with that use. Its opacity, opaque interior, digest and the covering() of a reference rectangle are read from the reference, with no assembly.
 
 
    .. rubric:: Properties
+
+   .. cpp:function:: bool sliced() const noexcept
+
+      Whether the raster is sliced (create_sliced), and its reference and slices (null and none otherwise).
+
+   .. cpp:function:: const std::shared_ptr<const PartRaster>& slice_reference() const noexcept
+
+   .. cpp:function:: PartRasterSlices slices() const noexcept
+
+   .. cpp:function:: std::size_t held_bytes() const noexcept
+
+      The pixel bytes the raster was made with: its extent's for a raster of its own, none for a sliced one (its reference is held, and counted, where it is shared). Fixed at creation, so a cache that adds it when it keeps the raster takes the same away when it drops it.
+
+   .. cpp:function:: PartRasterPixels lease() const
+
+      The raster's pixels for one use: itself when it holds them; for a sliced raster, a raster assembled from the reference for this use (null ``raster`` when that allocation fails). Root or render thread; the leased value is never shared with another use.
 
    .. cpp:function:: bool opaque() const noexcept
 
@@ -6848,7 +6870,7 @@ Related types
 
    .. cpp:function:: BorrowedSpan<std::uint8_t> pixels() const& noexcept
 
-      Borrowed from the raster: the sanitizer tree reports a use after the raster died (the last shared owner let it go).
+      Borrowed from the raster: the sanitizer tree reports a use after the raster died (the last shared owner let it go). A sliced raster assembles its pixels at the first call and then keeps them for its life: a reader that does not keep them takes a lease() instead.
 
    .. cpp:function:: DeviceExtent extent() const noexcept
 
@@ -6869,9 +6891,17 @@ Related types
 
       A transparent raster of :cpp:func:`extent <gui_forms::PartRaster::extent>` for display scale :cpp:func:`scale <gui_forms::PartRaster::scale>`, or null when either side exceeds maximum_part_raster_side or the scale is not a finite value in [minimum_device_scale, maximum_device_scale]. An empty extent is allowed and has no pixels.
 
+   .. cpp:function:: static std::shared_ptr<PartRaster> create_sliced(std::shared_ptr<const PartRaster> reference, PartRasterSlices slices, DeviceExtent extent)
+
+      A raster of :cpp:func:`extent <gui_forms::PartRaster::extent>` drawn as ``reference`` assembled along :cpp:func:`slices <gui_forms::PartRaster::slices>`, at the reference's scale; null when the reference is null or itself sliced, a side exceeds maximum_part_raster_side, or the slices do not fit: along a kept axis the extent must be the reference's length; along a sliced one ``start`` + ``end`` must fit both lengths and leave the reference at least ``period`` pixels between them. Its opacity and opaque interior are the reference's, mapped through the slices.
+
+   .. cpp:function:: PartRasterInterior covering(PartRasterInterior reference_rect) const noexcept
+
+      The rectangle of this raster's pixels assembled from the reference pixels in ``reference_rect`` (a rectangle of the reference): every pixel of this raster read from inside it lies inside the answer. The rectangle itself for a raster that is not sliced.
+
    .. cpp:function:: PartRasterView view() noexcept
 
-      The raster as a destination for a primitive: valid while the raster lives and is not shared read-only. Clears the recorded opacity, since the pixels may change through the view, and the opaque interior.
+      The raster as a destination for a primitive: valid while the raster lives and is not shared read-only. Clears the recorded opacity, since the pixels may change through the view, and the opaque interior. A sliced raster has no destination: its view is empty.
 
    .. cpp:function:: void record_opacity() noexcept
 
@@ -6896,6 +6926,18 @@ Related types
    .. cpp:member:: std::uint32_t right
 
    .. cpp:member:: std::uint32_t bottom
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PartRasterPixels final
+
+   ``#include <gui_forms/types/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/types/part_raster/part_raster.hpp>`)
+
+   A part raster's pixels for one use (PartRaster::lease): ``raster`` is the raster itself when it holds its pixels, or ``assembled``, made from a sliced raster's reference for this use. Valid while this value and the leased raster live; the assembled pixels go with this value.
+
+   .. cpp:member:: std::shared_ptr<const PartRaster> assembled
+
+   .. cpp:member:: const PartRaster* raster
 
 .. cpp:namespace:: gui_forms
 
@@ -6930,6 +6972,36 @@ Related types
    .. cpp:member:: PartRasterStatus status
 
       Default: ``{PartRasterStatus::refused}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PartRasterSliceAxis final
+
+   ``#include <gui_forms/types/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/types/part_raster/part_raster.hpp>`)
+
+   One axis of a sliced part raster (PartRaster::create_sliced, E7r): kept as long as the reference along it when ``sliced`` is false; otherwise its first ``start`` and last ``end`` pixels are the reference's first and last, and between them the run of ``period`` pixels from ``start`` repeats (a period of 0 is read as 1).
+
+   .. cpp:member:: bool sliced
+
+   .. cpp:member:: std::uint32_t start
+
+   .. cpp:member:: std::uint32_t end
+
+   .. cpp:member:: std::uint32_t period
+
+      Default: ``{1U}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PartRasterSlices final
+
+   ``#include <gui_forms/types/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/types/part_raster/part_raster.hpp>`)
+
+   Both axes of a sliced part raster.
+
+   .. cpp:member:: PartRasterSliceAxis across
+
+   .. cpp:member:: PartRasterSliceAxis down
 
 .. cpp:namespace:: gui_forms
 
@@ -7608,7 +7680,7 @@ Related types
 
    .. cpp:member:: std::uint64_t hits
 
-      Requests answered from the cache, drawn into reused storage, drawn into new storage, and drawn without caching.
+      Requests answered from the cache, drawn into reused storage, drawn into new storage (a sliced raster, which holds no pixels of its own, counts here), and drawn without caching.
 
    .. cpp:member:: std::uint64_t storage_reuses
 

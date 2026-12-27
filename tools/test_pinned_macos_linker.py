@@ -10,8 +10,9 @@ test_pinned_lld.py); these checks hold GUI.Forms' side of it in place:
       off macOS, HARNESS_LLD in the environment names ld.lld when GUI_FORMS_LLD is not given;
   L5  the release check accepts the pinned build's vendor prefix ("gf1 LLD 23.1.7");
   L2  the SDK installs pinned_lld.py and toolchain.lock beside the toolchain file on macOS;
-  L3  the macOS CI jobs install no lld@23, cache the linker by its SHA-256, and run the
-      unwind gate (check_unwind_unique.py) on what they linked;
+  L3  the macOS CI builds (on the Linux build host since 2026-12-23) install no lld@23, take the
+      gf1 ld64.lld for linux-x64 through tools/macos_cross.py, and run the unwind gate
+      (check_unwind_unique.py) on what they linked;
   L4  harness.lock pins a harness that has pinned_lld.py (when the harness is beside).
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ WORKFLOWS: Path = ROOT / '.github' / 'workflows'
 
 class ToolchainTests(unittest.TestCase):
     def test_l1_macos_runs_the_pinned_linker(self) -> None:
-        self.assertIn('if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)', TOOLCHAIN)
+        self.assertIn('if(_gf_target_system STREQUAL "Darwin" AND NOT _gf_in_try_compile)', TOOLCHAIN)
         self.assertIn('"${CMAKE_CURRENT_LIST_DIR}/pinned_lld/pinned_lld.py"', TOOLCHAIN)
         self.assertIn('"${_gf_workspace}/template_harness/harness/pinned_lld.py"', TOOLCHAIN)
         self.assertIn('execute_process(COMMAND "${_gf_python}" ${_gf_pinned_lld_command}', TOOLCHAIN)
@@ -39,12 +40,12 @@ class ToolchainTests(unittest.TestCase):
         self.assertNotIn('lld@23/bin', TOOLCHAIN)
 
     def test_l1_the_pin_applies_by_default(self) -> None:
-        # The macOS branch is entered on the host alone: no variable decides whether the pin applies.
-        darwin: int = TOOLCHAIN.index('if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)')
+        # The macOS branch is entered on the target alone: no other variable decides whether the pin applies.
+        darwin: int = TOOLCHAIN.index('if(_gf_target_system STREQUAL "Darwin" AND NOT _gf_in_try_compile)')
         branch: str = TOOLCHAIN[darwin:TOOLCHAIN.index('\nelseif(', darwin)]
         self.assertIn('file(TO_CMAKE_PATH "${_gf_pinned_lld_path}" GUI_FORMS_LLD)', branch)
         self.assertNotIn('ENV{GUI_FORMS_LLD})\n    file(', branch)
-        self.assertIn('elseif(NOT GUI_FORMS_LLD AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND '
+        self.assertIn('elseif(NOT GUI_FORMS_LLD AND NOT _gf_target_system STREQUAL "Darwin" AND '
                       'DEFINED ENV{HARNESS_LLD})', TOOLCHAIN)
 
     def test_l5_the_release_check_takes_a_vendor_prefix(self) -> None:
@@ -78,10 +79,12 @@ class WorkflowTests(unittest.TestCase):
             with self.subTest(workflow=name):
                 text: str = (WORKFLOWS / name).read_text(encoding='utf-8')
                 self.assertIsNone(re.search(r'brew install[^\n]*lld@23', text))
-                self.assertIn('template_harness/harness/pinned_lld.py ci-outputs', text)
-                self.assertIn('key: gui-pinned-lld-${{ steps.pinned-lld.outputs.sha256 }}', text)
-                self.assertIn('template_harness/harness/pinned_lld.py path', text)
+                self.assertRegex(text, r'gui_forms/tools/macos_cross\.py prepare|\./gui_forms/\.github/actions/macos-cross')
                 self.assertIn('template_harness/harness/check_unwind_unique.py', text)
+        cross: str = (ROOT / 'tools' / 'macos_cross.py').read_text(encoding='utf-8')
+        self.assertIn("'path', '--host', LLD_HOST", cross)
+        self.assertIn("LLD_HOST: str = 'linux-x64'", cross)
+        self.assertIn("'gf1 LLD 23.1.7' not in version", cross)
 
 
 class LockTests(unittest.TestCase):

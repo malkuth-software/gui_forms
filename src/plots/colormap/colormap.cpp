@@ -1,5 +1,6 @@
 #include "../../core/collections/array.hpp"
 #include "gui_forms/plots/colormap/colormap.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
 #include "gui_forms/detail/process_static.hpp"
@@ -181,7 +182,8 @@ Color sample_colormap(const Colormap& map, double position) noexcept {
         const double index = std::floor(position);
         const double wrapped = std::fmod(index, static_cast<double>(map.stop_count));
         const double positive = wrapped < 0.0 ? wrapped + static_cast<double>(map.stop_count) : wrapped;
-        return map.stops[static_cast<std::size_t>(positive)].color;
+        // An infinite position wraps to NaN, which converts to the first stop.
+        return map.stops[gui_forms::detail::saturating_cast<std::size_t>(positive)].color;
     }
     const double clamped = std::clamp(position, 0.0, 1.0);
     std::size_t upper = 1U;

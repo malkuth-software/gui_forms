@@ -1,9 +1,9 @@
 #include "automation_run_internal.hpp"
 #include "../../controls/automation/help/automation_help.hpp"
+#include "../../controls/automation/guest/guest_providers.hpp"
 #include "../../controls/automation/skills/model_skills.hpp"
 
 #include "../../core/application/application_state.hpp"
-#include "../../core/content/hosted/hosted_automation_hook.hpp"
 #include "../../core/host/session/session_directory.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
@@ -33,6 +33,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <new>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -292,16 +293,6 @@ AutomationLaunch read_automation_launch() {
     if (launch.shared) {
         launch.fcfs = false;
     }
-    // A frame's document opens no door of its own (the owner's ruling: a
-    // child is reached only through its frame), so what it inherited from
-    // the frame's environment or arguments is dropped.
-    if (environment_value("GUI_FORMS_HOSTED_ROLE") == "program") {
-        AutomationLaunch hosted{};
-        hosted.hosted = true;
-        hosted.file_roots = std::move(launch.file_roots);
-        hosted.diagnostics = launch.diagnostics;
-        launch = std::move(hosted);
-    }
 #endif
     return launch;
 }
@@ -349,8 +340,7 @@ namespace {
 
 ControlSettings control_settings(const AutomationLaunch& launch) noexcept {
     ControlSettings settings{};
-    // A frame's document is AI-led: the frame's control gate already decided.
-    settings.ai_led = (!launch.shared && !launch.script_path.empty()) || launch.hosted;
+    settings.ai_led = !launch.shared && !launch.script_path.empty();
     settings.first_come = launch.fcfs;
     settings.appearance_review = launch.appearance_review;
     return settings;
@@ -396,7 +386,7 @@ AutomationRun::AutomationRun(AutomationLaunch launch)
     : launch_(std::move(launch)), control_(control_settings(launch_), &presenter_),
       core_(control_, core_settings(launch_)) {
     presenter_.bind_control(&control_);
-    presenter_.set_unsigned(launch_.appearance_review || launch_.hosted);
+    presenter_.set_unsigned(launch_.appearance_review);
     // M4 (a): a shared launch (the default, and any --mcp-shared) shows the
     // model's host dialogs; first come and scripts do not.
     presenter_.set_shared(!launch_.fcfs && (launch_.shared || launch_.script_path.empty()));
@@ -412,11 +402,9 @@ AutomationRun::AutomationRun(AutomationLaunch launch)
 }
 
 AutomationRun::~AutomationRun() {
-    if (launch_.hosted) {
-        gui_forms::detail::install_hosted_automation(nullptr, nullptr);
-    }
     ended_.store(true);
     gui_forms::detail::install_window_ready_hook(nullptr, nullptr);
+    detail::clear_guest_provider_hook(this);
     // A call whose window closed under it answers at its next step slice;
     // up to a second for it, then a moment for the transport to write it.
     const FrameTime deadline = FrameClock::now() + std::chrono::seconds(1);
@@ -428,20 +416,30 @@ AutomationRun::~AutomationRun() {
     if (waited) {
         stxlib::sleep_for(stxlib_interval(std::chrono::milliseconds(200)));
     }
-    // The attach server, the script and the transport first: their calls
-    // end (the windows are gone, so their steps answer window_gone) and
-    // their tasks are joined before the core they drive is destroyed.
+    // The attach loop is told to stop first (Loop::stop, sticky): its run
+    // closes every stream and listener, discarding, and raises their ended
+    // events, so no new accept, refusal or first line starts work while
+    // the attach server and the door go (audit R-043). The loop object
+    // stays alive inside its LoopThread until both are gone: their
+    // destructors still call it (close_listener, close, resume) and wait
+    // for their streams' ended events, which that run delivers. Joining it
+    // first (LoopThread::stop, which moves the loop out and destroys it at
+    // the join) left them an empty loop, a requirement failure that ended
+    // the process before the command folder was removed.
+    if (attach_loop_) {
+        (*attach_loop_).loop().stop();
+    }
+    // Then the attach server, the script and the transport: their calls end
+    // (the windows are gone, so their steps answer window_gone; their
+    // streams have ended or end now) and their tasks are joined before the
+    // core they drive is destroyed.
     attach_.reset();
     presenter_.set_control_hook(nullptr, nullptr);
     door_server_.reset();
     door_.reset();
-    // Then the attach loop they served on: stop, then join (its run closes
-    // what is left, discarding, and returns).
-    if (attach_loop_) {
-        // stxc-wait: join stop then join: Loop::stop ends the attach loop's run
-        static_cast<void>((*attach_loop_).stop().join());
-        attach_loop_.reset();
-    }
+    // The loop last: its destructor joins the run, which has returned or
+    // returns once the closes above are done, then destroys the loop.
+    attach_loop_.reset();
     script_.reset();
     if (transport_) {
         (*transport_).stop();
@@ -453,6 +451,9 @@ AutomationRun::~AutomationRun() {
 
 void AutomationRun::start() {
     gui_forms::detail::install_window_ready_hook(&AutomationRun::window_ready, this);
+    // A guest provider added or removed (G6) binds the tools again, so the
+    // client sees tools/list_changed at once.
+    detail::install_guest_provider_hook(&AutomationRun::guest_providers_changed, this);
     // AI-led: the model holds control from the start.
     control_.begin_ai_led(FrameClock::now());
     const char* const refusal = automation_launch_refusal(launch_, test_controls_built());
@@ -463,11 +464,6 @@ void AutomationRun::start() {
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s\n", refusal));
     } else if (launch_.print_mcp_help) {
         // Help only: nothing is served, nothing listens, nobody is asked.
-        sync_tools();
-        return;
-    } else if (launch_.hosted) {
-        // The frame's calls only, over the hosted channel.
-        gui_forms::detail::install_hosted_automation(&AutomationRun::hosted_call, this);
         sync_tools();
         return;
     } else if (launch_.shared || launch_.fcfs || launch_.appearance_review) {
@@ -622,6 +618,21 @@ void AutomationRun::join_pending() {
             static_cast<void>(std::fprintf(stderr, "GUI.Forms: the automation could not join window %s: %s\n",
                                            entry.stable_id.c_str(), failure.what()));
         }
+    }
+}
+
+void AutomationRun::guest_providers_changed(void* context) noexcept {
+    AutomationRun& run = *static_cast<AutomationRun*>(context);
+    WindowDispatcher dispatcher = run.home_dispatcher();
+    if (!dispatcher.window_alive()) {
+        // No window yet: the first one's join binds the tools.
+        return;
+    }
+    try {
+        static_cast<void>(dispatcher.begin_invoke(SyncWork{&run}));
+    } catch (const std::bad_alloc&) {
+        // Not posted (no memory): the tools are bound again after the next
+        // call.
     }
 }
 
@@ -1426,7 +1437,7 @@ std::string AutomationRun::console_help(std::string_view topic) {
 
 bool attach_wanted(const AutomationLaunch& launch) {
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
-    if (!launch.script_path.empty() || launch.print_mcp_help || launch.hosted) {
+    if (!launch.script_path.empty() || launch.print_mcp_help) {
         return false;
     }
     // No flag, no MCP (owner, MCP 1.0.6: no unintended consequences): an
@@ -1524,7 +1535,7 @@ void require_library_allocator_if_asked() {
                                    "GUI_FORMS_MCP_ATTACH=0 turns the socket off; GUI_FORMS_MCP_DIAGNOSTICS=1 is\n"
                                    "--mcp-diagnostics.\n"
                                    "\n"
-                                   "More: https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html\n",
+                                   "More: https://gui-forms.readthedocs.io/user/talk-to-a-program.html\n",
                                    identity.c_str()));
     // Nowhere to report a failed write to standard output; its reader sees the line missing.
     static_cast<void>(std::fflush(stdout));

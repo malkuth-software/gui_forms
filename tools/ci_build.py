@@ -36,8 +36,8 @@ from ci_compile_shard import parse_shard
 from ci_build_steps import (BUILT_EVERYTHING, BUILT_NOTHING, BUILT_SELECTED, DEBUG_INFO_FLAGS,  # noqa: F401
                             DEBUG_INFO_VARIABLE, SANITIZER_FLAGS, SANITIZER_LINK_FLAGS, build_record_path,
                             configure_tree, debug_info_mode, run, sanitizer_options, write_build_record)
-from toolkit_configure import (HOST_OPTION_NAMES, host_label, host_name, host_options, prepare_host,  # noqa: F401
-                               stx_options,
+from toolkit_configure import (HOST_OPTION_NAMES, host_label, host_name, host_options, macos_target,  # noqa: F401
+                               prepare_host, stx_options,
                                toolchain_options, toolkit_options)
 
 ROOT: Path = Path(__file__).resolve().parents[2]
@@ -253,6 +253,89 @@ def write_testhost_job(toolkit: Path, job: Path) -> None:
     print(f'ci_build.py --testhost-job: {len(lines) - 2} probes in {job}', flush=True)
 
 
+# A macOS cross build's Mac job (--testhost-job with GUI_FORMS_MACOS_TARGET; tools/macos_cross.py):
+# job.json, the steps a hosted Mac runs over what the Linux build host built, and pack.txt, what of the
+# workspace macos_cross.py pack carries there. Paths are the fixed root's (macos_cross.ROOT_LINK), which
+# names the workspace on both machines.
+MAC_JOB_PYTHON: str = 'python3'
+
+
+def on_mac(path: Path) -> str:
+    """path, under the workspace, as the Mac job names it: under the fixed root."""
+    from macos_cross import ROOT_LINK
+    return (ROOT_LINK / Path(path).resolve().relative_to(ROOT.resolve())).as_posix()
+
+
+def bundle_of(path: Path) -> Path:
+    """The outermost .app bundle holding path, else path: a program in a bundle runs with its Resources."""
+    parent: Path
+    for parent in reversed(path.parents):
+        if parent.suffix == '.app':
+            return parent
+    return path
+
+
+def write_mac_job(job: Path, build: Path, toolkit: Path, sdk: Path, examples: Path, consumer_probe: Path) -> None:
+    """Writes job/job.json and job/pack.txt for the Mac that runs this cross build (macos_cross.py run).
+
+    The steps are those a native macOS build runs after its install (build_toolkit): the allocator
+    probes, the installed reference examples' CTest, the application identity, every demonstrator's
+    MCP launch, the subdirectory consumer's probe, and the binary minimums of the SDK and the examples
+    (template_harness harness/audit_macos_minimum.py, which reads them with otool). Nothing in it
+    compiles."""
+    steps: list[dict[str, object]] = []
+    packed: list[Path] = [sdk, examples, consumer_probe]
+    name: str
+    for name in ('gui_forms_allocator_probe', 'gui_forms_allocator_probe_control'):
+        program: Path = toolkit / name
+        if not program.is_file():
+            raise SystemExit(f'ci_build.py --testhost-job: the build has no {program}')
+        steps.append({'name': name, 'argv': [on_mac(program)]})
+        packed.append(program)
+    steps.append({'name': 'installed reference examples',
+                  'argv': ['ctest', '--test-dir', on_mac(examples), '--output-on-failure']})
+    steps.append({'name': 'application identity',
+                  'argv': [MAC_JOB_PYTHON, '-B', on_mac(ROOT / 'gui_forms/tools/check_application_identity.py'),
+                           'macos', on_mac(examples / 'identity_probe.app'),
+                           '--id', 'dev.guiforms.reference.identityprobe']})
+    demonstrators: Path = toolkit / 'demonstrators.txt'
+    if demonstrators.is_file():
+        programs: list[Path] = [Path(line) for line in demonstrators.read_text(encoding='utf-8').splitlines() if line]
+        if programs:
+            steps.append({'name': 'demonstrators serve MCP',
+                          'argv': [MAC_JOB_PYTHON, '-B', on_mac(ROOT / 'gui_forms/tools/check_mcp_launch.py'),
+                                   '--require-library-allocator', *[on_mac(program) for program in programs]]})
+            packed.extend(programs)
+    steps.append({'name': 'subdirectory consumer', 'argv': [on_mac(consumer_probe)]})
+    steps.append({'name': 'macOS binary minimums',
+                  'argv': [MAC_JOB_PYTHON, '-B', on_mac(ROOT / 'template_harness/harness/audit_macos_minimum.py'),
+                           on_mac(sdk), on_mac(examples)]})
+    job.mkdir(parents=True, exist_ok=True)
+    (job / 'job.json').write_text(json.dumps({'schema': 1, 'platform': host_label(), 'steps': steps}, indent=1)
+                                  + '\n', encoding='utf-8')
+    relative: list[str] = sorted({bundle_of(Path(path)).resolve().relative_to(ROOT.resolve()).as_posix()
+                                  for path in packed})
+    (job / 'pack.txt').write_text('\n'.join(relative) + '\n', encoding='utf-8')
+    print(f'ci_build.py --testhost-job: {len(steps)} steps for the Mac in {job}', flush=True)
+
+
+def build_installed_examples_cross(build: Path, sdk: Path, jobs: int) -> Path:
+    """The installed reference examples of a macOS cross build, configured through the fixed root so
+    their CTest file names paths the Mac has, and built against the installed SDK (STXMAC_FIND_ROOTS:
+    the toolchain file finds packages only under the roots it is given). The returned tree is the real one."""
+    from macos_cross import PYTHON_LINK
+    examples: Path = build / 'installed-reference-examples'
+    mac_sdk: str = on_mac(sdk)
+    run('cmake', '-S', on_mac(ROOT / 'gui_forms/examples/reference'), '-B', on_mac(examples),
+        '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', f'-DCMAKE_PREFIX_PATH={mac_sdk}',
+        f'-DSTXMAC_FIND_ROOTS={mac_sdk}',
+        # The link names this interpreter here and the Mac's there (macos_cross.py link).
+        f'-DPython3_EXECUTABLE={PYTHON_LINK.as_posix()}',
+        *toolchain_options(ROOT / 'gui_forms'))
+    run('cmake', '--build', on_mac(examples), '--parallel', jobs)
+    return examples
+
+
 def cert_tidy_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
     """Whether this build runs the CERT clang-tidy gate (tools/check_cert_tidy.py):
     the plain Linux x64 tree in CI, once per run. One host suffices for
@@ -326,14 +409,16 @@ def check_stxc_passes(toolkit: Path, jobs: int, shard: tuple[str, ...] = ()) -> 
     run(sys.executable, '-B', script, 'check', '--build', toolkit, '--jobs', jobs, *selection, *shard)
 
 
-def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str) -> None:
+def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str,
+                                run_probe: bool = True, host_tools: str = '') -> Path:
     """Builds tools/subdirectory_consumer, a project that adds GUI.Forms with
     add_subdirectory and opts its program into the library allocator, and
     runs that program, the allocator probe, which fails unless the
     replacement is live. Only the probe and what it links are built. It links
     the stx package the toolkit's build made or linked (GUI_FORMS_STX_PREFIX:
     as is, never rebuilt), with the same package choices (skia, and vorbis
-    through the audio service's stx decoder)."""
+    through the audio service's stx decoder). run_probe False (a cross build) builds the probe and
+    leaves its run to the target machine; the probe's path is returned."""
     stx_prefix: str = os.environ.get('GUI_FORMS_STX_PREFIX', '') or stx_package_dir or str(toolkit / 'stx-package')
     consumer: Path = build / 'subdirectory-consumer'
     run('cmake', '-S', ROOT / 'gui_forms/tools/subdirectory_consumer', '-B', consumer, '-G', 'Ninja',
@@ -343,10 +428,14 @@ def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int
         # The probe needs neither; leaving them out keeps the second
         # configure short.
         '-DGUI_FORMS_LOCALIZABLE_PLUGIN=OFF', '-DGUI_FORMS_BUILD_GALLERY_MODEL=OFF',
-        *host_options(host), *stx_options(stx_prefix, ''))
+        *host_options(host), *stx_options(stx_prefix, ''),
+        *([f'-DGUI_FORMS_HOST_TOOLS_DIR={host_tools}'] if host_tools else []))
     run('cmake', '--build', consumer, '--parallel', str(jobs), '--target', 'subdirectory_consumer_probe')
     suffix: str = '.exe' if host == 'windows' else ''
-    run(consumer / ('subdirectory_consumer_probe' + suffix))
+    probe: Path = consumer / ('subdirectory_consumer_probe' + suffix)
+    if run_probe:
+        run(probe)
+    return probe
 
 
 def run_gates(toolkit: Path, jobs: int, tidy: bool, stxc: bool) -> None:
@@ -508,6 +597,27 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         return
     build_logged(toolkit, sanitize, '--parallel', str(jobs))
     write_build_record(toolkit, BUILT_EVERYTHING, 'the whole tree')
+    if compile_only and macos_target():
+        # The Linux build host's macOS build (owner ruling, 2026-12-23): it installs and checks the SDK
+        # and builds everything a native macOS build runs after its install; the Mac runs it from
+        # the job (write_mac_job).
+        print(f'ci_build.py --compile-only: {platform_label} compiled and linked; the Mac runs it', flush=True)
+        if defer_gates and (tidy or stxc):
+            print('ci_build.py: the source gates run in their own job (--gates-only)', flush=True)
+        os.environ['GUI_FORMS_FONT_DIR'] = str(ROOT / 'gui_forms/assets/fonts')
+        run('cmake', '--install', str(toolkit))
+        check_installed_notices(sdk)
+        run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_installed_prefix.py', sdk,
+            '--build-dir', toolkit, '--source-dir', ROOT / 'gui_forms')
+        cross_examples: Path = build_installed_examples_cross(build, sdk, jobs)
+        probe: Path = check_subdirectory_consumer(host, build, toolkit, jobs, stx_package_dir, run_probe=False,
+                                                  host_tools=host_tools)
+        if testhost_job is not None:
+            write_mac_job(testhost_job, build, toolkit, sdk, cross_examples, probe)
+        if test_cache is not None:
+            run(sys.executable, '-B', ROOT / 'gui_forms/tools/test_cache.py', 'pack', '--build-dir', toolkit,
+                '--platform', platform_label, '--kind', 'normal', '--output', test_cache)
+        return
     if compile_only:
         print(f'ci_build.py --compile-only: {platform_label} compiled and linked; nothing is run, '
               'installed or packed', flush=True)
@@ -640,7 +750,8 @@ def main() -> None:
     parser.add_argument('--testhost-job', type=Path, default=None,
                         help='with --compile-only, for FreeBSD (GUI_FORMS_FREEBSD_TARGET): write the allocator '
                              'probes as a FreeBSD test host\'s job in this folder (template_harness '
-                             'runner/freebsd-pi/run-job.sh runs it)')
+                             'runner/freebsd-pi/run-job.sh runs it); for macOS from Linux '
+                             '(GUI_FORMS_MACOS_TARGET): write the Mac\'s job and pack list (tools/macos_cross.py run)')
     parser.add_argument('--host-tools', default='',
                         help='GUI_FORMS_HOST_TOOLS_DIR: folders (separated by ;) holding the build-time tools '
                              'of a native build of the same commit (cmake/HostTools.cmake)')
@@ -680,8 +791,10 @@ def main() -> None:
             compile_shard = parse_shard(args.compile_shard)
         except ValueError as error:
             parser.error(str(error))
-    if args.compile_only and args.test_cache and not host_name().startswith('freebsd'):
-        parser.error('--compile-only packs a test cache only for FreeBSD (GUI_FORMS_FREEBSD_TARGET)')
+    cross_target: bool = host_name().startswith('freebsd') or bool(macos_target())
+    if args.compile_only and args.test_cache and not cross_target:
+        parser.error('--compile-only packs a test cache only for a FreeBSD or macOS cross build '
+                     '(GUI_FORMS_FREEBSD_TARGET, GUI_FORMS_MACOS_TARGET)')
     if args.compile_only and (args.sanitize or args.install_only or args.high_integrity
                               or args.gates_only or args.compile_shard):
         parser.error('--compile-only builds the plain tree and packs nothing; it takes --jobs, --defer-gates '
@@ -698,8 +811,12 @@ def main() -> None:
     if host == 'freebsd' and not args.compile_only:
         parser.error('a FreeBSD build is a cross build: it takes --compile-only (and --testhost-job), and the '
                      'FreeBSD test host runs what it built')
-    if args.testhost_job and host != 'freebsd':
-        parser.error('--testhost-job writes a FreeBSD test host\'s job; set GUI_FORMS_FREEBSD_TARGET')
+    if macos_target() and not args.compile_only:
+        parser.error('a macOS build from Linux is a cross build: it takes --compile-only (and --testhost-job), '
+                     'and a Mac runs what it built (tools/macos_cross.py run)')
+    if args.testhost_job and not cross_target:
+        parser.error('--testhost-job writes a cross build\'s job; set GUI_FORMS_FREEBSD_TARGET or '
+                     'GUI_FORMS_MACOS_TARGET')
     # On Windows the label is the target's (windows-x64 or windows-arm64), never the emulated machine's.
     platform_label: str = host_label()
     test_cache: Path | None = args.test_cache.resolve() if args.test_cache else None

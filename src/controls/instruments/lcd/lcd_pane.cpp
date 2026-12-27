@@ -8,6 +8,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "lcd_backlight_property.hpp"
 #include "lcd_controls_shared.hpp"
 #include "../../../core/engine/lcd/lcd_ink_coverage.hpp"
@@ -423,77 +424,54 @@ void LcdPane::append_interactions(std::vector<InteractionDeclaration>& interacti
 
 namespace {
 
-PropertyDescriptor lcd_pane_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Behavior";
-    descriptor.description = "The text the dots show.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec lcd_pane_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Behavior",
+    .description = "The text the dots show.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_lcd_pane_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        lcd_pane_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec lcd_pane_backlight_spec{
+    .name = "backlight",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the lamp behaves: off, on, timed, slow blink or flash.",
+    .default_value = PropertyDefault::enumerator("lcd_backlight", "off", 0),
+    .effects = Dirty::paint,
+    .enumeration = lcd_detail::lcd_backlight_enum,
+    .assignable_member = true,
+};
 
-PropertyDescriptor lcd_pane_backlight_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "backlight";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the lamp behaves: off, on, timed, slow blink or flash.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"lcd_backlight", "off", 0}};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.enumeration = lcd_detail::lcd_backlight_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_lcd_pane_backlight() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        lcd_pane_backlight_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor lcd_pane_lamp_color_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "lamp_color";
-    descriptor.kind = BindingValueKind::color;
-    descriptor.category = "Appearance";
-    descriptor.description = "The color the lamp lights in.";
-    descriptor.default_value = BindingValue{};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.nullable = true;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_lcd_pane_lamp_color() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        lcd_pane_lamp_color_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec lcd_pane_lamp_color_spec{
+    .name = "lamp_color",
+    .kind = BindingValueKind::color,
+    .category = "Appearance",
+    .description = "The color the lamp lights in.",
+    .default_value = PropertyDefault::null(),
+    .effects = Dirty::paint,
+    .nullable = true,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, LcdPane::lcd_pane_property_count>& LcdPane::lcd_pane_property_entries() noexcept {
     static constexpr stx::Array<PropertyEntry, 3U> own{{
-        {"text", &describe_lcd_pane_text,
+        {"text", &describe_property<lcd_pane_text_spec>,
          &read_cell_entry<LcdPane, decltype(&LcdPane::text), &LcdPane::text>,
          &write_cell_entry<LcdPane, decltype(&LcdPane::text), &LcdPane::text>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<LcdPane, decltype(&LcdPane::text_changed_), &LcdPane::text_changed_>},
-        {"backlight", &describe_lcd_pane_backlight,
+        {"backlight", &describe_property<lcd_pane_backlight_spec>,
          &read_cell_entry<LcdPane, decltype(&LcdPane::backlight), &LcdPane::backlight>,
          &write_cell_entry<LcdPane, decltype(&LcdPane::backlight), &LcdPane::backlight>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"lamp_color", &describe_lcd_pane_lamp_color,
+        {"lamp_color", &describe_property<lcd_pane_lamp_color_spec>,
          &read_cell_entry<LcdPane, decltype(&LcdPane::lamp_color), &LcdPane::lamp_color>,
          &write_cell_entry<LcdPane, decltype(&LcdPane::lamp_color), &LcdPane::lamp_color>,
          nullptr, nullptr, nullptr,

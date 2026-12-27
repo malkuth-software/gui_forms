@@ -93,7 +93,6 @@ HostCapabilities macos_capabilities() {
                 // The screen's safe area in full screen (macOS 12 and
                 // later; zero before, and outside full screen).
                 HostCapability::safe_insets |
-                HostCapability::hosted_content |
                 // Relative pointer mode (services/appkit_relative_pointer.hpp);
                 // no raw_pointer_motion: AppKit's deltas are accelerated.
                 HostCapability::relative_pointer |
@@ -130,6 +129,10 @@ HostCapabilities macos_capabilities() {
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
     capabilities.available = without_capability(capabilities.available,
                                                 high_integrity_compiled_out_capabilities);
+#endif
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // Nothing outside the guest's rectangle (guest_withheld_capabilities).
+    capabilities.available = without_capability(capabilities.available, guest_withheld_capabilities);
 #endif
     return capabilities;
 }

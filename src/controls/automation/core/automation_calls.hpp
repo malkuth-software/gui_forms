@@ -5,7 +5,7 @@
 // read-only tools and the conditions of wait and expect).
 
 #include "automation_internal.hpp"
-#include "gui_forms/content/hosted/hosted_program.hpp"
+#include "../guest/guest_providers.hpp"
 #include "../../../core/host/session/session_directory.hpp"
 #include "../../../core/host/session/model_dialogs.hpp"
 #include "gui_forms/detail/lifetime_attributes.hpp"
@@ -20,52 +20,7 @@
 #include <vector>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
-namespace gui_forms {
-class HostedDocument;
-} // namespace gui_forms
-
 namespace gui_forms::automation {
-
-// One document's part of a call the frame asks of every document (the
-// dialogs tool): its reply's text once it came.
-struct ForwardedPart final {
-    std::weak_ptr<HostedDocument> document{};
-    HostedProgramLink link{};
-    std::uint64_t call{};
-    std::string name{};
-    bool done{};
-    bool succeeded{};
-    std::string text{};
-};
-
-// A call routed to a frame's document: the document (observed: it may
-// close), its link, the call's number on it, and its name for the reply.
-struct ForwardedCall final {
-    std::weak_ptr<HostedDocument> document{};
-    HostedProgramLink link{};
-    std::uint64_t call{};
-    std::string name{};
-    // The `generation` the call named (taken off its arguments before the
-    // schema check: it is the router's, not the tool's); none when absent.
-    std::optional<double> generation{};
-    // Its place in the one order routed calls are sent in (F11 (a)): it is
-    // sent when no call with an earlier ticket is still forwarded.
-    std::uint64_t ticket{};
-    bool sent{};
-    // A `wait`: it takes its place in the order when it is sent, then
-    // parks; a parked wait holds no later call (the order is the effects',
-    // not the blocking's), and its resolution is recorded when it comes.
-    bool parks{};
-    // The client that sent it (its record entries name it).
-    std::string client{};
-    // The record sent once its turn comes.
-    HostedAutomationCallRecord pending{};
-    // The dialogs tool across the documents: one part per document, and the
-    // frame's own list to merge them into.
-    bool gathering{};
-    std::vector<ForwardedPart> parts{};
-    std::string own_json{};
-};
 
 enum class CallPhase : std::uint8_t {
     // Parsed; its first step runs next.
@@ -84,9 +39,10 @@ enum class CallPhase : std::uint8_t {
     // reset waits for the dialogs it cancelled to close (round 3: a modal
     // window closes after its nested loop ends, not at the key).
     resetting,
-    // The call went to a frame's document (automation_router.hpp) and
-    // waits for its reply.
-    forwarded,
+    // A call routed to a guest's provider (G6) waits for the user's answer
+    // to the destructive-act question, then for the guest's steps.
+    routed_consent,
+    routed,
 };
 
 enum class ActKind : std::uint8_t {
@@ -115,6 +71,8 @@ enum class ActKind : std::uint8_t {
 // child, and the action that sets it.
 struct FieldWrite final {
     std::string field{};
+    // FlatNode::popup_slot of the node.
+    std::size_t popup_slot{no_popup_slot};
     std::uint64_t control_runtime_id{};
     std::string virtual_child{};
     SemanticAction action{SemanticAction::set_value};
@@ -182,6 +140,11 @@ struct PreparedAct final {
     ActKind kind{ActKind::semantic};
     // The reply's first line after "ok: ".
     std::string summary{};
+    // semantic, input, selection, reveal: the Popup slot whose window takes
+    // the act (FlatNode::popup_slot), or no_popup_slot for the window's own.
+    // The pointer events of an act on a slot are in that window's
+    // coordinates.
+    std::size_t popup_slot{no_popup_slot};
     // semantic: the node, by its control and virtual child (empty for the
     // control's own node).
     std::uint64_t control_runtime_id{};
@@ -192,8 +155,12 @@ struct PreparedAct final {
     FocusOrigin focus_origin{FocusOrigin::unstated};
     // presentation: the window's overrides to set.
     PresentationOverrides presentation{};
-    // command: the command's stable ID, found again when performed.
+    // command: the command's stable ID, and the command with the serial
+    // the directory noted it with, found live again when performed (a
+    // guest's command is not in the module's list).
     std::string command_id{};
+    Command* command{};
+    std::uint64_t command_serial{};
     // input: the events, delivered in order through the window's session;
     // first, focus the target (keyboard with a target).
     std::vector<HostEventPayload> events{};
@@ -274,8 +241,6 @@ struct AutomationCore::RunningCall final : public LibraryAllocated {
     PreparedAct act{};
     std::shared_ptr<ActOutcome> outcome{};
     std::vector<FlatNode> before{};
-    // forwarded: where the call went.
-    ForwardedCall forwarded{};
     // The open dialog and the modal scope before the act (empty: none),
     // to tell what the act opened.
     std::string dialog_before{};
@@ -337,11 +302,22 @@ struct AutomationCore::RunningCall final : public LibraryAllocated {
     // unless discard_unsaved answers them.
     bool disconnect_hard{};
     bool discard_unsaved{};
+    // A call routed to a guest's provider (G6): the instance, the guest's
+    // own tool name and arguments, whether every call of it is destructive
+    // and whether it acts, and the request begun there, which the guard
+    // cancels when the call ends before the guest finished it.
+    std::uint64_t routed_instance{};
+    std::string routed_tool{};
+    std::string routed_arguments{};
+    bool routed_destructive{};
+    bool routed_acting{};
+    detail::GuestRouteGuard routed_request{};
 };
 
 namespace detail {
 
-// Whether `window` is idle at `now` (study 14): no posted work, no frame
+// Whether `window` is idle at `now` (study 14), and with it every Popup
+// slot it shows (a menu still revealing its rows): no posted work, no frame
 // wanted, no timer due within `horizon`. `busy`, when idle is false, says
 // what was still busy.
 [[nodiscard]] bool window_idle(Window& window, FrameTime now, std::chrono::milliseconds horizon, std::string& busy);

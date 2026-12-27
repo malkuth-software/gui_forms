@@ -214,7 +214,7 @@ void NodeCanvas::set_callbacks(NodeCanvasCallbacks callbacks) {
 void NodeCanvas::refresh() {
     refresh_selection_flags();
     if (graph_ != nullptr && (*graph_).lamp_revision() != painted_lamp_revision_) {
-        ++statistics_.lamp_repaints;
+        statistics_.cached(StatisticsRecord::Cache::lamp_repainted);
     }
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -483,7 +483,7 @@ void NodeCanvas::ensure_caches() {
         routing.count_crossings = false;
         const LinkRouteStatistics routed = router_.route(*graph_, routing);
         static_cast<void>(routed);
-        ++statistics_.router_runs;
+        statistics_.cached(StatisticsRecord::Cache::routed);
         link_cache_revision_ = 0U;
     }
     if (link_cache_revision_ != revision || link_cache_style_ != link_style_) {
@@ -506,7 +506,7 @@ void NodeCanvas::rebuild_node_cache() {
         ++live_nodes;
     }
     node_index_.build(std::span<const SpatialEntry>(entries_.data(), nodes.size()), SpatialIndexOptions{});
-    ++statistics_.node_index_builds;
+    statistics_.cached(StatisticsRecord::Cache::node_index_built);
 
     // The links touching each node (count, prefix, place).
     node_link_start_.assign(nodes.size() + 1U, 0U);
@@ -616,7 +616,7 @@ void NodeCanvas::rebuild_link_index() {
         entries_[slot] = SpatialEntry{bounds, present};
     }
     link_index_.build(std::span<const SpatialEntry>(entries_.data(), links.size()), SpatialIndexOptions{});
-    ++statistics_.link_index_builds;
+    statistics_.cached(StatisticsRecord::Cache::link_index_built);
     if (query_.size() < links.size()) {
         query_.resize(links.size());
     }
@@ -643,7 +643,7 @@ void NodeCanvas::update_moved_entries() {
             kept = false;
             break;
         }
-        ++statistics_.index_moves_in_place;
+        statistics_.cached(StatisticsRecord::Cache::moved_in_place);
         if (link_style_ != NodeLinkStyle::soft || id.index + 1U >= node_link_start_.size()) {
             continue;
         }
@@ -662,7 +662,7 @@ void NodeCanvas::update_moved_entries() {
         }
     }
     if (!kept) {
-        ++statistics_.index_moves_refused;
+        statistics_.cached(StatisticsRecord::Cache::move_refused);
         return;
     }
     node_cache_revision_ = graph.revision();
@@ -1017,7 +1017,7 @@ std::size_t NodeCanvas::cut_links(Point from, Point to) {
         }
     }
     static_cast<void>(graph.end_undo_group());
-    statistics_.knife_cuts += cut;
+    statistics_.edited(StatisticsRecord::Edit::knife_cuts, cut);
     after_edit(NodeGraphEditKind::disconnected);
     return cut;
 }
@@ -1026,15 +1026,15 @@ GraphResult NodeCanvas::connect_ports(PortRef from, PortRef to) {
     GraphResult refused{};
     refused.status = GraphStatus::invalid_argument;
     if (!can_mutate() || !link_accepted(from, to)) {
-        ++statistics_.connections_refused;
+        statistics_.edited(StatisticsRecord::Edit::connection_refused);
         return refused;
     }
     const GraphResult result = (*graph_).connect(from, to);
     if (result.status != GraphStatus::ok) {
-        ++statistics_.connections_refused;
+        statistics_.edited(StatisticsRecord::Edit::connection_refused);
         return result;
     }
-    ++statistics_.connections_made;
+    statistics_.edited(StatisticsRecord::Edit::connection_made);
     after_edit(NodeGraphEditKind::connected);
     const NodeLinkConnected connected{result.link, from, to};
     on_link_connected(connected);
@@ -1107,7 +1107,7 @@ void NodeCanvas::collect_link_candidates(Point around, bool within_margin) {
             candidate_flags_[candidate.port.node.index] = 1U;
         }
     }
-    statistics_.magnet_candidates += candidates_.size();
+    statistics_.edited(StatisticsRecord::Edit::magnet_candidates, candidates_.size());
 }
 
 bool NodeCanvas::link_to_nearest(PortRef from) {
@@ -1234,7 +1234,7 @@ std::size_t NodeCanvas::link_path(std::uint32_t slot, const LinkRecord& link, st
 // -- hit testing ----------------------------------------------------------------------------
 
 NodeCanvasHit NodeCanvas::hit_test(Point local) {
-    ++statistics_.hit_tests;
+    statistics_.hit_tested();
     NodeCanvasHit hit{};
     if (graph_ == nullptr) {
         return hit;
@@ -1373,7 +1373,7 @@ bool NodeCanvas::begin_edit(NodeId node, NodeEditPart part) {
     if (!can_mutate() || (*graph_).node(node) == nullptr) {
         return false;
     }
-    ++statistics_.edit_requests;
+    statistics_.edited(StatisticsRecord::Edit::edit_requested);
     if (!callbacks_.edit) {
         return false;
     }
@@ -1428,9 +1428,9 @@ void NodeCanvas::end_edit(NodeEditEnd end) {
     }
     edit_group_open_ = false;
     if (end == NodeEditEnd::commit) {
-        ++statistics_.edits_committed;
+        statistics_.edited(StatisticsRecord::Edit::edit_committed);
     } else {
-        ++statistics_.edits_cancelled;
+        statistics_.edited(StatisticsRecord::Edit::edit_cancelled);
     }
     after_edit(NodeGraphEditKind::edited);
     const NodeEditEnded ended{edit_node_, edit_part_, end};

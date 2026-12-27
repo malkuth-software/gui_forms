@@ -118,11 +118,6 @@ NON_CONTROL_TYPES: Mapping[tuple[str, str], str] = {
         "from a control tree and an address table; it is a Component only to own its subscriptions, and is "
         "neither placed nor created by id"
     ),
-    ("gui_forms/controls/hosted_document.hpp", "HostedCloseSequence"): (
-        "gui_forms::HostedCloseSequence is a frame's close helper that asks a list of HostedDocuments their save "
-        "questions in turn; it is made from those documents, is a Component only to own its subscription and "
-        "event, and is neither placed nor created by id"
-    ),
 }
 
 KEBAB_CASE: re.Pattern[str] = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")

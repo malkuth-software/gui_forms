@@ -1,5 +1,7 @@
 #include "linux_desktop_bus.hpp"
 
+#include "gui_forms/detail/process_static.hpp"
+
 #include <memory>
 #include <new>
 #include <utility>
@@ -21,8 +23,8 @@ constexpr int serve_passes = 8;
 std::unique_ptr<LinuxDesktopBus>& instance() noexcept {
     // Never destroyed (rule 1: process termination releases none of our
     // state); its content is released by the last release.
-    static std::unique_ptr<LinuxDesktopBus>* const held = new std::unique_ptr<LinuxDesktopBus>();
-    return *held;
+    static gui_forms::detail::ProcessStatic<std::unique_ptr<LinuxDesktopBus>> held{};
+    return held.get();
 }
 
 } // namespace

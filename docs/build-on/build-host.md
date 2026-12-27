@@ -92,11 +92,13 @@ An idle machine still gives that build every core.
 
 A build host runs Linux x86-64 jobs. By
 [GUI.Forms toolchain and cross builds](../building/compile-anywhere.md#hosts-and-targets),
-from Linux x86-64 GUI.Forms builds and tests Linux x86-64, and cross-builds FreeBSD for
-a test host that runs the tests over ssh. Programs for macOS, Windows and Linux arm64 build
-and run on their own systems, so those jobs stay on GitHub's `macos-15`,
-`windows-2022` and `ubuntu-24.04-arm` runners, or on the organization's own machines
-registered as ordinary self-hosted runners. The kit covers the Linux host only.
+from Linux x86-64 GUI.Forms builds and tests Linux x86-64, cross-builds FreeBSD for
+a test host that runs the tests over ssh, and cross-builds macOS arm64 from STXlib's
+declarations for GitHub's `macos-15` runner, which runs what the host built and compiles
+nothing. Programs for Windows and Linux arm64 build and run on their own systems, so those
+jobs stay on GitHub's `windows-2022` and `ubuntu-24.04-arm` runners, or on the
+organization's own machines registered as ordinary self-hosted runners. The kit covers the
+Linux host only.
 
 ## Where it lives
 

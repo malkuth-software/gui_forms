@@ -11,11 +11,13 @@
 
 #include <stxlib/error.hpp>
 #include <stxlib/fail_fast.hpp>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/memory.hpp>
 
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 
 namespace gui_forms::detail {
 
@@ -145,6 +147,16 @@ void* library_allocate(const std::size_t size, const std::size_t alignment) noex
         block = teardown_allocate(size, alignment);
     }
     thread_granted = thread_granted + 1U;
+    return block;
+}
+
+void* library_allocate(const std::size_t size, const std::size_t alignment, const MemoryScope scope) noexcept {
+    if (scope == MemoryScope::run) {
+        void* const block = library_allocate(size, alignment);
+        return block;
+    }
+    const stxlib::ProcessHeapScope process;
+    void* const block = library_allocate(size, alignment);
     return block;
 }
 

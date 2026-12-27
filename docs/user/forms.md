@@ -299,6 +299,21 @@ payload is written in.
 Without `MODEL` or `DERIVED`, `gui_forms_add_form` generates the
 document class template over an owner, with `initialize_component(owner)`.
 
+A window holds each stable ID once, so a document instantiated twice in one window
+needs a scope for each instance. `initialize_component(owner, scope)` puts every
+object's stable ID under `scope`: `<scope>.<id>` (`gui_forms::scoped_stable_id`). An
+empty scope leaves the document's IDs as written, which is what
+`initialize_component(owner)` does. The owner's own stable ID is a natural scope:
+
+```cpp
+// Two cards, each with its own instance of the same document.
+document_.initialize_component(*this, stable_id().value());
+```
+
+The members keep their names. Only the IDs change, so a theme rule that names one of
+the document's controls by its ID (`#gallery.controls.flow`) does not match a scoped
+instance. Select such controls by type or class instead.
+
 ## Bindings
 
 A property is bound with a `bind` element inside its object, which names

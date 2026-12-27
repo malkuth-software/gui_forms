@@ -14,6 +14,7 @@
 // bytes at once get the same typeface.
 
 #include "program_typefaces.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 
 #include "gui_forms/allocation/statistics/allocation_statistics.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -195,7 +196,7 @@ bool register_program_typeface(const std::span<const std::byte> bytes, const std
     entry.keeper = owner;
     entry.typeface = &typeface;
     TypefaceTable& table = typeface_table();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     std::erase_if(table.entries, ExpiredTypeface{});
     try {
         table.entries.push_back(std::move(entry));
@@ -214,7 +215,7 @@ TypefaceBorrow program_typeface(const std::span<const std::byte> bytes, std::sha
         return result;
     }
     TypefaceTable& table = typeface_table();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     std::erase_if(table.entries, ExpiredTypeface{});
     if (owner) {
         result = find_locked(table, bytes, face_index, owner.get());
@@ -252,7 +253,7 @@ TypefaceBorrow program_typeface(const std::span<const std::byte> bytes, std::sha
 
 std::size_t program_typeface_count() {
     TypefaceTable& table = typeface_table();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     std::erase_if(table.entries, ExpiredTypeface{});
     const std::size_t count = table.entries.size();
     return count;

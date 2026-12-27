@@ -20,6 +20,9 @@ namespace gui_forms::render::frame {
 
 struct FrameKernelScratch final {
     stx_skia::kernels::CoverageScratch coverage{};
+    // A shape's coverage blended as it is made (stream_rrect, stream_path):
+    // no coverage plane kept.
+    stx_skia::blit::CoverageStream stream{};
     // Gradients: a radial box's antialiased coverage, and it times a
     // rounded outline's (the ramp comes with the item).
     std::vector<std::uint8_t> box{};

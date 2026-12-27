@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3834 | 694 | 1590 | 1031 | 2755 |
+| 3815 | 694 | 1590 | 1022 | 2727 |
 
 ## GUI.Forms types
 
@@ -156,9 +156,8 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `RasterCanvas` | GUI.Forms-only | 8 | 0 | 0 | 2 | 10 |
 | `NodeCanvas` | GUI.Forms-only | 55 | 0 | 0 | 14 | 69 |
 | `LiveSurface` | GUI.Forms-only | 12 | 0 | 0 | 2 | 14 |
-| `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
-| `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
-| `HostedDocument` | GUI.Forms-only | 20 | 0 | 0 | 11 | 31 |
+| `SubSurfaceHost` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
+| `ContentSurface` | GUI.Forms-only | 17 | 0 | 0 | 2 | 19 |
 | `ContentTextEditor` | GUI.Forms-only | 26 | 0 | 0 | 2 | 28 |
 | `MetricsView` | GUI.Forms-only | 2 | 0 | 0 | 0 | 2 |
 | `PlotLinkGroup` | GUI.Forms-only | 6 | 0 | 0 | 1 | 7 |
@@ -166,7 +165,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `BackgroundWorker` | `BackgroundWorker` | 11 | 0 | 3 | 1 | 1 |
 | `NotifyIcon` | `NotifyIcon` | 21 | 5 | 0 | 0 | 6 |
 | `ToastNotification` | GUI.Forms-only | 9 | 0 | 0 | 0 | 9 |
-| `OpenFileDialog` | `OpenFileDialog` | 12 | 3 | 2 | 0 | 4 |
+| `OpenFileDialog` | `OpenFileDialog` | 12 | 3 | 2 | 2 | 6 |
 | `SaveFileDialog` | `SaveFileDialog` | 11 | 1 | 2 | 0 | 4 |
 | `ImageList` | `ImageList` | 18 | 0 | 6 | 5 | 18 |
 | `ErrorProvider` | `ErrorProvider` | 21 | 0 | 1 | 6 | 6 |
@@ -321,7 +320,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 779 |
+| `untested` | 770 |
 | `untested-mapped` | 108 |
 | `w-open` | 5 |
 

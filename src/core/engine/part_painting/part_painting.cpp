@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/process_static.hpp"
@@ -1006,7 +1007,7 @@ TextEffect text_effect(const ControlTextShadow& shadow) {
     effect.drop_shadow.set(drop);
     effect.shadow_spread = shadow.spread;
     {
-        const stxlib::ScopedLock lock(cache.mutex);
+        const gui_forms::detail::ProcessLock lock(cache.mutex);
         const std::array<TextEffect, 16>::const_iterator found =
             std::find_if(cache.recent.cbegin(), cache.recent.cend(), SameGlyphShadow{effect});
         if (found != cache.recent.cend()) {
@@ -1018,7 +1019,7 @@ TextEffect text_effect(const ControlTextShadow& shadow) {
     const TextEffect result = detail::make_library_shared<const PaintGroupEffect>(std::move(effect));
     TextEffect retired{};
     {
-        const stxlib::ScopedLock lock(cache.mutex);
+        const gui_forms::detail::ProcessLock lock(cache.mutex);
         TextEffect& slot = cache.recent[cache.next];
         retired = std::move(slot);
         slot = result;

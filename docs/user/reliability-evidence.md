@@ -56,7 +56,7 @@ configure with a message naming the setting, the value it needs and why.
 | Motion | always suppressed: `MotionClock::suppressed()` is always true |
 | XML that grows its own memory (`read_xml`, `write_xml`) | compiled out; readers and writers use fixed storage |
 | C ABI entries of removed services | null slots at their assigned positions |
-| Application fonts, hosted content, user themes, inline styles | compiled, and pruned from a program that never calls them |
+| Application fonts, user themes, inline styles | compiled, and pruned from a program that never calls them |
 
 The last row is weaker than the others. A compiled-out entry is absent
 whatever the program does. A pruned entry returns as soon as the program

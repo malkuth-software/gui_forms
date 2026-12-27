@@ -1077,8 +1077,15 @@ void WindowsAccessibility::pin_automation_apartment() noexcept {
     if (automation_apartment_pinned) {
         return;
     }
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // A guest's thread is the embedder's, and so is its apartment: the
+    // guest takes no reference that would outlive the embedder's own
+    // CoUninitialize (guest_surface.hpp, "Process citizenship").
+    automation_apartment_pinned = true;
+#else
     const HRESULT pinned = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     automation_apartment_pinned = SUCCEEDED(pinned);
+#endif
 }
 
 bool WindowsAccessibility::automation_request(LPARAM lparam) noexcept {

@@ -14,7 +14,10 @@
    Windows Forms convention) and takes its old size from item-style; nothing
    else is placed by coordinates. The page keeps in code the shared Value<double> the slider and the progress
    bar bind, the check box's Value<bool> and the note that reports them. The
-   Gallery theme styles the classes. -->
+   Gallery theme styles the classes. The top-down and bottom-up flows' buttons
+   are 19 units high with 3-unit margins: the 6 units between two of them
+   are split between their touch paddings, so each meets the 24-unit touch
+   minimum (window_guidelines.hpp). -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.layout.document"
     design-size="1000 660">
   <flex-panel id="gallery.layout.flow"

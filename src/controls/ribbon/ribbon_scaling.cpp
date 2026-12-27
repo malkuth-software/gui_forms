@@ -1031,7 +1031,7 @@ void Ribbon::scroll_groups(bool forward) {
     // scroll buttons' own look is outside the groups and specified again.
     const bool hot_in_group = hot_.kind == Hit::Kind::command || hot_.kind == Hit::Kind::launcher ||
                               hot_.kind == Hit::Kind::group_button;
-    hot_ = Hit{};
+    set_hot(Hit{}, HotChange::groups_scrolled);
     if (hot_in_group) {
         invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     } else {

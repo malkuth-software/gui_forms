@@ -31,23 +31,49 @@ public sealed unsafe class ObjectHandle : SafeHandle
         return new ObjectHandle(value);
     }
 
+    /// <summary>
+    /// Takes ownership of value, which a call that returned status made, and
+    /// checks the status. When a callback failed while the call made the
+    /// object, the reference is released before the failure is thrown.
+    /// </summary>
+    internal static ObjectHandle adopt(gf_status status, gf_object value)
+    {
+        CallbackFailure? carried = CallbackFailure.take_returned(status);
+        if (status == Constants.GF_STATUS_CALLBACK_FAILED)
+        {
+            adopt(value).Dispose();
+        }
+        Abi.check(status, carried);
+        return adopt(value);
+    }
+
     /// <summary>Creates a control of type_name with stable_id (objects.create).</summary>
     public static ObjectHandle create(ReadOnlySpan<byte> type_name, ReadOnlySpan<byte> stable_id)
     {
         gf_object created = 0;
+        gf_status status;
         fixed (byte* type_bytes = type_name)
         fixed (byte* id_bytes = stable_id)
         {
             gf_utf8_view type_view = Utf8.view(type_bytes, type_name.Length);
             gf_utf8_view id_view = Utf8.view(id_bytes, stable_id.Length);
-            Abi.check(Abi.objects.create(type_view, id_view, &created));
+            status = Abi.objects.create(type_view, id_view, &created);
         }
-        return new ObjectHandle(created);
+        return adopt(status, created);
     }
 
     protected override bool ReleaseHandle()
     {
-        return Abi.objects.release((gf_object)(long)handle) == Constants.GF_STATUS_OK;
+        gf_status released = Abi.objects.release((gf_object)(long)handle);
+        CallbackFailure? failure = CallbackFailure.take_returned(released);
+        if (failure != null)
+        {
+            // A callback the release ran failed (a release or disposed
+            // callback). Dispose cannot throw it, so it goes where an
+            // exception of the running callback goes.
+            CallbackFailure.record(failure);
+        }
+        return Abi.accepted(released);
     }
 }
 

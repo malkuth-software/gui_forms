@@ -118,9 +118,10 @@ void perform_forced_first_paint_on_main(void* context) {
     if (!_model) {
         return;
     }
-    const bool poll = gui_forms::detail::advances_frame_schedule(turn, _wakeSource != nil);
+    const gui_forms::FrameTime pollTime = std::chrono::steady_clock::now();
+    const bool requestDue = gui_forms::detail::frame_request_due((*_model).next_wake(), pollTime);
+    const bool poll = gui_forms::detail::advances_frame_schedule(turn, _wakeSource != nil, requestDue);
     if (poll) {
-        const gui_forms::FrameTime pollTime = std::chrono::steady_clock::now();
         // The first-frame show's deadline rides on this view's wake
         // (armWakeTimer). Past it, one complete frame is forced; that paint and
         // the show are posted, never performed here.
@@ -173,16 +174,29 @@ void perform_forced_first_paint_on_main(void* context) {
             (*_model).note_draw_invalidation(rect);
         }
     }
-    // The outer band composed at present time (owner ruling, 2026-12-04):
-    // the strips it changed in are drawn again, but join no damage, so the
+    // The outer band and the focus ring composed at present time (owner
+    // rulings, 2026-12-04 and 2026-12-15): the areas they changed in are shown again, but join no damage, so the
     // draw paints nothing and presentFrame:... composes the band over the
     // raster's copy.
-    // The band's strips are their own layers (presentBandLayers:areas:):
+    // The band's strips and the ring's pieces are their own layers (presentBandLayers:areas:):
     // a change sets their contents and asks AppKit to draw nothing, so it
     // never merges the four strips, or a strip and content, into one
-    // rectangle. Before the raster holds a frame the view draws them.
-    const DamageRegion band = (*_model).take_band_presentation();
-    if (!band.empty() && _rasterHasContent == YES) {
+    // rectangle. With damage taken they wait for the draw that presents
+    // it, so content and ring show together; with none they show now.
+    // Before the raster holds a frame the view draws them.
+    DamageRegion band = (*_model).take_band_presentation();
+    if (_pendingDamage.empty() && !_bandOwed.empty()) {
+        // A draw that was to present them presented nothing: they show now.
+        for (const GFRect rect : _bandOwed.rectangles()) {
+            band.add(rect);
+        }
+        _bandOwed.clear();
+    }
+    if (!band.empty() && _rasterHasContent == YES && !_pendingDamage.empty()) {
+        for (const GFRect rect : band.rectangles()) {
+            _bandOwed.add(rect);
+        }
+    } else if (!band.empty() && _rasterHasContent == YES) {
         [self presentBandLayers:NO areas:band.rectangles()];
     } else {
         for (GFRect rect : band.rectangles()) {
@@ -194,7 +208,7 @@ void perform_forced_first_paint_on_main(void* context) {
             }
         }
     }
-    if (_bandLayersShown == YES && !(*_model).band_presented()) {
+    if (_bandLayersShown == YES && !(*_model).composes_at_present()) {
         [self hideBandLayers];
     }
     [self startDisplayLinkIfNeeded];
@@ -532,6 +546,18 @@ void perform_forced_first_paint_on_main(void* context) {
         // is AppKit's again.
         _firstShowPhase = MacFirstShowPhase::none;
         [self refreshOcclusion];
+        return;
+    }
+    if (_guest == YES) {
+        // A guest orders no window and activates nothing: its content,
+        // painted while transparent, is revealed in the embedder's window.
+        // first-frame-show: the first-frame gate releases this reveal.
+        _firstShowPhase = MacFirstShowPhase::ordered;
+        NSView* const content = _guestContent;
+        if (content != nil) {
+            content.alphaValue = 1.0;
+        }
+        [self noteGuestVisible:window.isVisible ? YES : NO];
         return;
     }
     // Ordered front below: the model keeps drawing until AppKit reports

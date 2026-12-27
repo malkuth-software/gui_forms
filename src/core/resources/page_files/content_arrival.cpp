@@ -1,4 +1,5 @@
 #include "content_arrival.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include "gui_forms/resources/application_resources/application_resources.hpp"
@@ -43,13 +44,13 @@ std::atomic<ArrivalWake>& arrival_wake() noexcept {
 
 void register_content_arrival(ApplicationResources& resources) {
     Registry& kept = registry();
-    const stxlib::ScopedLock lock(kept.mutex);
+    const gui_forms::detail::ProcessLock lock(kept.mutex);
     kept.entries.push_back(Registered{&resources, stxlib::current_thread()});
 }
 
 void unregister_content_arrival(ApplicationResources& resources) noexcept {
     Registry& kept = registry();
-    const stxlib::ScopedLock lock(kept.mutex);
+    const gui_forms::detail::ProcessLock lock(kept.mutex);
     for (std::size_t index = 0U; index < kept.entries.size(); ++index) {
         if (kept.entries[index].resources != &resources) {
             continue;
@@ -66,7 +67,7 @@ void announce_content_arrival() {
     arrival_generation().fetch_add(1U, std::memory_order_acq_rel);
     Registry& kept = registry();
     const stxlib::ThreadIdentity here = stxlib::current_thread();
-    const stxlib::ScopedLock lock(kept.mutex);
+    const gui_forms::detail::ProcessLock lock(kept.mutex);
     for (const Registered& entry : kept.entries) {
         if (entry.thread != here) {
             continue;

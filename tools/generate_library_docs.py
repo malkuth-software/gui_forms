@@ -96,8 +96,9 @@ LIBRARY_GROUPS: tuple[Group, ...] = (
     Group("application-and-hosts", "Application and hosts",
           "Running windows on a native host, host options per platform, and the "
           "portable host protocol: capabilities, services, cursors, dialogs and "
-          "lifecycle records.",
-          ("application", "platform", "host", "build_profile")),
+          "lifecycle records; and a form shown as a guest inside a view another "
+          "program owns.",
+          ("application", "platform", "host", "guest", "build_profile")),
     Group("window", "Window, scheduling and dispatch",
           "The retained window model, update scopes, damage, frame scheduling, "
           "the UI-thread dispatcher, per-window instrumentation, the counters "
@@ -379,6 +380,10 @@ def manual_review(record: TypeRecord, manual: dict) -> dict:
         declaration_header = review.get("declaration_header")
         if declaration_header and declaration_header != record.header:
             continue
+        # Two types of one name in one header (a nested type of each of two
+        # classes): the review says which.
+        if review.get("qualified_name", record.qualified_name) != record.qualified_name:
+            continue
         matches.append(review)
     if len(matches) > 1:
         raise RuntimeError(
@@ -399,6 +404,9 @@ def validate(types: list[TypeRecord], manual: dict) -> None:
         if declaration_header:
             candidates = [record for record in candidates
                           if record.header == declaration_header]
+        if review.get("qualified_name"):
+            candidates = [record for record in candidates
+                          if record.qualified_name == review["qualified_name"]]
         if len(candidates) != 1:
             raise RuntimeError(
                 f"manual review {name} resolves to {len(candidates)} declarations")

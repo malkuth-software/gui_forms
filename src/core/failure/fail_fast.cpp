@@ -423,6 +423,13 @@ stxlib::Operation operation_of(const GateSite site) noexcept {
 } // namespace
 
 void fail_fast_at_gate(const GateSite site) noexcept {
+    // Named first, in one raw write, before the record or the reporter can
+    // fail: a stop that ends the process with nothing else printed (a
+    // Windows __fastfail, STATUS_STACK_BUFFER_OVERRUN) still says where.
+    ReportLine named;
+    named.append("GUI.Forms: fail-fast at gate ");
+    named.append(site.name());
+    named.write();
     ensure_fail_fast_reporter();
     // What stxlib::invoke_callback_classified does in its handler: the
     // record (a thread cancellation fails fast inside), then the stop.
@@ -459,6 +466,11 @@ void write_code_address(const void* address) noexcept {
 namespace gui_forms {
 
 void fail_fast(const stxlib::Operation site, const std::string_view message) noexcept {
+    // Named first, as at a gate (fail_fast_at_gate).
+    detail::ReportLine named;
+    named.append("GUI.Forms: fail-fast: ");
+    named.append(message);
+    named.write();
     detail::ensure_fail_fast_reporter();
     detail::keep_fail_fast_message(message);
     const stxlib::ErrorDetail failure{.message = detail::well_formed_text(message)};

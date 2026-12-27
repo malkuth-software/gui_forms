@@ -793,6 +793,9 @@ struct ContextMenu::Impl final : public LibraryAllocated {
             set_hot(focused);
             Impl* const impl = live();
             if (focused && impl != nullptr) {
+                // Focus given to the row directly (a screen reader's or a
+                // model's focus action): the owner's keys follow it.
+                (*impl).focus_depth = depth_;
                 (*impl).ensure_visible(depth_, index_);
             }
             invalidate(Dirty::paint | Dirty::semantics);

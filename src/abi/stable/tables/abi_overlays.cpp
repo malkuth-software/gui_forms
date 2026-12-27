@@ -57,9 +57,8 @@ std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>& open_overlays() {
     // Never destroyed (termination releases none of our state, rule 1;
     // A-gf-abi-03-F2): no client callback or control is released by a static
     // destructor at exit.
-    static std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>* const overlays =
-        new std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>();
-    return *overlays;
+    static gui_forms::detail::ProcessStatic<std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>> overlays{};
+    return overlays.get();
 }
 
 // The token's closed event: the window closed the overlay. Drops the entry
@@ -285,12 +284,14 @@ std::uint32_t emit_anchored(AnchoredSession& session, std::string_view name) noe
     event.name.data = name.data();
     event.name.size = name.size();
     ++session.invoking;
-    (*session.events).invoke(event);
+    const bool succeeded = (*session.events).invoke(event);
     --session.invoking;
     if (session.closed && session.invoking == 0U) {
         session.events.reset();
     }
-    return event.cancel;
+    // What a failed callback wrote is not its answer.
+    const std::uint32_t cancel = succeeded ? event.cancel : 0U;
+    return cancel;
 }
 
 // Closes the session once: the focus scope (while the overlay is still

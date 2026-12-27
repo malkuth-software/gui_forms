@@ -34,7 +34,10 @@
 //   as Custom" keeps the arrangement the user made (WorkspaceManager).
 // - Theme gallery: a drop-down RibbonGallery of the familiar themes under a
 //   button; hovering an item previews it on a group of sample controls
-//   (set_theme_override) and a click keeps it (the skin gallery).
+//   (set_theme_override) and a click keeps it (the skin gallery). The
+//   drop-down form, not the in-ribbon one: the in-ribbon form's scroll and
+//   more buttons stand 16 units wide, 2 units from its items, under the
+//   target-size minimum.
 // - AI chat panel: a transcript, a prompt box and a reply that streams in
 //   word by word from a local canned responder, which needs no service. The
 //   full chat stress demonstrator lives in the demonstrators repository

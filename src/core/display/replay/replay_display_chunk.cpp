@@ -355,6 +355,18 @@ void replay_command(const DisplayCommand& command, Painter& painter, const bool 
             command.rect, {command.second.x, command.second.y},
             command.image_pattern_wrap, command.scalar);
         return;
+    case DisplayOperation::draw_image_projected: {
+        // One without its four corners draws nothing.
+        if (!command.marks || (*command.marks).points.size() != 4U) {
+            return;
+        }
+        const std::vector<Point>& points = (*command.marks).points;
+        const PaintQuad corners{points[0], points[1], points[2], points[3]};
+        painter.draw_image_projected(command.image,
+                                     {command.first.x, command.first.y, command.second.x, command.second.y},
+                                     corners, command.scalar);
+        return;
+    }
     }
     // An operation outside the enumeration has nothing to replay.
     return;

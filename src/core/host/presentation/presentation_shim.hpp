@@ -153,11 +153,14 @@ inline constexpr std::string_view present_direct_retired_warning =
 // keeps every pixel between frames), what changed in it since the frame
 // before, and the host scrolls that moved its pixels, in order. The frame's
 // own pixels already show each scroll's result; the damage already holds
-// what each scroll exposed.
+// what each scroll exposed. `composed` is where the copy composes over the
+// frame as it presents (the outer band, the focus ring:
+// SurfaceRoot::present_areas), which the frame's own pixels never hold.
 struct PresentFrame final {
     PresentSourcePixels source{};
     std::span<const PresentRect> damage{};
     std::span<const PresentScroll> scrolls{};
+    std::span<const PresentRect> composed{};
 };
 
 // What present() did.
@@ -384,6 +387,11 @@ private:
     PresentPath last_path_{PresentPath::none};
     // What the copy path shows is the frame it presented last.
     bool copy_in_sync_{};
+    // The composed areas (PresentFrame::composed) the copy path presented
+    // last: a scroll the window system moves carries them along.
+    static constexpr std::size_t maximum_composed_areas = 16U;
+    std::array<PresentRect, maximum_composed_areas> shown_composed_{};
+    std::size_t shown_composed_count_{};
     std::uint64_t frame_{};
     PresentDamageHistory history_{};
     // The extent of the last direct present: a buffer granted at another

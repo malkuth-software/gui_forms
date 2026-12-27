@@ -13,7 +13,6 @@
 #include "gui_forms/controls/numeric_up_down.hpp"
 #include "gui_forms/controls/property_list.hpp"
 #include "gui_forms/controls/ribbon.hpp"
-#include "gui_forms/controls/ribbon_gallery.hpp"
 #include "gui_forms/controls/split_container.hpp"
 #include "gui_forms/controls/tool_strip.hpp"
 #include "gui_forms/controls/tree_list_view.hpp"
@@ -37,20 +36,22 @@
 #include <vector>
 
 // The Hit areas page (owner, 2026-12-15): the parts that take presses
-// outside what they draw, and the parts too small for a finger, each where a
-// person meets it in a mail window, at its default size, so the owner can
-// judge them case by case in practical use. The window: a Ribbon (small
-// buttons three rows high, and a Quick steps RibbonGallery whose up, down
-// and more buttons stack at the theme's pitch, 16 by 22 without a rule) over a
-// DockSite whose document area holds eight tabs (its PageStrip overflows and
-// shows its scroll and list buttons); the Inbox document is a ToolStrip too
-// narrow for its buttons (its overflow chevron shows) over a
-// MasterDetailView of a details ListView and the message, with a
-// VScrollBar, the list showing its built-in scroll bar and its 16 by 16
-// arrows; Folders is a TreeView; Properties a PropertyList with groups
+// outside what they draw, and the parts a finger finds small, each where a
+// person meets it in a mail window, so the owner can judge them case by case
+// in practical use. Every target the page shows meets the target-size
+// guidelines (the accessibility Gallery lint): the small ones by the space
+// around them, the rest by their size. The window: a Ribbon whose small
+// buttons stand one to a column, each with free space below it, over a
+// DockSite whose document area holds four tabs, all shown; the Inbox
+// document is a ToolStrip too narrow for its buttons (its overflow chevron
+// shows) over a MasterDetailView of a details ListView and the message,
+// with a VScrollBar, the list showing its built-in scroll bar and its 16 by
+// 16 arrows; Folders is a TreeView; Properties a PropertyList with groups
 // and an expandable row; Tasks a TreeListView; Calendar a SplitContainer of
 // a MonthCalendar and a DateTimePicker with its check box and a
-// NumericUpDown. Not shown: window-manager resize grips (the Gallery's page
+// NumericUpDown. The message list's and the task list's rows are 24 units
+// high (the Gallery theme's `target-rows` class), so stacked rows meet the
+// minimum by their size. Not shown: window-manager resize grips (the Gallery's page
 // lies inside its window, not on a SurfaceDesk) and MDI caption buttons (a
 // window's document area cannot sit inside a page; the DockSite's caption
 // buttons, the same 16 by 16 a unit apart, stand in).
@@ -220,11 +221,11 @@ constexpr std::array<Message, 20> inbox{{
     {"HR", "Holiday schedule", "Fri 08:30", "15 KB"},
 }};
 
-constexpr std::array<std::string_view, 8> document_ids{"inbox",   "sent",   "drafts",  "report",
-                                                       "budget",  "travel", "offsite", "contract"};
-constexpr std::array<std::string_view, 8> document_titles{
-    "Inbox",          "Sent Items",      "Drafts",           "Quarterly report.docx",
-    "Budget 2027.xlsx", "Travel plans", "Team offsite notes", "Vendor contract.pdf"};
+// As many documents as the document strip shows at once: an overflowing
+// strip's scroll and list buttons stand 16 units wide side by side, under
+// the target-size minimum.
+constexpr std::array<std::string_view, 4> document_ids{"inbox", "sent", "drafts", "report"};
+constexpr std::array<std::string_view, 4> document_titles{"Inbox", "Sent Items", "Drafts", "Quarterly report.docx"};
 
 class HitAreasPage final : public gui_forms::Component {
 public:
@@ -288,31 +289,18 @@ private:
         return spec;
     }
 
-    // Quick steps, two rows of three shown one row at a time, so the
-    // gallery's up and down buttons both act.
-    [[nodiscard]] std::shared_ptr<RibbonGallery> quick_steps() const {
-        std::shared_ptr<RibbonGallery> gallery =
-            make_control<RibbonGallery>(StableId("gallery.hit-areas.ribbon.quick-steps.styles"));
-        (*gallery).accessible_name = "Quick steps";
-        (*gallery).item_size = Size{84.0, 24.0};
-        (*gallery).show_labels = true;
-        (*gallery).visible_rows = 1U;
-        (*gallery).set_column_range(2U, 3U);
-        (*gallery).columns = 3U;
-        constexpr std::array<std::string_view, 6> names{"Move to Archive", "To manager", "Team email",
-                                                        "Reply & delete",  "Done",       "Create new"};
-        std::vector<RibbonGalleryItem> items;
-        for (std::size_t index = 0U; index < names.size(); ++index) {
-            items.push_back({"gallery.hit-areas.quick-step." + std::to_string(index), std::string(names[index]), {}, {}});
-        }
-        (*gallery).set_items({}, std::move(items));
-        return gallery;
+    // One row of small commands to a column: each small command has the
+    // plane's free space below it, where a stack of three touching 22-unit
+    // rows leaves its middle row short of the target-size minimum.
+    [[nodiscard]] static RibbonGroupSpec one_row(RibbonGroupSpec group) {
+        group.layouts.push_back(RibbonGroupLayout{.size = RibbonGroupSize::large, .command_sizes = {}, .rows = 1U});
+        return group;
     }
 
-    // Home: New (New mail large; New items, Meeting, Contact small, three
-    // rows touching), Delete (Delete large; Ignore, Clean up, Junk small),
-    // Respond (Reply large; Reply all, Forward, Share small) and Tags
-    // (Unread, Flag, Categorize small).
+    // Home: New (New mail large; New items, Meeting, Contact small),
+    // Delete (Delete large; Ignore, Clean up, Junk small), Respond (Reply
+    // large; Reply all, Forward, Share small) and Tags (Unread, Flag,
+    // Categorize small).
     void build_ribbon(Surface& body) {
         RibbonTabSpec home{.stable_id = "gallery.hit-areas.ribbon.home", .text = "&Home"};
         RibbonGroupSpec create{.stable_id = "gallery.hit-areas.ribbon.new", .caption = "New"};
@@ -330,26 +318,20 @@ private:
         respond.commands.push_back(compact_command("reply-all", "Reply all"));
         respond.commands.push_back(compact_command("forward", "Forward"));
         respond.commands.push_back(compact_command("share", "Share"));
-        RibbonGroupSpec steps{.stable_id = "gallery.hit-areas.ribbon.quick-steps", .caption = "Quick steps"};
-        steps.commands.push_back({.stable_id = "gallery.hit-areas.ribbon.quick-steps.gallery",
-                                  .kind = RibbonCommandKind::gallery,
-                                  .text = "Quick steps",
-                                  .gallery = quick_steps()});
         RibbonGroupSpec tags{.stable_id = "gallery.hit-areas.ribbon.tags", .caption = "Tags"};
         tags.commands.push_back(compact_command("unread", "Unread"));
         tags.commands.push_back(compact_command("flag", "Flag"));
         tags.commands.push_back(compact_command("categorize", "Categorize"));
-        home.groups.push_back(std::move(create));
-        home.groups.push_back(std::move(remove));
-        home.groups.push_back(std::move(respond));
-        home.groups.push_back(std::move(steps));
-        home.groups.push_back(std::move(tags));
+        home.groups.push_back(one_row(std::move(create)));
+        home.groups.push_back(one_row(std::move(remove)));
+        home.groups.push_back(one_row(std::move(respond)));
+        home.groups.push_back(one_row(std::move(tags)));
         RibbonTabSpec view{.stable_id = "gallery.hit-areas.ribbon.view", .text = "&View"};
         RibbonGroupSpec layout{.stable_id = "gallery.hit-areas.ribbon.layout", .caption = "Layout"};
         layout.commands.push_back(large_command("reading-pane", "Reading pane"));
         layout.commands.push_back(compact_command("folder-pane", "Folder pane"));
         layout.commands.push_back(compact_command("to-do-bar", "To-do bar"));
-        view.groups.push_back(std::move(layout));
+        view.groups.push_back(one_row(std::move(layout)));
         std::vector<RibbonTabSpec> tabs;
         tabs.push_back(std::move(home));
         tabs.push_back(std::move(view));
@@ -379,8 +361,7 @@ private:
     }
 
     // Folders on the left, Properties on the right, Tasks and Calendar
-    // tabbed at the bottom, and eight documents, more than the document
-    // strip shows at once.
+    // tabbed at the bottom, and four documents.
     void build_workspace(Surface& body) {
         workspace_ = std::make_unique<DockWorkspace>("gallery.hit-areas.workspace");
         register_tool("folders", "Folders", DockSide::left, 0.2);
@@ -563,6 +544,7 @@ private:
             nodes.push_back(std::move(node));
         }
         (*tasks).set_nodes(std::move(nodes));
+        static_cast<void>((*tasks).add_class("target-rows"));
         (*tasks).dock = DockStyle::fill;
         on((*tasks).expansion_changed(), *this, &HitAreasPage::request_refresh);
         on((*tasks).column_width_changed(), *this, &HitAreasPage::request_refresh);
@@ -642,11 +624,13 @@ private:
         (*messages).accessible_name = "Messages";
         (*messages).view = ListViewView::details;
         (*messages).full_row_select = true;
+        // The columns fit the list's width, so no horizontal scroll bar
+        // stands between the last row the viewport cuts and the list's foot.
         (*messages).set_columns({
-            {.stable_id = "from", .text = "From", .width = 150.0},
-            {.stable_id = "subject", .text = "Subject", .width = 260.0},
-            {.stable_id = "received", .text = "Received", .width = 100.0},
-            {.stable_id = "size", .text = "Size", .width = 70.0, .alignment = ListViewAlignment::right},
+            {.stable_id = "from", .text = "From", .width = 140.0},
+            {.stable_id = "subject", .text = "Subject", .width = 230.0},
+            {.stable_id = "received", .text = "Received", .width = 96.0},
+            {.stable_id = "size", .text = "Size", .width = 64.0, .alignment = ListViewAlignment::right},
         });
         std::vector<ListViewItem> rows;
         for (std::size_t index = 0U; index < inbox.size(); ++index) {
@@ -658,6 +642,7 @@ private:
             rows.push_back(std::move(row));
         }
         (*messages).set_items(std::move(rows));
+        static_cast<void>((*messages).add_class("target-rows"));
         on((*messages).column_width_changed(), *this, &HitAreasPage::request_refresh);
         static_cast<void>((*view).set_master(messages));
         std::shared_ptr<Panel> reading = make_control<Panel>(StableId("gallery.hit-areas.inbox.reading"));

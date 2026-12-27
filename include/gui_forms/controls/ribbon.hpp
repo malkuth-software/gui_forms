@@ -1155,7 +1155,28 @@ private:
     void click_command(CommandAddress address);
     void launch(std::size_t group);
     void scroll_groups(bool forward);
-    void set_hot(const Hit& hit);
+    // Why the hot part changes. Under the pointer (pointer) repaints the
+    // part left and the part entered; the rest clear it where the caller
+    // repaints or rebuilds more (the definition, a tab selected, the
+    // minimized state, the quick access toolbar's placement, the plane
+    // hidden, an overlay or the plane popup opened or closed, the help
+    // button hidden, the tabs shown, the groups scrolled).
+    enum class HotChange : std::uint8_t {
+        pointer,
+        definition_changed,
+        tab_selected,
+        minimized_changed,
+        quick_access_moved,
+        plane_hidden,
+        group_overlay_closed,
+        plane_popup_opened,
+        plane_popup_closed,
+        help_hidden,
+        tabs_shown_changed,
+        groups_scrolled,
+    };
+    // The one writer of hot_.
+    void set_hot(const Hit& hit, HotChange reason);
     // Repaints only the part whose look changed (a command, a tab, the File
     // tab, a group for its launcher or overflow button, a scroll button), in
     // the plane and, for its group, the open group overlay. Hover, press,

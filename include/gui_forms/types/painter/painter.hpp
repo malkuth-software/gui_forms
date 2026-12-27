@@ -177,6 +177,36 @@ inline constexpr std::size_t maximum_paint_transform_depth = 8U;
 // empty or non-finite rectangle, or a transform that is not valid, gives
 // an empty rectangle.
 [[nodiscard]] GUI_FORMS_API Rect transformed_paint_bounds(const PaintTransform& transform, Rect rect) noexcept;
+
+// Four corners of a picture seen in perspective (Painter::draw_image_projected),
+// in the painter's coordinates: where the source region's top-left,
+// top-right, bottom-right and bottom-left corners land. A CSS 3D transform
+// with perspective (rotateX, rotateY, translateZ) takes a flat box to such
+// a quadrilateral, and the projective map between the region and these
+// corners is the one that transform applies to the box's points.
+struct GUI_FORMS_API PaintQuad final {
+    Point top_left{};
+    Point top_right{};
+    Point bottom_right{};
+    Point bottom_left{};
+
+    [[nodiscard]] bool operator==(const PaintQuad& other) const noexcept {
+        return top_left == other.top_left && top_right == other.top_right && bottom_right == other.bottom_right &&
+               bottom_left == other.bottom_left;
+    }
+};
+
+// The smallest area, in square logical units, a projected quadrilateral
+// may have: one thinner than this (a picture seen edge on) draws nothing.
+inline constexpr double minimum_paint_quad_area = 1.0e-3;
+
+// Whether `quad` has finite corners, is convex, turns one way at every
+// corner, and has at least minimum_paint_quad_area: the quadrilaterals a
+// projective map of a rectangle reaches without passing through infinity.
+[[nodiscard]] GUI_FORMS_API bool valid_paint_quad(const PaintQuad& quad) noexcept;
+// The rectangle bounding `quad`'s corners; empty for a quad that is not
+// valid_paint_quad.
+[[nodiscard]] GUI_FORMS_API Rect paint_quad_bounds(const PaintQuad& quad) noexcept;
 // The turn of `degrees` about `centre`, positive anticlockwise as seen on
 // the surface, as Painter::draw_rotated_text_utf8 turns: (1, 0) about the
 // origin goes to (cos, -sin). A non-finite input gives the identity.
@@ -847,6 +877,16 @@ public:
     virtual void draw_image_region_sampled(
         ImageId image, Rect source, Rect destination, ImageSampling sampling,
         double opacity);
+    // The image's `source` region (source-image pixels) drawn through the
+    // projective map that takes the region's corners to `corners`: a flat
+    // picture turned in depth and seen in perspective. Sampled linearly with
+    // antialiased edges, at `opacity`. Draws nothing for a quad that is not
+    // valid_paint_quad, a region that is empty or leaves the image, or an
+    // opacity that is not positive and finite. The recording painter keeps
+    // it as one command whose reach is the quad's bounds; the CPU raster
+    // draws it exactly. The base implementation, a minimal painter's
+    // fallback, draws the region over the quad's bounding rectangle.
+    virtual void draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity);
     // One retained command regardless of repetition count. Production
     // painters realize the pattern exactly; the base implementation is a
     // bounded compatibility fallback for deliberately minimal hosts. The

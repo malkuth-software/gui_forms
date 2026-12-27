@@ -32,6 +32,12 @@ on:
         description: Add the compiler caches native.yml's compile-shards job left (tools/ci_compile_shard.py)
         type: boolean
         default: false
+      host_tools_run:
+        description: >-
+          macos-arm64: the run whose gui-forms-test-cache-linux-x64 holds the Linux x64 build-time tools
+          the cross build runs (native-linux-x64's test-cache-run)
+        type: string
+        default: ''
     outputs:
       # 'true' when the build left its source gates to
       # native.yml's source-gates job (the tree is the gui-forms-gates-tree-
@@ -50,12 +56,23 @@ on:
       # from it.
       test-cache-run:
         value: ${{ jobs.build.outputs.test-cache-run }}
+      # 'true' when the macos-arm64 build (on the Linux build host) left its run to a Mac: native.yml's
+      # macos-run job runs the job it packed (gui-forms-mac-job-macos-arm64), and its publish job then
+      # records the receipt and publishes, as publish-linux-x64 does after the source gates.
+      mac-job:
+        value: ${{ jobs.build.outputs.mac-job }}
 permissions:
   contents: read
   actions: read
 # Runners: a Linux x64 job runs on the self-hosted NUC (the label in the org
 # variable LINUX_X64_RUNNER) for a same-repository event, and on GitHub's
 # ubuntu-24.04 for a fork's pull request or while the variable is unset.
+# macos-arm64 builds there too (owner ruling, 2026-12-23: the NUC builds every
+# macOS target, GitHub's Macs only run what it built): STXlib's generated macOS
+# declarations, its runtimes and the pinned gf1 ld64.lld for linux-x64
+# (tools/macos_cross.py). inputs.runner stays macos-15, so the job keeps its
+# name, native (macos-15, macos-arm64, bash) / build, which ci_reuse.py and the
+# branch rules know; native.yml's macos-run job runs the result on macos-15.
 # The CI freeze (org variable CI_FREEZE=1) skips the jobs that never run on the NUC.
 jobs:
   # tools/ci_reuse.py finds a producer's job by this name: the calling job is
@@ -67,8 +84,8 @@ jobs:
   # platform), and the skipped job also reports success under its check name,
   # so branch protection does not wait.
   build:
-    if: ${{ !inputs.docs_only && (vars.CI_FREEZE != '1' || inputs.runner == 'ubuntu-24.04') }}
-    runs-on: ${{ inputs.runner == 'ubuntu-24.04' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || inputs.runner }}
+    if: ${{ !inputs.docs_only && (vars.CI_FREEZE != '1' || inputs.runner == 'ubuntu-24.04' || inputs.platform == 'macos-arm64') }}
+    runs-on: ${{ (inputs.runner == 'ubuntu-24.04' || inputs.platform == 'macos-arm64') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || (inputs.platform == 'macos-arm64' && 'ubuntu-24.04' || inputs.runner) }}
     # 50 on every host: the owner's line (30 minutes is the budget, over 50 is
     # a problem; the limit is never raised). Measured: the rollup 1 push
     # (run 46370624374, a near-cold rebuild after the flag changes) took
@@ -88,10 +105,8 @@ jobs:
       gates-tree: ${{ steps.gates-tree.outputs.packed }}
       cache-artifact-id: ${{ steps.cache-artifact.outputs.artifact-id }}
       test-cache-run: ${{ steps.promotion.outputs.producer-run || steps.reuse.outputs.producer-run || github.run_id }}
+      mac-job: ${{ steps.mac-job.outputs.packed }}
     env:
-      # macOS builds use the macOS 15 SDK (owner ruling, 2026-12-04); the image's
-      # default Xcode may move to 26, so name Xcode 16.4 (SDK 15.5) explicitly.
-      DEVELOPER_DIR: ${{ startsWith(inputs.runner, 'macos') && '/Applications/Xcode_16.4.app/Contents/Developer' || '' }}
       GUI_FORMS_RUNNER: ${{ inputs.runner }}
       # The Windows target (template_harness harness/windows_target.py): arm64
       # for windows-arm64, which builds aarch64-pc-windows-msvc on the
@@ -155,37 +170,6 @@ jobs:
         id: toolchain
         if: steps.promotion.outputs.reused != 'true' && runner.os == 'Windows'
         uses: ./template_harness/.github/actions/windows-tools
-      # Our own LLVM package (harness/pinned_toolchain.py: llvm-23.1.7-gf1-macos-arm64 from
-      # malkuth-software/toolchain-cache, pinned by SHA-256 in harness/toolchain.lock),
-      # from actions/cache keyed on its SHA-256: fetched only on a miss.
-      - name: Key the pinned toolchain cache
-        id: pinned-toolchain-key
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS')
-        run: python3 "template_harness/harness/pinned_toolchain.py" cache-key --host macos-arm64 --cache "$RUNNER_TEMP/pinned-toolchain" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v4
-        id: pinned-toolchain
-        if: steps.pinned-toolchain-key.outputs.key != ''
-        with:
-          path: ${{ steps.pinned-toolchain-key.outputs.path }}
-          key: ${{ steps.pinned-toolchain-key.outputs.key }}
-      - name: Install macOS dependencies
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS')
-        env:
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-        # No lld@23: macOS links run the pinned, patched ld64.lld (below).
-        run: |
-          brew install cmake ninja ccache zstd
-          prefix=$(python3 "template_harness/harness/pinned_toolchain.py" path --host macos-arm64 --cache "$RUNNER_TEMP/pinned-toolchain")
-          echo "$prefix/bin" >> "$GITHUB_PATH"
-          # Upstream clang finds no SDK by itself (Homebrew's had a config file for it);
-          # CMake builds that name one (llvm.cmake: the newest 15.x) override this.
-          echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
-      - uses: actions/cache/save@v4
-        if: steps.pinned-toolchain-key.outputs.key != '' && steps.pinned-toolchain.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        with:
-          path: ${{ steps.pinned-toolchain-key.outputs.path }}
-          key: ${{ steps.pinned-toolchain-key.outputs.key }}
       # The Ubuntu mirror is sometimes slow (7-11 minutes for 30 MB), so the
       # downloaded Ubuntu packages are kept in an Actions cache, refreshed once
       # per runner image; only main saves it (harness/install_linux_ci_packages.sh).
@@ -236,31 +220,6 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt-archives
           key: ${{ steps.linux-packages.outputs.cache-primary-key }}
-      # The patched ld64.lld (template_harness harness/toolchain.lock;
-      # docs/patched-linker.md there): an Actions cache keyed by the asset's
-      # SHA-256, then pinned_lld.py, which downloads it from the public
-      # release on a miss and checks it either way. cmake/llvm.cmake finds
-      # it in the same directory (<workspace>/.toolchain/lld/<sha256>).
-      - name: Name the pinned macOS linker
-        id: pinned-lld
-        if: steps.promotion.outputs.reused != 'true' && runner.os == 'macOS'
-        env:
-          HARNESS_WORKSPACE: ${{ github.workspace }}
-        run: python3 template_harness/harness/pinned_lld.py ci-outputs >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        if: steps.promotion.outputs.reused != 'true' && runner.os == 'macOS'
-        with:
-          path: ${{ steps.pinned-lld.outputs.directory }}
-          key: gui-pinned-lld-${{ steps.pinned-lld.outputs.sha256 }}
-      - name: Fetch and verify the pinned macOS linker
-        if: steps.promotion.outputs.reused != 'true' && runner.os == 'macOS'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HARNESS_WORKSPACE: ${{ github.workspace }}
-        run: python3 template_harness/harness/pinned_lld.py path
-      - name: Select macOS 14 runtime prefix
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS')
-        run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-23.1.7-macos14" >> "$GITHUB_ENV"
       - name: Identify and verify LLVM release compiler
         if: steps.promotion.outputs.reused != 'true'
         id: compiler
@@ -272,23 +231,49 @@ jobs:
       # against it.
       - name: Select the Linux runtime prefix
         id: linux-runtime
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'Linux')
+        if: steps.promotion.outputs.reused != 'true' && runner.os == 'Linux' && inputs.platform != 'macos-arm64'
         run: |
           directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
           echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'Linux')
+        if: steps.promotion.outputs.reused != 'true' && runner.os == 'Linux' && inputs.platform != 'macos-arm64'
         with:
           path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
           key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
       - name: Build the static Linux runtimes
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'Linux')
+        if: steps.promotion.outputs.reused != 'true' && runner.os == 'Linux' && inputs.platform != 'macos-arm64'
         run: |
           if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
             python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
           fi
           python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      # macos-arm64 on the Linux build host (tools/macos_cross.py): STXlib at the commit stx pins,
+      # the pinned gf1 ld64.lld for linux-x64 (template_harness harness/pinned_lld.py --host
+      # linux-x64; it fails while unpublished: nothing links with a stock ld64.lld), and STXlib's
+      # runtimes built against its generated declarations (libc++, libc++abi, libunwind, the
+      # builtins, the asan, ubsan and tsan dylibs), at the path a macOS cache has always carried
+      # its runtime under. These bytes are what ships: the caches, the SDK and what applications
+      # inherit are linked against them, and the Mac runs the result. Restored before the reuse
+      # lookup, because a reused cache is verified against it.
+      - name: Key the macOS runtimes from STXlib's declarations
+        id: macos-cross-key
+        if: steps.promotion.outputs.reused != 'true' && inputs.platform == 'macos-arm64'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HARNESS_WORKSPACE: ${{ github.workspace }}
+        run: python gui_forms/tools/macos_cross.py key --github-output
+      - uses: actions/cache@v4
+        if: steps.macos-cross-key.outputs.key != ''
+        with:
+          path: .build/toolchain/llvm-23.1.7-macos14
+          key: gui-macos-cross-runtimes-v1-${{ steps.macos-cross-key.outputs.key }}
+      - name: Prepare the macOS cross build
+        if: steps.macos-cross-key.outputs.key != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HARNESS_WORKSPACE: ${{ github.workspace }}
+        run: python gui_forms/tools/macos_cross.py prepare --runtimes .build/toolchain/llvm-23.1.7-macos14 --jobs 4 --github-env
       - name: Fingerprint all tracked inputs and build environment
         if: steps.promotion.outputs.reused != 'true'
         id: inputs
@@ -320,25 +305,6 @@ jobs:
       - name: Verify and restore the validated cache payload
         if: steps.promotion.outputs.reused != 'true' && (steps.reuse.outputs.reused == 'true')
         run: python template_harness/harness/ci_reuse.py restore
-      - name: Retain reused macOS runtimes in this branch cache
-        uses: actions/cache/save@v4
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS' && steps.reuse.outputs.reused == 'true')
-        with:
-          path: .build/toolchain/llvm-23.1.7-macos14
-          key: gui-runtimes-v1-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
-      - uses: actions/cache@v4
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS' && steps.reuse.outputs.reused != 'true')
-        with:
-          path: .build/toolchain/llvm-23.1.7-macos14
-          key: gui-runtimes-v1-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
-      # The pinned release when template_harness pins one, else a build
-      # (tools/install_macos_runtime.sh).
-      - name: Build minimum-compatible macOS runtimes
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS' && steps.reuse.outputs.reused != 'true')
-        run: |
-          sh gui_forms/tools/install_macos_runtime.sh "$GUI_FORMS_LLVM_RUNTIME" "$RUNNER_TEMP/llvm-runtimes"
-          python template_harness/harness/macos_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
-          python template_harness/harness/audit_macos_minimum.py "$GUI_FORMS_LLVM_RUNTIME/lib"
       - name: Configure compiler cache
         if: steps.promotion.outputs.reused != 'true'
         run: |
@@ -511,9 +477,23 @@ jobs:
           # of the one CMAKE_TOOLCHAIN_FILE names): a change to the Windows
           # toolchain files no longer rebuilds the macOS and Linux packages.
           key: gui-stx-package-v1-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ runner.os == 'Windows' && hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') || hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      # A cross build runs the Linux x64 build-time tools (cmake/HostTools.cmake), from native-linux-x64's
+      # test cache, as native.yml's FreeBSD and windows-arm64 cross jobs do.
+      - uses: actions/download-artifact@v4
+        if: inputs.platform == 'macos-arm64' && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.host_tools_run }}
+          name: gui-forms-test-cache-linux-x64
+          path: .ci/host-test-cache
+      - name: Unpack the Linux x64 build-time tools
+        if: inputs.platform == 'macos-arm64' && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
+        run: python gui_forms/tools/macos_cross.py host-tools --archive .ci/host-test-cache/gui_forms_test_cache-linux-x64.tar.gz --github-env
       # The library, its install and smoke check, and the test cache
       # malkuth-software/gui_forms_tests builds against (tools/ci_build.py
       # --test-cache; tools/test_cache.py). The tests run there, not here.
+      # macos-arm64 compiles, installs and checks the SDK here and writes the
+      # job its Mac runs (ci_build.py --compile-only --testhost-job).
       - name: Build native toolkit and pack the test cache
         id: build
         if: steps.promotion.outputs.reused != 'true' && (steps.reuse.outputs.reused != 'true')
@@ -550,7 +530,10 @@ jobs:
           # move to native.yml's publish job, after the gates passed. Other
           # hosts run no gate, so the option changes nothing there.
           gates=--defer-gates
-          if [ "$RUNNER_OS" = Linux ]; then
+          if [ "${{ inputs.platform }}" = macos-arm64 ]; then
+            python gui_forms/tools/ci_build.py --jobs 4 --test-cache .ci/test-cache $gates --compile-only \
+              --host-tools "$GUI_FORMS_HOST_TOOLS_DIR" --testhost-job .ci/mac-job
+          elif [ "$RUNNER_OS" = Linux ]; then
             xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python gui_forms/tools/ci_build.py --jobs 4 --test-cache .ci/test-cache $gates
           else
             python gui_forms/tools/ci_build.py --jobs 4 --test-cache .ci/test-cache $gates
@@ -586,8 +569,28 @@ jobs:
       # Every linked Mach-O must list each function offset once in its
       # __unwind_info (template_harness harness/check_unwind_unique.py); also
       # after a failed build, whose aborts it may explain.
+      # The Mac's job and the programs, trees and SDK it runs (tools/macos_cross.py pack: no
+      # objects or static archives), for native.yml's macos-run job.
+      - name: Pack the Mac's job
+        id: mac-job
+        if: steps.build.outcome == 'success' && inputs.platform == 'macos-arm64'
+        run: |
+          python gui_forms/tools/macos_cross.py pack --out "$RUNNER_TEMP/mac-job.tar" --list .ci/mac-job/pack.txt
+          cp .ci/mac-job/job.json "$RUNNER_TEMP/mac-job.json"
+          echo "packed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.mac-job.outputs.packed == 'true'
+        with:
+          name: gui-forms-mac-job-${{ inputs.platform }}
+          path: |
+            ${{ runner.temp }}/mac-job.tar
+            ${{ runner.temp }}/mac-job.json
+          compression-level: 6
+          overwrite: true
+          retention-days: 1
+      # llvm-objdump reads the Mach-O here, on the build host.
       - name: Check the macOS unwind tables
-        if: ${{ !cancelled() && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && runner.os == 'macOS' }}
+        if: ${{ !cancelled() && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && inputs.platform == 'macos-arm64' }}
         run: python3 template_harness/harness/check_unwind_unique.py .build/native-${{ inputs.platform }}
       - name: Report the build's phases
         if: always() && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
@@ -667,14 +670,6 @@ jobs:
       - name: Prove the Windows build read only the own runtime
         if: steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && runner.os == 'Windows'
         run: python gui_forms/tools/own_runtime.py evidence --build .build/native-${{ inputs.platform }}/gui-forms --dlls .build/native-${{ inputs.platform }}/gui-forms
-      # A pull request installs no SDK (above); the merge group audits it.
-      - name: Audit installed macOS binary minimums
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS' && steps.reuse.outputs.reused != 'true') && github.event_name != 'pull_request'
-        # The localizable-literal plugin runs inside the compiler that loads
-        # it, so it links that compiler's C++ runtime (Homebrew clang's system
-        # libc++), not a bundled one; the audit checks it against the compiler.
-        run: |
-          python template_harness/harness/audit_macos_minimum.py             --compiler "$(command -v clang++)" --compiler-plugin gui_forms_localizable.so             .build/native-macos-arm64/gui-forms-sdk .build/native-macos-arm64/installed-reference-examples
       # A package this job built is kept for the runs after it whenever its
       # stamp exists, whatever the build and tests did after it (owner,
       # 2026-11-16: the check efficiency audit's fix 5; before, only after
@@ -733,7 +728,7 @@ jobs:
         if: steps.promotion.outputs.reused != 'true'
         run: |
           python template_harness/harness/cache_manifest.py "${{ inputs.platform }}" "${{ steps.compiler.outputs.identity }}"
-          if [ "$RUNNER_OS" = macOS ]; then
+          if [ "${{ inputs.platform }}" = macos-arm64 ]; then
             tar -czf gui-forms-cache-${{ inputs.platform }}.tar.gz .ccache cache-manifest.json .build/toolchain/llvm-23.1.7-macos14
           else
             tar -czf gui-forms-cache-${{ inputs.platform }}.tar.gz .ccache cache-manifest.json
@@ -768,9 +763,6 @@ jobs:
           name: gui-forms-sdk-record-${{ inputs.platform }}
           path: gui-forms-sdk-record-${{ inputs.platform }}.json
           retention-days: 30
-      - name: Prove archived macOS runtimes after relocation
-        if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS' && steps.reuse.outputs.reused != 'true')
-        run: python gui_forms/tools/prove_macos_runtime_restore.py --archive gui-forms-cache-macos-arm64.tar.gz --executable .build/native-macos-arm64/gui-forms/gui_forms_form_compiler --expect-exit 2
       - uses: actions/upload-artifact@v4
         id: cache-artifact
         with:
@@ -782,12 +774,13 @@ jobs:
       # A pull request's build covers the suite but not the SDK install, so it
       # records no receipt a merge group or main could reuse as a full
       # validation of the same tree.
-      # A build whose gates run later (gates-tree packed) leaves the receipt
+      # A build whose gates run later (gates-tree packed), or whose Mac runs it
+      # later (mac-job packed: native.yml's macos-run), leaves the receipt
       # and the publication below to native.yml's publish job, which runs
       # them only after the gates passed; with the publication bundle it
       # has this job's identity and archives.
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'pull_request' && steps.gates-tree.outputs.packed == 'true'
+        if: github.event_name != 'pull_request' && (steps.gates-tree.outputs.packed == 'true' || steps.mac-job.outputs.packed == 'true')
         with:
           name: gui-forms-publication-${{ inputs.platform }}
           include-hidden-files: true
@@ -800,11 +793,11 @@ jobs:
             gui-forms-sdk-${{ inputs.platform }}.tar.gz
       - name: Record successful native validation and cache provenance
         id: receipt
-        if: github.event_name != 'pull_request' && steps.gates-tree.outputs.packed != 'true'
+        if: github.event_name != 'pull_request' && steps.gates-tree.outputs.packed != 'true' && steps.mac-job.outputs.packed != 'true'
         shell: bash
         run: python template_harness/harness/ci_reuse.py record --artifact-id "${{ steps.cache-artifact.outputs.artifact-id }}"
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'pull_request' && steps.gates-tree.outputs.packed != 'true'
+        if: github.event_name != 'pull_request' && steps.gates-tree.outputs.packed != 'true' && steps.mac-job.outputs.packed != 'true'
         with:
           name: ${{ steps.receipt.outputs.receipt-name }}
           path: .ci/receipt.json
@@ -865,7 +858,7 @@ jobs:
       # its windows-arm64 asset beside the others, which gui_forms_tests'
       # windows-arm64 leg fetches.
       - name: Publish the test cache for this commit
-        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/')) && steps.gates-tree.outputs.packed != 'true' && (github.event_name == 'push' || (inputs.platform == 'windows-arm64' && github.event_name == 'workflow_dispatch'))
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/')) && steps.gates-tree.outputs.packed != 'true' && steps.mac-job.outputs.packed != 'true' && (github.event_name == 'push' || (inputs.platform == 'windows-arm64' && github.event_name == 'workflow_dispatch'))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -876,7 +869,7 @@ jobs:
       - name: Publish this passing platform immediately
         # Only a push to main publishes; publish_cache.py refuses different
         # bytes for a commit main already published.
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.gates-tree.outputs.packed != 'true'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.gates-tree.outputs.packed != 'true' && steps.mac-job.outputs.packed != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

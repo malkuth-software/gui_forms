@@ -3,6 +3,7 @@
 // overlay layers, tile motion and overlay shadows.
 
 #include "../../collections/array.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 
 #include <array>
@@ -110,8 +111,8 @@ ThemeRuleSheet make_built_in_rules() {
 
 const ThemeRuleSheet& built_in_theme_rules() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const ThemeRuleSheet* const rules = new const ThemeRuleSheet(make_built_in_rules());
-    return *rules;
+    static const detail::ProcessStatic<const ThemeRuleSheet> rules{&make_built_in_rules};
+    return rules.get();
 }
 
 } // namespace gui_forms

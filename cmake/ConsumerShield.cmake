@@ -34,8 +34,13 @@ file(GLOB_RECURSE _gf_shield_headers CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/include/gui_forms/*.hpp")
 set(_gf_shield_command ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/consumer_shield.py" full
     --root "${CMAKE_CURRENT_SOURCE_DIR}" --include-directories-file "${_gf_shield_roots}")
+# The headers it reads beyond include/gui_forms (STXlib's, stx's) change with
+# the packages, not with this tree: the tool names every header it read in a
+# depfile, so the shield is made again whenever one of them changes.
+set(_gf_shield_depfile "${GUI_FORMS_CONSUMER_SHIELD_DIRECTORY}/gf_shield.d")
 add_custom_command(OUTPUT ${_gf_shield_files}
-    COMMAND ${_gf_shield_command} --output-dir "${_gf_shield_output}"
+    COMMAND ${_gf_shield_command} --output-dir "${_gf_shield_output}" --depfile "${_gf_shield_depfile}"
+    DEPFILE "${_gf_shield_depfile}"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/consumer_shield.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/consumer_macros.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/manifests/standard_library_names.txt"

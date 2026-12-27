@@ -271,10 +271,12 @@ them and they do not follow the accent colour. The ring sits above every plane a
 overlay. It follows the control's `focus`
 part, or its client rectangle when the control declares none.
 
-- **Never invalidates.** The ring is computed at the settle from committed layout. A move
-  damages its old and new rectangles in the overlay plane only, and the controls beneath
-  are presented again from their retained chunks. Focus moves the ring in one frame,
-  with nothing animated between. It replaces each control's own outer focus ring,
+- **Never invalidates.** The ring is computed at the settle from committed layout. The
+  macOS, Windows and Linux hosts compose it as they present, after the window's band
+  ([composed at present time](window-band.md#composed-at-present-time)), so the window's
+  raster never holds it and nothing beneath it is painted for it. A present that touches
+  pixels under the ring composes the ring over them in that same present. Focus moves the
+  ring in one frame, with nothing animated between. It replaces each control's own outer focus ring,
   whether its recipe is the theme's or one the program set
   (`ButtonBase::set_visual_recipes`). A program that wants another look styles the
   window ring through the theme. Inner cues still draw: a row's `row_focus`, a cell's
@@ -295,13 +297,34 @@ part, or its client rectangle when the control declares none.
   the theme may set: a floor sheet's `@structure` writes `focus-ring: <width> <offset>`
   (`ThemeGeometryTokens::focus_ring_width` and `focus_ring_offset`, a width above 0 and
   an offset from 0, each up to 16px). No text scale or text class factor reaches them.
-- **Soft pulse.** The gold breathes once every two seconds, stepped at 24 frames a second
-  by an ambient wake that damages only the ring. Reduced motion, ambient motion off and
-  an occluded window hold it still at full gold.
+- **Still.** The ring does not move: blue with its gold glints at full strength, on every
+  system.
+- **Composed as the window is presented.** On macOS, Windows and X11 the raster never
+  holds the ring. A ring that moves owes its old and new pieces to the next present,
+  which copies them from the finished raster and composes the ring over them: nothing
+  under them is damaged or painted again, and a ring that moves outside a frame opens
+  none. A scroll the window system moves is copied again where it carried the ring, so
+  a ringed list scrolls as it does without one. A host that paints the band into its
+  raster (web, headless, framebuffer, a sub-surface) paints the ring there too.
 - **Theme.** A theme whose keys take no focus outline (`outline-style: none`) draws no
   ring. Forced high contrast draws the palette's focus colour, solid and still.
 - **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`): keyboard
   and semantic navigation show it; a primary-pointer focus does not.
+- **Unless the control says no.** `show_focus_ring` alone says whether the ring marks
+  the control. False takes away the ring and nothing else: the control keeps its focus,
+  its place in the Tab order, its keys, its focus notifications and states, and what
+  accessibility reports. Each type starts with its own value, true for most:
+
+  | Control | `show_focus_ring` until it is written |
+  | --- | --- |
+  | `RasterCanvas` | false |
+  | `RichTextBox`, and `TextBox` and `ContentTextEditor` of several lines | false while the text can be edited, where the caret shows the focus; true while read-only |
+  | Any other | true |
+
+  A composite, such as a `ComboBox`, is ringed only if it and its edit part both say
+  yes. A value a program writes stands, whatever the type's, and
+  `reset_property("show_focus_ring")` gives the type's back. Show me (`point_out`)
+  rings any control.
 
 Window captures (`capture_window`) include the ring as the screen shows it. A control
 capture (`capture_control`, `snapshot_control`) is the control's own paint: it has the

@@ -21,6 +21,9 @@ In the documentation directory named by --docs:
   dev/code-map.md mounts.
 - dev/code-map-statistics.md: files, lines and include edges per repository
   and per area, and the largest files, for the scanned commits only.
+--data FILE writes the widget's data alone, the compact JSON page_data
+describes, for a program that draws the display itself (the malkuthsoft.com
+page built with GUI.Forms fetches it as one-display.json).
 --summary FILE writes the counts the statistics page is made from as JSON;
 a summary of an earlier tree is what --baseline reads. --exhibit FILE writes
 the release exhibit, the current counts beside those of the --baseline
@@ -73,12 +76,12 @@ Both are listed in the hover card and never drawn.
 
 Usage:
   python3 -B tools/one_display/one_display.py
-      [--output DIRECTORY] [--docs DOCS_DIRECTORY] [--summary FILE]
-      [--exhibit FILE] [--baseline FILE] [--locked]
+      [--output DIRECTORY] [--docs DOCS_DIRECTORY] [--data FILE]
+      [--summary FILE] [--exhibit FILE] [--baseline FILE] [--locked]
       NAME=PATH[@REVISION] [NAME=PATH[@REVISION] ...]
       [--exclude GLOB ...] [--list-unresolved]
 
-At least one of --output, --docs, --summary and --exhibit is given. --baseline defaults
+At least one of --output, --docs, --data, --summary and --exhibit is given. --baseline defaults
 to before_restructure.json beside this script. The documentation pages are
 rebuilt, from a gui_forms checkout with stx and STXlib clones beside it, by
   python3 -B tools/one_display/one_display.py --docs docs --locked
@@ -976,6 +979,7 @@ def main(arguments: list[str]) -> int:
     parser.add_argument('repositories', nargs='+', metavar='NAME=PATH[@REVISION]')
     parser.add_argument('--output', type=Path, metavar='DIRECTORY')
     parser.add_argument('--docs', type=Path, metavar='DOCS_DIRECTORY')
+    parser.add_argument('--data', type=Path, metavar='FILE')
     parser.add_argument('--summary', type=Path, metavar='FILE')
     parser.add_argument('--baseline', type=Path, default=BASELINE_DEFAULT, metavar='FILE')
     parser.add_argument('--exhibit', type=Path, metavar='FILE')
@@ -983,8 +987,9 @@ def main(arguments: list[str]) -> int:
     parser.add_argument('--exclude', action='append', default=[], metavar='GLOB')
     parser.add_argument('--list-unresolved', action='store_true')
     options: argparse.Namespace = parser.parse_args(arguments)
-    if options.output is None and options.docs is None and options.summary is None and options.exhibit is None:
-        parser.error('give --output, --docs, --summary or --exhibit')
+    if (options.output is None and options.docs is None and options.data is None and options.summary is None
+            and options.exhibit is None):
+        parser.error('give --output, --docs, --data, --summary or --exhibit')
 
     repository_arguments: list[RepositoryArgument] = []
     names: set[str] = set()
@@ -1016,11 +1021,15 @@ def main(arguments: list[str]) -> int:
     index: FileIndex = build_index(files, len(repositories))
     counts: ResolutionCounts = resolve_includes(files, texts, repositories, index)
     statistics: str = statistics_text(files, counts)
-    widget: str = widget_text(page_data(files, repositories, statistics))
+    data: dict[str, object] = page_data(files, repositories, statistics)
+    widget: str = widget_text(data)
     summary: dict[str, object] = summarize(files, repositories, counts)
     output_paths: list[Path] = []
     if options.output is not None:
         output_paths.extend(write_outputs(options.output, widget))
+    if options.data is not None:
+        output_paths.append(write_text(
+            options.data, json.dumps(data, separators=(',', ':'), ensure_ascii=False) + '\n'))
     if options.docs is not None:
         output_paths.extend(write_docs(options.docs, widget, statistics_page(summary)))
     if options.exhibit is not None:

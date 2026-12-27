@@ -293,6 +293,16 @@ std::size_t bundled_image_slot(const ImageId image) noexcept {
     return index;
 }
 
+std::string_view bundled_image_name(const ImageId image) noexcept {
+    const BundleStore& store = bundle_store();
+    for (std::size_t index = 0U; index < store.images.size(); ++index) {
+        if (store.loaded[index] && store.images[index].image == image) {
+            return store.images[index].name;
+        }
+    }
+    return {};
+}
+
 std::vector<ImageId> named_bundled_image_ids() {
     const BundleStore& store = bundle_store();
     const NamedBundles& names = named_bundles();

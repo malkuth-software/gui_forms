@@ -7,13 +7,12 @@ non-reentrancy conditions below. A failed SMT check, unknown answer or
 timeout fails prove.sh. The executable checks in check.sh exercise the C++
 transitions independently of the arithmetic models.
 
-## Hosted input
+## Stream window
 
-The input mutex covers connection, enqueue and flush. The only sink is
-HostedChannel::send_some, which consumes a span synchronously and copies
-accepted bytes into STXlib's send lanes. It cannot retain a backlog pointer.
-The gate rejects nested append, clear and drain while the span is live.
-Callers supply disjoint input, and no other operation exposes storage.
+The owner's lock covers enqueue and flush. A sink consumes a span
+synchronously and cannot retain a backlog pointer. The gate rejects nested
+append, clear and drain while the span is live. Callers supply disjoint
+input, and no other operation exposes storage.
 
 The invariant is 0 ≤ head ≤ count ≤ capacity. Empty means both cursors
 are zero. On append the live length plus the input must fit the signed
@@ -76,4 +75,4 @@ tests refusal and reentry, checks move-only lifetimes and verifies both
 production history bounds. The stale-run subprocess must fail with the
 structural-change diagnostic. console_history.cpp exercises the real log
 and compares transcript text across the first 200-line retirement.
-The consumer suite includes the hosted child and splash baker tests.
+The consumer suite includes the splash baker tests.

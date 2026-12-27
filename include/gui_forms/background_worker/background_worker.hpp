@@ -95,9 +95,12 @@ public:
     // Requests cancellation and waits for a running work function to return
     // (as dispose does). Cancellation is cooperative, so the UI thread is
     // blocked for as long as the work takes to notice it; a work function
-    // must therefore never wait on the UI thread (a synchronous invoke onto
-    // its window). Once stopping begins the run posts nothing more, so a
-    // full dispatcher queue cannot hold the join.
+    // must therefore never wait on the UI thread. A synchronous invoke the
+    // work made, or makes, onto any window is cancelled when stopping
+    // begins (WindowDispatcher::invoke reports window_gone, Window::invoke
+    // throws DispatchCancelledError), so it cannot hold the join. Once
+    // stopping begins the run posts nothing more, so a full dispatcher queue
+    // cannot hold the join either.
     ~BackgroundWorker() override;
 
     // The work function, run on the worker thread. Changing it affects the

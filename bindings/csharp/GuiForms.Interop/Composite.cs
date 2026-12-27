@@ -74,8 +74,7 @@ public sealed unsafe class CompositeDefinition : IDisposable
             spec.child_type_count = (ulong)child_types.Length;
             status = table.load_composite(&spec, &made);
         }
-        Abi.check(status);
-        return new CompositeDefinition(ObjectHandle.adopt(made));
+        return new CompositeDefinition(ObjectHandle.adopt(status, made));
     }
 
     /// <summary>Makes a composite control from this definition with stable_id.</summary>
@@ -89,8 +88,7 @@ public sealed unsafe class CompositeDefinition : IDisposable
         {
             status = table.create_composite(native.value, Utf8.view(id_data, id_bytes.Length), &made);
         }
-        Abi.check(status);
-        return ObjectHandle.adopt(made);
+        return ObjectHandle.adopt(status, made);
     }
 
     /// <summary>Releases this reference to the definition.</summary>

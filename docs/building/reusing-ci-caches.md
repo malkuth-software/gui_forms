@@ -193,6 +193,29 @@ workspace can be anywhere; paths outside it (the Linux compiler at
 `/usr/lib/llvm-23`, the macOS SDK) must be the same on both machines. Never
 loosen the `ccache` checks to force hits.
 
+## Building applications outside CI
+
+The caches above belong to CI's runners. On the project's own build host an
+application inherits a *tapeout* instead: GUI.Forms, stx and STXlib built once
+for a target and linked by every application. That one host builds every
+target, macOS and Windows included; other machines get finished programs.
+template_harness's `harness/tapeout.py` makes and keeps them:
+
+```sh
+python3 template_harness/harness/tapeout.py ensure --target linux-x64
+python3 template_harness/harness/tapeout.py status
+```
+
+A tapeout's key is made of the source trees of STXlib, stx and GUI.Forms, the
+target and its minimum system, the compiler's release and patch set, and the
+build options. The building machine is not in it: every target has one
+toolchain file on every host ([An SDK for another
+target](compile-anywhere.md#an-sdk-for-another-target)). Two finished
+programs are compared with `tools/compare_builds.py`. An
+application's in-house build stops when there is no tapeout, and fails when
+Ninja's log shows that a toolkit source was compiled. CI does not use this
+path.
+
 ## Matching the toolchain
 
 | Platform | Compiler and runtime | Check |

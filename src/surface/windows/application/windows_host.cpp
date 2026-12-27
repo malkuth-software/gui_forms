@@ -1,4 +1,7 @@
 #include "../../../core/collections/array.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
+#include "gui_forms/detail/environment.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
@@ -67,9 +70,13 @@
 #include "gui_forms/theme/theme/theme.hpp"
 #endif
 #include "stxlib/rounding.hpp"
+#if defined(GUI_FORMS_GUEST_BUILD)
+#include "../../../host/guest/guest_host.hpp"
+#endif
 
 #include <windows.h>
 #include <windowsx.h>
+#include <commctrl.h>
 #include <commdlg.h>
 #include <shlobj.h>
 #include <shobjidl.h>
@@ -247,7 +254,7 @@ bool environment_flag(const char* name) noexcept {
     static_cast<void>(name);
     return false;
 #else
-    const char* value = std::getenv(name);
+    const char* value = gui_forms::detail::environment_value(name);
     return value != nullptr && std::strcmp(value, "1") == 0;
 #endif
 }
@@ -493,7 +500,11 @@ void configure_path_dialog(IFileDialog& dialog, const std::string& title_utf8,
 enum class DialogShown : std::uint8_t { accepted, cancelled, failed };
 
 DialogShown show_path_dialog(IFileDialog& dialog, HWND owner) {
-    const HRESULT shown = dialog.Show(owner);
+    // The dialog is owned by `owner`'s top-level window, which it disables
+    // while it runs; a guest's chooser passes that window already, from its
+    // own thread (windows_guest_chooser.inc).
+    const HWND root = owner != nullptr ? GetAncestor(owner, GA_ROOT) : nullptr;
+    const HRESULT shown = dialog.Show(root != nullptr ? root : owner);
     if (SUCCEEDED(shown)) {
         return DialogShown::accepted;
     }
@@ -1223,7 +1234,7 @@ double development_scale_override() noexcept {
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     return 0.0;
 #else
-    const char* const value = std::getenv("GUI_FORMS_WINDOWS_SCALE");
+    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_WINDOWS_SCALE");
     if (value == nullptr) {
         return 0.0;
     }
@@ -1249,6 +1260,10 @@ double native_monitor_scale(HMONITOR monitor) noexcept {
     return static_cast<double>(x) / 96.0;
 }
 
+#if defined(GUI_FORMS_GUEST_BUILD)
+// The guest's file-open chooser, on a thread of its own (GuestFileChooser).
+#include "windows_guest_chooser.inc"
+#endif
 #include "../services/windows_host_services.hpp"
 
 Modifier modifiers() noexcept {
@@ -1347,6 +1362,19 @@ double query_system_scale(HWND window) noexcept {
 // the user's locale or input language. Any thread.
 void refresh_windows_capabilities() noexcept;
 
+// Whether the calling thread is in a single-threaded apartment its owner
+// made (a guest's embedder): CoGetApartmentType reads it without making
+// one.
+[[nodiscard]] bool thread_in_single_threaded_apartment() noexcept {
+    APTTYPE type{};
+    APTTYPEQUALIFIER qualifier{};
+    if (FAILED(CoGetApartmentType(&type, &qualifier))) {
+        return false;
+    }
+    const bool single = type == APTTYPE_STA || type == APTTYPE_MAINSTA;
+    return single;
+}
+
 double query_scale(HWND window) noexcept {
     if (run_scale_override() > 0.0) {
         return run_scale_override();
@@ -1434,6 +1462,21 @@ bool minimizing_show(int command) noexcept {
     return minimizing;
 }
 
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+// The environment's UTF-16 value of `name`, or null when it is unset: the
+// wide twin of gui_forms::detail::environment_value. A guest build reads
+// nothing, as there (gui_forms/detail/environment.hpp).
+const wchar_t* environment_value_wide(const wchar_t* const name) noexcept {
+#if defined(GUI_FORMS_GUEST_BUILD)
+    static_cast<void>(name);
+    return nullptr;
+#else
+    const wchar_t* const value = ::_wgetenv(name);
+    return value;
+#endif
+}
+#endif
+
 // Where the bundled faces come from: the embedded font pack, or in a development build
 // (GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY) the first of GUI_FORMS_FONT_DIR and the checkout's
 // assets/fonts that holds the required faces. None only when the pack does not open, which
@@ -1448,7 +1491,7 @@ gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
     candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-    const wchar_t* override_directory = _wgetenv(L"GUI_FORMS_FONT_DIR");
+    const wchar_t* override_directory = environment_value_wide(L"GUI_FORMS_FONT_DIR");
     if (override_directory != nullptr) {
         candidates[0].directory = std::filesystem::path(override_directory);
     }
@@ -1464,9 +1507,8 @@ gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
 // runs at exit.
 gui_forms::detail::BundledFontLocation bundled_font_location() {
     using Location = gui_forms::detail::BundledFontLocation;
-    alignas(Location) static unsigned char storage[sizeof(Location)];
-    static const Location* const resolved = ::new (static_cast<void*>(storage)) const Location(resolve_bundled_font_location());
-    return *resolved;
+    static const gui_forms::detail::ProcessStatic<const Location> resolved{&resolve_bundled_font_location};
+    return resolved.get();
 }
 
 // The bundled font set in gui_forms::detail::bundled_face_uses() order, as every host
@@ -1751,6 +1793,8 @@ public:
         return exposed;
     }
 #else
+    // The areas a present composes the band and the focus ring in.
+    [[nodiscard]] SurfaceRoot::PresentAreas composed_areas() const noexcept { return band_strips(); }
     // Ends the open frame; its pixels reach the window through present.
     void end_frame() {
         if (!frame_open_) {
@@ -1997,7 +2041,7 @@ private:
                 copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
             }
         }
-        const std::array<DevicePixelRect, 4> band =
+        const SurfaceRoot::PresentAreas band =
             compose_band_into_candidate(candidate, source, source_row_bytes, opaque);
         const detail::DibFrameStatus status = frames_.commit(target, damage, key);
         frames_.abort();
@@ -2029,7 +2073,7 @@ public:
             return false;
         }
         const detail::DibSurfaceView candidate = frames_.candidate();
-        const std::array<DevicePixelRect, 4> band =
+        const SurfaceRoot::PresentAreas band =
             compose_band_into_candidate(candidate, source, canvas_.row_bytes(), !frame_alpha_);
         const detail::DibFrameStatus status = frames_.commit(target, damage, frames_.front_key());
         frames_.abort();
@@ -2043,15 +2087,15 @@ public:
 private:
 #endif
 
-    // The band's strips in device pixels while band_window_ composes its
-    // band at present time; all empty otherwise.
-    [[nodiscard]] std::array<DevicePixelRect, 4> band_strips() const noexcept {
-        std::array<DevicePixelRect, 4> strips{};
-        if (band_window_ == nullptr || !(*band_window_).band_presented() || width() <= 0 || height() <= 0) {
-            return strips;
+    // The areas band_window_ composes at present time, in device pixels: its
+    // band's strips and its focus ring's pieces; empty when it composes
+    // nothing.
+    [[nodiscard]] SurfaceRoot::PresentAreas band_strips() const noexcept {
+        if (band_window_ == nullptr || !(*band_window_).composes_at_present() || width() <= 0 || height() <= 0) {
+            return {};
         }
-        strips = (*band_window_).band_device_strips(scale(), static_cast<std::uint32_t>(width()),
-                                                     static_cast<std::uint32_t>(height()));
+        const SurfaceRoot::PresentAreas strips = (*band_window_).present_areas(
+            scale(), static_cast<std::uint32_t>(width()), static_cast<std::uint32_t>(height()));
         return strips;
     }
 
@@ -2066,15 +2110,16 @@ private:
         std::vector<DeviceArea> remaining;
     };
 
-    // Splits `area` (not empty) at the band's strips into band_pieces_. The
-    // strips never overlap one another, so subtracting each from what is
-    // left of the area leaves the interior; each subtraction cuts a piece
+    // Splits `area` (not empty) at the composed areas (band_strips) into
+    // band_pieces_. Subtracting each from what is left of the area leaves
+    // the interior, and gives a pixel two areas share to the first of them
+    // (either way the whole composition is drawn there). Each subtraction cuts a piece
     // into at most four (above, below, left and right of the strip).
     void split_at_band(const DeviceArea area) {
         band_pieces_.interior.clear();
         band_pieces_.strips.clear();
         band_pieces_.interior.push_back(area);
-        const std::array<DevicePixelRect, 4> strips = band_strips();
+        const SurfaceRoot::PresentAreas strips = band_strips();
         for (const DevicePixelRect& strip : strips) {
             if (strip.right <= strip.left || strip.bottom <= strip.top) {
                 continue;
@@ -2109,7 +2154,7 @@ private:
 
     // Presents `piece` (inside one band strip) of the painter's frame
     // `source` through band_scratch_: the piece's rows copied there, the
-    // band composed over them (compose_band_region), and the scratch
+    // band and the ring composed over them (compose_band_region), and the scratch
     // presented at the piece's place. The painter's frame is never drawn
     // on. The scratch grows to the largest piece and is kept.
     [[nodiscard]] bool present_band_strip(HDC target, const std::byte* source, std::size_t row_bytes,
@@ -2149,33 +2194,30 @@ private:
     }
 #else
     // Into a DIB candidate (a copy of the front): the painter's pixels again
-    // where the band was in the front and where it is now, then the band
-    // composed over them, so the band never compounds and the front, which
+    // where the band and the ring were in the front and where they are now,
+    // then both composed over them, so the band never compounds and the front, which
     // every expose copies from, holds it. The strips it was composed in are
     // returned, for front_band_strips_ once the candidate is committed.
-    std::array<DevicePixelRect, 4> compose_band_into_candidate(const detail::DibSurfaceView& candidate,
-                                                               const std::byte* source,
-                                                               std::size_t source_row_bytes, bool opaque) {
-        const std::array<DevicePixelRect, 4> strips = band_strips();
+    SurfaceRoot::PresentAreas compose_band_into_candidate(const detail::DibSurfaceView& candidate,
+                                                          const std::byte* source, std::size_t source_row_bytes,
+                                                          bool opaque) {
+        const SurfaceRoot::PresentAreas strips = band_strips();
         for (const DevicePixelRect& strip : front_band_strips_) {
             const DeviceArea area{strip.left, strip.top, strip.right, strip.bottom};
             copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
         }
-        bool shows = false;
+        InvalidationOverlayTarget target{};
+        target.pixels = std::as_writable_bytes(candidate.pixels);
+        target.width = static_cast<std::uint32_t>(width());
+        target.height = static_cast<std::uint32_t>(height());
+        target.row_bytes = static_cast<std::size_t>(width()) * 4U;
         for (const DevicePixelRect& strip : strips) {
+            // Copied and composed area by area: where the ring lies over the
+            // band the second area starts from the raster again, so nothing
+            // is composed twice.
             const DeviceArea area{strip.left, strip.top, strip.right, strip.bottom};
             copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
-            shows = shows || (strip.right > strip.left && strip.bottom > strip.top);
-        }
-        if (shows) {
-            InvalidationOverlayTarget target{};
-            target.pixels = std::as_writable_bytes(candidate.pixels);
-            target.width = static_cast<std::uint32_t>(width());
-            target.height = static_cast<std::uint32_t>(height());
-            target.row_bytes = static_cast<std::size_t>(width()) * 4U;
-            for (const DevicePixelRect& strip : strips) {
-                (*band_window_).compose_band(target, scale(), strip);
-            }
+            (*band_window_).compose_band(target, scale(), strip);
         }
         return strips;
     }
@@ -2191,7 +2233,7 @@ private:
     std::vector<std::byte> band_scratch_;
     BandPieces band_pieces_;
 #else
-    std::array<DevicePixelRect, 4> front_band_strips_{};
+    SurfaceRoot::PresentAreas front_band_strips_{};
 #endif
     // The frame's damage, as admitted, for the copy into the DIB.
     DamageRegion frame_damage_;
@@ -2684,6 +2726,14 @@ public:
     // A Splash takes no input: the pointer passes through it to the
     // windows beneath (HTTRANSPARENT, SPLASH_STUDY D4 (a)).
     void mark_splash() noexcept { splash_ = true; }
+    // A guest's window (windows_guest.inc): the loop is the embedder's, so
+    // the live and scheduler clocks ride the threadpool wait and WM_TIMER
+    // as they do inside the native size/move loop (foreign_loop), activation
+    // follows the keyboard focus (a child window is never activated), and a
+    // key the window leaves unhandled goes to the parent. Set before the
+    // native window is created.
+    void mark_guest() noexcept { guest_ = true; }
+    [[nodiscard]] bool guest() const noexcept { return guest_; }
 
     // Application-scope windowing (windows_application_run.inc). Bound before
     // the native window is created; the run outlives this state.
@@ -2700,6 +2750,10 @@ public:
         vblank_clock_ = &clock;
     }
     [[nodiscard]] HWND native_window() const noexcept { return hwnd_; }
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // The guest's parent is going: a chooser it owns is closed first.
+    void close_guest_chooser() noexcept { services_.close_guest_chooser(); }
+#endif
     // The client area's least size: Window's MinimumSize where a side is
     // written non-zero, else the size the window opened with.
     [[nodiscard]] Size minimum_size() const noexcept {
@@ -2766,8 +2820,13 @@ public:
                                                    &feedback_off));
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
         // Drops from other programs (typed_drag_destination). A window OLE
-        // refuses still runs; it takes no drops.
-        static_cast<void>(drop_registration_.register_window(hwnd_, drop_sink_));
+        // refuses still runs; it takes no drops. A guest registers only on
+        // a thread whose single-threaded apartment the embedder already
+        // made: OleInitialize would otherwise make one, changing the
+        // embedder's thread (guest_surface.hpp, "Process citizenship").
+        if (!guest_ || thread_in_single_threaded_apartment()) {
+            static_cast<void>(drop_registration_.register_window(hwnd_, drop_sink_));
+        }
 #endif
     }
     // Full screen, maximized and minimized windows refuse frame requests, as
@@ -3045,6 +3104,16 @@ public:
             if (passive_popup_) {
                 return MA_NOACTIVATE;
             }
+            // A child window takes the keyboard only when asked: a click
+            // inside a guest gives it the focus (its WM_SETFOCUS then
+            // reports activation), and the embedder's window activates as
+            // for any click.
+            if (guest_) {
+                if (GetFocus() != hwnd_) {
+                    SetFocus(hwnd_);
+                }
+                return MA_ACTIVATE;
+            }
             break;
         case WM_SETCURSOR:
             if (LOWORD(lparam) == HTCLIENT) {
@@ -3066,10 +3135,22 @@ public:
             }
             services_.revoke_cursor_interaction();
             break;
+        case WM_SETFOCUS:
+            // A child window is never activated (no WM_ACTIVATE): a guest is
+            // active while it holds the keyboard focus.
+            if (guest_) {
+                dispatch(HostActivationEvent{true});
+                collect_damage();
+            }
+            break;
         case WM_KILLFOCUS:
         case WM_CANCELMODE:
             services_.revoke_cursor_interaction();
             (*model_).release_pointer();
+            if (guest_ && message == WM_KILLFOCUS) {
+                dispatch(HostActivationEvent{false});
+                collect_damage();
+            }
             break;
         case WM_CAPTURECHANGED:
             if (reinterpret_cast<HWND>(lparam) != hwnd_) {
@@ -3131,7 +3212,7 @@ public:
         case modal_live_clock_message:
             // A late post after the loop ended is ignored: the outer loop
             // waits on the clock again.
-            if (!in_size_move_ || modal_live_clock_ == nullptr) {
+            if (!foreign_loop() || modal_live_clock_ == nullptr) {
                 return 0;
             }
             apply_pending_resize();
@@ -3148,6 +3229,12 @@ public:
         case start_up_message:
             finish_start_up();
             return 0;
+#if defined(GUI_FORMS_GUEST_BUILD)
+        case guest_chooser_message:
+            // The guest's chooser ended on its own thread.
+            services_.guest_chooser_answered();
+            return 0;
+#endif
         case managed_dispatch_message: {
             static_cast<void>((*model_).drain_posted_work());
             if (options_.dispatch_pending) {
@@ -3266,20 +3353,37 @@ public:
             if (wparam == VK_F4 && (lparam & (1LL << 29)) != 0) {
                 break;
             }
-            if (!key(KeyAction::down, wparam, lparam) && context_key(message, wparam)) {
-                break;
+            if (!key(KeyAction::down, wparam, lparam)) {
+                if (context_key(message, wparam)) {
+                    break;
+                }
+                forward_key_to_embedder(message, wparam, lparam);
             }
             return 0;
         case WM_KEYDOWN:
-            if (!key(KeyAction::down, wparam, lparam) && context_key(message, wparam)) {
-                break;
+            if (!key(KeyAction::down, wparam, lparam)) {
+                if (context_key(message, wparam)) {
+                    break;
+                }
+                forward_key_to_embedder(message, wparam, lparam);
             }
             return 0;
         case WM_KEYUP: case WM_SYSKEYUP:
-            if (!key(KeyAction::up, wparam, lparam) && context_key(message, wparam)) {
-                break;
+            if (!key(KeyAction::up, wparam, lparam)) {
+                if (context_key(message, wparam)) {
+                    break;
+                }
+                forward_key_to_embedder(message, wparam, lparam);
             }
             return 0;
+        case WM_GETDLGCODE:
+            // A guest inside a dialog box (IsDialogMessage) takes every
+            // key, Tab and the arrows included; what it leaves unhandled
+            // goes back to the parent (forward_key_to_embedder).
+            if (guest_) {
+                return DLGC_WANTALLKEYS | DLGC_WANTARROWS | DLGC_WANTCHARS | DLGC_WANTTAB;
+            }
+            break;
         case WM_CHAR: character(static_cast<wchar_t>(wparam)); return 0;
         case WM_IME_SETCONTEXT:
             // Inline composition (audit N61): the window draws the
@@ -3404,13 +3508,38 @@ public:
                "}}";
     }
 
-    // The strips the outer band changed in since the last take
-    // (SurfaceRoot::take_band_presentation; owner ruling, 2026-12-04),
-    // presented once with no paint: from the painter's frame through a copy
-    // with the band composed (default), or from a new front with the band
-    // composed into it (transactional). Then the overlay over them.
-    void present_band_presentation() {
+    // The areas the outer band and the focus ring changed in since the last
+    // take (SurfaceRoot::take_band_presentation; owner ruling, 2026-12-04).
+    // With a paint owed (`alone` false) they join that paint's present
+    // (band_owed_), so content and ring reach the screen together, as on
+    // X11; with none they are presented now, alone (present_band_areas).
+    void present_band_presentation(const bool alone) {
         const DamageRegion band = (*model_).take_band_presentation();
+        if (alone) {
+            present_band_areas(band);
+            return;
+        }
+        for (const Rect rectangle : band.rectangles()) {
+            band_owed_.add(rectangle);
+        }
+    }
+
+    // The areas a paint was to present with it but could not (it presented
+    // nothing, or only what Windows exposed), presented alone now.
+    void present_band_owed() {
+        if (band_owed_.empty()) {
+            return;
+        }
+        const DamageRegion owed = std::move(band_owed_);
+        band_owed_.clear();
+        present_band_areas(owed);
+    }
+
+    // Presents `band` (logical areas) once with no paint: from the painter's
+    // frame through the presentation shim, with the band and the ring
+    // composed (default), or from a new front with them composed into it
+    // (transactional). Then the overlay over them.
+    void present_band_areas(const DamageRegion& band) {
         if (band.empty() || hwnd_ == nullptr) {
             return;
         }
@@ -3437,8 +3566,16 @@ public:
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         static_cast<void>(raster_.publish_band(dc, band_rects_));
 #else
-        for (const RECT& area : band_rects_) {
-            static_cast<void>(raster_.present(dc, area));
+        // Through the shim, so its record of what the window shows stays
+        // true for the next scroll it moves.
+        presentation::PresentationShim* const presenter = host_scroll_presenter();
+        if (presenter != nullptr) {
+            PresentedArea copied;
+            static_cast<void>(present_through_shim(*presenter, dc, band_rects_, copied));
+        } else {
+            for (const RECT& area : band_rects_) {
+                static_cast<void>(raster_.present(dc, area));
+            }
         }
 #endif
         ReleaseDC(hwnd_, dc);
@@ -3564,7 +3701,7 @@ public:
         // The outer band beneath the outlines, as every present shows it:
         // the painter's frame lacks it; the transactional front holds it.
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-        if ((*model_).band_presented()) {
+        if ((*model_).composes_at_present()) {
             (*model_).compose_band(target, scale_, box);
         }
 #endif
@@ -3928,7 +4065,7 @@ private:
         // The committed front holds the band already.
         const bool composes_band = false;
 #else
-        const bool composes_band = (*model_).band_presented();
+        const bool composes_band = (*model_).composes_at_present();
 #endif
         if (composes_band) {
             // The outer band composed over a copy, as the present showed it
@@ -4188,6 +4325,16 @@ private:
                                                           static_cast<std::uint32_t>(pixels.height)};
         frame.damage = present_device_rects_;
         frame.scrolls = present_scrolls_;
+        // Where the copy composes the band and the focus ring over the
+        // raster.
+        const SurfaceRoot::PresentAreas areas = raster_.composed_areas();
+        std::array<presentation::PresentRect, SurfaceRoot::PresentAreas::capacity()> composed{};
+        std::size_t composed_count = 0U;
+        for (const DevicePixelRect& area : areas) {
+            composed[composed_count] = presentation::PresentRect{area.left, area.top, area.right, area.bottom};
+            ++composed_count;
+        }
+        frame.composed = std::span<const presentation::PresentRect>(composed.data(), composed_count);
         WindowsCopyPath& path = *copy_path_;
         path.window = hwnd_;
         path.target = target;
@@ -4212,18 +4359,27 @@ private:
         sync_manipulation();
         // Native move and size loops cannot wait on the scheduler handle.
         // Keep their timer bridge and recover if both wake routes failed.
+        const FrameTime poll_time = FrameClock::now();
+        const bool request_due = gui_forms::detail::frame_request_due((*model_).next_wake(), poll_time);
         const bool poll = gui_forms::detail::advances_frame_schedule(
-            turn, !in_size_move_ && !schedule_wake_failed_);
+            turn, !foreign_loop() && !schedule_wake_failed_, request_due);
         if (poll) {
             schedule_wake_failed_ = false;
-            static_cast<void>((*model_).poll_frame_schedule(FrameClock::now()));
+            static_cast<void>((*model_).poll_frame_schedule(poll_time));
         }
         accessibility_.notify(scale_);
         DamageRegion damage = (*model_).take_damage();
         take_scroll_copies();
-        // The outer band composed at present time (owner ruling,
-        // 2026-12-04): its changed strips are presented now, with no paint.
-        present_band_presentation();
+        // The outer band and the focus ring composed at present time (owner
+        // rulings, 2026-12-04 and 2026-12-15): what they changed in joins
+        // the paint owed, or is presented now when none is.
+#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        const bool paint_owed = !damage.empty() || !pending_damage_.empty() || !pending_copies_.empty();
+#else
+        const bool paint_owed = !damage.empty() || !pending_damage_.empty() || !pending_copies_.empty() ||
+                                !present_scrolls_.empty();
+#endif
+        present_band_presentation(!paint_owed);
         // Each rectangle is invalidated on its own (stage DP): Windows keeps
         // them as one update region, so distant changes do not repaint what
         // lies between them.
@@ -4300,7 +4456,7 @@ private:
         }
         const FrameInterval remaining = *wake.value() - FrameClock::now();
         const bool soon = remaining < near_wake_limit;
-        if (soon && scheduler_clock_ != nullptr && !in_size_move_) {
+        if (soon && scheduler_clock_ != nullptr && !foreign_loop()) {
             // Relative due times are in 100 ns units, negative.
             const std::chrono::nanoseconds::rep nanoseconds =
                 std::chrono::duration_cast<std::chrono::nanoseconds>(remaining).count();
@@ -4354,7 +4510,7 @@ private:
             return;
         }
         arm_live_clock();
-        if (in_size_move_ && modal_live_clock_ != nullptr && live_clock_armed_) {
+        if (foreign_loop() && modal_live_clock_ != nullptr && live_clock_armed_) {
             SetThreadpoolWait(modal_live_clock_, live_frame_clock_, nullptr);
         }
     }
@@ -4436,6 +4592,8 @@ private:
         if (live_clock_armed_) {
             live_clock_deadline_ = deadline;
         }
+        // A guest's loop never waits on the clock's handle.
+        wait_guest_live_clock();
     }
 
     // Reports the display's timing to the model before each poll (design
@@ -4565,6 +4723,30 @@ private:
         return nanoseconds;
     }
 
+    // Whether a loop other than run_windows' own dispatches this window's
+    // messages, so that nothing waits on the live and scheduler clocks'
+    // handles: the native size/move loop, or the embedder's loop of a guest
+    // (mark_guest). The clocks then ride the threadpool wait (posting
+    // modal_live_clock_message) and WM_TIMER.
+    [[nodiscard]] bool foreign_loop() const noexcept { return in_size_move_ || guest_; }
+
+    // A guest's live clock, armed (arm_live_clock): waited on from the
+    // threadpool, as start_modal_live_clock waits; the modal live timer
+    // when that wait cannot be made.
+    void wait_guest_live_clock() noexcept {
+        if (!guest_ || hwnd_ == nullptr || !live_clock_armed_) {
+            return;
+        }
+        if (modal_live_clock_ == nullptr) {
+            modal_live_clock_ = CreateThreadpoolWait(&modal_live_clock_signalled, static_cast<PVOID>(hwnd_), nullptr);
+        }
+        if (modal_live_clock_ == nullptr) {
+            SetTimer(hwnd_, modal_live_surface_timer, live_surface_period_milliseconds, nullptr);
+            return;
+        }
+        SetThreadpoolWait(modal_live_clock_, live_frame_clock_, nullptr);
+    }
+
     // Starts the modal live clock (WM_ENTERSIZEMOVE): arms the live frame
     // clock and waits on it from the threadpool. False when there is no
     // clock or the wait cannot be made, and the caller falls back.
@@ -4664,6 +4846,12 @@ private:
             for (const Rect clip : applied_copy_clips_) {
                 screen.add(clip);
             }
+        }
+        // The band's and the ring's changed areas owed to a paint present
+        // with this one.
+        const bool band_joins = !band_owed_.empty();
+        for (const Rect area : band_owed_.rectangles()) {
+            screen.add(area);
         }
         std::uint64_t live_pixels = 0U;
         bool regions_taken = false;
@@ -4798,6 +4986,9 @@ private:
         }
         if (presented) {
             applied_copy_clips_.clear();
+            if (band_joins) {
+                band_owed_.clear();
+            }
         } else {
             damage_unpresented_copies();
         }
@@ -5208,6 +5399,9 @@ private:
             recovery_expose_pending_ = false;
             const bool front_presented = raster_.present(dc, paint_state.rcPaint);
             EndPaint(hwnd_, &paint_state);
+            if (front_presented) {
+                present_band_owed();
+            }
             return front_presented;
         }
         const std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
@@ -5290,6 +5484,11 @@ private:
         if (hwnd_ == nullptr) {
             return presented;
         }
+        // The band's and the ring's changed areas, from the front this
+        // paint committed, with it.
+        if (presented) {
+            present_band_owed();
+        }
         present_invalidation_overlay();
         collect_damage();
         return presented;
@@ -5307,6 +5506,7 @@ private:
             const bool copied = copy_dc != nullptr && raster_.present(copy_dc, copy_state.rcPaint);
             EndPaint(hwnd_, &copy_state);
             if (copied) {
+                present_band_owed();
                 return true;
             }
             // A copy that failed is painted: the whole client is owed.
@@ -5374,6 +5574,14 @@ private:
                 }
             }
         }
+        // The band's and the ring's changed areas join this present: copied
+        // from the finished raster and composed over, painted not again.
+        const bool band_joins = !band_owed_.empty();
+        if (!expose_whole) {
+            for (const Rect area : band_owed_.rectangles()) {
+                present_rectangles.push_back(device_rect(area));
+            }
+        }
         // With no damage pending there is nothing to paint, and an exposure
         // still copies the raster as it stands.
         bool presented = receipt.present() || (expose_whole && pending_damage_.empty());
@@ -5383,7 +5591,7 @@ private:
         // need not hold a copy's clip: a frame that applied copies presents
         // through the window's own device context.
         // The same holds for the strips a host scroll exposed.
-        const bool copied_clips = !applied_copy_clips_.empty();
+        const bool copied_clips = !applied_copy_clips_.empty() || band_joins;
         HDC present_dc = copied_clips ? GetDC(hwnd_) : dc;
         if (present_dc == nullptr) {
             presented = false;
@@ -5405,6 +5613,7 @@ private:
         }
         if (presented) {
             applied_copy_clips_.clear();
+            band_owed_.clear();
         } else {
             damage_unpresented_copies();
         }
@@ -5602,7 +5811,7 @@ private:
     // GUI_FORMS_DIRECT_MANIPULATION, read once per process.
     static bool direct_manipulation_allowed() {
         static const bool allowed = windows_detail::direct_manipulation_allowed(
-            std::getenv("GUI_FORMS_DIRECT_MANIPULATION"));
+            gui_forms::detail::environment_value("GUI_FORMS_DIRECT_MANIPULATION"));
         return allowed;
     }
 
@@ -5803,6 +6012,24 @@ private:
         event.pointer_id = 1;
         dispatch(std::move(event));
         collect_damage(gui_forms::detail::FrameTurn::input);
+    }
+
+    // A guest's unhandled key goes back to the embedder (guest_surface.hpp,
+    // "Keyboard and focus"): sent to the parent window as the key message it
+    // was, so that the parent's own handling (its shortcuts, its dialog
+    // navigation, Tab out of the guest) runs as if it held the focus. A
+    // window that is not a guest keeps every key.
+    void forward_key_to_embedder(const UINT message, const WPARAM wparam, const LPARAM lparam) noexcept {
+        if (!guest_ || hwnd_ == nullptr) {
+            return;
+        }
+        const HWND parent = GetParent(hwnd_);
+        if (parent == nullptr) {
+            return;
+        }
+        // Notify, not Send: a parent on this thread still handles the key at
+        // once, and one on another thread is not waited for.
+        static_cast<void>(SendNotifyMessageW(parent, message, wparam, lparam));
     }
 
     // Whether DefWindowProc should see a key the window left unhandled, so
@@ -6161,7 +6388,7 @@ private:
         const bool receiving = native_phase_ == NativePhase::attached || native_phase_ == NativePhase::ready ||
                                native_phase_ == NativePhase::visible;
         if (!receiving) {
-            if (std::getenv("GUI_FORMS_TRACE_DROP") != nullptr) {
+            if (gui_forms::detail::environment_value("GUI_FORMS_TRACE_DROP") != nullptr) {
                 // Nowhere to report a failed write to standard error.
                 static_cast<void>(std::fprintf(stderr, "gui_forms drop:   refused outside the input phases (phase=%d)\n",
                                                static_cast<int>(native_phase_)));
@@ -6174,7 +6401,7 @@ private:
         event.position = {static_cast<double>(client.x) / scale_, static_cast<double>(client.y) / scale_};
         const HostDispatchResult result = dispatch(std::move(event));
         collect_damage();
-        if (std::getenv("GUI_FORMS_TRACE_DROP") != nullptr) {
+        if (gui_forms::detail::environment_value("GUI_FORMS_TRACE_DROP") != nullptr) {
             // Nowhere to report a failed write to standard error.
             static_cast<void>(std::fprintf(stderr,
                                            "gui_forms drop:   session result %s handled=%d deferred=%d effect=0x%x phase=%d\n",
@@ -6268,6 +6495,9 @@ private:
     // The device areas the outer band changed in, presented again
     // (present_band_presentation), reused.
     std::vector<RECT> band_rects_;
+    // The band's and the ring's changed areas (logical) waiting for the
+    // paint owed when they were taken (present_band_presentation).
+    DamageRegion band_owed_;
     std::vector<DevicePixelRect> overlay_regions_;
     std::vector<DevicePixelRect> overlay_drawn_;
     std::vector<DevicePixelRect> overlay_present_;
@@ -6373,6 +6603,10 @@ private:
     std::uint64_t live_present_duration_nanoseconds_{};
     std::uint64_t live_worst_present_duration_nanoseconds_{};
     bool in_size_move_{};
+    // A guest's window (windows_guest.inc): a WS_CHILD of another program's
+    // window, whose message loop is that program's. Set before the native
+    // window is created.
+    bool guest_{};
     // A paint or live presentation is running (host::DrawReentryGuard).
     bool drawing_{};
     std::shared_ptr<TitleCallbackState> title_state_{gui_forms::detail::make_library_shared<TitleCallbackState>()};
@@ -6444,6 +6678,11 @@ LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM wparam, LPAR
 }
 
 #include "windows_application_run.inc"
+
+#if defined(GUI_FORMS_GUEST_BUILD)
+// The guest's native host (gui_forms/guest/guest_surface.hpp).
+#include "windows_guest.inc"
+#endif
 
 #if defined(GUI_FORMS_DIB_LIFECYCLE_TEST)
 #include "windows_dib_lifecycle_fixture.inc"
@@ -6520,9 +6759,6 @@ HostCapabilities build_windows_capabilities() {
                 HostCapability::transient_surfaces |
                 HostCapability::window_corners |
                 HostCapability::window_state_reports |
-                // A program in a process of its own on a content surface
-                // (src/surface/windows/hosted/hosted_content_windows.cpp).
-                HostCapability::hosted_content |
                 // Addresses open through the shell (open_url_impl).
                 HostCapability::open_url |
                 // The common print dialog and GDI (windows_printing.cpp).
@@ -6554,6 +6790,10 @@ HostCapabilities build_windows_capabilities() {
     capabilities.available = without_capability(capabilities.available,
                                                 high_integrity_compiled_out_capabilities);
 #endif
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // Nothing outside the guest's rectangle (guest_withheld_capabilities).
+    capabilities.available = without_capability(capabilities.available, guest_withheld_capabilities);
+#endif
     return capabilities;
 }
 
@@ -6575,9 +6815,8 @@ struct WindowsCapabilitiesCache final {
 WindowsCapabilitiesCache& windows_capabilities_cache() noexcept {
     static_assert(__is_nothrow_constructible(WindowsCapabilitiesCache),
                   "the capabilities cache is made without throwing");
-    alignas(WindowsCapabilitiesCache) static unsigned char storage[sizeof(WindowsCapabilitiesCache)];
-    static WindowsCapabilitiesCache* const cache = ::new (static_cast<void*>(storage)) WindowsCapabilitiesCache();
-    return *cache;
+    static gui_forms::detail::ProcessStatic<WindowsCapabilitiesCache> cache{};
+    return cache.get();
 }
 
 void refresh_windows_capabilities() noexcept {
@@ -6643,7 +6882,7 @@ HostCapabilities windows_capabilities() {
     WindowsCapabilitiesCache& cache = windows_capabilities_cache();
     HostCapabilities capabilities{};
     {
-        const stxlib::ScopedLock lock(cache.mutex);
+        const gui_forms::detail::ProcessLock lock(cache.mutex);
         if (cache.built.absent()) {
             cache.built.set(build_windows_capabilities());
         }
@@ -7092,3 +7331,16 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
 #include "windows_splashscreen.inc"
 
 } // namespace gui_forms::host
+
+#if defined(GUI_FORMS_GUEST_BUILD)
+namespace gui_forms::detail {
+
+// guest_host.hpp: the Windows guest (windows_guest.inc).
+GuestHostMade make_guest_host(std::unique_ptr<Window>& model, const GuestParent& parent, const GuestOptions& options,
+                              const Size size) {
+    GuestHostMade made = host::make_windows_guest_host(model, parent, options, size);
+    return made;
+}
+
+} // namespace gui_forms::detail
+#endif

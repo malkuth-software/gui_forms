@@ -41,20 +41,16 @@ own connections in order:
   binding with its error (`binding_complete` with the exception state,
   and the source's `data_error`);
 - `WindowDispatcher::invoke` and `Control::invoke` rethrow the callback's
-  exception on the calling thread.
+  exception on the calling thread;
+- a client of the C ABI, in C++ or C#, reports a callback's exception
+  instead of letting it out, and gets it back from the library call it is
+  waiting in ([Exceptions in a client's callbacks](client-exceptions.md)).
 
 Each of these boundaries delivers only exceptions derived from
 `std::exception`; anything else is a defect and fails fast. Where there
 is no channel (an ordinary event handler, a `changed` handler, a rule
 action, a paint callback, an accelerator, a factory or converter), the
 exception is a defect: it is reported and the process ends (below).
-
-Code that holds external resources (a database, a file it writes, a
-network session) and must close them in order whatever happens belongs
-in a hosted content program ([Content surfaces](content-surfaces.md)).
-When the application ends, or fails fast, the program's channel ends,
-`pump` returns false, and the program returns from its loop through its
-own destructors and closing code.
 
 ## Handling a refused operation
 

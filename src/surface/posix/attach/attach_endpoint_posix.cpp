@@ -604,10 +604,12 @@ void in_ended(void* context, stxlib::io::StreamId, const stxlib::io::StreamEnd&)
     CommandDoor::State& state = *static_cast<CommandDoor::State*>(context);
     state.inbox.end();
     {
+        // Notified under the mutex: the destructor that waits for in_ended
+        // cannot free the condition variable first (audit R-044).
         const stxlib::ScopedLock lock(state.mutex);
         state.in_ended = true;
+        state.changed.notify_all();
     }
-    state.changed.notify_all();
 }
 
 bool in_done(const void* context) noexcept {
@@ -642,11 +644,14 @@ void door_writer_main(const stxlib::StopSignal&, void* argument) noexcept {
             return;
         }
         int held = out;
+        // The wake pipe is drained before stop is read: a stop after the
+        // drain leaves its byte for write_all's poll, and one before it is
+        // seen here, so no stop is lost (audit R-249).
+        drain(state.writer_wake[0]);
         if (state.stopping.load() || !set_blocking(held, false)) {
             close_descriptor(held);
             return;
         }
-        drain(state.writer_wake[0]);
         std::deque<WaitingReply> taken{};
         {
             const stxlib::ScopedLock lock(state.mutex);
@@ -753,8 +758,8 @@ CommandDoor::~CommandDoor() {
     {
         const stxlib::ScopedLock lock(state.mutex);
         state.stopping.store(true);
+        state.changed.notify_all();
     }
-    state.changed.notify_all();
     // Stop, then join: the reader's wait, the writer's and `in`'s stream.
     interrupt();
     if (state.in.present()) {
@@ -849,8 +854,8 @@ void CommandDoor::reply(std::string framed) {
         while (state.replies.size() > door_reply_limit) {
             state.replies.pop_front();
         }
+        state.changed.notify_all();
     }
-    state.changed.notify_all();
 }
 
 void CommandDoor::write_help(std::string_view text) {

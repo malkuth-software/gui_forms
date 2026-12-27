@@ -1,4 +1,5 @@
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
@@ -8,6 +9,8 @@
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include "../../engine/theme_compiler/built_in_theme.hpp"
+#include "../../engine/theme_compiler/theme_compiler_seam.hpp"
+#include "../theme_bake/theme_bake.hpp"
 #include "../theme_compiler/content_parts_sheet.hpp"
 #include "glossy_messenger_sheets.hpp"
 #include "theme_packages.hpp"
@@ -2016,6 +2019,8 @@ struct FamiliarFloor final {
     std::unique_ptr<ThemeDefinition> definition{};
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     std::uint64_t operations{};
+    // The wall time the floor's sheets took to compile.
+    std::chrono::nanoseconds compile_time{};
 };
 
 // The description's structure as a floor's @structure would declare it.
@@ -2043,12 +2048,15 @@ SheetStructure sheet_structure(const FamiliarStructure& structure) {
 // takes too (detail::evaluate_floor_theme), with the description's structure.
 FamiliarFloor evaluate_familiar_floor(const FamiliarDescription& description) {
     FamiliarFloor result{};
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
     const SheetStructure structure = sheet_structure(description.structure);
     detail::FloorTheme floor = detail::evaluate_floor_theme(description.id, description.file, description.sheet,
                                                             description.dark_file, description.dark_sheet, &structure);
     result.definition = std::move(floor.definition);
     result.diagnostics = std::move(floor.diagnostics);
     result.operations = floor.operations;
+    result.compile_time =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start);
     return result;
 }
 
@@ -2065,8 +2073,11 @@ FamiliarThemeBuild build_from_floor(const FamiliarDescription& description, cons
     // (W-7), as one sheet. A refused sheet leaves the theme its floor alone.
     std::string sheet(description.parts_sheet);
     sheet.append(detail::content_parts_sheet);
+    const std::chrono::steady_clock::time_point parts_start = std::chrono::steady_clock::now();
     detail::BuiltInThemeCompilation compiled =
         detail::compile_built_in_theme(*definition, description.parts_file, sheet, stock_control_anatomies());
+    result.compile_time = floor.compile_time + std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                                   std::chrono::steady_clock::now() - parts_start);
     result.diagnostics.insert(result.diagnostics.end(), compiled.diagnostics.begin(), compiled.diagnostics.end());
     result.compile_operations += compiled.operations;
     if (compiled.theme != nullptr) {
@@ -2103,37 +2114,10 @@ ProfessionalFloor evaluate_professional_floor() {
 
 const ProfessionalFloor& professional_floor() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const ProfessionalFloor* const evaluated = new const ProfessionalFloor(evaluate_professional_floor());
-    return *evaluated;
+    static const detail::ProcessStatic<const ProfessionalFloor> evaluated{&evaluate_professional_floor};
+    return evaluated.get();
 }
 
-// Each theme's build, made on its first use. Function-local statics make
-// each initialization thread-safe; a build is never changed afterwards.
-const FamiliarThemeBuild& classic_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[0]));
-    return *build;
-}
-const FamiliarThemeBuild& modern_flat_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[1]));
-    return *build;
-}
-const FamiliarThemeBuild& xp_style_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[2]));
-    return *build;
-}
-const FamiliarThemeBuild& windows7_style_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[3]));
-    return *build;
-}
-const FamiliarThemeBuild& macos_style_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[4]));
-    return *build;
-}
 // The statics of the builds below: each built in place on first use, never
 // destroyed (rule 1; process_static.hpp).
 using HeldFamiliarBuild = detail::ProcessStatic<const FamiliarThemeBuild>;
@@ -2141,6 +2125,33 @@ using HeldPerceptualBuild = detail::ProcessStatic<const PerceptualThemeBuild>;
 static_assert(std::is_trivially_destructible_v<HeldFamiliarBuild>);
 static_assert(std::is_trivially_destructible_v<HeldPerceptualBuild>);
 
+// Each theme's build, made on its first use. Function-local statics make
+// each initialization thread-safe; a build is never changed afterwards.
+const FamiliarThemeBuild& classic_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[0]};
+    return build.get();
+}
+const FamiliarThemeBuild& modern_flat_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[1]};
+    return build.get();
+}
+const FamiliarThemeBuild& xp_style_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[2]};
+    return build.get();
+}
+const FamiliarThemeBuild& windows7_style_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[3]};
+    return build.get();
+}
+const FamiliarThemeBuild& macos_style_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[4]};
+    return build.get();
+}
 const FamiliarThemeBuild& glossy_messenger_build() {
     // Never destroyed (rule 1: process termination releases none of our state).
     static const HeldFamiliarBuild build{build_familiar_theme,
@@ -2150,9 +2161,8 @@ const FamiliarThemeBuild& glossy_messenger_build() {
 const FamiliarThemeBuild& windows_professional_build() {
     const ProfessionalFloor& evaluated = professional_floor();
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build =
-        new const FamiliarThemeBuild(build_from_floor(descriptions[5], evaluated.floor, evaluated.start));
-    return *build;
+    static const HeldFamiliarBuild build{build_from_floor, descriptions[5], evaluated.floor, evaluated.start};
+    return build.get();
 }
 
 // The structure a seeded theme's recipes are evaluated over, from its
@@ -2273,47 +2283,34 @@ PerceptualPalette package_palette(const Theme& theme, Color hint, bool dark) {
 // theme, so the host's accent changes recompile it. A package refused (never,
 // for a shipped one: tests/theme_runtime_package_tests) leaves
 // windows-professional's floor in its place, so a theme always exists.
-PerceptualThemeBuild build_from_package(std::string_view id, Color accent, ThemeAccentSeeding seeding) {
+// `reading` says whether the build also reads the theme back for the seed
+// inspector (its palettes, depth reading and report), work a program that
+// only shows the theme never uses (familiar_theme, default_theme and the
+// host-accent rebuild take the theme alone).
+enum class PackageReading : std::uint8_t { theme_only, inspected };
+
+PerceptualThemeBuild build_from_package(std::string_view id, Color accent, ThemeAccentSeeding seeding,
+                                        PackageReading reading) {
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
     PerceptualThemeBuild result{};
-    const ThemePackage package = detail::built_in_theme_package(id);
-    for (const ThemePackageFile& file : package.files) {
-        if (file.path == "floor.css") {
-            result.floor_sheet = file.bytes;
-        }
-        if (file.path == "floor-dark.css") {
-            result.dark_floor_sheet = file.bytes;
-        }
-        if (file.path == "parts.css") {
-            result.parts_sheet = file.bytes;
-        }
-    }
-    ThemeCompileOptions options{};
-    options.controls = stock_control_anatomies();
-    options.system_colours.accent = stxlib::Optional<Color>::of(accent);
-    options.accent_seeding = seeding;
-    // A registry of this compile's own, as compile_theme_packages makes:
-    // the shipped packages name only bundled images, which no registry
-    // holds, so nothing is loaded into it; an image a package did load is
-    // held by the theme through a lease that sees the registry expire.
-    // Not a process static: a registry is not safe to share between
-    // threads, and two threads may build packages at once.
-    ImageRegistry images{};
-    std::uint64_t operations = 0U;
-    // The Color variant is the package's (its manifest's `variants`), layered
-    // by the compile; the parts sheet kept with the build shows it too.
-    if (seeding.mode == GuiThemeMode::color) {
-        result.parts_sheet.append(detail::built_in_theme_variant(id, "color"));
-    }
-    const ThemeCompileResult compiled = detail::compile_theme_package_counted(package, images, options, operations);
-    result.build.compile_operations = operations;
+    // A theme compiled at build time (gui_forms_theme_bakes FIXED_THEME) is
+    // read from its bake: no package text and no compiler. The bake was
+    // made at its declared accent, which a fixed theme keeps.
+    const ThemeCompileResult compiled = detail::compile_built_in_package(id, accent, seeding, result);
     const std::span<const ThemeCompileDiagnostic> found = compiled.diagnostics();
     result.build.diagnostics.assign(found.begin(), found.end());
-    result.build.theme = compiled.theme();
+    if (result.build.theme == nullptr) {
+        result.build.theme = compiled.theme();
+    }
     if (result.build.theme == nullptr) {
         ThemeDefinition fallback = windows_professional_theme_definition();
         fallback.id = std::string(id);
         result.build.theme = Theme::create(fallback);
+    }
+    if (reading == PackageReading::theme_only) {
+        const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
+        result.build.build_time = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
+        return result;
     }
     result.report = std::string(id) + "   ·   input " + colour_hex(accent);
     if (!compiled.succeeded()) {
@@ -2344,12 +2341,115 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
     return result;
 }
 
+// GUI.Theme's seeding from `seed`, as build_gui_theme and the theme-only
+// build share it.
+ThemeAccentSeeding gui_theme_seeding(const GuiThemeSeed& seed) noexcept {
+    ThemeAccentSeeding seeding{};
+    seeding.derivation = ThemeAccentDerivation::gui_theme;
+    const bool color = seed.mode == GuiThemeMode::color;
+    seeding.mode = color ? GuiThemeMode::color : GuiThemeMode::depth;
+    seeding.follows_host = color && seed.follows_host;
+    return seeding;
+}
+
+Color gui_theme_input(const GuiThemeSeed& seed) noexcept {
+    const bool color = seed.mode == GuiThemeMode::color;
+    const Color input = color ? seed.accent : GuiThemeSeed{}.accent;
+    return input;
+}
+
+PerceptualThemeBuild build_gui_theme_alone(const GuiThemeSeed& seed) {
+    PerceptualThemeBuild built =
+        build_from_package("gui-theme", gui_theme_input(seed), gui_theme_seeding(seed), PackageReading::theme_only);
+    return built;
+}
+
+// The default GUI.Theme, theme alone: every program's first theme use
+// (default_theme) builds it, and none reads its inspector parts; its
+// floor sheets are kept (familiar_theme_floor_sheet).
 const PerceptualThemeBuild& gui_theme_build() {
-    static const HeldPerceptualBuild build{build_gui_theme, GuiThemeSeed{}};
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldPerceptualBuild build{build_gui_theme_alone, GuiThemeSeed{}};
     return build.get();
 }
 
 } // namespace
+
+// The built-in package `id` read and compiled for `accent` and `seeding`
+// (theme_compiler_seam.hpp): its sheets kept on `result`, its time and work
+// counted there. The program's baked theme of the key, where it carries
+// one, is read instead, and `result`'s theme set from it.
+ThemeCompileResult detail::compile_built_in_package(const std::string_view id, const Color accent,
+                                                    const ThemeAccentSeeding seeding, PerceptualThemeBuild& result) {
+    const std::string key = built_in_theme_bake_key(id, seeding.mode);
+    const BakedTheme* const baked = program_baked_theme(key);
+    if (baked != nullptr) {
+        const std::chrono::steady_clock::time_point read_start = std::chrono::steady_clock::now();
+        ThemeDefinition definition{};
+        const std::span<const std::byte> bytes = std::as_bytes((*baked).bytes);
+        if (read_theme_bake(bytes, definition)) {
+            result.build.theme = Theme::create(definition);
+            result.build.compile_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - read_start);
+            return ThemeCompileResult::compiled(result.build.theme, {});
+        }
+        // A bake this engine cannot read (written for another version) is
+        // a build fault: the theme is compiled as if none were baked.
+        report_unreadable_theme_bake(key);
+    }
+    const ThemeCompilerEntries* const entries = program_theme_bakes().compiler;
+    if (entries == nullptr) {
+        std::vector<ThemeCompileDiagnostic> diagnostics{};
+        ThemeCompileDiagnostic made{};
+        made.code = "E990";
+        made.name = "theme_compiler_left_out";
+        made.detail = std::string(program_theme_bakes().declaration) + " declares FIXED_THEME and bakes no " + key;
+        diagnostics.push_back(std::move(made));
+        return ThemeCompileResult::refused(std::move(diagnostics));
+    }
+    return (*(*entries).compile_built_in_package)(id, accent, seeding, result);
+}
+
+ThemeCompileResult detail::compiler_entry::compile_built_in_package(const std::string_view id, const Color accent,
+                                                                    const ThemeAccentSeeding seeding,
+                                                                    PerceptualThemeBuild& result) {
+    const ThemePackage package = detail::built_in_theme_package(id);
+    for (const ThemePackageFile& file : package.files) {
+        if (file.path == "floor.css") {
+            result.floor_sheet = file.bytes;
+        }
+        if (file.path == "floor-dark.css") {
+            result.dark_floor_sheet = file.bytes;
+        }
+        if (file.path == "parts.css") {
+            result.parts_sheet = file.bytes;
+        }
+    }
+    ThemeCompileOptions options{};
+    options.controls = stock_control_anatomies();
+    options.system_colours.accent = stxlib::Optional<Color>::of(accent);
+    options.accent_seeding = seeding;
+    // A registry of this compile's own, as compile_theme_packages makes:
+    // the shipped packages name only bundled images, which no registry
+    // holds, so nothing is loaded into it; an image a package did load is
+    // held by the theme through a lease that sees the registry expire.
+    // Not a process static: a registry is not safe to share between
+    // threads, and two threads may build packages at once.
+    ImageRegistry images{};
+    std::uint64_t operations = 0U;
+    // The Color variant is the package's (its manifest's `variants`), layered
+    // by the compile; the parts sheet kept with the build shows it too.
+    if (seeding.mode == GuiThemeMode::color) {
+        result.parts_sheet.append(detail::built_in_theme_variant(id, "color"));
+    }
+    const std::chrono::steady_clock::time_point compile_start = std::chrono::steady_clock::now();
+    ThemeCompileResult compiled = detail::compiler_entry::compile_theme_package_counted(package, images, options,
+                                                                                         operations);
+    result.build.compile_time =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - compile_start);
+    result.build.compile_operations = operations;
+    return compiled;
+}
 
 PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
     PerceptualSeed result{};
@@ -2361,14 +2461,14 @@ PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
 }
 
 PerceptualThemeBuild build_gui_theme(const GuiThemeSeed& seed) {
-    ThemeAccentSeeding seeding{};
-    seeding.derivation = ThemeAccentDerivation::gui_theme;
-    const bool color = seed.mode == GuiThemeMode::color;
-    seeding.mode = color ? GuiThemeMode::color : GuiThemeMode::depth;
-    seeding.follows_host = color && seed.follows_host;
-    const Color input = color ? seed.accent : GuiThemeSeed{}.accent;
-    PerceptualThemeBuild built = build_from_package("gui-theme", input, seeding);
+    PerceptualThemeBuild built =
+        build_from_package("gui-theme", gui_theme_input(seed), gui_theme_seeding(seed), PackageReading::inspected);
     return built;
+}
+
+std::shared_ptr<const Theme> detail::gui_theme_alone(const GuiThemeSeed& seed) {
+    const std::shared_ptr<const Theme> theme = build_gui_theme_alone(seed).build.theme;
+    return theme;
 }
 
 CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept {
@@ -2386,7 +2486,7 @@ PerceptualThemeBuild build_candy_theme(const CandySeed& seed) {
     seeding.derivation = ThemeAccentDerivation::candy;
     seeding.tint_strength = seed.tint_strength;
     seeding.follows_host = seed.follows_host;
-    return build_from_package("candy", seed.accent, seeding);
+    return build_from_package("candy", seed.accent, seeding, PackageReading::inspected);
 }
 
 PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed) {
@@ -2667,10 +2767,10 @@ const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme) {
         const std::uint8_t blue = static_cast<std::uint8_t>(rgb & 0xffU);
         accent = Color::rgba(red, green, blue);
     }
-    const stxlib::ScopedLock lock(registry.mutex);
+    const gui_forms::detail::ProcessLock lock(registry.mutex);
     std::optional<PerceptualThemeBuild>& build = registry.builds[slot];
     if (!build) {
-        build.emplace(build_from_package(theme.id, accent, ThemeAccentSeeding{}));
+        build.emplace(build_from_package(theme.id, accent, ThemeAccentSeeding{}, PackageReading::theme_only));
     }
     return (*build).build;
 }

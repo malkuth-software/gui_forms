@@ -419,6 +419,7 @@ void BlendWalk::command(const DisplayCommand& command) {
     case DisplayOperation::draw_image:
     case DisplayOperation::draw_image_region:
     case DisplayOperation::draw_image_region_sampled:
+    case DisplayOperation::draw_image_projected:
     case DisplayOperation::fill_image_pattern:
         draw_image(command.image, command.rect, command.scalar);
         return;

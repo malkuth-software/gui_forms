@@ -21,8 +21,8 @@ stable_id
 Properties
 ----------
 content_open
-    Whether the surface holds a channel: from `open_content`,
-    `start_program` or `start_hosted_content` until `close_content`. A
+    Whether the surface holds a channel: from `open_content` or
+    `start_program` until `close_content`. A
     channel that `terminate` or a finished program revoked still counts, so
     the last good frame stays on screen; its sink refuses everything.
 status

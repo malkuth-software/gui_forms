@@ -221,6 +221,33 @@ HostDispatchError lifecycle_refusal(HostLifecyclePhase phase, bool attach, bool 
     // A phase outside the enumeration admits nothing.
     return HostDispatchError::invalid_lifecycle;
 }
+
+// Marks a window whose host is asking to close it and closes it when no
+// closing handler refuses (ApplicationWindowState::close_asked). Null, or a
+// close that would not follow, marks nothing. Asks may nest.
+class CloseAskScope final {
+public:
+    CloseAskScope(detail::ApplicationWindowState* const state, const bool closes) noexcept
+        : state_(closes ? state : nullptr) {
+        if (state_ != nullptr) {
+            previous_ = (*state_).close_asked;
+            (*state_).close_asked = true;
+        }
+    }
+    ~CloseAskScope() {
+        if (state_ != nullptr) {
+            (*state_).close_asked = previous_;
+        }
+    }
+    CloseAskScope(const CloseAskScope&) = delete;
+    CloseAskScope& operator=(const CloseAskScope&) = delete;
+
+private:
+    // Held by the caller past the scope.
+    detail::ApplicationWindowState* state_;
+    bool previous_{};
+};
+
 } // namespace
 
 namespace detail {
@@ -472,18 +499,26 @@ void HostSession::DispatchVisitor::operator()(
         // it within the act or at a later turn (M6); any other close on
         // none.
         std::uint64_t cause = 0U;
-        if (payload.reason == HostCloseReason::application) {
-            const std::shared_ptr<detail::ApplicationWindowState> state =
-                detail::SurfaceApplicationAccess::application_window(*window).lock();
-            if (state) {
-                cause = (*state).close_cause;
-                (*state).close_cause = 0U;
-            }
+        const std::shared_ptr<detail::ApplicationWindowState> state =
+            detail::SurfaceApplicationAccess::application_window(*window).lock();
+        if (state && payload.reason == HostCloseReason::application) {
+            cause = (*state).close_cause;
+            (*state).close_cause = 0U;
         }
         const detail::ModelCauseScope close_path(cause);
-        // The session outlives the window's close handlers (the host owns
-        // it); the window is checked by the visitor's caller: held.
-        detail::call_out_held((*session).closing_, payload);
+        {
+            const bool closes_on_accept =
+                !hide_on_accept && !asked_only && payload.reason != HostCloseReason::session_end;
+            const CloseAskScope asking(state.get(), closes_on_accept);
+            // The session outlives the window's close handlers (the host owns
+            // it); the window is checked by the visitor's caller: held.
+            detail::call_out_held((*session).closing_, payload);
+        }
+        // A handler may have failed just now, or before: a loop that is
+        // ending for a client's failure closes its window whatever they said.
+        if (state && (*state).must_close) {
+            payload.cancel = false;
+        }
         (*result).close_allowed = !payload.cancel;
         (*session).snapshot_.close_cancellations += payload.cancel ? 1U : 0U;
         // An allowed session-end request stays attached: the platform may

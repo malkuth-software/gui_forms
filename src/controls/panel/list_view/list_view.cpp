@@ -1,4 +1,5 @@
 #include "../../../core/failure/fail_fast.hpp"
+#include "../../../core/collections/array.hpp"
 #include "../../../core/binding/property_table/local_entries.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
@@ -7,6 +8,7 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 
 #include "../collection_control_utilities.hpp"
 #include "../cut_off_text/cut_off_text_reveal.hpp"
@@ -230,14 +232,11 @@ std::string sub_item_identity(std::string_view item_id, std::string_view column_
 
 // The choice sets of the enumerated properties the table publishes, in the
 // enumerations' declaration order (list_view_values.hpp).
-std::shared_ptr<const PropertyEnumDescriptor> list_view_view_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "list_view_view",
-            {{"details", 0}, {"list", 1}, {"small_icon", 2}, {"large_icon", 3}, {"tile", 4}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> list_view_view_enum_choices{{
+    {"details", 0}, {"list", 1}, {"small_icon", 2}, {"large_icon", 3}, {"tile", 4},
+}};
+constexpr PropertyEnumerationSpec list_view_view_enum_spec{"list_view_view", list_view_view_enum_choices, false};
+constexpr PropertyEnumerationSource list_view_view_enum = &property_enumeration<list_view_view_enum_spec>;
 
 constexpr stx::Array<PropertyEnumChoiceSpec, 3U> list_view_activation_enum_choices{{{"standard", 0}, {"one_click", 1}, {"two_click", 2}}};
 constexpr PropertyEnumerationSpec list_view_activation_enum_spec{"list_view_activation", list_view_activation_enum_choices, false};

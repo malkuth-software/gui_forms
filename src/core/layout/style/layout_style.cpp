@@ -1,4 +1,5 @@
 #include "gui_forms/layout/style/layout_style.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 
 #include "../../collections/array.hpp"
 #include "length_expression_table.hpp"
@@ -97,7 +98,7 @@ struct ExpressionChunk final {
 class ExpressionTable final {
 public:
     [[nodiscard]] LengthExpressionHandle intern(const LengthExpression& expression) noexcept {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         const std::uint64_t hash = hash_of(expression);
         if (slots_.count() != 0U) {
             const std::size_t mask = slots_.count() - 1U;
@@ -152,7 +153,7 @@ public:
     }
 
     [[nodiscard]] std::size_t size() noexcept {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         return count_;
     }
 

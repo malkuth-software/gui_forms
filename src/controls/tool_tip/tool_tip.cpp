@@ -209,6 +209,16 @@ void ToolTip::show(const std::shared_ptr<Control>& target, std::chrono::millisec
     owner.show_tool_tip(target, shown_for);
 }
 
+void ToolTip::show(std::string text, const std::shared_ptr<Control>& target, const Point location,
+                   const std::chrono::milliseconds duration) {
+    Window& owner = require_access("ToolTip show at a point");
+    if (duration.count() < 0) {
+        throw std::invalid_argument("ToolTip duration may not be negative");
+    }
+    owner.show_tool_tip_at(target, std::move(text), location,
+                           stxlib::Optional<std::chrono::milliseconds>::of(duration));
+}
+
 void ToolTip::hide() {
     Window& owner = require_access("ToolTip hide");
     const std::shared_ptr<Control> shown = owner.tool_tip_target();

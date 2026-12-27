@@ -1,6 +1,8 @@
 #include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/collections/array.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/label.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "horizontal_alignment_property.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "../basic/basic_control_rendering.hpp"
@@ -78,11 +80,19 @@ constexpr PropertySpec label_fore_color_spec{
 
 } // namespace
 
+namespace {
+
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> horizontal_alignment_enum_choices{{
+    {"start", 0}, {"center", 1}, {"end", 2},
+}};
+constexpr PropertyEnumerationSpec horizontal_alignment_enum_spec{
+    "horizontal_alignment", horizontal_alignment_enum_choices, false};
+
+} // namespace
+
 std::shared_ptr<const PropertyEnumDescriptor> label_detail::horizontal_alignment_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "horizontal_alignment", {{"start", 0}, {"center", 1}, {"end", 2}}, false});
-    return value;
+    std::shared_ptr<const PropertyEnumDescriptor> held = property_enumeration<horizontal_alignment_enum_spec>();
+    return held;
 }
 
 Label::Label(StableId stable_id, std::string initial_text) : Control(std::move(stable_id)) {

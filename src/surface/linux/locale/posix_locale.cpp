@@ -1,4 +1,5 @@
 #include "posix_locale.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include "../../../host/linux/locale/strftime_date_pattern.hpp"
 
@@ -19,7 +20,7 @@ namespace {
 
 // The environment variable `name`, or empty when unset.
 std::string_view environment_text(const char* name) {
-    const char* value = std::getenv(name);
+    const char* value = gui_forms::detail::environment_value(name);
     if (value == nullptr) {
         return {};
     }

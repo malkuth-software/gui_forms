@@ -27,6 +27,7 @@
 
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/types/painter/painter.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -199,6 +200,10 @@ struct FrameKernelInput final {
     // empty): the source's bytes, its size and row stride, and the device
     // pixel its top-left lands on.
     std::span<const std::uint8_t> source{};
+    // pixels: a sliced part raster (PartRaster::create_sliced), whose
+    // pixels the generator leases for the frame and sets as the source
+    // (FrameGenerator::resolve_sliced); null for any other.
+    const PartRaster* sliced_raster{};
     std::uint32_t source_width{};
     std::uint32_t source_height{};
     std::size_t source_row_bytes{};
@@ -286,6 +291,15 @@ struct FrameKernelScratch;
 // Whether the kernel for `input`'s kind draws it as placed (its route
 // aside): a map that scales both axes, and the per-kind limits above.
 [[nodiscard]] bool frame_kernel_takes(const FrameKernelInput& input) noexcept;
+
+// An image pattern's share of a pixels input, from a payload or from the
+// painter's own fill_image_pattern: its image, its tile's own size, the
+// image's pixel size (shown_width x shown_height, which resolving the image
+// checks it against) and its wrap; nothing where they are not usable (an
+// unknown wrap, a tile that is not positive and finite, a pixel size that is
+// not whole or past the blitters' extent).
+void frame_pattern_input(ImageId image, Size tile, Size source, ImagePatternWrap wrap,
+                         FrameKernelInput& input) noexcept;
 
 // Plans a pixels item's draw by the image painter (FrameKernelInput::
 // image_plan, frame_image_painter.hpp) from its source, rectangle, map and

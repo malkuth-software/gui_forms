@@ -2,6 +2,7 @@
 // OffscreenRaster::create (offscreen_font_lookup.hpp).
 
 #include "macos_bundled_fonts.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 // Where the bundled faces come from: the embedded font pack, or in a development build
 // (GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY) the first of GUI_FORMS_FONT_DIR and the checkout's
@@ -12,7 +13,7 @@ static gui_forms::detail::BundledFontLocation bundle_font_location() {
     candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-    const char* override_path = std::getenv("GUI_FORMS_FONT_DIR");
+    const char* override_path = gui_forms::detail::environment_value("GUI_FORMS_FONT_DIR");
     if (override_path != nullptr) {
         candidates[0].directory = override_path;
     }

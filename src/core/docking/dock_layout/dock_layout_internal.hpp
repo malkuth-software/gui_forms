@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace gui_forms::detail {
@@ -84,6 +85,11 @@ void erase_dock_record(DockLayoutState& state, const DockPanelId& id);
 // prunes what that leaves empty. Restore uses it to turn panels into
 // placeholders. Does nothing when the panel is in no stack.
 void detach_dock_panel(DockLayoutState& state, const DockPanelId& panel);
+// Detaches the panels of one stack that `leaving` marks (one byte a panel,
+// by index, nonzero to leave) in one pass, remembering their place once:
+// the restore's placeholders, which a detach per panel made quadratic in a
+// stack's size (audit R-041). Prunes the stack when it empties.
+void detach_dock_stack_panels(DockLayoutState& state, DockNodeId stack, std::span<const std::uint8_t> leaving);
 
 [[nodiscard]] DockInvariantResult check_dock_invariants(const DockLayoutState& state);
 

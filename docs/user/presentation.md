@@ -19,7 +19,12 @@ into the window system's own storage.
 | macOS | a CoreGraphics draw of the raster into AppKit's backing store, clipped to the rectangles being drawn. The window's backing store is sRGB, the raster's space, and the view's images carry the window's own colour space, so the draw copies and never converts; the window server matches the window to the display. |
 | Linux X11 | conversion into an `XImage`, sent with `XShmPutImage` where MIT-SHM works and `XPutImage` otherwise |
 | Windows | a DIB blit |
-| GUI.Forms' own window manager | none: it presents on the direct path, over the surface its host supplies |
+| GUI.Forms' own window manager | none: it presents on the direct path, over the surface its host supplies; where one opaque window covers the whole surface with nothing drawn over it, a host that can (the browser's) shows that window's raster instead, so the surface, which would hold a copy of it, is not kept |
+
+GUI.Forms' window manager presents at most `DamageLimits::present_rectangles`
+device rectangles at a time, 32 unless the program sets
+`ApplicationConfig::damage_limits` (up to 256). Past that the rest are united
+into their bounds. The browser's present record has room for 256.
 
 No native host has a direct path. A direct buffer, where one exists, is CPU-writable
 memory: the window manager locks or maps it, writes CPU pixels, unlocks it and presents
@@ -53,6 +58,12 @@ The X11 host passes its scroll copies, in device pixels, only while every copy m
 raster. Its present then names the screen without the copies' clips, and the shim adds
 back the area of any scroll it refuses.
 
+On the browser, the page moves the pixels it already shows and uploads only the exposed
+band. Haiku moves them with `CopyBits`. A framebuffer has no move: the window manager
+moves its surface and copies the moved area to the framebuffer, so there host scroll
+saves the window's paint but not the copy. The browser's host turns host scroll on for
+itself; the framebuffer and Haiku follow `GUI_FORMS_PRESENT`.
+
 ## The first frame and the show
 
 Every host paints a newly shown window's first frame before the window appears, popups
@@ -83,6 +94,7 @@ frame, logged as `gui-forms-host=first-frame-failed`.
 |---|---|
 | macOS, Linux X11 | `FirstFrameShowGate` holds the window off screen until its first frame is presented. The X11 window stays unmapped while its first frame is painted into the raster, and the first `Expose` copies it. |
 | Windows | The first show paints the whole client area into the raster before `ShowWindow` and keeps the window cloaked (`DWMWA_CLOAK`) until the first `WM_PAINT` has put that frame on it. |
+| Browser, framebuffer, Haiku (the window manager) | A layer is composed only once its raster holds its first frame. The 300 ms ceiling and the slow-frame log are as on macOS and X11. Until then the surface shows what lies beneath: the page shell, the desk or the framebuffer's backdrop. |
 
 ## Capabilities
 
@@ -93,11 +105,11 @@ Three host capability bits describe presentation (`HostCapability`; in the C ABI
 | Bit | Meaning | Reported by |
 |---|---|---|
 | `direct_buffers` | The host presents through the direct path. | GUI.Forms' own window manager only |
-| `host_scroll` | The host moves presented pixels for scroll copies. | Linux X11 and Windows, with host scroll on |
+| `host_scroll` | The host moves presented pixels for scroll copies. | Linux X11, Windows and the window manager, with host scroll on; the browser always |
 | `reference_presentation` | The host is GUI.Forms' own window manager. | GUI.Forms' own window manager |
 
-A host reports a bit only where it implements it. Host scroll is off by default and is
-turned on per process with the environment variable `GUI_FORMS_PRESENT`:
+A host reports a bit only where it implements it. Host scroll is off by default, except in
+the browser, and is turned on per process with the environment variable `GUI_FORMS_PRESENT`:
 
 ```sh
 GUI_FORMS_PRESENT=scroll ./my_program

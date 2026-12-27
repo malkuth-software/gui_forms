@@ -116,6 +116,8 @@ Related types
      - ErrorProviderSnapshot is a deterministic provider diagnostic aggregate containing every mapped icon record plus authoritative live-error and presented-overlay counts.
    * - :cpp:class:`ErrorProviderTagCapability <gui_forms::ErrorProviderTagCapability>`
      - The component's own application metadata (Windows Forms Tag): inert, released on disposal, stored even when equal.
+   * - :cpp:class:`FileDialogEnded <gui_forms::FileDialogEnded>`
+     - Raised by a file dialog begun with begin_dialog when it ends: what show_dialog would have returned (none with status() saying why).
    * - :cpp:class:`HelpBookSystemOptions <gui_forms::HelpBookSystemOptions>`
      - How a :cpp:class:`HelpBookSystem <gui_forms::HelpBookSystem>` is made: the ``stable_id`` prefix of everything it creates (``"help"`` by default); the language of the built-in locale file (``"en"``); the help window's title and size (900 by 640 logical units); the ``home`` page (empty takes the contents' first page); the viewer's and book's labels; the "More..." link text of a window card; the images pages may show; the compile options; and the width of the What's This paper popup (360 logical units; its height follows the page).
    * - :cpp:class:`HelpBookSystemSnapshot <gui_forms::HelpBookSystemSnapshot>`
@@ -646,6 +648,18 @@ Related types
       Returns the current :cpp:member:`tag <gui_forms::ErrorProviderTagCapability::tag>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).tag.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::any, ErrorProviderTagCapability<Declaring>> tag
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: FileDialogEnded final
+
+   ``#include <gui_forms/components/open_file_dialog/open_file_dialog.hpp>`` (:src:`source <include/gui_forms/components/open_file_dialog/open_file_dialog.hpp>`)
+
+   Raised by a file dialog begun with begin_dialog when it ends: what show_dialog would have returned (none with status() saying why).
+
+   .. cpp:member:: DialogResult result
+
+      Default: ``{DialogResult::none}``.
 
 .. cpp:namespace:: gui_forms
 

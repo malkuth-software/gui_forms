@@ -141,6 +141,9 @@ public:
     virtual void advance(FrameTime until) = 0;
 };
 
+// FlatNode::popup_slot for a node of the window's own tree.
+inline constexpr std::size_t no_popup_slot = static_cast<std::size_t>(-1);
+
 // One node of a window's semantic tree, flattened in document order for
 // outlines, diffs and resolution (automation_outline.cpp).
 struct FlatNode final {
@@ -148,6 +151,11 @@ struct FlatNode final {
     // The runtime ID of the control that publishes the node: its own for a
     // control's node, the nearest control's above it for a virtual child.
     std::uint64_t control_runtime_id{};
+    // The Popup slot (Window::show_popup_window) whose window publishes the
+    // node, a menu's row or a drop-down's list, or no_popup_slot. Its bounds
+    // are in the owner's client coordinates all the same; an act on it goes
+    // to the slot's window (detail::window_of_slot).
+    std::size_t popup_slot{no_popup_slot};
     bool is_virtual{};
     std::string stable_id{};
     SemanticRole role{SemanticRole::generic};
@@ -191,9 +199,6 @@ struct FlatNode final {
     std::string unit{};
     std::string labelled_by{};
     std::string validation_message{};
-    // Descendants the snapshot left out below the node
-    // (SemanticNode::omitted_descendants).
-    std::size_t omitted_descendants{};
     // A range node's small step, when it publishes one.
     bool has_step{};
     double small_step{};
@@ -236,19 +241,41 @@ struct AutomationWindow final {
     ApplicationWindowHandle handle{};
 };
 
+class AutomationScope;
+
 class AutomationCore final {
 public:
     // Borrows `control` (it must outlive the core) and registers the
     // built-in inspect sections.
     explicit AutomationCore(AutomationControl& control, AutomationSettings settings = {});
+    // A guest's core (guest automation, G1; guest/automation_scope.hpp):
+    // borrows `scope` too, which must outlive it. Its tools, commands and
+    // marks are the scope's, its windows only those attached to it, and an
+    // empty window name means the scope's root, never a fallback. It
+    // installs nothing module-wide (no route observer, no diagnostics
+    // opt-in, no section in the module's registry), and every call meets
+    // the scope's operations first.
+    AutomationCore(AutomationControl& control, AutomationScope& scope, AutomationSettings settings = {});
     ~AutomationCore();
     AutomationCore(const AutomationCore&) = delete;
     AutomationCore& operator=(const AutomationCore&) = delete;
 
     // Tools and inspect sections beyond the built-in ones: the process-wide
     // registry behind gui_forms/automation/tools/model_tools.hpp, the seam
-    // for programs and GUI.Forms' later stages.
-    [[nodiscard]] static ToolRegistry& tools() noexcept { return model_tool_registry(); }
+    // for programs and GUI.Forms' later stages; a scoped core's are its
+    // scope's.
+    [[nodiscard]] ToolRegistry& tools() const noexcept;
+    // The process-wide registry, whatever the core.
+    [[nodiscard]] static ToolRegistry& module_tools() noexcept { return model_tool_registry(); }
+    // The guest's scope, or null for an application's core.
+    [[nodiscard]] AutomationScope* scope() const noexcept { return scope_; }
+    // The owner of this core's question scopes and virtual dialogs
+    // (model_dialogs.hpp): 0 for an application's core, a guest's own
+    // otherwise; and the key of a call's scope and model cause under it.
+    [[nodiscard]] std::uint64_t question_owner() const noexcept { return question_owner_; }
+    [[nodiscard]] std::uint64_t question_key(CallId id) const noexcept {
+        return gui_forms::detail::model_question_key(question_owner_, id.value);
+    }
     [[nodiscard]] AutomationControl& control() noexcept { return control_; }
     [[nodiscard]] const AutomationSettings& settings() const noexcept { return settings_; }
 
@@ -315,13 +342,19 @@ public:
     [[nodiscard]] ToolReply run(std::string_view tool, std::string arguments_json, AutomationPump& pump);
 
     // Every tool a model may call now: the built-in ones, the registry's,
-    // and the program's commands (study 7.2). Replaces `specs`.
+    // and the program's commands (study 7.2), then for an application's
+    // core each guest provider's tools under its instance ("g<id>__<tool>",
+    // guest/guest_providers.hpp). A scoped core lists its scope's tools and
+    // commands, without the host-wide built-ins (disconnect, close,
+    // release_control). Replaces `specs`.
     void fill_tool_specs(std::vector<ToolSpec>& specs);
     // Changes when the tool list changes (registry or commands).
     [[nodiscard]] std::uint64_t tool_generation() const;
 
     // For tools of other stages: the flattened tree of `window` with the
-    // interaction's hover and press, replacing `nodes`.
+    // interaction's hover and press, replacing `nodes`. What its Popup slots
+    // show (menus, submenus, drop-downs, pickers) follows its own nodes, in
+    // slot order and in the window's coordinates; a tooltip never does.
     void flatten_window(Window& window, std::vector<FlatNode>& nodes);
 
     struct RunningCall;
@@ -342,30 +375,6 @@ public:
     };
     static constexpr std::size_t route_trace_capacity = 128U;
 
-    // The frame's record of the calls it sent to its documents
-    // (automation_router.hpp), in the one order they were sent: which
-    // client called (as the title note names it), which document and
-    // generation, which tool. A parked wait has a second entry,
-    // `completion`, when it resolves. The newest routed_record_capacity
-    // are kept.
-    struct RoutedEntry final {
-        std::uint64_t serial{};
-        std::string client{};
-        std::string document{};
-        std::uint64_t generation{};
-        std::string tool{};
-        bool completion{};
-    };
-    static constexpr std::size_t routed_record_capacity = 512U;
-    [[nodiscard]] const std::vector<RoutedEntry>& routed_record() const& noexcept { return routed_record_; }
-    const std::vector<RoutedEntry>& routed_record() const&& = delete;
-    void note_routed(RoutedEntry entry);
-    // The routed calls' order (F11 (a)): a ticket per call as it is routed;
-    // a call may be sent when no call with an earlier ticket is still
-    // forwarded (sent or waiting its turn), a parked wait apart: the order
-    // is the effects', and a wait that was sent holds nothing.
-    [[nodiscard]] std::uint64_t take_route_ticket() noexcept { return next_route_ticket_++; }
-    [[nodiscard]] bool routed_ahead(std::uint64_t ticket) const noexcept;
     // Appends the window's recorded events, oldest first, to `text`; only
     // those routed to `target_stable_id` when it is not empty.
     void append_route_trace(const SurfaceRoot& window, std::string_view target_stable_id, std::string& text) const;
@@ -394,11 +403,17 @@ private:
 
     AutomationControl& control_;
     AutomationSettings settings_;
+    // A guest's scope (borrowed), or null.
+    AutomationScope* scope_{};
+    std::uint64_t question_owner_{};
     std::vector<AutomationWindow> windows_{};
     // A disconnect ended the session: every later call is refused.
     bool ended_{};
     std::uint64_t next_window_number_{1U};
     std::vector<std::unique_ptr<RunningCall>> calls_{};
+    // The call begin() is taking its first step: not in calls_ yet, held
+    // by begin()'s frame, so no cancel can end it during that step.
+    const RunningCall* beginning_{};
     // The dialogs a model's act opened (or a dialog it holds opened: the
     // chain rule, M1 (b)), by the ID find_open_dialog gives: the model may
     // answer them (dialog_answer) and close them. `destructive`: the act
@@ -418,9 +433,6 @@ private:
     std::vector<std::uint64_t> presented_dialogs_{};
     std::uint64_t presented_generation_{};
     std::uint64_t next_call_{1U};
-    std::vector<RoutedEntry> routed_record_{};
-    std::uint64_t next_routed_serial_{1U};
-    std::uint64_t next_route_ticket_{1U};
     // A ring of route_trace_capacity events across windows; route_next_ is
     // the slot written next.
     std::vector<RoutedEvent> route_trace_{};

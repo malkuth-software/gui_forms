@@ -27,6 +27,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace gui_forms::abi1 {
@@ -100,7 +101,12 @@ public:
     std::span<const std::string> published_names() const&& = delete;
     // The input named name, or null. The pointer is valid until the next
     // publish of a new name.
-    [[nodiscard]] PublishedInput* find_published(std::string_view name) noexcept;
+    [[nodiscard]] const PublishedInput* find_published(std::string_view name) const noexcept;
+    // The engine's transitions of a published input: an input already
+    // recorded takes `value` and is present again (false when no input has
+    // the name); one present is withdrawn (false when none is present).
+    [[nodiscard]] bool publish_again(std::string_view name, double value) noexcept;
+    [[nodiscard]] bool withdraw_published(std::string_view name) noexcept;
     // Records name (valid, not yet published) with value. Throws
     // std::bad_alloc, leaving nothing recorded.
     PublishedInput& add_published(std::string_view name, double value);
@@ -126,8 +132,11 @@ public:
     // object or when that window is not open (N32).
     [[nodiscard]] Window* window_over(gf_object root, gf_object run_root) const noexcept;
 
-    // The paths the last dialog chose.
-    [[nodiscard]] std::vector<std::string>& dialog_paths() noexcept { return dialog_paths_; }
+    // The paths the last dialog chose, read, and recorded when a dialog
+    // completes.
+    [[nodiscard]] const std::vector<std::string>& dialog_paths() const& noexcept { return dialog_paths_; }
+    const std::vector<std::string>& dialog_paths() const&& = delete;
+    void record_dialog_paths(std::vector<std::string> paths) noexcept { dialog_paths_ = std::move(paths); }
 
     // A new identity for a dialog request: the host refuses identity zero
     // and an identity already on its modal stack. UI thread.

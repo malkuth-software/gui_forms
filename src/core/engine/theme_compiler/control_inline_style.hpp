@@ -2,6 +2,7 @@
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/compiled_inline_style/compiled_inline_style.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include <memory>
@@ -25,6 +26,11 @@ struct ControlInlineStyle final {
     // (rules.theme_serial()), to be compiled again when that theme changes
     // (P12b).
     bool theme_bound{};
+    // The build-time style it was read from (Control::set_inline_style(const
+    // CompiledInlineStyle&), static storage), or null for a style set from
+    // text: a change of theme lowers the bake again instead of compiling
+    // the text (restyled_inline_style).
+    const CompiledInlineStyle* baked{};
 };
 
 // Compiles `text` as the inline style of the control `stable_id` of

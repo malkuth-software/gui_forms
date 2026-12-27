@@ -54,9 +54,11 @@ HostCapabilities with_tray(HostCapabilities capabilities, Display *display) {
 
 // Desktop notifications where the session bus has the freedesktop
 // notification service (asked once per process). A high-integrity build has
-// none (cmake/HighIntegrity.cmake).
+// none (cmake/HighIntegrity.cmake). A guest never asks: the capability is
+// withheld from it (guest_withheld_capabilities), and GLib's first D-Bus
+// connection ignores SIGPIPE for the embedder's whole process.
 HostCapabilities with_notifications(HostCapabilities capabilities) {
-#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+#if !defined(GUI_FORMS_HIGH_INTEGRITY) && !defined(GUI_FORMS_GUEST_BUILD)
   if (LinuxDesktopNotifications::service_present()) {
         capabilities.available = capabilities.available | HostCapability::desktop_notifications;
     }
@@ -701,7 +703,7 @@ HostServiceStatus Services::open_url_impl(std::string_view url_utf8) {
   pid_t child = 0;
   // The opener's browser may outlive the application: it inherits standard
   // input, output and error only, never a channel, socket or pipe of this
-  // process that lacks FD_CLOEXEC (a copy would keep a hosted program's
+  // process that lacks FD_CLOEXEC (a copy would keep another child's
   // channel open after it ended). glibc 2.34 provides the action; an older
   // C library relies on FD_CLOEXEC alone.
   posix_spawn_file_actions_t actions;
@@ -856,6 +858,14 @@ HostServiceStatus Services::start_drag_impl(std::uint64_t session_id, const Host
 HostDialogResult Services::show_dialog_impl(const HostDialogRequest &request) {
   return window_.dialog(request);
 }
+#if defined(GUI_FORMS_GUEST_BUILD)
+HostServiceStatus Services::begin_dialog_impl(const HostDialogRequest &request) {
+  return window_.begin_portal_dialog(request);
+}
+void Services::portal_dialog_ended(const HostDialogResult &result) noexcept {
+  end_dialog(result);
+}
+#endif
 bool Services::run_nested_turns_impl(NestedTurnCondition settled, const void *context) {
   while (!settled(context) && !window_.closed) {
         window_.runtime.step();

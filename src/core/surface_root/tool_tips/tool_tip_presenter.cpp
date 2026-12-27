@@ -959,7 +959,13 @@ void ToolTipPresenter::show_program_item(const Control::Ptr& control, std::strin
 void ToolTipPresenter::request(const Control::Ptr& owner, std::uint64_t id, std::string item_id,
                                const ToolTipRequest& content) {
     const std::string shown_item = item_id;
+    // The tooltip's visibility handlers may close and destroy the window,
+    // and this presenter with it: nothing of either is read then.
+    const WindowRef alive = window_.window_ref();
     show_program_item(owner, std::move(item_id), content.text, content.anchor, content.duration);
+    if (alive.get() == nullptr) {
+        return;
+    }
     const Showing* showing = std::get_if<Showing>(&state_);
     const bool shows = showing != nullptr && (*showing).subject.item_id == shown_item &&
                        (*showing).subject.control.lock() == owner;

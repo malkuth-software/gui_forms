@@ -75,16 +75,17 @@ public:
     [[nodiscard]] static std::uint64_t& band_strips_generation(SurfaceRoot& root) noexcept {
         return root.band_strips_generation_;
     }
-    [[nodiscard]] static std::unique_ptr<PaintFramebuffer>& focus_ring_splash(SurfaceRoot& root) noexcept {
-        return root.focus_ring_splash_;
+    static void release_focus_ring_splash(SurfaceRoot& root) noexcept { root.release_focus_ring_splash(); }
+    [[nodiscard]] static bool present_wake_alone(const SurfaceRoot& root) noexcept {
+        return root.present_wake_alone();
     }
     [[nodiscard]] static bool& blend_frame_pending(SurfaceRoot& root) noexcept { return root.blend_frame_pending_; }
     [[nodiscard]] static std::uint64_t& blend_frames(SurfaceRoot& root) noexcept { return root.blend_frames_; }
     [[nodiscard]] static BlendFrameCounters& blend_last(SurfaceRoot& root) noexcept { return root.blend_last_; }
     [[nodiscard]] static BlendFrameCounters& blend_totals(SurfaceRoot& root) noexcept { return root.blend_totals_; }
     [[nodiscard]] static detail::ExtentSize& client_extent(SurfaceRoot& root) noexcept { return root.client_extent_; }
-    [[nodiscard]] static std::uint64_t& display_generation(SurfaceRoot& root) noexcept {
-        return root.display_generation_;
+    [[nodiscard]] static std::uint64_t display_generation(const SurfaceRoot& root) noexcept {
+        return root.frame_.cycle.display_generation();
     }
     [[nodiscard]] static EnginePartTable& engine_parts(SurfaceRoot& root) noexcept { return root.engine_parts_; }
     [[nodiscard]] static detail::FramePhaseStack& frame_phases(SurfaceRoot& root) noexcept {
@@ -230,9 +231,8 @@ public:
         return root.settle_presentation_effects();
     }
     static void refresh_focus_ring(SurfaceRoot& root) { root.refresh_focus_ring(); }
-    static void emit_focus_ring(SurfaceRoot& root, Painter* direct, std::span<const Rect> painted,
-                                const bool window_raster) {
-        root.emit_focus_ring(direct, painted, window_raster);
+    static void emit_focus_ring(SurfaceRoot& root, Painter* direct, std::span<const Rect> painted) {
+        root.emit_focus_ring(direct, painted);
     }
     [[nodiscard]] static bool find_paint_cover(SurfaceRoot& root, const Control::Ptr& control,
                                                const ScaleFrame& parent_frame, Rect damage, PaintPlane plane,

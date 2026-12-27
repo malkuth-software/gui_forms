@@ -348,6 +348,8 @@ Related types
      - Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
    * - :cpp:class:`SemanticCustomActionBinding <gui_forms::SemanticCustomActionBinding>`
      - One custom semantic action a control offers for its own node or for one of its virtual children (gui-study item 11; Control::set_semantic_custom_actions): the published action (its ID and localizable label) and what performing it runs.
+   * - :cpp:class:`ShowFocusRingCapability <gui_forms::ShowFocusRingCapability>`
+     - Whether the window's focus ring marks the control while it shows focus.
    * - :cpp:class:`SizeValue <gui_forms::SizeValue>`
      - A CSS size (``width``, ``height``, their minimums and maximums, and ``flex-basis``): its ``kind`` (``auto``, ``none``, a length-percentage, ``min-content``, ``max-content``, ``fit-content()`` or ``content``) and the length-percentage ``value``, read for the length-percentage and ``fit-content()`` kinds.
    * - :cpp:class:`SpacingName <gui_forms::SpacingName>`
@@ -1276,7 +1278,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: template <typename Declaring> ControlCapabilities : public NameCapability<Declaring>, public VisibleCapability<Declaring>, public EnabledCapability<Declaring>, public AutoSizeCapability<Declaring>, public CausesValidationCapability<Declaring>, public ToolTipTextCapability<Declaring>, public CursorCapability<Declaring>, public BackColorCapability<Declaring>, public ForeColorCapability<Declaring>, public MinimumSizeCapability<Declaring>, public MaximumSizeCapability<Declaring>, public ViewportFitCapability<Declaring>, public DesignSizeCapability<Declaring>, public MarginCapability<Declaring>, public PaddingCapability<Declaring>, public DockCapability<Declaring>, public AnchorCapability<Declaring>, public JustifySelfCapability<Declaring>, public AlignSelfCapability<Declaring>, public AutoSizeModeCapability<Declaring>, public LayoutDirectionCapability<Declaring>, public TabIndexCapability<Declaring>, public TabStopCapability<Declaring>, public AllowDropCapability<Declaring>, public HitTestTransparentCapability<Declaring>, public AccessibleNameCapability<Declaring>, public AccessibleDescriptionCapability<Declaring>, public HelpLineCapability<Declaring>, public HelpCapability<Declaring>, public KeywordsCapability<Declaring>, public LanguageCapability<Declaring>, public RequiredCapability<Declaring>, public LandmarkCapability<Declaring>, public CeremonialCapability<Declaring>, public TagCapability<Declaring>, public FocusableCapability<Declaring>, public DoubleBufferedCapability<Declaring>, public ClassesCapability<Declaring>
+.. cpp:struct:: template <typename Declaring> ControlCapabilities : public NameCapability<Declaring>, public VisibleCapability<Declaring>, public EnabledCapability<Declaring>, public AutoSizeCapability<Declaring>, public CausesValidationCapability<Declaring>, public ToolTipTextCapability<Declaring>, public CursorCapability<Declaring>, public BackColorCapability<Declaring>, public ForeColorCapability<Declaring>, public MinimumSizeCapability<Declaring>, public MaximumSizeCapability<Declaring>, public ViewportFitCapability<Declaring>, public DesignSizeCapability<Declaring>, public MarginCapability<Declaring>, public PaddingCapability<Declaring>, public DockCapability<Declaring>, public AnchorCapability<Declaring>, public JustifySelfCapability<Declaring>, public AlignSelfCapability<Declaring>, public AutoSizeModeCapability<Declaring>, public LayoutDirectionCapability<Declaring>, public TabIndexCapability<Declaring>, public TabStopCapability<Declaring>, public AllowDropCapability<Declaring>, public HitTestTransparentCapability<Declaring>, public AccessibleNameCapability<Declaring>, public AccessibleDescriptionCapability<Declaring>, public HelpLineCapability<Declaring>, public HelpCapability<Declaring>, public KeywordsCapability<Declaring>, public LanguageCapability<Declaring>, public RequiredCapability<Declaring>, public LandmarkCapability<Declaring>, public CeremonialCapability<Declaring>, public TagCapability<Declaring>, public FocusableCapability<Declaring>, public ShowFocusRingCapability<Declaring>, public DoubleBufferedCapability<Declaring>, public ClassesCapability<Declaring>
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
 
@@ -1428,6 +1430,10 @@ Related types
    .. cpp:member:: bool focusable
 
       Whether the control may receive focus; turning it off while attached gives up eligibility (focus moves on).
+
+   .. cpp:member:: bool show_focus_ring
+
+      Whether the window's focus ring marks the control while it shows focus. It changes the ring only: focus, Tab order, keys, focus states and accessibility stay the same. Until a program writes it, the type's value: false for a RasterCanvas and for an editable text editor of several lines, true for the rest. A composite is ringed only if it and its edit part both say yes.
 
    .. cpp:member:: bool double_buffered
 
@@ -4003,6 +4009,27 @@ Related types
    .. cpp:member:: SemanticCustomAction action
 
    .. cpp:member:: std::function<bool(SurfaceRoot&)> perform
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> ShowFocusRingCapability
+
+   ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
+
+   Whether the window's focus ring marks the control while it shows focus. It changes the ring only: focus, Tab order, keys, focus states and accessibility stay the same. Until a program writes it, the type's value: false for a RasterCanvas and for an editable text editor of several lines, true for the rest. A composite is ringed only if it and its edit part both say yes.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(ShowFocusRingCapability& capability, bool incoming)
+
+      Runs the write ``(*control).show_focus_ring = value``: the declaring control stores the value over its type's own, and a changed value places the window's focus ring again; the cell keeps no copy.
+
+   .. cpp:function:: static bool read(const ShowFocusRingCapability& capability)
+
+      Runs the read ``(*control).show_focus_ring.read()`` and returns the written value, or, until one is written, the type's own.
+
+   .. cpp:member:: PropertyView<bool, ShowFocusRingCapability<Declaring>> show_focus_ring
 
 .. cpp:namespace:: gui_forms
 

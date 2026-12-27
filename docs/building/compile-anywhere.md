@@ -13,10 +13,10 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
 
 | Host | Target | State |
 |---|---|---|
-| macOS arm64 | macOS arm64 | works |
+| macOS arm64 | macOS arm64 | builds on a Mac |
 | macOS arm64 | Windows x86_64 | compiles |
 | Linux x86_64 | Linux x86_64 | works |
-| Linux x86_64 | macOS arm64 | first proof |
+| Linux x86_64 | macOS arm64 | works, run on a Mac |
 | Linux arm64 | Linux arm64 | works |
 | Windows x86_64 | Windows x86_64 | works |
 | Windows arm64 | Windows arm64 | on main |
@@ -29,6 +29,14 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
   requests and on demand
   (`aarch64-pc-windows-msvc` on STXlib's own runtime); no other job waits
   for it.
+- **works, run on a Mac:** CI builds every macOS target on the Linux build
+  host, from STXlib's declarations, and GitHub's hosted macOS 15 runner runs
+  what it built and compiles nothing ([macOS](#macos)). What ships, the SDK,
+  the caches applications inherit and the runtime, is that build.
+- **builds on a Mac:** a Mac builds against Apple's SDK with `cmake/llvm.cmake`.
+  CI's only macOS builds on a Mac are the ones that test that path itself:
+  template_harness's `bootstrap.yml` and its macOS host row. Those stay on
+  GitHub's macOS runners, because building on a Mac is what they prove.
 - **test host:** cross-compiled in CI on the Linux build host and run on a
   FreeBSD test host over ssh; the organization variable `FREEBSD_TEST_HOSTS=1`
   turns the jobs on ([FreeBSD](#freebsd)).
@@ -155,6 +163,47 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
 
 `tools/build_macos_from_linux.sh` runs on Windows as on Linux.
 
+### An SDK for another target
+
+`tools/build_sdk.py` installs the SDK for any target of the table above except FreeBSD, Haiku
+and the web. A cross build runs build-time tools of the same commit, so the host's tools are
+built first, once:
+
+```sh
+python3 tools/build_sdk.py --part tools --target <this host> --prefix <tools> --stxlib <stxlib>
+python3 tools/build_sdk.py --target linux-arm64 --features all --prefix <sdk> --llvm-bin <llvm>/bin \
+    --host-tools <tools> --stxlib <stxlib> --sysroot <sysroot> --runtime <runtime>
+```
+
+| Target | Toolchain file | Also needs |
+|---|---|---|
+| Linux | `cmake/llvm-linux.cmake` | `--sysroot` (template_harness `harness/linux_sysroot.py`), `--runtime` (`harness/build_linux_runtimes.py`) |
+| macOS | STXlib's `cmake/macos-from-linux.cmake` | its C++ runtime: `--target-runtime`, or LLVM's source to build it |
+| Windows | `cmake/llvm-windows-msvc.cmake` | its C++ runtime: `--target-runtime`, or LLVM's source to build it |
+
+LLVM's source is the release archive: `GUI_FORMS_LLVM_SOURCE_ARCHIVE` names a kept copy, which is
+checked against the pinned SHA-256, and without it `own_runtime.py` downloads it. `--cross` uses
+these files for the host's own platform too, which makes the results of two hosts comparable. A
+Windows host builds every target but Linux. A Linux host without the desktop's development
+packages builds its tools from a sysroot: give `--part tools` the same `--sysroot`.
+
+`tools/cross_runtime.py` builds the C++ runtime of a macOS or Windows target by itself, and
+`--target-runtime` links the result. It depends on LLVM's source, the compiler, STXlib, and in
+this repository on `tools/cross_runtime.py`, `tools/own_runtime.py` and the
+`cmake/llvm-windows-msvc*.cmake` files alone, so one build serves every commit that leaves those
+as they are:
+
+```sh
+python3 tools/cross_runtime.py --target macos-arm64 --llvm-bin <llvm>/bin --stxlib <stxlib> --prefix <work>/runtime
+```
+
+Kept in the SDK build's `--work` directory, its paths stay out of the SDK's libraries.
+
+Without `--target-runtime`, a cross build leaves `runtime/` (macOS and Windows) in `--work`. It
+always leaves `generated.json` there, which
+lists the SHA-256 of every header, icon and font pack the host's tools wrote, which must be the
+same on every host.
+
 ### An application
 
 An application cross-builds against a GUI.Forms SDK installed for its target, with the same
@@ -258,8 +307,12 @@ gives the details.
 
 Every platform builds against LLVM's libc++ 23.1.7.
 
-- **macOS:** libc++, libc++abi and libunwind of LLVM 23.1.7, built by the
-  harness for a macOS 14 minimum and named by `GUI_FORMS_LLVM_RUNTIME`.
+- **macOS:** libc++, libc++abi and libunwind of LLVM 23.1.7 for a macOS 14
+  minimum, named by `GUI_FORMS_LLVM_RUNTIME`. In CI and in what ships they
+  are STXlib's, built static against its generated declarations on the
+  Linux build host (`tools/macos_cross.py prepare`), with compiler-rt's
+  builtins and its asan, ubsan and tsan runtimes. On a Mac the harness
+  builds them against the SDK.
   When the pinned runtime tree carries `libc++.a` and `libc++abi.a`, the
   C++ runtime is linked statically (`GUI_FORMS_STATIC_CXX_RUNTIME`);
   otherwise a macOS package bundles the LLVM runtime dylibs and nothing
@@ -320,11 +373,12 @@ the API metadata.
 
 ## macOS
 
-GUI.Forms builds macOS programs on a Mac against Apple's SDK. The second
-route, for Linux and Windows hosts, goes through STXlib's own macOS
-declarations, the way Go's toolchain builds for macOS; it stands at its
-first proof ([Hosts and targets](#hosts-and-targets)). It reads no Apple
-file on the build host:
+GUI.Forms builds macOS programs in two ways: on a Mac against Apple's SDK,
+and on Linux and Windows hosts through STXlib's own macOS declarations, the
+way Go's toolchain builds for macOS. CI takes the second route for every
+macOS target. The Linux build host compiles and links, and a hosted Mac runs
+the result ([Hosts and targets](#hosts-and-targets)). The second route reads
+no Apple file on the build host:
 
 - **Declarations.** STXlib's `tools/macos_api` generator runs on a Mac
   against the installed SDK and records facts: constant values, sizes,

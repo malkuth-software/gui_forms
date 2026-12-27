@@ -88,6 +88,18 @@ HostServiceStatus Services::write_clipboard_text_impl(std::string_view text) {
 }
 #endif
 
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+HostServiceStatus Services::open_url_impl(std::string_view url_utf8) {
+    const HostServiceStatus status = open_url_placed_impl(url_utf8, HostUrlPlacement::new_view);
+    return status;
+}
+
+HostServiceStatus Services::open_url_placed_impl(std::string_view url_utf8, HostUrlPlacement placement) {
+    const HostServiceStatus status = window_.runtime.host.open_url(url_utf8, placement);
+    return status;
+}
+#endif
+
 HostDialogResult Services::show_dialog_impl(const HostDialogRequest& request) {
     const HostMessageDialogRequest* message = std::get_if<HostMessageDialogRequest>(&request.payload);
     if (message != nullptr) {

@@ -146,7 +146,7 @@ ClassBridge::~ClassBridge() {
     const ClassRelease release = table_.release();
     if (armed_ && release != nullptr) {
         armed_ = false;
-        release(instance_);
+        release_client(std::string_view{}, release, instance_);
     }
 }
 
@@ -242,25 +242,37 @@ bool ClassBridge::enter_class_frame(Control& control, gf_hook_entry entry, HookK
     frame.published_event = &event;
     frame.operations = operations;
     frame.name = name;
+    bool failed = false;
     {
         const TopFrameScope frame_scope(frame);
-        // A C function: it does not throw (the C# entries catch everything). A
-        // C++ entry that lets an exception out breaks the header's rule: the
-        // callback gate records it and fails fast (survey B8, S2 = 1), so no
-        // exception unwinds past top_frame. The scope restores top_frame on
+        // A C function: it does not throw (the C# entries catch everything
+        // and report it with dispatch.callback_failed). A C++ entry that
+        // lets an exception out breaks the header's rule: the callback gate
+        // records it and fails fast (survey B8, S2 = 1), so no exception
+        // unwinds past top_frame. The scope restores top_frame on
         // every exit that leaves this block.
         void* instance = instance_;
         gf_object entry_self = self;
         gf_event* entry_event = &event;
         gf_base_raiser entry_base = base;
         const CallbackFrame entry_frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, control.stable_id().value(), name};
-        call_client(entry_frame, entry, instance, entry_self, entry_event, entry_base);
+        const ClientAnswer<void> answer =
+            call_client(entry_frame, entry, instance, entry_self, entry_event, entry_base);
+        failed = answer.failed;
     }
     if (with_fields) {
-        // What the entry wrote after base reaches the argument.
         (*fields).end_publication();
-        (*operations.absorb)(*fields, arguments);
+        if (!failed) {
+            // What the entry wrote after base reaches the argument.
+            (*operations.absorb)(*fields, arguments);
+        }
         (*fields).release();
+    }
+    if (failed) {
+        // The entry stood for the raiser and failed, so the raiser below
+        // does not run in its place, and the client's own exception stands
+        // for one base gave the entry as a status.
+        return true;
     }
     // The outer gate files the raiser's own throw: its frames and trace.
     frame.failure.rethrow();

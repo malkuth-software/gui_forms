@@ -5,9 +5,9 @@
 // The high-integrity configuration (GUI_FORMS_HIGH_INTEGRITY) compiles out
 // every entry that takes bytes from outside the program or reaches outside
 // it: application fonts, the installed-face probes, environment variables,
-// hosted content, the desktop services but (by allowance) clipboard text,
-// and motion. The public headers declare fewer entries in that mode, so the
-// library and every unit that includes them must be compiled alike. A header
+// the desktop services but (by allowance) clipboard text, and motion. The
+// public headers declare fewer entries in that mode, so the library and
+// every unit that includes them must be compiled alike. A header
 // whose declarations differ between the modes includes this one, and each
 // such unit refers to the link marker of its own mode, which only a library
 // of that mode defines: a consumer compiled the other way fails at link time

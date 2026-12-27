@@ -26,6 +26,7 @@
 #include <cstdio>
 #include <span>
 #include <stdexcept>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <vector>
@@ -495,6 +496,13 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
         result.error = ApplicationCreateError::already_exists;
         return result;
     }
+    // The ManagedThread range (content_execution.hpp), reserved at the
+    // program's start in the build's shape, before anything allocates
+    // around it. Refused only when already reserved (an earlier
+    // application, or the program's own instantiate_managed_threads), or,
+    // rarely, when the host has no room for it: the first content start
+    // then reports that, as its start refusal.
+    static_cast<void>(stxlib::instantiate_managed_threads(stxlib::default_managed_thread_configuration()));
     // The core fonts first, at this fixed point (owner, 2026-12-06: they
     // load as soon as possible): their decode runs on the shared pool while
     // the theme compiles and the program builds its windows. A refusal
@@ -573,6 +581,8 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
         result.findings.clear();
         return result;
     }
+    // The damage limits are the process's while this application is current.
+    static_cast<void>(set_damage_limits(config.damage_limits));
     result.application = std::move(application);
     return result;
 }
@@ -608,7 +618,9 @@ Application::~Application() {
     }
     if (!closed_) {
         Application* expected = this;
-        static_cast<void>(current_application.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel));
+        if (current_application.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel)) {
+            static_cast<void>(set_damage_limits(DamageLimits{}));
+        }
     }
     if (host_connected_) {
         detail::release_host();
@@ -629,7 +641,9 @@ ApplicationResult Application::close() {
         detail::release_host();
     }
     Application* expected = this;
-    static_cast<void>(current_application.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel));
+    if (current_application.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel)) {
+        static_cast<void>(set_damage_limits(DamageLimits{}));
+    }
     return {};
 }
 

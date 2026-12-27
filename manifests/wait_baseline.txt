@@ -29,7 +29,6 @@ src/surface/linux/services/x11_tray_icons.cpp x-round-trip 6 host-unbounded an X
 src/surface/linux/settings/xsettings_watch.cpp x-round-trip 9 host-unbounded an Xlib round trip (Xlib has no deadline)
 src/surface/macos/application/macos_application_run.mm host-modal 1 host-modal a host modal loop the user ends
 src/surface/macos/services/appkit_host_services.mm host-modal 8 host-modal a host modal loop the user ends
-src/surface/posix/hosted/hosted_content_posix.cpp waitpid 1 abandoned the LateReaper's waitpid after SIGKILL, on a thread abandoned by design
 src/surface/windows/application/windows_host.cpp host-modal 1 host-modal a host modal loop the user ends
 src/surface/windows/application/windows_host.cpp send-message 1 host-unbounded SendMessage to a window of this thread or a host control
 src/surface/windows/application/windows_host.cpp win-infinite-wait 1 host-idle the message loop's MsgWaitForMultipleObjectsEx; any message wakes it

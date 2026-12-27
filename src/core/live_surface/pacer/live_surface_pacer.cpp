@@ -371,6 +371,8 @@ void LiveSurfacePacer::connect_ready(WindowDispatcher dispatcher, std::function<
     if (!surface_ || !ready) {
         return;
     }
+    // Called from the presenter's thread: the process heap's (LiveSurface::create).
+    const detail::ProcessMemoryScope process_scope{};
     ready_ = gui_forms::detail::make_library_shared<detail::LivePacerReady>();
     (*ready_).dispatcher = std::move(dispatcher);
     (*ready_).ready = std::move(ready);

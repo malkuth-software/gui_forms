@@ -134,6 +134,10 @@ CI installs into a scratch prefix and then builds `examples/reference/`
 against it, so the installed package is tested on every platform, not only
 the build tree.
 
+Calls between GUI.Forms' exported functions bind directly on every
+platform (`-fno-semantic-interposition` on the ELF C ABI library), and
+interposing GUI.Forms' symbols is unsupported.
+
 ### Embedded font pack
 
 GUI.Forms reads its bundled faces from one font pack compiled into `Core`,

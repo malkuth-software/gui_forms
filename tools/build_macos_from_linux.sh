@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds STXlib, GUI.Forms with its macOS surface and the devkit's Gallery for
-# macOS 14.0, arm64 and x86_64, on Linux (the NUC) or Windows, with LLVM's
+# macOS 14.0, arm64 and x86_64, on Linux (the NUC), Windows or a Mac, with LLVM's
 # tools and no Apple SDK: STXlib's generated macOS declarations and link by
 # name (STXlib cmake/macos-from-linux.cmake, tools/macos_api,
 # docs/building/compile-anywhere.md). The result is one Gallery app bundle
@@ -15,7 +15,7 @@
 #   DEVKIT_SOURCE     a gui_forms_devkit checkout with its harness (required)
 #   LLVM_SRC          llvm-project 23.1.7 source root (required: the runtimes)
 #   STXMAC_LLVM_BIN   LLVM 23.1.7's bin directory with ld64.lld (default: clang's on PATH)
-#   GUI_FORMS_LLVM_RUNTIME  the Linux runtime for the native host-tools build
+#   GUI_FORMS_LLVM_RUNTIME  the host's runtime for the native host-tools build
 #                     (cmake/llvm.cmake), unless GUI_FORMS_HOST_TOOLS_DIR is given
 #   GUI_FORMS_HOST_TOOLS_DIR  a native build of this commit (default: built here)
 #   WORK              the work folder (default .build/macos-from-linux)
@@ -39,6 +39,7 @@ JOBS=${JOBS:-8}
 STXMAC_LLVM_BIN=${STXMAC_LLVM_BIN:-$(dirname "$(command -v clang)")}
 export STXLIB_SOURCE STXMAC_LLVM_BIN LLVM_SRC JOBS
 mkdir -p "$WORK/logs"
+WORK=$(cd "$WORK" && pwd)
 architectures=${*:-arm64 x86_64}
 
 step() {
@@ -55,7 +56,7 @@ step() {
 # fix-up, cmake/CheckSystemImports.cmake): LLVM's equivalents.
 tools=$WORK/tools
 mkdir -p "$tools"
-for pair in otool:llvm-otool install_name_tool:llvm-install-name-tool lipo:llvm-lipo strip:llvm-strip \
+for pair in otool:llvm-objdump install_name_tool:llvm-objcopy strip:llvm-strip \
         nm:llvm-nm ar:llvm-ar ranlib:llvm-ranlib; do
     ln -sf "$STXMAC_LLVM_BIN/${pair#*:}" "$tools/${pair%%:*}"
 done
@@ -68,9 +69,12 @@ if [ -z "${GUI_FORMS_HOST_TOOLS_DIR:-}" ]; then
         -DCMAKE_TOOLCHAIN_FILE="$root/cmake/llvm.cmake" -DCMAKE_BUILD_TYPE=Release \
         -DFETCHCONTENT_SOURCE_DIR_STXLIB="$STXLIB_SOURCE"
     step host-build cmake --build "$GUI_FORMS_HOST_TOOLS_DIR" --parallel "$JOBS" --target \
-        gui_forms_stock_icon_generator gui_forms_form_compiler gui_forms_form_compiler_lab gui_forms_theme_check
+        gui_forms_stock_icon_generator gui_forms_form_compiler gui_forms_form_compiler_lab gui_forms_theme_check \
+        gui_forms_icon_tool gui_forms_helpbook_compiler
 fi
 export GUI_FORMS_HOST_TOOLS_DIR
+. "$root/tools/cross_path_maps.sh"
+map_paths
 
 for arch in $architectures; do
     case "$arch" in arm64|x86_64) ;; *) echo "build_macos_from_linux: arm64 or x86_64, not $arch" >&2; exit 2 ;; esac

@@ -250,8 +250,9 @@ python3 tools/build_sdk.py --target <platform> --prefix "$HOME/gui-forms-sdk"
 ```
 
 `<platform>` is one of `macos-arm64`, `windows-x64`, `linux-x64` and
-`linux-arm64`. Only the platform of the machine running the build is
-accepted.
+`linux-arm64`. The machine's own platform needs nothing more; another one is
+a [cross build](../building/compile-anywhere.md#an-sdk-for-another-target),
+whose inputs `build_sdk.py` names when one is missing.
 
 `build_sdk.py` runs the target's own preparation and points the configure
 step at the archive's `stx/` checkout. It then configures the toolkit with

@@ -48,13 +48,20 @@ set(CMAKE_OBJCXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM Objective-C++ dr
 # Link maps: lld-link's /lldmap on Windows (GUI_FORMS_LINK_MAP,
 # cmake/llvm-windows-msvc-own.cmake); here the same evidence is
 # -Wl,-Map=<file> for ld.lld and -Wl,-map,<file> for ld64.lld.
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+# What the build is for decides the linker, the SDK and the runtime: the
+# target a cross toolchain file named before including this one, else the host.
+if(CMAKE_SYSTEM_NAME)
+    set(_gf_target_system "${CMAKE_SYSTEM_NAME}")
+else()
+    set(_gf_target_system "${CMAKE_HOST_SYSTEM_NAME}")
+endif()
+if(_gf_target_system STREQUAL "Darwin")
     set(_gf_lld_name ld64.lld)
 else()
     set(_gf_lld_name ld.lld)
 endif()
 get_property(_gf_in_try_compile GLOBAL PROPERTY IN_TRY_COMPILE)
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)
+if(_gf_target_system STREQUAL "Darwin" AND NOT _gf_in_try_compile)
     foreach(_gf_lld_variable GUI_FORMS_LLD HARNESS_LLD)
         if(DEFINED ENV{${_gf_lld_variable}})
             message(FATAL_ERROR "${_gf_lld_variable} is set in the environment ($ENV{${_gf_lld_variable}}); macOS "
@@ -109,7 +116,7 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)
     file(TO_CMAKE_PATH "${_gf_pinned_lld_path}" GUI_FORMS_LLD)
 elseif(NOT GUI_FORMS_LLD AND DEFINED ENV{GUI_FORMS_LLD})
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LLD}" GUI_FORMS_LLD)
-elseif(NOT GUI_FORMS_LLD AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND DEFINED ENV{HARNESS_LLD})
+elseif(NOT GUI_FORMS_LLD AND NOT _gf_target_system STREQUAL "Darwin" AND DEFINED ENV{HARNESS_LLD})
     file(TO_CMAKE_PATH "$ENV{HARNESS_LLD}" GUI_FORMS_LLD)
 endif()
 if(NOT GUI_FORMS_LLD)
@@ -165,7 +172,7 @@ if(NOT DEFINED CMAKE_PROJECT_INCLUDE)
     set(CMAKE_PROJECT_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/llvm-check-linker.cmake")
 endif()
 
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+if(_gf_target_system STREQUAL "Darwin")
     # The macOS SDK is pinned to 15 (owner ruling, 2026-12-04): the newest SDK
     # (26 on a current Xcode) gives programs the macOS 26 window design. The
     # rule is template_harness's, not a copy of it: its
@@ -221,6 +228,11 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     # choose the headers, so clang reported -stdlib unused on every compile
     # (1325 warnings a Linux build); the link flags keep it.
     set(_gf_cxx "-nostdinc++ -isystem \"${_gf_runtime}/include/c++/v1\"")
+    # STXlib's exception runtime stops an exception that reaches a function
+    # without an unwind record, and clang leaves them out of code that cannot
+    # throw on Apple (elsewhere they are the default).
+    set(CMAKE_C_FLAGS_INIT "-funwind-tables")
+    string(APPEND _gf_cxx " -funwind-tables")
     set(CMAKE_CXX_FLAGS_INIT "${_gf_cxx}")
     # Clang decides which Objective-C message stubs to emit from the linker's
     # version, which it probes from the system ld (Xcode's ld-prime) because a
@@ -230,7 +242,7 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     # undefined at the link. The Objective-C languages turn them off; the
     # selector stubs (objc_msgSend$<selector>), which lld synthesizes, stay.
     # Not on C or C++ compiles, where clang reports the option unused.
-    set(CMAKE_OBJC_FLAGS_INIT "-fno-objc-msgsend-class-selector-stubs")
+    set(CMAKE_OBJC_FLAGS_INIT "-funwind-tables -fno-objc-msgsend-class-selector-stubs")
     set(CMAKE_OBJCXX_FLAGS_INIT "${_gf_cxx} -fno-objc-msgsend-class-selector-stubs")
     # A program is one module (owner decision, 2026-11-15): it links the
     # runtime's libc++, libc++abi and libunwind archives statically, as on
@@ -273,7 +285,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
     set(CMAKE_SHARED_LINKER_FLAGS_INIT "${_gf_link}")
     set(CMAKE_MODULE_LINKER_FLAGS_INIT "${_gf_link}")
     set(GUI_FORMS_STATIC_CXX_RUNTIME OFF CACHE BOOL "The C++ runtime is linked statically (cmake/llvm.cmake)" FORCE)
-elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+elseif(_gf_target_system STREQUAL "Linux" OR _gf_target_system STREQUAL "FreeBSD")
     # Linux builds against LLVM's libc++ 23 and libc++abi, as macOS and
     # Windows do (owner decision, 2026-11-15), and links them statically,
     # with LLVM's unwinder: a shipped program depends on no C++ runtime
@@ -311,8 +323,9 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     # (1325 warnings a Linux build); the link flags keep it.
     set(_gf_cxx "-nostdinc++ -isystem \"${_gf_runtime}/include/c++/v1\"")
     set(_gf_link "${_gf_use_lld} -stdlib=libc++ -nostdlib++")
-    # musl is the build host's own C library, so a FreeBSD target (cmake/llvm-freebsd.cmake,
-    # cross-compiled here) never reads the probe; its runtime must be one built for FreeBSD.
+    # musl is looked for where the target's C library is: the host's root, or the
+    # sysroot. A FreeBSD target (cmake/llvm-freebsd.cmake) never reads the probe; its
+    # runtime must be one built for FreeBSD.
     set(_gf_musl_loader "")
     if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
         file(READ "${_gf_runtime}/runtime-manifest.json" _gf_runtime_manifest)
@@ -321,7 +334,7 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
                                 "links libc++ 23 built for the target (llvm-23.1.7-freebsd-<processor>)")
         endif()
     else()
-        file(GLOB _gf_musl_loader "/lib/ld-musl-*.so.1")
+        file(GLOB _gf_musl_loader "${CMAKE_SYSROOT}/lib/ld-musl-*.so.1")
     endif()
     if(_gf_musl_loader)
         string(APPEND _gf_link " -rtlib=compiler-rt -unwindlib=none")
@@ -368,6 +381,24 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
                 "Flags with the Linux C++ library (cmake/llvm.cmake)" FORCE)
         endif()
     endforeach()
+endif()
+# LLVM 23's post-register-allocation machine sinking can move a copy into a
+# landing pad, over the exception pointer, and the catch then crashes
+# (llvm/llvm-project#224802, fixed in LLVM 24 and in our gf2 package). A
+# compiler without the fix compiles C++ without that pass; flags given on
+# the command line, or cached by an older tree, get the switch once. Windows'
+# C++ ABI has no landing pads.
+if(NOT _gf_in_try_compile AND NOT CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT CMAKE_HOST_WIN32)
+    execute_process(COMMAND "${_gf_clangxx}" --version OUTPUT_VARIABLE _gf_clang_version ERROR_QUIET)
+    if(_gf_clang_version MATCHES "clang version 23\\." AND NOT _gf_clang_version MATCHES "^gf([2-9]|[1-9][0-9]+) ")
+        foreach(_gf_variable IN ITEMS CMAKE_CXX_FLAGS CMAKE_OBJCXX_FLAGS)
+            string(APPEND ${_gf_variable}_INIT " -mllvm -disable-postra-machine-sink")
+            if(DEFINED CACHE{${_gf_variable}} AND NOT "$CACHE{${_gf_variable}}" MATCHES "-disable-postra-machine-sink")
+                set(${_gf_variable} "$CACHE{${_gf_variable}} -mllvm -disable-postra-machine-sink" CACHE STRING
+                    "Flags without post-RA machine sinking (llvm.cmake)" FORCE)
+            endif()
+        endforeach()
+    endif()
 endif()
 # The same for lld: a link variable given on the command line (or cached
 # by a tree configured before lld was pinned) gets the lld flags appended

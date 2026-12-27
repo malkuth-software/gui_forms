@@ -146,6 +146,14 @@ tab_stop : default ``true``
     Whether Tab and Shift+Tab stop at the control. A focusable control with
     `tab_stop` false can still be focused by clicking or by
     `Window::request_focus`.
+show_focus_ring : default ``true``
+    Whether the window's focus ring marks the control while it shows focus.
+    It changes the ring only: focus, Tab order, keys, `on_focus_cue_changed`,
+    focus states and accessibility stay the same. A `RasterCanvas` starts
+    with false, and so does a text editor of several lines while its text can
+    be edited. A composite is ringed only if it and its edit part both say
+    yes. A written value stands over these until `reset_property` drops it.
+    It alone decides the ring: `tab_stop` plays no part.
 tab_index : default ``0``
     The order of Tab traversal among siblings. Ties keep child order; the
     traversal visits a control before its children.

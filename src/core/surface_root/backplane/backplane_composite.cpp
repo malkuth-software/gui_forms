@@ -49,8 +49,14 @@ std::uint32_t scaled_channel(std::uint32_t value, std::uint32_t opacity) noexcep
 
 // Composites `raster` over the window-logical rectangle `placed`, clipped
 // to `clip`, at `opacity`, into `image` covering `region`.
-void composite_raster(const PartRaster& raster, Rect placed, Rect clip, double opacity, const BackplaneRegion& region,
+void composite_raster(const PartRaster& shown, Rect placed, Rect clip, double opacity, const BackplaneRegion& region,
                       const PartRasterView& image) noexcept {
+    // A sliced raster's pixels, assembled for this composite alone.
+    const PartRasterPixels leased = shown.lease();
+    if (leased.raster == nullptr) {
+        return;
+    }
+    const PartRaster& raster = *leased.raster;
     const DeviceExtent source = raster.extent();
     if (source.width == 0U || source.height == 0U || !(placed.width > 0.0) || !(placed.height > 0.0)) {
         return;

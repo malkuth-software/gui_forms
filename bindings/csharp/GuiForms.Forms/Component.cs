@@ -58,13 +58,12 @@ public abstract unsafe class Component : IDisposable
             gf_utf8_view id_view = Utf8.view(id_data, id_bytes.Length);
             status = Abi.classes.create(table, id_view, (void*)GCHandle.ToIntPtr(instance), &created);
         }
-        if (status != Constants.GF_STATUS_OK)
+        if (!Abi.accepted(status))
         {
             // Refused: the library calls no release, so the handle is ours to free.
             instance.Free();
-            Abi.check(status);
         }
-        native = ObjectHandle.adopt(created);
+        native = ObjectHandle.adopt(status, created);
     }
 
     /// <summary>Disposes the native object and releases this reference to it.</summary>
@@ -83,8 +82,10 @@ public abstract unsafe class Component : IDisposable
         ObjectHandle owned = native;
         native = null;
         gf_status disposed = Abi.objects.dispose(owned.value);
+        // Taken before the release, the next library call.
+        CallbackFailure? carried = CallbackFailure.take_returned(disposed);
         owned.Dispose();
-        Abi.check(disposed);
+        Abi.check(disposed, carried);
     }
 }
 

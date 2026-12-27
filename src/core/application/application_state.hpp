@@ -37,6 +37,12 @@ struct ApplicationWindowState final {
     // current_model_cause), taken by the close request it becomes, so the
     // closing handler runs on that path (M6); 0 for the program's own.
     std::uint64_t close_cause{};
+    // The window's loop is ending because a client's callback failed (the C
+    // ABI's run and show_modal): no closing handler can keep it open.
+    bool must_close{};
+    // The host is asking to close the window and closes it unless a closing
+    // handler refuses: no second request is needed meanwhile.
+    bool close_asked{};
     std::function<void()> show{};
     std::function<void()> hide{};
     std::function<void()> toggle_full_screen{};

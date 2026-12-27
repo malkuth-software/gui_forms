@@ -59,6 +59,11 @@ file(TO_CMAKE_PATH "${GUI_FORMS_STX_PREFIX}" _gui_stx_given_prefix)
 file(TO_CMAKE_PATH "${GUI_FORMS_STX_PACKAGE_DIR}" _gui_stx_package_dir)
 
 # The package's choices, recorded in its stamp and checked for a given prefix.
+set(STX_SIMD_DEFAULT_PATH "autovectorized" CACHE STRING "Default SIMD implementation in STXlib and stx_skia")
+set_property(CACHE STX_SIMD_DEFAULT_PATH PROPERTY STRINGS autovectorized intrinsics)
+if(NOT STX_SIMD_DEFAULT_PATH MATCHES "^(autovectorized|intrinsics)$")
+    message(FATAL_ERROR "STX_SIMD_DEFAULT_PATH must be autovectorized or intrinsics")
+endif()
 set(_gui_stx_with_vorbis OFF)
 if(GUI_FORMS_BUILD_AUDIO)
     set(_gui_stx_with_vorbis ON)
@@ -67,7 +72,7 @@ set(_gui_stx_with_skia OFF)
 if(GUI_FORMS_ENABLE_SKIA)
     set(_gui_stx_with_skia ON)
 endif()
-set(_gui_stx_choices "skia = ${_gui_stx_with_skia}\nvorbis = ${_gui_stx_with_vorbis}\n")
+set(_gui_stx_choices "skia = ${_gui_stx_with_skia}\nvorbis = ${_gui_stx_with_vorbis}\nsimd_path = ${STX_SIMD_DEFAULT_PATH}\n")
 # The high-integrity configuration's STXlib settings (cmake/HighIntegrity.cmake):
 # a line of their own, only when on, so an ordinary package's stamp is unchanged.
 if(GUI_FORMS_HIGH_INTEGRITY)
@@ -165,12 +170,16 @@ else()
     string(TOUPPER "${CMAKE_BUILD_TYPE}" _gui_stx_build_type)
     set(_gui_stx_arguments
         -DGUI_FORMS_STX_PACKAGE_SKIA=${_gui_stx_with_skia}
+        -DSTX_SIMD_DEFAULT_PATH=${STX_SIMD_DEFAULT_PATH}
         -DSTX_WITH_VORBIS=${_gui_stx_with_vorbis}
+        -DGUI_FORMS_FUNCTION_TRACE=${GUI_FORMS_FUNCTION_TRACE}
         # One module (owner decision, 2026-11-15): STXlib's state is a static
         # archive linked into the one module that holds it, a program or the C
         # ABI library, whose shared object needs position-independent code.
         -DSTXLIB_STATE_SHARED=OFF
         ${GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS}
+        # A guest build's STXlib state is private to its module (cmake/Guest.cmake).
+        ${GUI_FORMS_GUEST_STX_ARGUMENTS}
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON
         "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}"
         "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}")
@@ -265,6 +274,16 @@ ${_gui_stx_stamp}"
         _gui_stx_fetch_source()
         file(REMOVE "${_gui_stx_package}/${_gui_stx_stamp_name}")
         message(STATUS "stx: building the package from ${GUI_FORMS_STX_SOURCE_DIR} into ${_gui_stx_package}")
+        # The package's tree is kept: before its configure the cache and the
+        # detected compiler and system go, so it reads its options as a fresh
+        # tree does; after it, Ninja removes what the new graph no longer makes
+        # (tools/toolkit_configure.py, configure_kept).
+        file(REMOVE "${_gui_stx_build}/CMakeCache.txt")
+        file(GLOB _gui_stx_detected "${_gui_stx_build}/CMakeFiles/*/CMakeSystem.cmake")
+        foreach(_gui_stx_system IN LISTS _gui_stx_detected)
+            get_filename_component(_gui_stx_system_dir "${_gui_stx_system}" DIRECTORY)
+            file(REMOVE_RECURSE "${_gui_stx_system_dir}")
+        endforeach()
         execute_process(
             COMMAND "${CMAKE_COMMAND}" -S "${_gui_stx_recipe}" -B "${_gui_stx_build}" -G "${CMAKE_GENERATOR}"
                     "-DGUI_FORMS_STX_SOURCE_DIR=${GUI_FORMS_STX_SOURCE_DIR}" ${_gui_stx_arguments} ${_gui_stx_launchers}
@@ -273,6 +292,14 @@ ${_gui_stx_stamp}"
         if(NOT _gui_stx_result EQUAL 0)
             _gui_stx_log_tail("${CMAKE_BINARY_DIR}/stx-configure.log" _gui_stx_tail)
             message(FATAL_ERROR "stx: package configure failed (${CMAKE_BINARY_DIR}/stx-configure.log); its last lines:\n${_gui_stx_tail}")
+        endif()
+        if(CMAKE_GENERATOR STREQUAL "Ninja")
+            execute_process(
+                COMMAND "${CMAKE_MAKE_PROGRAM}" -C "${_gui_stx_build}" -t cleandead
+                RESULT_VARIABLE _gui_stx_result OUTPUT_QUIET ERROR_FILE "${CMAKE_BINARY_DIR}/stx-configure.log")
+            if(NOT _gui_stx_result EQUAL 0)
+                message(FATAL_ERROR "stx: ninja -t cleandead failed in ${_gui_stx_build} (${CMAKE_BINARY_DIR}/stx-configure.log)")
+            endif()
         endif()
         execute_process(
             COMMAND "${CMAKE_COMMAND}" --build "${_gui_stx_build}"
@@ -361,6 +388,7 @@ if(NOT _gui_stxlib_state_type STREQUAL "STATIC_LIBRARY")
                         "STXlib's state statically into each module (stx's cmake/Stxlib.cmake: "
                         "STXLIB_STATE_SHARED OFF; cmake/Stx.cmake passes it when it builds the package)")
 endif()
+gui_forms_guest_check_stxlib_state()
 find_package(stx_zlib CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_png CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_raster3d CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")

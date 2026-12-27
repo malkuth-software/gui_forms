@@ -117,17 +117,44 @@ public static unsafe class Abi
     }
 
     /// <summary>
-    /// Throws when status is not OK, with the failing thread's error detail
-    /// (for GF_STATUS_NATIVE_EXCEPTION, a NativeException carrying the
-    /// thread's failure snapshot) and, in its Data["callback_failures"], any
-    /// managed callback failures
-    /// the call carried through, so they do not attach to a later, unrelated
-    /// call; otherwise rethrows a managed callback's exception that the
-    /// library's call carried through (CallbackFailure), so it surfaces at
-    /// the call that ran the callback.
+    /// Whether the call did its work, so it took what it was given and wrote
+    /// its outputs: GF_STATUS_OK, or GF_STATUS_CALLBACK_FAILED, where a
+    /// callback it ran failed too. A caller that owns something until the
+    /// library takes it asks this before check.
+    /// </summary>
+    public static bool accepted(gf_status status)
+    {
+        return status == Constants.GF_STATUS_OK || status == Constants.GF_STATUS_CALLBACK_FAILED;
+    }
+
+    /// <summary>
+    /// Throws when status is not OK. GF_STATUS_CALLBACK_FAILED rethrows the
+    /// managed callback's exception (CallbackFailure), so it surfaces at the
+    /// call that ran the callback; when the callback was another module's,
+    /// GuiFormsException says so. Any other status throws with the failing
+    /// thread's error detail (for GF_STATUS_NATIVE_EXCEPTION, a
+    /// NativeException carrying the thread's failure snapshot) and, in its
+    /// Data["callback_failures"], a managed callback failure the call also
+    /// carried. Call it before any other library call on the thread.
     /// </summary>
     public static void check(gf_status status)
     {
+        // First: the reads of the error detail below are library calls.
+        check(status, CallbackFailure.take_returned(status));
+    }
+
+    // check, for a caller that made another library call since and took the
+    // failure before it.
+    internal static void check(gf_status status, CallbackFailure? carried)
+    {
+        if (status == Constants.GF_STATUS_OK)
+        {
+            return;
+        }
+        if (status == Constants.GF_STATUS_CALLBACK_FAILED)
+        {
+            carried?.rethrow();
+        }
         if (status == Constants.GF_STATUS_NATIVE_EXCEPTION)
         {
             // Reflection is on (the library gives this status only then):
@@ -135,31 +162,27 @@ public static unsafe class Abi
             // thrown through the named frames.
             NativeException native = NativeException.read(status);
             FailureDetail.attach(native, status);
-            CallbackFailure[] carried_under = CallbackFailure.take_pending();
-            if (carried_under.Length != 0)
-            {
-                native.Data["callback_failures"] = carried_under;
-            }
+            attach(native, carried);
             NativeFrames.raise(native);
             return;
         }
-        if (status != Constants.GF_STATUS_OK)
+        GuiFormsException refused = new GuiFormsException(status, error_message());
+        FailureDetail.attach(refused, status);
+        attach(refused, carried);
+        throw refused;
+    }
+
+    private static void attach(GuiFormsException refused, CallbackFailure? carried)
+    {
+        if (carried != null)
         {
-            GuiFormsException refused = new GuiFormsException(status, error_message());
-            FailureDetail.attach(refused, status);
-            CallbackFailure[] carried = CallbackFailure.take_pending();
-            if (carried.Length != 0)
-            {
-                refused.Data["callback_failures"] = carried;
-            }
-            throw refused;
+            refused.Data["callback_failures"] = new[] { carried };
         }
-        CallbackFailure.rethrow_pending();
     }
 
     /// <summary>
-    /// Throws when status is not OK, and leaves kept callback failures where
-    /// they are: for reads (the shadow stack) that a failure must not interrupt.
+    /// Throws when status is not OK, without looking for a callback's
+    /// failure: for reads (the shadow stack) that run no callback.
     /// </summary>
     public static void check_status(gf_status status)
     {

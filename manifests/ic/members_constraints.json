@@ -365,20 +365,14 @@
     },
     {
       "type": "gf_abi::content",
-      "member": "hosted_input",
-      "constraints": "Requires not_null(report), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires report_size >= hosted_input_report_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: hosted_input_report, then hosted_input_report_size.",
-      "declaration": "include/gui_forms/c/gf_abi_content.ic.toml"
-    },
-    {
-      "type": "gf_abi::content",
-      "member": "hosted_support",
-      "constraints": "Requires not_null(support), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.",
-      "declaration": "include/gui_forms/c/gf_abi_content.ic.toml"
-    },
-    {
-      "type": "gf_abi::content",
       "member": "open_content",
       "constraints": "Fails invalid_argument (code: open_content needs an output), unchanged; limit_exceeded (code: GF_CONTENT_MAXIMUM_SINKS sinks are held; release one first), unchanged; wrong_handle_kind (A surface that is not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND.), unchanged. Returns gf_content_sink, owned by the caller.",
+      "declaration": "include/gui_forms/c/gf_abi_content.ic.toml"
+    },
+    {
+      "type": "gf_abi::content",
+      "member": "program_diagnostics",
+      "constraints": "Fails invalid_argument (code: the output record is null or smaller than its 1.0 size), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_content.ic.toml"
     },
     {
@@ -475,12 +469,6 @@
       "type": "gf_abi::content",
       "member": "sink_wait_for_request",
       "constraints": "Requires not_null(request), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires request_size >= request_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: sink_wait_for_request_request, then sink_wait_for_request_request_size.",
-      "declaration": "include/gui_forms/c/gf_abi_content.ic.toml"
-    },
-    {
-      "type": "gf_abi::content",
-      "member": "start_hosted",
-      "constraints": "Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot size over the limit.), unchanged; limit_exceeded (code: a hosted program takes at most GF_HOSTED_MAXIMUM_ARGUMENTS arguments), unchanged; unsupported_capability (code: hosted content is not available on this platform (GF_HOST_CAPABILITY_HOSTED_CONTENT)), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_content.ic.toml"
     },
     {
@@ -959,8 +947,32 @@
     },
     {
       "type": "gf_abi::dispatch",
+      "member": "callback_failed",
+      "constraints": "Requires not_null(failure), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code: struct_size below 72, reserved not zero, or owner or drop null), unchanged; invalid_state (GF_STATUS_INVALID_STATE outside a callback, or where no later call could return the failure.), unchanged. Thread: any.",
+      "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
+    },
+    {
+      "type": "gf_abi::dispatch",
+      "member": "failure_route",
+      "constraints": "Requires not_null(route), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.",
+      "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
+    },
+    {
+      "type": "gf_abi::dispatch",
       "member": "run_pending",
       "constraints": "Requires not_null(invoked), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
+    },
+    {
+      "type": "gf_abi::dispatch",
+      "member": "take_callback_failure",
+      "constraints": "Requires not_null(owner) and not_null(exception), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND when the last call left no failure, or one another owner made.), unchanged. Thread: any.",
+      "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
+    },
+    {
+      "type": "gf_abi::dispatch",
+      "member": "write_failure_report",
+      "constraints": "Fails not_found (GF_STATUS_NOT_FOUND for a report never made or no longer kept.), unchanged. Thread: any.",
       "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
     },
     {
@@ -2117,6 +2129,12 @@
     },
     {
       "type": "gf_abi::subsurfaces",
+      "member": "managed_diagnostics",
+      "constraints": "Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: the output record is null or smaller than its 1.0 size), unchanged; wrong_handle_kind (code: the object is not a sub_surface_host), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_subsurfaces.ic.toml"
+    },
+    {
+      "type": "gf_abi::subsurfaces",
       "member": "set_content",
       "constraints": "Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: a gf_subsurface_content needs struct_size of at least 40 and opaque 0 or 1), unchanged; wrong_handle_kind (A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND.), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_subsurfaces.ic.toml"
@@ -2125,6 +2143,12 @@
       "type": "gf_abi::subsurfaces",
       "member": "set_root",
       "constraints": "Fails disposed (code: the object has been disposed), unchanged; invalid_state (Only inside a build callback, elsewhere GF_STATUS_INVALID_STATE; a second call replaces the first.), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_subsurfaces.ic.toml"
+    },
+    {
+      "type": "gf_abi::subsurfaces",
+      "member": "set_termination_grace",
+      "constraints": "Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind (code: the object is not a sub_surface_host), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_subsurfaces.ic.toml"
     },
     {
@@ -2576,6 +2600,18 @@
       "member": "touch",
       "constraints": "Fails invalid_argument (code: explicit_boundary is 0 or 1), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_windows_paint_endpoint.ic.toml"
+    },
+    {
+      "type": "gui_forms::AtomicThreadPool",
+      "member": "reopen_shared",
+      "constraints": "No declared constraint.",
+      "declaration": "include/gui_forms/threading.ic.toml"
+    },
+    {
+      "type": "gui_forms::AtomicThreadPool",
+      "member": "shutdown_shared",
+      "constraints": "No declared constraint.",
+      "declaration": "include/gui_forms/threading.ic.toml"
     },
     {
       "type": "gui_forms::BackstageView",

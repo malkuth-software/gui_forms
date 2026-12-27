@@ -29,6 +29,7 @@ DisplaySnapshotRefusal command_refusal(const DisplayCommand& command) noexcept {
     case DisplayOperation::draw_image:
     case DisplayOperation::draw_image_region:
     case DisplayOperation::draw_image_region_sampled:
+    case DisplayOperation::draw_image_projected:
     case DisplayOperation::fill_image_pattern: return DisplaySnapshotRefusal::image;
     case DisplayOperation::draw_prepared_text: return DisplaySnapshotRefusal::prepared_text;
     default:
@@ -54,7 +55,12 @@ std::shared_ptr<const PartRaster> copy_part_raster(const PartRaster& source) {
         return nullptr;
     }
     const PartRasterView target = (*copy).view();
-    const BorrowedSpan<std::uint8_t> pixels = source.pixels();
+    // A sliced raster's pixels, assembled for the copy alone.
+    const PartRasterPixels leased = source.lease();
+    if (leased.raster == nullptr) {
+        return nullptr;
+    }
+    const BorrowedSpan<std::uint8_t> pixels = (*leased.raster).pixels();
     // Both are tight rows of the same extent (PartRaster: row_bytes is
     // width * 4), so the buffers have the same size.
     if (target.pixels.size() != pixels.size()) {

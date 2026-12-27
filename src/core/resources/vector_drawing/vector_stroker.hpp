@@ -33,7 +33,15 @@ namespace gui_forms::detail {
 // The shape of one stroke, in the space it is stroked in: half the width,
 // the join and its miter limit (a ratio of the miter's length to the width,
 // at least 1), the cap, the dash lengths (empty, or a list whose sum is
-// positive) and the offset into them, and the chord tolerance for arcs.
+// positive) and the offset into them, the chord tolerance for arcs, and
+// the length of one device pixel in the stroke's space (1 over the most the
+// stroke-to-device map stretches; 0 when the stroke is not for a device).
+// A dash pattern shorter than a device pixel reads as a continuous line at
+// reduced coverage, and is drawn that way: the contour is stroked solid and
+// coverage_scale() is the pattern's duty (its on length, each dash with the
+// width its round or square caps add, over its length, at most 1),
+// which the caller applies to the outline's coverage or opacity. Bounded
+// work, and close to the averaged pixels of the dashes it stands for.
 struct VectorStrokeShape final {
     double half_width{0.5};
     stx_svg::LineJoin join{stx_svg::LineJoin::miter};
@@ -42,6 +50,7 @@ struct VectorStrokeShape final {
     std::span<const double> dashes{};
     double dash_offset{0.0};
     double tolerance{0.25};
+    double device_pixel{0.0};
 };
 
 // Strokes polylines into an outline it owns, reused from stroke to stroke:
@@ -66,6 +75,9 @@ public:
         return view;
     }
     std::span<const FlattenedContour> contours() const&& = delete;
+    // The coverage the last outline is drawn at: 1, or a sub-pixel dash
+    // pattern's duty when it was stroked solid in the pattern's place.
+    [[nodiscard]] double coverage_scale() const noexcept { return coverage_scale_; }
     // The outline as path verbs and points into `verbs` and `path_points`
     // (cleared first): a move, lines and a close a polygon.
     void outline_path(std::vector<PaintPathVerb>& verbs, std::vector<Point>& path_points) const;
@@ -91,6 +103,7 @@ private:
     // contour to join it to the last, and the current one.
     std::vector<Point> first_piece_{};
     std::vector<Point> piece_{};
+    double coverage_scale_{1.0};
 };
 
 } // namespace gui_forms::detail

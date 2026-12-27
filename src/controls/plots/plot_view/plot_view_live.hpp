@@ -196,8 +196,13 @@ public:
     explicit PlotLiveContent(StableId stable_id) : stable_id_(std::move(stable_id)) {}
     [[nodiscard]] Control::Ptr build_root() override;
     void apply_update(SubSurfaceContentUpdate& update) override;
+    // GUI.Forms' own content: a GUI.Forms thread (content_execution.hpp).
+    [[nodiscard]] ContentExecution execution() const override;
 
 private:
+    // The library's key (SubSurfaceContent).
+    [[nodiscard]] const detail::LibraryThreadKey* library_thread_key() const noexcept override;
+
     StableId stable_id_;
     std::shared_ptr<PlotLiveFrame> frame_{};
 };

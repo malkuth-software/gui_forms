@@ -1,8 +1,10 @@
 #include "../../collections/bounded.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "../../collections/array.hpp"
 #include "stock_icon_cache.hpp"
 
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
@@ -17,6 +19,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -113,7 +116,7 @@ class StockIconCache final {
 public:
     std::shared_ptr<const PartRaster> raster(const std::shared_ptr<const StockIconVectors>& vectors,
                                              std::uint32_t side, DeviceScale scale, Color colour) {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         const IconBucket bucket = icon_bucket(vectors.get(), side, colour);
         for (std::uint16_t link = rasters_.first(bucket); link != 0U; link = rasters_.next(link)) {
             const RasterEntry& entry = rasters_.at(link);
@@ -136,7 +139,7 @@ public:
     }
 
     void prebake(double scale) {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         if (std::find(prebaked_scales_.begin(), prebaked_scales_.end(), scale) != prebaked_scales_.end()) {
             return;
         }
@@ -161,7 +164,7 @@ public:
     }
 
     StockIconBakeCounts counts() {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         StockIconBakeCounts result{};
         result.coverage_bakes = coverage_bakes_;
         result.raster_bakes = raster_bakes_;
@@ -206,8 +209,8 @@ private:
 StockIconCache& process_cache() {
     // A function-local static: made on first use, thread-safe.
     // Never destroyed (rule 1: process termination releases none of our state).
-    static StockIconCache* const cache = new StockIconCache();
-    return *cache;
+    static detail::ProcessStatic<StockIconCache> cache{};
+    return cache.get();
 }
 
 // The square as wide as the shorter side of `destination`, centred in it.

@@ -18,6 +18,9 @@
 #else
 #define GUI_FORMS_THREADING_API
 #endif
+#elif (defined(__GNUC__) || defined(__clang__)) && defined(GUI_FORMS_GUEST_BUILD)
+// A guest build exports nothing (application_export.hpp).
+#define GUI_FORMS_THREADING_API __attribute__((visibility("hidden")))
 #elif defined(__GNUC__) || defined(__clang__)
 #define GUI_FORMS_THREADING_API __attribute__((visibility("default")))
 #else

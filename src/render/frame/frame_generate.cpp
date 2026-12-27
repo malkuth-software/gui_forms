@@ -6,6 +6,7 @@
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "stxlib/rounding.hpp"
 
 #include <stxlib/casts.hpp>
@@ -36,6 +37,8 @@ struct FrameTask final {
     double band_top{};
     double band_bottom{};
     std::uint64_t pixels{};
+    // Its estimated work (frame_task_work).
+    std::uint64_t work{};
     std::uint32_t level{};
     std::uint32_t order{};
     std::uint32_t index{};
@@ -306,6 +309,20 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
     plan_frame_image(input);
 }
 
+void FrameGenerator::resolve_sliced(FrameKernelInput& input) {
+    if (input.sliced_raster == nullptr || !input.source.empty()) {
+        return;
+    }
+    const PartRasterPixels leased = (*input.sliced_raster).lease();
+    if (leased.raster == nullptr || !leased.assembled) {
+        return;
+    }
+    const PartRaster& raster = *leased.raster;
+    input.source = unchecked_view(raster.pixels());
+    held_slices_.push_back(leased.assembled);
+    plan_frame_image(input);
+}
+
 void FrameGenerator::resolve_live(FrameKernelInput& input) {
     const bool pixels = input.kind == FrameRouteKind::pixels_other || input.kind == FrameRouteKind::pixels_in_place;
     if (!pixels || input.live_surface == nullptr || !input.source.empty() || !input.axis_aligned ||
@@ -354,6 +371,25 @@ void FrameGenerator::resolve_live(FrameKernelInput& input) {
     plan_frame_image(input);
 }
 
+std::uint64_t frame_task_work(const FrameRouteKind kind, const bool stored, const std::uint64_t pixels) noexcept {
+    const std::size_t index = static_cast<std::size_t>(kind);
+    std::uint64_t cost = index < frame_route_kind_count ? frame_kind_cost[index] : frame_kind_cost[0];
+    if (stored) {
+        cost = frame_work_store;
+    }
+    return pixels * cost;
+}
+
+std::size_t frame_level_slots(const std::uint64_t work, const std::size_t tasks, const std::size_t processors) noexcept {
+    const std::uint64_t quanta = work / frame_work_quantum;
+    if (quanta < 2U || tasks < 2U || processors < 2U) {
+        return 1U;
+    }
+    const std::uint64_t bound = std::min<std::uint64_t>(tasks, processors);
+    const std::size_t slots = static_cast<std::size_t>(std::min<std::uint64_t>(quanta, bound));
+    return slots;
+}
+
 std::size_t FrameGenerator::parallel_slots() const noexcept {
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
     return 1U;
@@ -369,6 +405,84 @@ bool FrameGenerator::run_between_frames(const std::span<const AtomicTask> tasks)
     // in turn behind a batch that holds it (run_shared_in_turn).
     const bool pooled = AtomicThreadPool::run_shared_in_turn(tasks);
     return pooled;
+}
+
+namespace {
+
+// What draw_now's resolution added to the generator's held sources, let go
+// when the call ends however it ends (held_images_, held_frames_ and
+// held_slices_ hold the batch's during a draw, which the call leaves).
+struct HeldSince final {
+    std::vector<std::shared_ptr<const void>>& images;
+    std::vector<LiveSurfaceFrame>& frames;
+    std::vector<std::shared_ptr<const PartRaster>>& slices;
+    std::size_t image_count{};
+    std::size_t frame_count{};
+    std::size_t slice_count{};
+
+    HeldSince(std::vector<std::shared_ptr<const void>>& held_images, std::vector<LiveSurfaceFrame>& held_frames,
+              std::vector<std::shared_ptr<const PartRaster>>& held_slices) noexcept
+        : images(held_images), frames(held_frames), slices(held_slices), image_count(held_images.size()),
+          frame_count(held_frames.size()), slice_count(held_slices.size()) {}
+    HeldSince(const HeldSince&) = delete;
+    HeldSince& operator=(const HeldSince&) = delete;
+    HeldSince(HeldSince&&) = delete;
+    HeldSince& operator=(HeldSince&&) = delete;
+    ~HeldSince() {
+        images.resize(image_count);
+        while (frames.size() > frame_count) {
+            frames.pop_back();
+        }
+        slices.resize(slice_count);
+    }
+};
+
+// An input's clip, given back when the call ends however it ends.
+struct ClipGivenBack final {
+    FrameKernelInput& input;
+    Rect clip{};
+
+    explicit ClipGivenBack(FrameKernelInput& held) noexcept : input(held), clip(held.clip) {}
+    ClipGivenBack(const ClipGivenBack&) = delete;
+    ClipGivenBack& operator=(const ClipGivenBack&) = delete;
+    ClipGivenBack(ClipGivenBack&&) = delete;
+    ClipGivenBack& operator=(ClipGivenBack&&) = delete;
+    ~ClipGivenBack() { input.clip = clip; }
+};
+
+} // namespace
+
+bool FrameGenerator::draw_now(FrameKernelInput& input, const FrameTarget& target) {
+    const HeldSince held(held_images_, held_frames_, held_slices_);
+    resolve_image(input);
+    resolve_live(input);
+    resolve_sliced(input);
+    if (frame_route(input.kind) != FrameRoute::kernel || !frame_kernel_takes(input)) {
+        return false;
+    }
+    FrameKernelScratch& scratch = worker(0U).scratch;
+    const double band_bottom = static_cast<double>(target.height);
+    if (!target.clipped) {
+        const bool drawn = draw_frame_kernel_input(input, target, 0.0, band_bottom, scratch);
+        return drawn;
+    }
+    // Each piece is the input under one clip rectangle: its clip set in
+    // place and given back after (the input is 1 KB, and a copy per piece
+    // per draw showed in the immediate path's profile).
+    const ClipGivenBack given_back(input);
+    bool first = true;
+    for (const Rect rect : target.clip_rects) {
+        input.clip = Rect::intersection(given_back.clip, rect);
+        if (frame_kernel_area(input, target).empty()) {
+            continue;
+        }
+        const bool drawn = draw_frame_kernel_input(input, target, 0.0, band_bottom, scratch);
+        if (!drawn && first) {
+            return false;
+        }
+        first = false;
+    }
+    return true;
 }
 
 FrameWorker& FrameGenerator::worker(const std::size_t slot) {
@@ -390,6 +504,7 @@ void FrameGenerator::classify(const FrameBatch& batch) {
         }
         resolve_image(input);
         resolve_live(input);
+        resolve_sliced(input);
         if (frame_route(input.kind) != FrameRoute::kernel || !frame_kernel_takes(input)) {
             continue;
         }
@@ -402,6 +517,7 @@ void FrameGenerator::classify(const FrameBatch& batch) {
 std::uint64_t FrameGenerator::draw(const FrameBatch& batch, const FrameTarget& target, Painter& painter) {
     held_images_.clear();
     held_frames_.clear();
+    held_slices_.clear();
     FrameCorpusWriter* const corpus = frame_corpus_capture();
     const bool captured = corpus != nullptr && (*corpus).good();
     const std::uint64_t replayed =
@@ -410,6 +526,7 @@ std::uint64_t FrameGenerator::draw(const FrameBatch& batch, const FrameTarget& t
     // past the frame would keep the producer's buffer.
     held_images_.clear();
     held_frames_.clear();
+    held_slices_.clear();
     return replayed;
 }
 
@@ -485,6 +602,11 @@ void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32
     const Rect box{static_cast<double>(area.left), static_cast<double>(area.top),
                    static_cast<double>(area.right - area.left), static_cast<double>(area.bottom - area.top)};
     task.pixels = static_cast<std::uint64_t>(box.area());
+    const bool stored = input.kind == FrameRouteKind::fill_store ||
+                        (input.kind == FrameRouteKind::rect_fill && input.colour.alpha == 255U) ||
+                        ((input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::pixels_other) &&
+                         input.solid && input.opacity == 255U);
+    task.work = frame_task_work(input.kind, stored, task.pixels);
     task.band_top = box.y;
     task.band_bottom = box.bottom();
     // A large store or copy: bands of rows, one task each.
@@ -501,6 +623,7 @@ void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32
             band.band_top = task.band_top + static_cast<double>(band_index) * step;
             band.band_bottom = std::min(band.band_top + step, task.band_bottom);
             band.pixels = static_cast<std::uint64_t>((band.band_bottom - band.band_top) * box.width);
+            band.work = frame_task_work(input.kind, stored, band.pixels);
             tasks_.push_back(band);
         }
         return;
@@ -540,18 +663,18 @@ void FrameGenerator::draw_segment(const FrameBatch& batch, const std::size_t beg
     std::size_t level_begin = 0U;
     while (level_begin < tasks_.size()) {
         std::size_t level_end = level_begin + 1U;
-        std::uint64_t pixels = tasks_[level_begin].pixels;
+        std::uint64_t work = tasks_[level_begin].work;
         while (level_end < tasks_.size() && tasks_[level_end].level == tasks_[level_begin].level) {
-            pixels += tasks_[level_end].pixels;
+            work += tasks_[level_end].work;
             ++level_end;
         }
-        run_level(target, level_begin, level_end, pixels, batch.generated);
+        run_level(target, level_begin, level_end, work, batch.generated);
         level_begin = level_end;
     }
 }
 
 void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begin, const std::size_t end,
-                               const std::uint64_t pixels, FrameGenerateCounts* const counts) {
+                               const std::uint64_t work, FrameGenerateCounts* const counts) {
     // The level's runs: consecutive tasks of one kind (bands of one item
     // stay one run).
     std::uint64_t runs = 0U;
@@ -560,8 +683,7 @@ void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begi
             ++runs;
         }
     }
-    const bool parallel = pixels >= minimum_parallel_frame_pixels && end - begin > 1U;
-    const std::size_t slots = parallel ? std::min<std::size_t>(parallel_slots(), end - begin) : 1U;
+    const std::size_t slots = frame_level_slots(work, end - begin, parallel_slots());
     std::array<AtomicTask, maximum_frame_tasks> entries{};
     for (std::size_t slot = 0U; slot < slots; ++slot) {
         FrameWorker& share = worker(slot);
@@ -765,6 +887,7 @@ std::uint64_t FrameGenerator::capture_item(const FrameBatch& batch, const std::s
     }
     resolve_image(input);
     resolve_live(input);
+    resolve_sliced(input);
     const FramePixelRect area = frame_kernel_area(input, target);
     read_area(target, area, before_);
     const std::int64_t started = stxlib::IntervalTime::now().count_nanoseconds();

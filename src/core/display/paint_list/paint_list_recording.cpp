@@ -167,6 +167,8 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::draw_markers:
     case DisplayOperation::fill_hatch: return command.marks != nullptr;
     case DisplayOperation::draw_live_surface: return true;
+    // A projected image without its four corners draws nothing: dropped.
+    case DisplayOperation::draw_image_projected: return command.marks != nullptr;
     // Any length and any colours for a batch of rectangles: the painter
     // draws one fill_rect per rectangle in order (Painter::fill_rects), so
     // items in the same order blend as it does, overlapping ones on later
@@ -565,7 +567,8 @@ private:
         case DisplayOperation::draw_part_raster_scaled: return map_part_raster(index, command, state);
         case DisplayOperation::draw_image:
         case DisplayOperation::draw_image_region:
-        case DisplayOperation::draw_image_region_sampled: return map_image(index, command, state);
+        case DisplayOperation::draw_image_region_sampled:
+        case DisplayOperation::draw_image_projected: return map_image(index, command, state);
         case DisplayOperation::draw_text_utf8: return map_text(command, state);
         case DisplayOperation::draw_box_shadow:
         case DisplayOperation::draw_inset_box_shadow: return map_shadow(command, state);
@@ -1047,6 +1050,19 @@ private:
         if (command.operation == DisplayOperation::draw_image_region_sampled) {
             pixels.sampling = command.image_sampling;
         }
+        // A projected image keeps its corners; its region is never empty,
+        // so the frame kernel leaves it to the painter (draw_own).
+        if (command.operation == DisplayOperation::draw_image_projected) {
+            if (!command.marks || (*command.marks).points.size() != 4U) {
+                return drop_call();
+            }
+            const std::vector<Point>& points = (*command.marks).points;
+            pixels.projected = true;
+            pixels.corners = PaintQuad{points[0], points[1], points[2], points[3]};
+            if (!valid_paint_quad(pixels.corners)) {
+                return drop_call();
+            }
+        }
         write_pending_clips();
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
     }
@@ -1381,7 +1397,12 @@ private:
             }
         }
         const PaintMap& map = placement.map;
-        const PartRaster& raster = *pixels.part_raster;
+        // A sliced raster's pixels, assembled for the product alone.
+        const PartRasterPixels leased = (*pixels.part_raster).lease();
+        if (leased.raster == nullptr) {
+            return false;
+        }
+        const PartRaster& raster = *leased.raster;
         const double scale = raster.scale().value;
         if (!map.axis_aligned() || !map.finite() || std::fabs(map.a - scale) > 1.0e-9 ||
             std::fabs(map.d - scale) > 1.0e-9) {

@@ -312,6 +312,12 @@ HostServices::HostServices(HostCapabilities capabilities)
     snapshot_.capabilities.available = without_capability(snapshot_.capabilities.available,
                                                           high_integrity_compiled_out_capabilities);
 #endif
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // Nothing outside the guest's rectangle (host_capability.hpp,
+    // guest_withheld_capabilities), whatever the adapter passed.
+    snapshot_.capabilities.available = without_capability(snapshot_.capabilities.available,
+                                                          guest_withheld_capabilities);
+#endif
 }
 
 HostServiceStatus HostServices::apply_window_backdrop(WindowBackdrop backdrop) {
@@ -647,10 +653,16 @@ bool openable_url(std::string_view url) noexcept {
 #endif
 
 HostServiceStatus HostServices::open_url(std::string_view url_utf8) {
+    const HostServiceStatus status = open_url(url_utf8, HostUrlPlacement::new_view);
+    return status;
+}
+
+HostServiceStatus HostServices::open_url(std::string_view url_utf8, HostUrlPlacement placement) {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     // Not compiled (cmake/HighIntegrity.cmake): the capability is never
     // reported, so this refuses as unsupported.
     static_cast<void>(url_utf8);
+    static_cast<void>(placement);
     const HostServiceStatus refused = validate_request(HostCapability::open_url);
     return refused;
 #else
@@ -661,7 +673,10 @@ HostServiceStatus HostServices::open_url(std::string_view url_utf8) {
     if (!openable_url(url_utf8)) {
         return reject(HostServiceError::invalid_argument);
     }
-    status = open_url_impl(url_utf8);
+    if (placement != HostUrlPlacement::new_view && placement != HostUrlPlacement::this_view) {
+        return reject(HostServiceError::invalid_argument);
+    }
+    status = open_url_placed_impl(url_utf8, placement);
     if (status.accepted()) {
         ++snapshot_.opened_urls;
     } else {
@@ -674,6 +689,12 @@ HostServiceStatus HostServices::open_url(std::string_view url_utf8) {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 HostServiceStatus HostServices::open_url_impl(std::string_view) {
     return {HostServiceError::unsupported};
+}
+
+HostServiceStatus HostServices::open_url_placed_impl(std::string_view url_utf8, HostUrlPlacement placement) {
+    static_cast<void>(placement);
+    const HostServiceStatus status = open_url_impl(url_utf8);
+    return status;
 }
 #endif
 
@@ -1128,6 +1149,7 @@ HostServiceStatus HostServices::write_clipboard_image_impl(HostImageView) {
 }
 #endif
 
+#if !defined(GUI_FORMS_GUEST_BUILD)
 namespace {
 
 // show_dialog's nested turns for a virtual dialog end once it is answered or
@@ -1139,6 +1161,7 @@ bool virtual_dialog_settled(const void* context) noexcept {
 }
 
 } // namespace
+#endif
 
 bool HostServices::run_nested_turns_impl(NestedTurnCondition, const void*) {
     return false;
@@ -1151,6 +1174,15 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
     if (!result.status.accepted()) {
         return result;
     }
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // A guest runs no loop of its own (owner, 2026-12-21: "No nested event
+    // loops."), and show_dialog returns only when its dialog closes: a
+    // guest's dialogs are begun (begin_dialog) or are the model's
+    // in-surface overlays.
+    result.status.error = HostServiceError::unsupported;
+    ++snapshot_.rejected_requests;
+    return result;
+#else
     if (!valid_dialog_request(request) ||
         std::find(modal_stack_.begin(), modal_stack_.end(), request.request_id) !=
             modal_stack_.end()) {
@@ -1252,6 +1284,109 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
         ++snapshot_.rejected_requests;
     }
     return result;
+#endif
+}
+
+HostDialogReceiver::~HostDialogReceiver() {}
+
+HostServiceStatus HostServices::begin_dialog(const HostDialogRequest& request,
+                                             std::shared_ptr<HostDialogReceiver> receiver) {
+#if !defined(GUI_FORMS_GUEST_BUILD)
+    HostServiceStatus status{};
+    if (!receiver) {
+        status.error = HostServiceError::invalid_argument;
+        ++snapshot_.rejected_requests;
+        return status;
+    }
+    const HostDialogResult result = show_dialog(request);
+    if (!result.status.accepted()) {
+        return result.status;
+    }
+    (*receiver).dialog_ended(result);
+    return status;
+#else
+    HostServiceStatus status = validate_request(HostCapability::dialogs);
+    if (!status.accepted()) {
+        return status;
+    }
+    // A guest's one native dialog is the platform's file-open chooser,
+    // parented to the embedder's window (owner ruling C, 2026-12-21:
+    // "file open dialogues only, it need not be ours"); every other
+    // question is the model's in-surface overlay.
+    if (!std::holds_alternative<HostOpenFileDialogRequest>(request.payload)) {
+        status.error = HostServiceError::unsupported;
+    } else if (!receiver || !valid_dialog_request(request)) {
+        status.error = HostServiceError::invalid_argument;
+    } else if (begun_dialog_.has_value()) {
+        status.error = HostServiceError::modal_limit;
+    }
+    if (!status.accepted()) {
+        ++snapshot_.rejected_requests;
+        return status;
+    }
+    ++snapshot_.dialog_requests;
+    revoke_cursor_interaction(CursorError::denied);
+    begun_dialog_.emplace(BegunDialog{request, receiver});
+    // Forgets this request's dialog on every way out but an accepted one:
+    // refused, nothing is reported and the adapter began nothing.
+    struct Forgetter final {
+        std::optional<BegunDialog>* begun{};
+        std::uint64_t request_id{};
+        bool accepted{};
+
+        Forgetter(std::optional<BegunDialog>& dialog, std::uint64_t id) noexcept : begun(&dialog), request_id(id) {}
+        Forgetter(const Forgetter&) = delete;
+        Forgetter& operator=(const Forgetter&) = delete;
+        Forgetter(Forgetter&&) = delete;
+        Forgetter& operator=(Forgetter&&) = delete;
+        ~Forgetter() {
+            if (!accepted && (*begun).has_value() && (**begun).request.request_id == request_id) {
+                (*begun).reset();
+            }
+        }
+    };
+    Forgetter forgetter(begun_dialog_, request.request_id);
+    try {
+        status = begin_dialog_impl(request);
+    } catch (const std::bad_alloc&) {
+        status.error = HostServiceError::backend_failure;
+    }
+    forgetter.accepted = status.accepted();
+    if (!forgetter.accepted) {
+        ++snapshot_.rejected_requests;
+    }
+    return status;
+#endif
+}
+
+HostServiceStatus HostServices::begin_dialog_impl(const HostDialogRequest& request) {
+    end_dialog(show_dialog_impl(request));
+    const HostServiceStatus begun{};
+    return begun;
+}
+
+void HostServices::end_dialog(HostDialogResult result) noexcept {
+    if (!begun_dialog_.has_value() || (*begun_dialog_).request.request_id != result.request_id) {
+        return;
+    }
+    const BegunDialog begun = std::move(*begun_dialog_);
+    begun_dialog_.reset();
+    if (snapshot_.shutdown) {
+        result.status.error = HostServiceError::after_shutdown;
+    } else if (result.status.accepted() && !valid_dialog_result(begun.request, result)) {
+        result.status.error = HostServiceError::backend_failure;
+    }
+    if (result.status.accepted()) {
+        ++snapshot_.dialog_completions;
+        snapshot_.dialog_cancellations +=
+            dialog_outcome(result.payload) == HostDialogOutcome::cancelled ? 1U : 0U;
+    } else {
+        ++snapshot_.rejected_requests;
+    }
+    const std::shared_ptr<HostDialogReceiver> receiver = begun.receiver.lock();
+    if (receiver) {
+        (*receiver).dialog_ended(result);
+    }
 }
 
 HostServiceStatus HostServices::play_sound_cue(
@@ -1761,6 +1896,14 @@ void HostServices::shutdown() noexcept {
     desktop_notifications_.clear();
     snapshot_.desktop_notifications_live = 0U;
     snapshot_.shutdown = true;
+    // A begun dialog ends here, after_shutdown; the platform's late answer
+    // finds nothing (end_dialog).
+    if (begun_dialog_.has_value()) {
+        HostDialogResult ended{};
+        ended.request_id = (*begun_dialog_).request.request_id;
+        ended.status.error = HostServiceError::after_shutdown;
+        end_dialog(std::move(ended));
+    }
     // A running drag ends without a report: shutdown_impl detaches the
     // platform's drag from these services, whose handlers are going away.
     active_drag_source_ = 0U;

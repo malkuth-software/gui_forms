@@ -7,6 +7,11 @@ and the result comes back in a portable shape. `OpenFileDialog`, `SaveFileDialog
 `MessageBox` keep Windows Forms' settings and defaults, so a ported dialog asks the same
 questions on macOS and Linux. A dialog runs a nested loop, as `ShowDialog` does
 ([Order of events in a GUI.Forms window](order-of-events-in-a-window.md#rules)).
+`OpenFileDialog::begin_dialog` (`HostServices::begin_dialog`) begins the dialog instead,
+and its end is raised later as `dialog_ended`. Outside a guest the dialog still runs as
+`show_dialog` runs it and ends before `begin_dialog` returns. A guest runs no loop of its
+own, so `begin_dialog` is its one way to the file-open chooser
+([GUI.Forms as a guest UI](guest-ui.md#dialogs)).
 
 ## File dialog settings
 

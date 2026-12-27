@@ -1029,7 +1029,7 @@ void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial&
     }
     const double outset = material_raster_outset(material);
     if (!raster) {
-        raster = bake_material_raster(material, box, *state_.raster_scale, outset);
+        raster = bake_material_raster(material, box, *state_.raster_scale, outset, state_.material_references);
         if (!raster) {
             paint_material_layers(*this, bounds, authored);
             return;
@@ -1131,6 +1131,28 @@ void RecordingPainter::draw_image_region_sampled(
     command.image_revision = image_revision_of(image);
     command.image_sampling = sampling;
     command.scalar = opacity;
+    commands_.push_back(std::move(command));
+}
+
+void RecordingPainter::draw_image_projected(ImageId image, Rect source, const PaintQuad& corners,
+                                            double opacity) {
+    if (refuses_image(image) || !valid_paint_quad(corners) || !std::isfinite(opacity)) {
+        return;
+    }
+    std::shared_ptr<DisplayMarks> marks;
+    DisplayCommand command = marks_command(DisplayOperation::draw_image_projected, marks);
+    command.first = {source.x, source.y};
+    command.second = {source.width, source.height};
+    command.rect = paint_quad_bounds(corners);
+    command.image = image;
+    command.image_revision = image_revision_of(image);
+    command.scalar = opacity;
+    (*marks).points.reserve(4U);
+    (*marks).points.push_back(corners.top_left);
+    (*marks).points.push_back(corners.top_right);
+    (*marks).points.push_back(corners.bottom_right);
+    (*marks).points.push_back(corners.bottom_left);
+    command.marks = std::move(marks);
     commands_.push_back(std::move(command));
 }
 
@@ -1365,7 +1387,7 @@ void RecordingPainter::draw_retained_baked_surface_material(const Rect bounds,
 }
 
 std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
-    std::uint64_t generation, PaintPlane plane, Rect logical_bounds) {
+    std::uint64_t generation, PaintPlane plane, Rect logical_bounds, std::shared_ptr<const DisplayChunk> overlay) {
     if (state_.prepared_failure) {
         throw PreparedTextPaintFailure(*state_.prepared_failure);
     }
@@ -1420,6 +1442,7 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     // Kept with the list, so the window's plan can count them
     // (FrameDrawCounts::dropped_calls).
     list.note_dropped_calls(counts.dropped_calls);
+    (*chunk).set_overlay(std::move(overlay));
     return chunk;
 }
 

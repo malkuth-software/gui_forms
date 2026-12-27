@@ -1,8 +1,10 @@
 #include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/collections/array.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/text/types/text_types.hpp"
@@ -28,14 +30,11 @@ namespace {
 
 // The NoticeSeverity enumeration, numbered as declared. Static storage;
 // any thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> notice_severity_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "notice_severity",
-            {{"information", 0}, {"warning", 1}, {"success", 2}, {"error", 3}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> notice_severity_enum_choices{{
+    {"information", 0}, {"warning", 1}, {"success", 2}, {"error", 3},
+}};
+constexpr PropertyEnumerationSpec notice_severity_enum_spec{"notice_severity", notice_severity_enum_choices, false};
+constexpr PropertyEnumerationSource notice_severity_enum = &property_enumeration<notice_severity_enum_spec>;
 
 // The banner's metrics, in logical units: the keyline's width along the
 // start edge, the space inside the face around everything, the icon's and

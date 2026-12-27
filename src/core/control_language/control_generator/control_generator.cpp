@@ -98,6 +98,7 @@ void ControlGenerator::write_preamble(std::string& out) const {
     out += ". Do not edit: change the document and build again.\n";
     out += "#pragma once\n\n";
     out += "#include \"gui_forms/composites/composite_control/composite_control.hpp\"\n";
+    out += "#include \"gui_forms/detail/process_static.hpp\"\n";
     std::vector<std::string> headers{};
     for (const std::size_t type : child_types_) {
         headers.push_back(definition_.schema.types[type].header);
@@ -213,8 +214,9 @@ void ControlGenerator::write_class(std::string& out) const {
     out += "    // std::logic_error when it is refused: the build checked it, so only a\n";
     out += "    // library that differs from the compiler's refuses it.\n";
     out += "    [[nodiscard]] static std::shared_ptr<const gui_forms::CompositeDefinition> shared_definition() {\n";
-    out += "        static const std::shared_ptr<const gui_forms::CompositeDefinition> made = load_definition();\n";
-    out += "        return made;\n    }\n\n";
+    out += "        static const gui_forms::detail::ProcessStatic<\n";
+    out += "            const std::shared_ptr<const gui_forms::CompositeDefinition>> made{&load_definition};\n";
+    out += "        return made.get();\n    }\n\n";
     write_accessors(out);
     out += "\nprivate:\n";
     out += "    [[nodiscard]] static std::shared_ptr<const gui_forms::CompositeDefinition> load_definition() {\n";

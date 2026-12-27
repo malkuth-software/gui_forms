@@ -1,6 +1,9 @@
 #include "gui_forms/diagnostics/blend_study/blend_study.hpp"
+#include "gui_forms/detail/environment.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include "../../../platform/library_files.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 
 #include <stdexcept>
 #include <algorithm>
@@ -138,7 +141,7 @@ std::string blend_frame_counters_json(const BlendFrameCounters& counters) {
 // -- the process switch -------------------------------------------------------------
 
 BlendStudyMode blend_study_requested_by_environment() noexcept {
-    const char* const value = std::getenv("GUI_FORMS_DEBUG_BLEND");
+    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_DEBUG_BLEND");
     if (value == nullptr) {
         return BlendStudyMode::off;
     }
@@ -191,8 +194,8 @@ struct BlendStudyLog final {
 // Never destroyed: a window painting on another thread during exit may
 // still append.
 BlendStudyLog& blend_study_log() {
-    static BlendStudyLog* const log = new BlendStudyLog();
-    return *log;
+    static detail::ProcessStatic<BlendStudyLog> log{};
+    return log.get();
 }
 
 // Quotes `text` for JSON: backslash and quote escaped, control characters
@@ -221,10 +224,11 @@ void append_blend_study_log(const std::string_view window, const std::uint64_t f
         BlendStudyLog& log = blend_study_log();
         const std::string line = "{\"window\":" + json_quoted(window) + ",\"frame\":" + std::to_string(frame) +
                                  ",\"counters\":" + blend_frame_counters_json(counters) + "}\n";
-        const stxlib::ScopedLock held(log.lock);
+        // The file is the process's, whichever thread opens it.
+        const gui_forms::detail::ProcessLock held(log.lock);
         if (!log.opened) {
             log.opened = true;
-            const char* const path = std::getenv("GUI_FORMS_BLEND_STUDY_LOG");
+            const char* const path = gui_forms::detail::environment_value("GUI_FORMS_BLEND_STUDY_LOG");
             if (path != nullptr && path[0] != '\0') {
                 stxlib::OperationResult<stxlib::File> opened =
                     platform::open_file(std::filesystem::path(path), stxlib::FileMode::append);

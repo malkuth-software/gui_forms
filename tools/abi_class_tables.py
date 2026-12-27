@@ -85,9 +85,9 @@ CSHARP_TEST_RELATIVE: Path = Path("tests") / "abi" / "csharp" / "GuiForms.Forms.
 LEDGER_FORMAT: int = 1
 # The ABI minor the first tables enter at (the sealed-interface decision).
 FIRST_MINOR: str = "1.3"
-# gf_abi.h, whose GF_ABI_MAJOR and GF_ABI_MINOR name the minor an entry
+# gf_abi_basic.h (part of gf_abi.h), whose GF_ABI_MAJOR and GF_ABI_MINOR name the minor an entry
 # appended now enters at.
-ABI_HEADER: Path = ROOT / "include" / "gui_forms" / "c" / "gf_abi.h"
+ABI_HEADER: Path = ROOT / "include" / "gui_forms" / "c" / "gf_abi_basic.h"
 # A segment begins with struct_size and class_id; each entry is one pointer.
 SEGMENT_HEADER_BYTES: int = 8
 POINTER_BYTES: int = 8
@@ -447,7 +447,7 @@ def empty_ledger() -> dict:
 
 
 def current_minor() -> str:
-    """The ABI version gf_abi.h declares, as "major.minor"."""
+    """The ABI version gf_abi_basic.h declares, as "major.minor"."""
     text: str = ABI_HEADER.read_text(encoding="utf-8")
     major: re.Match[str] | None = re.search(r"#define GF_ABI_MAJOR (\d+)u", text)
     minor: re.Match[str] | None = re.search(r"#define GF_ABI_MINOR (\d+)u", text)

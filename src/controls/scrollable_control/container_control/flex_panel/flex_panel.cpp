@@ -9,6 +9,7 @@
 #include "gui_forms/controls/flex_panel.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
@@ -243,16 +244,17 @@ constexpr ControlAnatomy flex_panel_anatomy{
 // margins are admitted.
 constexpr std::string_view item_style_name = "FlexPanel.item_style";
 
-const PropertyDescriptor& describe_item_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        PropertyDescriptor{"item_style", BindingValueKind::text, "Layout",
-                           "The child's flex item settings as a CSS inline style: flex-grow, flex-shrink, "
-                           "flex-basis, order, align-self, width, height, their minimums and maximums, "
-                           "aspect-ratio, auto margins, position and insets, and display: contents.",
-                           BindingValue{std::string{}}, invalidation::bounds},
-        PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec item_style_spec{
+    .name = "item_style",
+    .kind = BindingValueKind::text,
+    .category = "Layout",
+    .description = "The child's flex item settings as a CSS inline style: flex-grow, flex-shrink, "
+                   "flex-basis, order, align-self, width, height, their minimums and maximums, "
+                   "aspect-ratio, auto margins, position and insets, and display: contents.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::bounds,
+    .operations = {true, true, true, false},
+};
 
 std::string item_style_text(const FlexItemLayout& layout) {
     const LayoutStyle base{};
@@ -372,7 +374,7 @@ void FlexPanel::resolve_geometry(const FlexContainerInput& container, const Flex
 
 std::span<const ChildPropertyEntry> FlexPanel::child_property_table() const noexcept {
     static constexpr std::array<ChildPropertyEntry, 1U> entries{{
-        {"item_style", &describe_item_style, &read_item_style, &write_item_style, &reset_item_style,
+        {"item_style", &describe_property<item_style_spec>, &read_item_style, &write_item_style, &reset_item_style,
          &item_style_serialized},
     }};
     return std::span<const ChildPropertyEntry>(entries);

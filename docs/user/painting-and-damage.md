@@ -56,6 +56,15 @@ host calls in, and when, is [GUI.Forms window loop](the-window-loop.md).
    batch to the host painter in one call, `Painter::draw_frame`. No function
    of a control runs.
 
+The draw order is the tree's: a control's chunk, then its descendants',
+front to back. A control whose `paints_overlay` answers true (every
+`ScrollableControl`, for its scroll bars) has what its `on_paint_overlay`
+draws kept as a second chunk, drawn after its descendants: above them,
+within the control's own clip, in the control plane when the control lies
+in the backplane. Any damage that touches the overlay repaints it on top,
+and a hit there is the control's before its children's
+(`overlay_hit_rectangles`). The order is the same on every host.
+
 The rules below say what each case does within that sequence.
 
 - **Not shown.** A control with a hidden bit on itself or an ancestor
@@ -70,7 +79,10 @@ The rules below say what each case does within that sequence.
   outside the rectangle the old and the new chunk draw the same.
 - **A scroll copy.** The copy moves the pixels and damages the bands it
   exposes. A description owed only by the copy (and, for a list that keeps
-  rows, its items-moved mark) adds nothing to the region.
+  rows, its items-moved mark) adds nothing to the region. What the copy
+  moved of an overlay drawn over the viewport (a scroll container's bars)
+  is repainted where it was and where the copy took it, so no copy of the
+  bars is left behind.
 - **A new size alone.** A description owed only by a new committed size
   adds nothing to the region: the arrange's damage is the region.
 - **An engine part's presentation.** A part that reads an engine input (the
@@ -192,7 +204,9 @@ Glyph memory follows the retained tree ([GUI.Forms text engine](text-engine.md#t
 
 Rectangles accumulate in a `DamageRegion` per paint plane. The region
 merges rectangles when their union fills its bounding box, and collapses to a
-bounding box past 64 rectangles (`DamageRegion::maximum_rectangles`); `damage_region_compactions` and
+bounding box past `DamageRegion::maximum_rectangles()` rectangles: 64 unless
+the program sets `ApplicationConfig::damage_limits` (`region_rectangles`, up
+to 256). `damage_region_compactions` and
 `damage_region_collapses` count both events, and `maximum_damage_rectangles`
 records the peak count held.
 
@@ -240,7 +254,10 @@ Skia-based CPU adapter on every host; the Windows host only presents its
 frames, from DIB sections. No Skia type is visible to a control, and the renderer can be
 replaced without touching one. How the CPU raster turns a batch into
 pixels (the window plan, item selection, pixel generation, the kernels) is
-[GUI.Forms Generation](generation.md).
+[GUI.Forms Generation](generation.md). The raster blends with one
+arithmetic on every path: a call drawn on a window and the same call drawn
+on a `PaintFramebuffer` give the same bytes
+([One blend arithmetic](generation-frame-and-kernels.md#one-blend-arithmetic)).
 
 Layout gives controls unsnapped logical boxes, identical at every display
 scale. The painters snap at paint time: a filled rectangle, a stroked
@@ -347,8 +364,8 @@ idle: `Window::next_wake` is empty in a resting window.
 ### Schedule wakes
 
 A host arms its clock for `next_wake` after each poll of the frame schedule.
-On Windows and AppKit, input and repaint can collect damage without
-moving that deadline. The [window loop](the-window-loop.md#damage-collection)
+On Windows and AppKit, input and repaint collect damage without
+moving that deadline, unless it has already passed. The [window loop](the-window-loop.md#damage-collection)
 describes when the host polls.
 A frame request made anywhere else would wait for unrelated activity: a
 Timer started or restarted from posted work or from another window's
@@ -454,7 +471,7 @@ frames' settles (dirt, resolve, layout and the focus ring) and
 (describe, present and the plan). `overlay_damage_area` and
 `content_damage_area` split the declared damage frames took between the
 overlay plane and the backplane and control planes: a window whose only
-change is its focus ring's pulse shows overlay damage and no content damage.
+change is its focus ring, composed at present time, shows neither.
 A host that presents its rectangles separately shows
 `retained_rectangles_presented` above `frames_presented`; one that copies a
 bounding box shows them equal. Both Windows profiles copy each damage

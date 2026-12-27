@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "component": "gui_forms::AtomicThreadPool",
+  "declaration": "include/gui_forms/threading.ic.toml",
+  "generated_by": "tools/ic_declarations.py",
+  "status": "stub: the block bodies are phase IC2 (the engine); each block says what its body must do",
+  "states": [],
+  "initial": null,
+  "state_query": null,
+  "blocks": [
+    {
+      "name": "gui_forms.atomicthreadpool.shutdown_shared",
+      "mode": "legal",
+      "call": "shutdown_shared",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::AtomicThreadPool"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.atomicthreadpool.reopen_shared",
+      "mode": "legal",
+      "call": "reopen_shared",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::AtomicThreadPool"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    }
+  ]
+}

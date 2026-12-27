@@ -3,6 +3,7 @@
 // resolution both raster entries share (the C ABI's raster service in
 // src/abi/drawing_skia_c_api.cpp and the C++ execute_recorder).
 #include "drawing_raster_state.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include "gui_forms/drawing/font_substitution/font_substitution.hpp"
 
@@ -10,7 +11,10 @@
 // (CoreText, or GDI and the registry; ADR-004 phase 7). A high-integrity build
 // does not ask (cmake/HighIntegrity.cmake): no face from outside the program
 // reaches the font reader, and an unmapped family takes the content family.
-#if (defined(__APPLE__) || defined(_WIN32)) && !defined(GUI_FORMS_HIGH_INTEGRITY)
+// Neither does a guest (cmake/Guest.cmake): it reads only the bundled font
+// pack and opens none of the host's font catalogues, whose caches are the
+// embedder's process state.
+#if (defined(__APPLE__) || defined(_WIN32)) && !defined(GUI_FORMS_HIGH_INTEGRITY) && !defined(GUI_FORMS_GUEST_BUILD)
 #define GUI_DRAWING_HOST_FACE_PROBE 1
 #else
 #define GUI_DRAWING_HOST_FACE_PROBE 0
@@ -124,7 +128,7 @@ constexpr std::size_t maximum_font_bytes = 64U * 1024U * 1024U;
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     return false;
 #else
-    const char* const trace = std::getenv("GUI_DRAWING_TRACE_FONTS");
+    const char* const trace = gui_forms::detail::environment_value("GUI_DRAWING_TRACE_FONTS");
     const bool result = trace != nullptr && std::strcmp(trace, "1") == 0;
     return result;
 #endif

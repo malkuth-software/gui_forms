@@ -87,6 +87,11 @@ struct PixelsPayload final {
     Size source_pixel_size{};
     ImagePatternWrap wrap{ImagePatternWrap::tile};
     HatchPattern hatch{};
+    // An image region in perspective (Painter::draw_image_projected): with
+    // `image`, `source_region` is drawn through the projective map to
+    // `corners`, and `destination` is the corners' bounds. Not tiled.
+    bool projected{};
+    PaintQuad corners{};
     // Mapped from a recorded call (sub-plan 4): the picture's command it
     // came from, and that command's renderer cache, where the painter keeps
     // what drawing the raster through the item's map takes

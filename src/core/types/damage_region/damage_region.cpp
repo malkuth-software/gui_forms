@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <span>
@@ -12,6 +13,52 @@
 #include <vector>
 
 namespace gui_forms {
+
+namespace {
+
+static_assert(DamageLimits{}.region_rectangles == DamageRegion::default_maximum_rectangles);
+
+// The limits in force, read on every add and every present: relaxed atomics,
+// set once by the application's create and reset when it goes.
+std::atomic<std::size_t>& region_limit() noexcept {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static std::atomic<std::size_t> limit{DamageLimits{}.region_rectangles};
+    return limit;
+}
+
+std::atomic<std::size_t>& present_limit() noexcept {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static std::atomic<std::size_t> limit{DamageLimits{}.present_rectangles};
+    return limit;
+}
+
+std::size_t clamped_limit(const std::size_t value) noexcept {
+    const std::size_t result = std::clamp<std::size_t>(value, 1U, damage_rectangle_ceiling);
+    return result;
+}
+
+} // namespace
+
+DamageLimits damage_limits() noexcept {
+    DamageLimits result{};
+    result.region_rectangles = region_limit().load(std::memory_order_relaxed);
+    result.present_rectangles = present_limit().load(std::memory_order_relaxed);
+    return result;
+}
+
+DamageLimits set_damage_limits(const DamageLimits limits) noexcept {
+    DamageLimits result{};
+    result.region_rectangles = clamped_limit(limits.region_rectangles);
+    result.present_rectangles = clamped_limit(limits.present_rectangles);
+    region_limit().store(result.region_rectangles, std::memory_order_relaxed);
+    present_limit().store(result.present_rectangles, std::memory_order_relaxed);
+    return result;
+}
+
+std::size_t DamageRegion::maximum_rectangles() noexcept {
+    const std::size_t result = region_limit().load(std::memory_order_relaxed);
+    return result;
+}
 
 void DamageRegion::add(Rect rect) {
     if (rect.empty()) {
@@ -38,7 +85,7 @@ void DamageRegion::add(Rect rect) {
     }
     rectangles_.push_back(rect);
 
-    if (rectangles_.size() > maximum_rectangles) {
+    if (rectangles_.size() > maximum_rectangles()) {
         const Rect collapsed = bounds();
         rectangles_.assign(1, collapsed);
         ++collapse_count_;
@@ -57,18 +104,19 @@ Rect DamageRegion::bounds() const noexcept {
     return result;
 }
 
-// A region holds at most maximum_rectangles rectangles (add collapses past
-// it), so the sweep's edges and intervals fit in fixed arrays and the area
-// allocates nothing (STXC A5, class (a)).
+// A region holds at most maximum_rectangles() rectangles (add collapses
+// past it), which is never above rectangle_ceiling, so the sweep's edges and
+// intervals fit in fixed arrays sized for the ceiling and the area allocates
+// nothing (STXC A5, class (a)), whatever the limit is set to.
 double DamageRegion::area() const noexcept {
     if (rectangles_.empty()) {
         return 0.0;
     }
-    if (rectangles_.size() > maximum_rectangles) {
+    if (rectangles_.size() > rectangle_ceiling) {
         detail::fail_fast("damage_region.area", "damage region holds more rectangles than its maximum");
     }
 
-    std::array<double, maximum_rectangles * 2U> edge_storage{};
+    std::array<double, rectangle_ceiling * 2U> edge_storage{};
     std::size_t edge_count = 0U;
     for (const Rect rect : rectangles_) {
         if (!rect.empty()) {
@@ -84,7 +132,7 @@ double DamageRegion::area() const noexcept {
                                                            all_edges.begin()));
 
     double result = 0.0;
-    stxlib::InlineVector<std::pair<double, double>, maximum_rectangles> interval_storage{};
+    stxlib::InlineVector<std::pair<double, double>, rectangle_ceiling> interval_storage{};
     for (std::size_t index = 1; index < edges.size(); ++index) {
         const double x0 = edges[index - 1U];
         const double x1 = edges[index];

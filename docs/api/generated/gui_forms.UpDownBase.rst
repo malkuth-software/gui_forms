@@ -112,6 +112,32 @@ gui_forms::UpDownBase
 
       The field's inset from the control's edges: 1 inside a border, 0 without one.
 
+   .. cpp:function:: void make_editor()
+
+      *Protected.*
+
+      Make the parts, once each, from the derived class's initialize_control_tree: the edit field ``<stable id>.editor``, borderless, and the spin column ``<stable id>.spinner``, a SpinButtons.
+
+   .. cpp:function:: void make_spinner()
+
+      *Protected.*
+
+   .. cpp:function:: void attach_parts()
+
+      *Protected.*
+
+      Adds the parts as children, the field first (after the derived class configured the field).
+
+   .. cpp:function:: const std::shared_ptr<TextBox>& editor_part() const noexcept
+
+      *Protected.*
+
+      The parts, read (null until made).
+
+   .. cpp:function:: const Control::Ptr& spinner_part() const noexcept
+
+      *Protected.*
+
 .. rubric:: Windows Forms correspondence
 
 Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 11 supported, 3 deferred, 12 excluded, 6 unclassified; 2 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.

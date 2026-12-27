@@ -238,6 +238,7 @@ public:
     static void on_enabled_withdrawn(SurfaceRoot& root, const Control::Ptr& control) {
         root.on_enabled_withdrawn(control);
     }
+    static void refresh_focus_ring(SurfaceRoot& root) { root.refresh_focus_ring(); }
     static void on_hit_test_transparency_changed(SurfaceRoot& root, const Control::Ptr& control) {
         root.on_hit_test_transparency_changed(control);
     }

@@ -78,6 +78,7 @@ public:
 
 protected:
     void on_mouse_down(MouseEventArgs& arguments) override;
+    void on_mouse_wheel(MouseEventArgs& arguments) override;
 
 private:
     Event<> dismissed_;

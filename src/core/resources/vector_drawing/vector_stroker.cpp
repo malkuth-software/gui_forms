@@ -336,7 +336,24 @@ void VectorStroker::stroke(const std::span<const Point> points, const std::span<
         pattern += dash;
         dash_lengths_valid = dash_lengths_valid && dash >= 0.0 && std::isfinite(dash);
     }
-    const bool dashed = !shape_.dashes.empty() && pattern > 0.0 && dash_lengths_valid && std::isfinite(pattern);
+    bool dashed = !shape_.dashes.empty() && pattern > 0.0 && dash_lengths_valid && std::isfinite(pattern);
+    coverage_scale_ = 1.0;
+    // A pattern shorter than a device pixel is a continuous line at its
+    // duty's coverage: stroked solid, so the work is the contour's, not one
+    // piece per authored dash. The duty counts the dashes the walk turns on
+    // (even indices, as stroke_dashed's parity reads them), each with the
+    // width its round or square caps add (half the width at either end), so
+    // a pattern of zero-length dots keeps its dots' coverage.
+    if (dashed && shape_.device_pixel > pattern && std::isfinite(shape_.device_pixel)) {
+        const bool capped = shape_.cap != stx_svg::LineCap::butt;
+        const double cap_extension = capped ? shape_.half_width * 2.0 : 0.0;
+        double on = 0.0;
+        for (std::size_t index = 0U; index < shape_.dashes.size(); index += 2U) {
+            on += shape_.dashes[index] + cap_extension;
+        }
+        coverage_scale_ = std::clamp(on / pattern, 0.0, 1.0);
+        dashed = false;
+    }
     std::size_t start = 0U;
     for (const FlattenedContour& contour : contours) {
         const std::size_t end = std::min(contour.end, points.size());

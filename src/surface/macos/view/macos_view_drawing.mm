@@ -40,11 +40,11 @@ void run_overlay_timer_tick(GUIFormsOverlayTimerTarget* object, NSTimer* sender)
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 // The front raster as a PNG (frame files and the frame capture): through the
-// raster's own encoder, or, while the window composes its outer band at
-// present time (owner ruling, 2026-12-04), with the band composed over a
-// copy, as presentFrame:... showed it.
+// raster's own encoder, or, while the window composes its outer band or its
+// focus ring at present time (owner ruling, 2026-12-04), with them composed
+// over a copy, as presentFrame:... showed it.
 std::vector<std::byte> encode_presented_raster(gui_forms::Window* model, const SkiaRaster& raster, double scale) {
-    if (model == nullptr || !(*model).band_presented() || raster.pixels() == nullptr || raster.pixel_width() == 0U ||
+    if (model == nullptr || !(*model).composes_at_present() || raster.pixels() == nullptr || raster.pixel_width() == 0U ||
         raster.pixel_height() == 0U) {
         return raster.encode_png();
     }
@@ -210,6 +210,13 @@ void release_band_strip(void* info, const void*, std::size_t) {
     // A nested event loop inside the draw would replace the lists this draw
     // indexes (audit M4): the second entry fails fast.
     const gui_forms::host::DrawReentryGuard reentry(_drawing, "macos.draw_retained_rect");
+    // The requests this draw answers; those made from here on (inside the
+    // draw) are the next draw's.
+    _drawRequested = _displayRequested;
+    _drawRequestedCount = _displayRequestedCount;
+    _drawRequestedWhole = _displayRequestedWhole;
+    _displayRequestedCount = 0U;
+    _displayRequestedWhole = NO;
     std::optional<MacCpuScope> cpuScope{};
     if (_cpuAttribution.enabled) {
         cpuScope.emplace(_cpuAttribution, 0U);
@@ -233,10 +240,11 @@ void release_band_strip(void* info, const void*, std::size_t) {
                  presentation:presentation.presented ? YES : NO
                      duration:presentation.elapsed_nanoseconds];
     }
-    // The band's layers show the raster beneath the strips: a draw that
-    // reached a strip composes that strip's layer again. Every strip the
-    // first time and after a change of the strips' geometry.
-    if (presentation.presented && (*_model).band_presented()) {
+    // The band's and the focus ring's layers show the raster beneath them:
+    // a draw that reached one composes it again, so new content and the ring
+    // over it reach the screen together. All of them the first time, and one
+    // whose place changed.
+    if (presentation.presented && (*_model).composes_at_present()) {
         const NSRect* drawnRects = nullptr;
         NSInteger drawnCount = 0;
         [self getRectsBeingDrawn:&drawnRects count:&drawnCount];
@@ -255,7 +263,13 @@ void release_band_strip(void* info, const void*, std::size_t) {
             areaCount = 1U;
         }
         [self presentBandLayers:NO areas:std::span<const GFRect>(drawnAreas.data(), areaCount)];
-    } else if (_bandLayersShown == YES && !(*_model).band_presented()) {
+        // What changed in them with the damage this draw presents.
+        if (!_bandOwed.empty()) {
+            const gui_forms::DamageRegion owed = std::move(_bandOwed);
+            _bandOwed.clear();
+            [self presentBandLayers:NO areas:owed.rectangles()];
+        }
+    } else if (_bandLayersShown == YES && !(*_model).composes_at_present()) {
         [self hideBandLayers];
     }
     // The window's draw trace (MCP inspect "draw"): AppKit's dirty
@@ -810,12 +824,12 @@ void release_band_strip(void* info, const void*, std::size_t) {
     const gui_forms::BlendHeatMapView heatMap = (*_model).blend_heat_map();
     const bool showsHeatMap = heatMap.mode == gui_forms::BlendStudyMode::overdraw_heat_map ||
                               heatMap.mode == gui_forms::BlendStudyMode::blend_heat_map;
-    // The outer band too (owner ruling, 2026-12-04): the paint leaves it out
-    // of the raster, and a draw that reaches its strips composes it, beneath
-    // the heat map and the outlines.
-    // While the band's own layers show it (presentBandLayers:areas:), they
-    // cover its strips: the view's draw composes no band beneath them.
-    const bool composesBand = (*_model).band_presented() && _bandLayersShown == NO;
+    // The outer band and the focus ring too (owner rulings, 2026-12-04 and
+    // 2026-12-15): the paint leaves them out of the raster, and a draw that
+    // reaches them composes them, beneath the heat map and the outlines.
+    // While their own layers show them (presentBandLayers:areas:), they
+    // cover these areas: the view's draw composes nothing beneath them.
+    const bool composesBand = (*_model).composes_at_present() && _bandLayersShown == NO;
     if ((overlay != nullptr || showsHeatMap || composesBand) && pixels != nullptr && _rasterHasContent == YES &&
         presentationSize.width > 0.0) {
         const std::size_t frameBytes = _raster.byte_size();
@@ -847,11 +861,11 @@ void release_band_strip(void* info, const void*, std::size_t) {
                 _presentBoxes.push_back(box);
             }
         }
-        // The band alone needs the scratch frame only where a box reaches a
-        // strip; elsewhere the raster is drawn as it is.
+        // The band and the ring need the scratch frame only where a box
+        // reaches one of their areas; elsewhere the raster is drawn as it is.
         bool needsScratch = overlay != nullptr || showsHeatMap;
         if (!needsScratch && composesBand) {
-            const std::array<gui_forms::DevicePixelRect, 4> strips = (*_model).band_device_strips(
+            const gui_forms::SurfaceRoot::PresentAreas strips = (*_model).present_areas(
                 frameScale, static_cast<std::uint32_t>(frameWidth), static_cast<std::uint32_t>(frameHeight));
             for (const gui_forms::DevicePixelRect& box : _presentBoxes) {
                 for (const gui_forms::DevicePixelRect& strip : strips) {
@@ -885,6 +899,12 @@ void release_band_strip(void* info, const void*, std::size_t) {
                 }
                 if (composesBand) {
                     (*_model).compose_band(target, frameScale, box);
+                    // This draw's pixels hold the band and the ring until
+                    // the view draws there again (hideBandLayers).
+                    _composedInView.add(GFRect{static_cast<double>(box.left) / frameScale,
+                                               static_cast<double>(box.top) / frameScale,
+                                               static_cast<double>(box.right - box.left) / frameScale,
+                                               static_cast<double>(box.bottom - box.top) / frameScale});
                 }
                 if (showsHeatMap) {
                     gui_forms::compose_blend_heat_map(target, heatMap, box);
@@ -903,6 +923,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
     // CoreGraphics draw below (copyFramePixels:), which AppKit clips to the
     // rectangles being drawn, so the whole raster is named as the damage.
     if (_rasterHasContent == YES && pixels != nullptr && liveDrawsSucceeded) {
+        [self decidePresentClip:dirtyRect plan:plan];
         gui_forms::host::presentation::PresentationShim& presenter = [self presenter];
         gui_forms::host::presentation::PresentFrame frame{};
         frame.source.pixels = static_cast<const std::byte*>(pixels);
@@ -971,7 +992,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
 // (CGImageCreateCopyWithProtectedDataProvider), and CoreAnimation wraps
 // those bytes in a Metal buffer to upload them (copy_image_to_texture). An
 // image of the whole raster therefore cost a whole-window copy and upload
-// on every frame, even for a focus ring pulse of a few thousand pixels
+// on every frame, even for a change of a few thousand pixels
 // (RING_COST.md part 3).
 //
 // A box narrow against the raster's row stride is packed into
@@ -991,8 +1012,12 @@ void release_band_strip(void* info, const void*, std::size_t) {
     }
     [CATransaction commit];
     _bandLayersShown = NO;
-    // The view's own draw composes the band again where it shows.
-    [self setNeedsDisplay:YES];
+    // What the view itself composed there, before the layers took over, is
+    // copied from the raster again. Elsewhere the view shows the raster.
+    for (const GFRect& area : _composedInView.rectangles()) {
+        [self setNeedsDisplayInRect:NSMakeRect(area.x, area.y, area.width, area.height)];
+    }
+    _composedInView.clear();
 }
 
 - (gui_forms::host::macos::MacBandStripBuffer*)lendBandStripBuffer:(std::size_t)size {
@@ -1005,8 +1030,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
     }
     if (free == nullptr) {
         // Every buffer is still shown or held: one more, kept for reuse
-        // (four strips, each held until its next contents commit, need a
-        // handful).
+        // (each area holds one until its next contents commit).
         free = new gui_forms::host::macos::MacBandStripBuffer();
         _bandStripBuffers.push_back(free);
     }
@@ -1032,7 +1056,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
     const std::uint32_t frameWidth = _raster.pixel_width();
     const std::uint32_t frameHeight = _raster.pixel_height();
     const NSSize viewSize = self.bounds.size;
-    const bool composable = _model && (*_model).band_presented() && _rasterHasContent == YES && raster != nullptr &&
+    const bool composable = _model && (*_model).composes_at_present() && _rasterHasContent == YES && raster != nullptr &&
                             frameWidth != 0U && frameHeight != 0U && viewSize.width > 0.0 && viewSize.height > 0.0;
     if (!composable) {
         [self hideBandLayers];
@@ -1044,8 +1068,12 @@ void release_band_strip(void* info, const void*, std::size_t) {
     }
     const double frameScale = static_cast<double>(frameWidth) / viewSize.width;
     const double pointsPerPixel = viewSize.width / static_cast<double>(frameWidth);
-    const std::array<gui_forms::DevicePixelRect, 4> devices =
-        (*_model).band_device_strips(frameScale, frameWidth, frameHeight);
+    // The band's strips, then the focus ring's pieces: a later layer lies
+    // over an earlier one. The slots past the count stay hidden.
+    std::array<gui_forms::DevicePixelRect, gui_forms::SurfaceRoot::PresentAreas::capacity()> devices{};
+    const gui_forms::SurfaceRoot::PresentAreas presentAreas =
+        (*_model).present_areas(frameScale, frameWidth, frameHeight);
+    std::copy(presentAreas.begin(), presentAreas.end(), devices.begin());
     if (_bandLayers == nil) {
         NSMutableArray<CALayer*>* const made = [NSMutableArray arrayWithCapacity:devices.size()];
         // No implicit animation of what the band shows or where.
@@ -1064,15 +1092,8 @@ void release_band_strip(void* info, const void*, std::size_t) {
         _bandLayers = made;
         _bandLayersShown = NO;
     }
-    // Every strip when they are not showing yet or the strips moved.
-    bool whole = all == YES || _bandLayersShown == NO;
-    for (std::size_t index = 0U; index < devices.size(); ++index) {
-        const gui_forms::DevicePixelRect& device = devices[index];
-        const gui_forms::DevicePixelRect& before = _bandLayerDevices[index];
-        const bool same = device.left == before.left && device.top == before.top && device.right == before.right &&
-                          device.bottom == before.bottom;
-        whole = whole || !same;
-    }
+    // Every area when they are not showing yet.
+    const bool whole = all == YES || _bandLayersShown == NO;
     // An opaque window's layers are opaque, as the view's copy is (our
     // buffers go out opaque); alpha only with a granted backdrop (T5).
     const bool windowOpaque = self.window == nil || self.window.opaque == YES;
@@ -1086,7 +1107,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
     // flips back, so a strip's first row shows at its top.
     const BOOL hostFlipped = host.contentsAreFlipped;
     const std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
-    std::array<GFRect, 4> composed{};
+    std::array<GFRect, gui_forms::SurfaceRoot::PresentAreas::capacity()> composed{};
     std::size_t composedCount = 0U;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -1102,7 +1123,8 @@ void release_band_strip(void* info, const void*, std::size_t) {
                              static_cast<double>(device.top) * pointsPerPixel,
                              static_cast<double>(device.right - device.left) * pointsPerPixel,
                              static_cast<double>(device.bottom - device.top) * pointsPerPixel};
-        bool meets = whole;
+        // One that moved is composed at its new place.
+        bool meets = whole || !(device == _bandLayerDevices[index]);
         for (const GFRect& area : areas) {
             meets = meets || !GFRect::intersection(area, logical).empty();
         }
@@ -1118,7 +1140,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
         gui_forms::host::macos::MacBandStripBuffer* const buffer = [self lendBandStripBuffer:stripBytes];
         std::byte* const pixels = (*buffer).bytes.data();
         for (std::size_t row = 0U; row < rows; ++row) {
-            // Row `row` of the strip: inside the raster (band_device_strips
+            // Row `row` of the strip: inside the raster (present_areas
             // clips to the frame) and inside the bytes sized above.
             // index: a strip row, within both buffers.
             std::memcpy(pixels + row * stripRow,
@@ -1204,7 +1226,16 @@ void release_band_strip(void* info, const void*, std::size_t) {
     const CGRect clipBounds = CGContextGetClipBoundingBox(context);
     std::array<PresentBox, 8> boxes{};
     std::size_t boxCount = 0U;
-    if (drawnRects != nullptr && drawnCount > 0 && static_cast<std::size_t>(drawnCount) <= boxes.size()) {
+    // Only what this view asked for, where AppKit's rectangles are its
+    // coalesced bounding box (decidePresentClip:plan:): the layer keeps its
+    // pixels elsewhere.
+    if (_presentClipCount > 0U && _presentClipCount <= boxes.size()) {
+        for (std::size_t index = 0U; index < _presentClipCount; ++index) {
+            if (!add_present_box(_presentClip[index], scaleX, scaleY, fullWidth, fullHeight, boxes, boxCount)) {
+                break;
+            }
+        }
+    } else if (drawnRects != nullptr && drawnCount > 0 && static_cast<std::size_t>(drawnCount) <= boxes.size()) {
         for (NSInteger index = 0; index < drawnCount; ++index) {
             if (!add_present_box(NSRectToCGRect(drawnRects[index]), scaleX, scaleY, fullWidth, fullHeight, boxes,
                                  boxCount)) {
@@ -1239,6 +1270,9 @@ void release_band_strip(void* info, const void*, std::size_t) {
     const std::chrono::steady_clock::time_point drawStarted =
         std::chrono::steady_clock::now();
     CGContextSaveGState(context);
+    if (_presentClipCount > boxes.size()) {
+        CGContextClipToRects(context, _presentClip.data(), _presentClipCount);
+    }
     CGContextSetBlendMode(context, kCGBlendModeCopy);
     CGContextTranslateCTM(context, 0.0, presentationSize.height);
     CGContextScaleCTM(context, 1.0, -1.0);
@@ -1295,6 +1329,47 @@ void release_band_strip(void* info, const void*, std::size_t) {
         std::chrono::steady_clock::now();
     _cgReleasePhase.record(drawEnded, releaseEnded);
     return drawn;
+}
+
+// This draw's clip for the copy (_presentClip): the rectangles the view
+// asked for since the last draw, when AppKit's request is only their
+// coalesced bounding box (a layer-backed view's requests are coalesced) over
+// a raster and a layer that hold the last presentation; none, which copies
+// all AppKit asked for, otherwise.
+- (void)decidePresentClip:(NSRect)dirtyRect plan:(const MacDrawPlan&)plan {
+    _presentClipCount = 0U;
+    // The layer keeps its earlier pixels only when the view is opaque; the
+    // raster holds the last presentation only when it was reusable. A
+    // whole-view request (the view's own, or AppKit's: an exposure, a new
+    // backing, a capture) copies everything.
+    const NSRect bounds = self.bounds;
+    if (!self.opaque || !plan.reusable_raster || _drawRequestedWhole == YES || _drawRequestedCount == 0U ||
+        NSContainsRect(dirtyRect, bounds)) {
+        return;
+    }
+    const double scale = plan.extent.scale;
+    // Each request outward to whole device pixels, as AppKit draws them.
+    GFRect requestedBounds{};
+    for (std::size_t index = 0U; index < _drawRequestedCount; ++index) {
+        const GFRect aligned = gui_forms::detail::align_damage_outward(_drawRequested[index], scale);
+        _presentClip[index] = CGRectMake(aligned.x, aligned.y, aligned.width, aligned.height);
+        requestedBounds = index == 0U ? aligned : GFRect::united(requestedBounds, aligned);
+    }
+    // AppKit asks for no more than the requests' bounding box (within a
+    // device pixel) when it only coalesced them; a rectangle outside it is
+    // AppKit's own, and the draw copies everything.
+    const double pixel = scale > 0.0 ? 1.0 / scale : 1.0;
+    const NSRect box = NSMakeRect(requestedBounds.x - pixel, requestedBounds.y - pixel,
+                                  requestedBounds.width + 2.0 * pixel, requestedBounds.height + 2.0 * pixel);
+    const NSInteger drawnCount = plan.drawn_count;
+    const NSInteger checkedCount = drawnCount == 0 ? 1 : drawnCount;
+    for (NSInteger index = 0; index < checkedCount; ++index) {
+        const NSRect drawn = drawnCount == 0 ? dirtyRect : plan.drawn_rects[index];
+        if (!NSContainsRect(box, drawn)) {
+            return;
+        }
+    }
+    _presentClipCount = _drawRequestedCount;
 }
 
 // The shim with the copy path, the macOS host's only path (the IOSurface

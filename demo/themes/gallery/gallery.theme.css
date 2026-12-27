@@ -67,6 +67,12 @@
    its rows and group headings are shell chrome, so it names the control
    role (the headings draw at the list's bold). */
 .navigation-list { font-family: control; }
+/* Each page's row is at least a 24-unit target (WCAG 2.5.8). */
+.navigation-list::part(cell) { min-height: 24px; }
+/* A list's or a tree list's rows stacked with no space between them meet
+   the target-size minimum by their size (the Hit areas page's mail lists). */
+.target-rows::part(cell) { min-height: 24px; }
+.target-rows::part(row) { min-height: 24px; }
 .menu-bar-type { font-size: 11.5px; font-weight: 400; letter-spacing: 0.12px; }
 
 /* Canvas grounds of the Gallery pages, moved from page code. The controls are

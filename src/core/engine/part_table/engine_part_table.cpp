@@ -692,7 +692,7 @@ void EnginePartTable::drop_cached_raster(CachedPartRaster& cached) noexcept {
     }
     // A shared raster counts against the shared bakes' budget, not this one.
     if (!cached.shared) {
-        statistics_.bytes = statistics_.bytes - (*cached.raster).pixels().size();
+        statistics_.bytes = statistics_.bytes - (*cached.raster).held_bytes();
         statistics_.rasters = statistics_.rasters - 1U;
     }
     unlist_raster(cached);
@@ -768,7 +768,7 @@ bool EnginePartTable::raster_current(const EnginePartRecord& record, const PartR
 
 void EnginePartTable::clear_shared_bakes() noexcept {
     for (const SharedBake& held : shared_bakes_) {
-        statistics_.shared_bytes = statistics_.shared_bytes - (*held.cached.raster).pixels().size();
+        statistics_.shared_bytes = statistics_.shared_bytes - (*held.cached.raster).held_bytes();
     }
     shared_bakes_.clear();
     statistics_.shared_rasters = 0U;
@@ -802,7 +802,7 @@ void EnginePartTable::clear_image_variants() noexcept {
 }
 
 void EnginePartTable::forget_variant(const HeldImageVariant& held) noexcept {
-    statistics_.shared_bytes = statistics_.shared_bytes - (*held.raster).pixels().size();
+    statistics_.shared_bytes = statistics_.shared_bytes - (*held.raster).held_bytes();
     if (held.request.procedural.present()) {
         statistics_.procedural_patterns = statistics_.procedural_patterns - 1U;
     } else {
@@ -837,7 +837,7 @@ void EnginePartTable::make_shared_room(const std::size_t incoming) noexcept {
         // Order does not matter: move the last entry into the hole. A part
         // using the evicted raster keeps it alive until it draws again.
         if (!shared_bakes_.empty() && bake_used <= variant_used) {
-            statistics_.shared_bytes = statistics_.shared_bytes - (*shared_bakes_[oldest_bake].cached.raster).pixels().size();
+            statistics_.shared_bytes = statistics_.shared_bytes - (*shared_bakes_[oldest_bake].cached.raster).held_bytes();
             statistics_.shared_rasters = statistics_.shared_rasters - 1U;
             if (oldest_bake + 1U != shared_bakes_.size()) {
                 shared_bakes_[oldest_bake] = std::move(shared_bakes_.back());
@@ -869,7 +869,7 @@ void EnginePartTable::hold_window_backplane(const BackplaneRegion& region, const
     window_backplane_.region = region;
     window_backplane_.generation = generation;
     statistics_.backplane_images = image ? 1U : 0U;
-    statistics_.window_backplane_bytes = image ? (*image).pixels().size() : 0U;
+    statistics_.window_backplane_bytes = image ? (*image).held_bytes() : 0U;
 }
 
 stxlib::Optional<PartRecordHandle> EnginePartTable::handle_in_slot(const std::size_t slot) const noexcept {
@@ -1010,7 +1010,7 @@ void EnginePartTable::count_image_mask_fallback(const PartRasterRequest& request
 bool EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
                                    const std::uint64_t paint_sequence) {
     // A variant larger than the whole budget is not held.
-    const std::size_t bytes = (*made).pixels().size();
+    const std::size_t bytes = (*made).held_bytes();
     if (bytes > shared_bake_budget_bytes) {
         return false;
     }
@@ -1075,7 +1075,7 @@ PatternGeneration EnginePartTable::generate_pattern(const std::uint64_t paint_se
                 index = index + 1U;
                 continue;
             }
-            statistics_.shared_bytes = statistics_.shared_bytes - (*shared_bakes_[index].cached.raster).pixels().size();
+            statistics_.shared_bytes = statistics_.shared_bytes - (*shared_bakes_[index].cached.raster).held_bytes();
             statistics_.shared_rasters = statistics_.shared_rasters - 1U;
             if (index + 1U != shared_bakes_.size()) {
                 shared_bakes_[index] = std::move(shared_bakes_.back());
@@ -1168,7 +1168,7 @@ bool EnginePartTable::make_finish_tile_room(const std::size_t incoming, const st
         if (!found) {
             return false;
         }
-        statistics_.finish_tile_bytes = statistics_.finish_tile_bytes - (*finish_tiles_[oldest].raster).pixels().size();
+        statistics_.finish_tile_bytes = statistics_.finish_tile_bytes - (*finish_tiles_[oldest].raster).held_bytes();
         statistics_.finish_tiles = statistics_.finish_tiles - 1U;
         statistics_.finish_tile_evictions = statistics_.finish_tile_evictions + 1U;
         if (oldest + 1U != finish_tiles_.size()) {
@@ -1354,7 +1354,7 @@ std::shared_ptr<PartRaster> EnginePartTable::shared_bake(const PartRasterRequest
             image_revision = (*request.target.images).snapshot().revision;
         }
     }
-    const std::size_t bytes = (*baked).pixels().size();
+    const std::size_t bytes = (*baked).held_bytes();
     // lend_image_variants may have held an image variant, and making room
     // for it evicts shared bakes by moving the last into the hole, so the
     // index found before the bake may name another bake or none
@@ -1369,7 +1369,7 @@ std::shared_ptr<PartRaster> EnginePartTable::shared_bake(const PartRasterRequest
     if (found != shared_bakes_.size()) {
         // Baked again in place of the stale one.
         SharedBake& replaced = shared_bakes_[found];
-        statistics_.shared_bytes = statistics_.shared_bytes - (*replaced.cached.raster).pixels().size() + bytes;
+        statistics_.shared_bytes = statistics_.shared_bytes - (*replaced.cached.raster).held_bytes() + bytes;
         replaced.cached.raster = baked;
         keep_request(replaced.cached, request, std::move(material), image_revision);
         replaced.cached.awaited_patterns = drew_ground;
@@ -1519,10 +1519,57 @@ RasterOutcome EnginePartTable::draw(const PartRasterRequest& request, PrimitiveP
     return outcome;
 }
 
+EnginePartTable::SlicedDraw EnginePartTable::draw_sliced(const PartRasterRequest& request,
+                                                         const std::uint64_t paint_sequence, const bool refresh,
+                                                         stxlib::Optional<std::uint64_t>& awaited) {
+    awaited.reset();
+    SlicedDraw drawn{};
+    if (request.extent.width == 0U || request.extent.height == 0U) {
+        return drawn;
+    }
+    const EnginePrimitive& primitive = *request.primitive;
+    const PrimitiveSlicePlan plan = primitive.slice_plan(request.parameters, request.target, request.extent);
+    const bool across = plan.across.outcome == SliceAxisOutcome::sliced;
+    const bool down = plan.down.outcome == SliceAxisOutcome::sliced;
+    if (!plan.slices || (!across && !down)) {
+        return drawn;
+    }
+    drawn.applies = true;
+    // Counted as draw() counts an assembled part: each axis kept whole.
+    const std::uint64_t kept_whole = static_cast<std::uint64_t>(!across) + static_cast<std::uint64_t>(!down);
+    statistics_.slice_axis_fallbacks = statistics_.slice_axis_fallbacks + kept_whole;
+    PartRasterRequest reference = request;
+    reference.target.logical_size = plan.reference_size;
+    reference.extent = plan.reference_extent;
+    const std::shared_ptr<const PartRaster> held =
+        shared_bake(reference, paint_sequence, refresh, SharedUse::slice_reference, awaited);
+    if (!held) {
+        return drawn;
+    }
+    drawn.raster = PartRaster::create_sliced(held, detail::part_raster_slices(plan), request.extent);
+    return drawn;
+}
+
 PartRasterResult EnginePartTable::raster_without_record(const PartRasterRequest& request,
                                                         const std::uint64_t paint_sequence) {
     if (request.primitive == nullptr) {
         return PartRasterResult{nullptr, PartRasterStatus::refused};
+    }
+    {
+        // A part its primitive slices: its reference through its slices.
+        stxlib::Optional<std::uint64_t> sliced_awaited{};
+        const SlicedDraw sliced = draw_sliced(request, paint_sequence, false, sliced_awaited);
+        if (sliced.applies) {
+            if (!sliced.raster) {
+                return PartRasterResult{nullptr, PartRasterStatus::refused};
+            }
+            if (sliced_awaited.present()) {
+                unrecorded_awaited_ = true;
+                ++unrecorded_awaits_;
+            }
+            statistics_.uncached = statistics_.uncached + 1U;
+            return PartRasterResult{sliced.raster, PartRasterStatus::uncached};
+        }
     }
     std::shared_ptr<PartRaster> storage = PartRaster::create(request.extent, request.target.scale);
     if (!storage) {
@@ -1609,11 +1656,48 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
         return PartRasterResult{held, PartRasterStatus::shared};
     }
 
+    // A part its primitive slices keeps no pixels of its own: it is drawn
+    // as the shared slice reference through its slices (E7r), so every
+    // part of one material, state and scale shares the reference's pixels
+    // whatever its size, and a recorded command showing it keeps only the
+    // reference alive.
+    {
+        stxlib::Optional<std::uint64_t> sliced_awaited{};
+        const SlicedDraw sliced = draw_sliced(request, paint_sequence, refresh, sliced_awaited);
+        if (sliced.applies) {
+            if (!sliced.raster) {
+                return PartRasterResult{nullptr, PartRasterStatus::refused};
+            }
+            std::optional<SurfaceMaterial> sliced_material{};
+            std::uint64_t sliced_revision = 0U;
+            if (request.target.material != nullptr) {
+                sliced_material = *request.target.material;
+                if (request.target.images != nullptr) {
+                    sliced_revision = (*request.target.images).snapshot().revision;
+                }
+            }
+            drop_raster(part);
+            cached.raster = sliced.raster;
+            cached.shared = false;
+            // Counted as a raster drawn into new storage (its view), as an
+            // assembled raster was: every request drawn is one count.
+            statistics_.bytes = statistics_.bytes + (*sliced.raster).held_bytes();
+            statistics_.rasters = statistics_.rasters + 1U;
+            statistics_.storage_allocations = statistics_.storage_allocations + 1U;
+            list_raster_newest(cached, paint_sequence);
+            keep_request(cached, request, std::move(sliced_material), sliced_revision);
+            cached.awaited_patterns = sliced_awaited;
+            cached.raster_generation = part.generation;
+            cached.raster_table_generation = raster_table_generation_;
+            return PartRasterResult{sliced.raster, PartRasterStatus::new_storage};
+        }
+    }
+
     // Choose the storage. The cached raster is rewritten only when the cache
     // holds its one reference: a recorded command still showing it keeps
     // its pixels.
     const std::size_t bytes = raster_bytes(request.extent);
-    const bool reusable = cached.raster && !cached.shared && cached.extent == request.extent &&
+    const bool reusable = cached.raster && !cached.shared && !(*cached.raster).sliced() && cached.extent == request.extent &&
                           (*cached.raster).scale() == request.target.scale && cached.raster.use_count() == 1;
     std::shared_ptr<PartRaster> storage{};
     PartRasterStatus status = PartRasterStatus::reused_storage;

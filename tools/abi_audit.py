@@ -156,12 +156,20 @@ def strip_comments(text: str) -> str:
 
 
 def remove_platform_block(text: str, findings: list[Finding]) -> str:
-    begin: int = text.find("/* gf:platform-begin */")
-    end: int = text.find("/* gf:platform-end */")
-    if begin < 0 or end < begin:
-        findings.append(Finding("dialect", "the header needs one gf:platform-begin/end block"))
-        return text
-    return text[:begin] + text[end:]
+    """Remove each gf:platform-begin/end block; the header has at least one."""
+    opening: str = "/* gf:platform-begin */"
+    closing: str = "/* gf:platform-end */"
+    begin: int = text.find(opening)
+    if begin < 0:
+        findings.append(Finding("dialect", "the header needs a gf:platform-begin/end block"))
+    while begin >= 0:
+        end: int = text.find(closing, begin)
+        if end < 0:
+            findings.append(Finding("dialect", "a gf:platform-begin has no gf:platform-end"))
+            return text
+        text = text[:begin] + text[end + len(closing):]
+        begin = text.find(opening)
+    return text
 
 
 def remove_conditional_blocks(text: str) -> str:
@@ -225,7 +233,7 @@ def parse_directives(text: str, declarations: Declarations, findings: list[Findi
             continue
         # The C consumer-macro shield's two include lines (tools/consumer_shield.py)
         # declare nothing.
-        if re.fullmatch(r"#(ifndef|define)\s+GUI_FORMS_C_GF_ABI(_CLASSES)?_H|#endif|#include <stdint\.h>"
+        if re.fullmatch(r"#(ifndef|define)\s+GUI_FORMS_C_GF_ABI(_BASIC|_GUEST|_CLASSES)?_H|#endif|#include <stdint\.h>"
                         r'|#include "gui_forms/c/gf_c_shield_(begin|end)\.h"', stripped):
             continue
         findings.append(Finding("dialect", f"directive outside the header dialect: {stripped}"))
@@ -392,8 +400,10 @@ def parse_statement(statement: str, declarations: Declarations, findings: list[F
 
 
 # The headers gf_abi.h includes, each once, by the include line it spells:
-# their text is read in its place (since 1.3, the class tables).
-INCLUDED_HEADERS: tuple[str, ...] = ("gui_forms/c/gf_abi_classes.h",)
+# their text is read in its place (the basic declarations, the guest
+# automation record and, since 1.3, the class tables).
+INCLUDED_HEADERS: tuple[str, ...] = (
+    "gui_forms/c/gf_abi_basic.h", "gui_forms/c/gf_abi_guest.h", "gui_forms/c/gf_abi_classes.h")
 
 
 def splice_includes(text: str, header: Path, findings: list[Finding]) -> tuple[str, list[str]]:
@@ -402,6 +412,8 @@ def splice_includes(text: str, header: Path, findings: list[Finding]) -> tuple[s
     The included header lives beside gf_abi.h; it is part of the audited
     interface, so its records, constants and slots enter the manifest. Any
     other quoted include is outside the dialect (parse_directives reports it).
+    An included header may itself name one already read (gf_abi_guest.h
+    stands on gf_abi_basic.h): that line adds nothing and is dropped.
     """
     spliced: list[str] = []
     included: list[str] = []
@@ -415,8 +427,12 @@ def splice_includes(text: str, header: Path, findings: list[Finding]) -> tuple[s
         if found.group(1) in included or not path.exists():
             findings.append(Finding("dialect", f"#include \"{found.group(1)}\": included twice or missing"))
             continue
+        nested: str = ""
+        for nested in path.read_text(encoding="utf-8").split("\n"):
+            repeated: re.Match[str] | None = re.fullmatch(r'\s*#include "([\w/.]+)"\s*', nested)
+            if repeated is None or repeated.group(1) not in included:
+                spliced.append(nested)
         included.append(found.group(1))
-        spliced.append(path.read_text(encoding="utf-8"))
     return "\n".join(spliced), included
 
 

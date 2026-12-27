@@ -57,12 +57,15 @@
 #include "include/effects/SkDashPathEffect.h"
 #include "include/effects/SkShaderMaskFilter.h"
 #include "include/effects/SkGradient.h"
+#include "stx_skia/blit_kernels.hpp"
+#include "stx_skia/process_scope.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include "stxlib/rounding.hpp"
 
 #include <stxlib/conv.hpp>
 #include <stxlib/files.hpp>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/result.hpp>
 #include <algorithm>
@@ -76,6 +79,7 @@
 #include <filesystem>
 #include <limits>
 #include <memory>
+#include <new>
 #include <optional>
 #include <span>
 #include <string>
@@ -88,6 +92,37 @@
 
 namespace gui_forms::render {
 namespace {
+
+// Skia's process state (its caches, singletons and SkOnce results, filled
+// under its own locks) is kept for the process: stx_skia opens STXlib's
+// process scope wherever it fills it (stx_skia/process_scope.hpp), so a
+// managed thread's draw never leaves the process holding its arena. The
+// same scope spans every SkMutex hold, so it is also a foreign lock
+// (stxlib::ForeignLockScope): a ManagedThread is never taken at a safe
+// point while it holds one, so no kill strands Skia's locks.
+struct SkiaProcessScope final {
+    stxlib::ProcessHeapScope heap;
+    stxlib::ForeignLockScope foreign;
+};
+static_assert(sizeof(SkiaProcessScope) <= 8U && alignof(SkiaProcessScope) <= 8U,
+              "stx_skia's scope storage holds STXlib's scopes");
+
+void open_skia_process_scope(void* const storage) noexcept {
+    static_cast<void>(::new (storage) SkiaProcessScope());
+}
+
+void close_skia_process_scope(void* const storage) noexcept {
+    SkiaProcessScope& held = *std::launder(static_cast<SkiaProcessScope*>(storage));
+    held.~SkiaProcessScope();
+}
+
+bool install_skia_process_scope() noexcept {
+    stx_skia::ProcessScopeHooks hooks;
+    hooks.open = &open_skia_process_scope;
+    hooks.close = &close_skia_process_scope;
+    stx_skia::set_process_scope_hooks(hooks);
+    return true;
+}
 
 // The images that ship with GUI.Forms (bundled_images.hpp), decoded once for
 // the process and shared by every raster: a raster keeps a reference to the
@@ -546,6 +581,71 @@ SkRect snapped_box(const SnapTransform& transform, const Rect rect, SkPaint& pai
 Rect outset_rect(const Rect rect, const double amount) noexcept {
     const Rect result{rect.x - amount, rect.y - amount, rect.width + amount * 2.0, rect.height + amount * 2.0};
     return result;
+}
+
+// An immediate call as the frame kernels take it (SkiaRaster::Impl::
+// kernel_draw): its route kind and colour; the caller adds its payload.
+frame::FrameKernelInput kernel_input(const frame::FrameRouteKind kind, const Color colour) noexcept {
+    frame::FrameKernelInput input{};
+    input.kind = kind;
+    input.colour = colour;
+    return input;
+}
+
+// A stroked call's input: `style` is its stroke, its colour the stroke's.
+frame::FrameKernelInput stroke_input(const frame::FrameRouteKind kind, const StrokeStyle& style) noexcept {
+    frame::FrameKernelInput input = kernel_input(kind, style.color);
+    input.stroke = style;
+    return input;
+}
+
+// How far a stroke in `style` can reach past its geometry, in own units:
+// half its width times the larger of its miter limit and a square cap's
+// diagonal, and one unit more.
+double stroke_reach(const StrokeStyle& style) noexcept {
+    const double half = std::fabs(style.width) * 0.5;
+    const double reach = half * std::max(style.miter_limit, 1.5) + 1.0;
+    return reach;
+}
+
+// The own rectangle a call over `bounds` can touch, `reach` outside it.
+Rect reach_of(const Rect bounds, const double reach) noexcept {
+    const Rect reached = outset_rect(bounds, reach);
+    return reached;
+}
+
+// The bounds of `points`' finite points; empty when none is.
+Rect finite_bounds(const std::span<const Point> points) noexcept {
+    bool any = false;
+    double left = 0.0;
+    double top = 0.0;
+    double right = 0.0;
+    double bottom = 0.0;
+    for (const Point point : points) {
+        if (!std::isfinite(point.x) || !std::isfinite(point.y)) {
+            continue;
+        }
+        if (!any) {
+            left = point.x;
+            right = point.x;
+            top = point.y;
+            bottom = point.y;
+            any = true;
+            continue;
+        }
+        left = std::min(left, point.x);
+        right = std::max(right, point.x);
+        top = std::min(top, point.y);
+        bottom = std::max(bottom, point.y);
+    }
+    const Rect bounds{left, top, right - left, bottom - top};
+    return bounds;
+}
+
+// A uniform corner radius as the four a paint list's geometry holds.
+PaintCornerRadii uniform_corners(const double radius) noexcept {
+    const PaintCornerRadii radii{radius, radius, radius, radius};
+    return radii;
 }
 
 // The largest font file registration accepts; the registry refuses larger data too.
@@ -1310,6 +1410,23 @@ public:
         }
     };
 
+    // A shaped clip's outline (clip_rounded_rect, clip_rounded_rect_corners,
+    // clip_path) in its own coordinates and the device map it was set under,
+    // as a paint list's clip shape item holds it (FrameKernelInput's clip_*
+    // fields): the frame kernels clip an immediate draw to Skia's
+    // antialiased clip of it, as they clip a batch's items (frame_kernel.cpp
+    // skia_clip_mask). Made once per clip call and shared, unchanged, by the
+    // save levels that copy the clip state.
+    struct ShapedClipOutline final {
+        detail::PaintOutline outline{detail::PaintOutline::rounded_rect};
+        Rect rect{};
+        PaintCornerRadii radii{};
+        std::vector<PaintPathVerb> verbs{};
+        std::vector<Point> points{};
+        PolygonFillRule fill_rule{PolygonFillRule::nonzero};
+        detail::PaintMap map{};
+    };
+
     // ADR-004 text clipping: the device clip that text compositing honours,
     // one entry per canvas save level from text_clip_base upward. Skia cannot
     // report a clip's fractional edges, so SkiaRaster records them itself.
@@ -1354,6 +1471,19 @@ public:
         // composites assume, so they give way as under a path clip. `rect`
         // holds the clips' device bounds.
         bool transformed{};
+        // The shaped clips in force, and the innermost one's outline (null
+        // when it could not be described, a clip under a map that is not a
+        // scale and translation). Under one with its outline the immediate
+        // draws take the frame kernels (kernel_draw); under more than one
+        // they give way to Skia's clip, as a batch's items under nested
+        // shaped clips give way to the painter (frame_kernel_takes).
+        std::uint32_t shaped_clips{};
+        std::shared_ptr<const ShapedClipOutline> outline{};
+        // The rectangle clips alone (`rect` before any shaped clip's bounds
+        // cut it): the clip a batch's item under a shaped clip carries
+        // beside the clip's outline (FrameKernelInput::clip), which the
+        // kernels' clip of the outline then cuts, antialiased.
+        SkRect rect_clips{};
     };
     std::vector<TextClipState> text_clips;
     std::int32_t text_clip_base{};
@@ -1424,6 +1554,7 @@ public:
         text_clips.clear();
         TextClipState base{};
         base.rect = SkRect::MakeIWH(target.imageInfo().width(), target.imageInfo().height());
+        base.rect_clips = base.rect;
         if (region != nullptr) {
             base.region_limited = true;
             base.region = *region;
@@ -1512,7 +1643,13 @@ public:
     // parent canvas's recorded clips and save floor while its own surface
     // is drawn.
     struct GroupLevel final {
+        // The isolation surface, sized to the group's device rectangle (its
+        // bounds within the recorded clip, the damage among them), reused
+        // while it holds the next group of this depth, and trimmed at the
+        // frame's end (trim_groups).
         sk_sp<SkSurface> surface;
+        // The largest device area a group of this depth took this frame.
+        std::int64_t frame_area{};
         bool isolated{};
         SkIRect device{};
         double opacity{};
@@ -1569,6 +1706,47 @@ public:
     // The canvas clip as disjoint device rectangles for the kernels
     // (FrameTarget::clip_rects), reused from batch to batch.
     std::vector<Rect> frame_clip_rects{};
+    // One immediate call drawn by the frame kernels (FrameGenerator::
+    // draw_now): the arithmetic a frame batch's items take (ADR-004), so a
+    // call gives the same pixels on a window's batch and on a framebuffer.
+    // `input` holds the call's kind and payload in own coordinates and
+    // `reach` the own rectangle it can touch; the map, the clip, the shaped
+    // clip and the target are the canvas's, set here. False, nothing drawn,
+    // where the canvas cannot be addressed as premultiplied (or opaque)
+    // BGRA8, its clips are unknown, a path clip no mask describes, a
+    // turning transform group or nested shaped clips are in force, the map
+    // is not a scale and translation, or the kernel refuses the call: the
+    // caller then draws it through Skia, as a batch's default does.
+    bool kernel_draw(SkCanvas& target, frame::FrameKernelInput& input, Rect reach);
+    // A shaped clip set on `target`: counted on its clip state, its outline
+    // kept there under the canvas's map (none under a map that is not a
+    // scale and translation).
+    void note_shaped_clip(SkCanvas& target, ShapedClipOutline outline);
+    // A clip_path's outline: a copy of the path (own coordinates) and its rule.
+    [[nodiscard]] static ShapedClipOutline path_outline(PaintPathView path, PolygonFillRule rule);
+    // kernel_draw's clip rectangles, reused; the outline the kernels' clip
+    // mask was last built for, held so that its address (the mask's
+    // identity in the scratch) is not reused while the scratch keeps it.
+    std::vector<Rect> kernel_clip_rects{};
+    std::shared_ptr<const ShapedClipOutline> kernel_clip_held{};
+    // A path built for one call (polygons, bands, polylines, segments),
+    // and a gradient's ramp sampled for one call; reused, grown, never
+    // shrunk.
+    PaintPath kernel_path{};
+    detail::GradientRamp kernel_ramp{};
+    // The stops kernel_ramp was sampled from: a call with the same stops
+    // (a list of cells in one gradient) reuses the ramp.
+    std::vector<GradientStop> kernel_ramp_stops{};
+    // A gradient call by the frame kernels' gradient fill: `input` holds the
+    // gradient (kind, points, radii, spread) over own rectangle `rect`; its
+    // stops are sampled into a ramp as a paint list samples them
+    // (sample_gradient_ramp). False where kernel_draw is.
+    bool kernel_gradient(SkCanvas& target, frame::FrameKernelInput& input, Rect rect,
+                         std::span<const GradientStop> stops);
+    // A box shadow by the frame kernels' shadows (frame_shadow.hpp): false
+    // where kernel_draw is.
+    bool kernel_shadow(SkCanvas& target, Rect rect, double corner_radius, Point offset, double blur_radius,
+                       double spread, Color color, bool inset);
     std::size_t transform_depth{};
     std::size_t refused_transforms_open{};
     std::uint64_t transform_refusals{};
@@ -1630,6 +1808,34 @@ public:
             }
         }
         return nullptr;
+    }
+    // At a frame's end: a depth no group took this frame lets its surface
+    // go, and one whose surface is more than twice the largest group it
+    // took lets it go too, so the next frame makes one of the size it
+    // needs. A window-sized group therefore holds a window-sized surface
+    // only for the frames that draw it, never for the raster's life.
+    void trim_groups() noexcept {
+        for (GroupLevel& level : groups) {
+            if (level.surface) {
+                const std::int64_t held = static_cast<std::int64_t>((*level.surface).width()) *
+                                          static_cast<std::int64_t>((*level.surface).height());
+                if (level.frame_area == 0 || held > 2 * level.frame_area) {
+                    level.surface.reset();
+                }
+            }
+            level.frame_area = 0;
+        }
+    }
+    // The bytes the isolation surfaces hold now.
+    [[nodiscard]] std::uint64_t group_surface_bytes() const noexcept {
+        std::uint64_t bytes = 0U;
+        for (const GroupLevel& level : groups) {
+            if (level.surface) {
+                bytes += static_cast<std::uint64_t>((*level.surface).width()) *
+                         static_cast<std::uint64_t>((*level.surface).height()) * 4U;
+            }
+        }
+        return bytes;
     }
     // Ends every open group without compositing (a frame's start or end).
     void close_groups() noexcept {
@@ -2064,6 +2270,7 @@ public:
                                      const std::shared_ptr<const PartRaster>&, double) override {}
     void draw_image_region(ImageId, Rect, Rect, double) override {}
     void draw_image_region_sampled(ImageId, Rect, Rect, ImageSampling, double) override {}
+    void draw_image_projected(ImageId, Rect, const PaintQuad&, double) override {}
     void fill_image_pattern(ImageId, Size, Rect, Size, ImagePatternWrap, double) override {}
 
 private:
@@ -2106,6 +2313,9 @@ SkiaRaster::Impl::Preparer& SkiaRaster::Impl::begin_preparing(const double devic
 SkiaRaster::SkiaRaster() : impl_(std::make_unique<Impl>()) {
     // Selects stx_skia's SIMD tier for the process (stx_skia/simd.hpp) and installs its
     // kernels before the first draw; thread-safe and idempotent, so every raster calls it.
+    // Skia's process scope goes in first, once for the process.
+    static const bool skia_process_scope = install_skia_process_scope();
+    static_cast<void>(skia_process_scope);
     SkGraphics::Init();
     // The keeper's generators (drawing plan sub-plan 11), for keepers made
     // from here on; one stateless maker for the process.
@@ -2461,6 +2671,194 @@ std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
     return (*impl.generator()).draw(batch, target, *this);
 }
 
+bool SkiaRaster::Impl::kernel_draw(SkCanvas& target, frame::FrameKernelInput& input, const Rect reach) {
+    TextClipState* const state = current_text_clip(target);
+    if (state == nullptr || (*state).path_clipped || (*state).transformed || (*state).shaped_clips > 1U) {
+        return false;
+    }
+    const bool shaped = (*state).shaped_clips == 1U;
+    if (shaped && !(*state).outline) {
+        return false;
+    }
+    // The composites' kinds keep a rounded clip themselves and follow a path
+    // clip's mask (the coverage a batch's item follows): under a path clip
+    // with no mask they draw as they did.
+    const bool composite = input.kind == frame::FrameRouteKind::pixels_in_place ||
+                           input.kind == frame::FrameRouteKind::pixels_other ||
+                           input.kind == frame::FrameRouteKind::coverage_mask ||
+                           input.kind == frame::FrameRouteKind::glyphs;
+    const bool path_clip = shaped && (*(*state).outline).outline == detail::PaintOutline::path;
+    if (composite && path_clip) {
+        if (!(*state).mask) {
+            return false;
+        }
+        const ClipMaskStore& mask = *(*state).mask;
+        const std::size_t entries =
+            static_cast<std::size_t>(mask.bounds.width) * static_cast<std::size_t>(mask.bounds.height);
+        if (entries == 0U) {
+            return true;
+        }
+        input.clip_coverage = std::span<const std::uint16_t>(mask.data(), entries);
+        input.clip_left = mask.bounds.left;
+        input.clip_top = mask.bounds.top;
+        input.clip_width = mask.bounds.width;
+        input.clip_height = mask.bounds.height;
+    }
+    const std::optional<SkPixmap> peeked = target.peekPixels();
+    if (!peeked) {
+        return false;
+    }
+    const SkPixmap& pixels = *peeked;
+    const bool opaque = pixels.alphaType() == kOpaque_SkAlphaType;
+    if (pixels.colorType() != kBGRA_8888_SkColorType || (!opaque && pixels.alphaType() != kPremul_SkAlphaType) ||
+        pixels.width() <= 0 || pixels.height() <= 0) {
+        return false;
+    }
+    // The map as a paint list holds an item's (the frame's scale times the
+    // caller's translation, in double: snap_transform).
+    const SnapTransform transform = snap_transform_of(target);
+    if (!transform.axis_aligned) {
+        return false;
+    }
+    input.axis_aligned = true;
+    input.map_a = transform.scale_x;
+    input.map_d = transform.scale_y;
+    input.map_e = transform.translate_x;
+    input.map_f = transform.translate_y;
+    input.map_b = 0.0;
+    input.map_c = 0.0;
+    const double left = reach.x * input.map_a + input.map_e;
+    const double top = reach.y * input.map_d + input.map_f;
+    const double right = reach.right() * input.map_a + input.map_e;
+    const double bottom = reach.bottom() * input.map_d + input.map_f;
+    input.box = Rect{std::min(left, right), std::min(top, bottom), std::fabs(right - left), std::fabs(bottom - top)};
+    // Under a shaped clip, the rectangle clips alone: the kernels cut them
+    // by the clip's outline (or by its mask, or the composites' own rounded
+    // clip), as they do for a batch's item.
+    const SkRect& clip_rect = shaped ? (*state).rect_clips : (*state).rect;
+    input.clip = Rect{static_cast<double>(clip_rect.left()), static_cast<double>(clip_rect.top()),
+                      static_cast<double>(clip_rect.width()), static_cast<double>(clip_rect.height())};
+    if (shaped) {
+        const ShapedClipOutline& outline = *(*state).outline;
+        input.shaped_clip = true;
+        input.clip_geometry = true;
+        input.clip_nested = false;
+        input.clip_outline = outline.outline;
+        input.clip_rect = outline.rect;
+        input.clip_radii = outline.radii;
+        input.clip_verbs = std::span<const PaintPathVerb>(outline.verbs.data(), outline.verbs.size());
+        input.clip_points = std::span<const Point>(outline.points.data(), outline.points.size());
+        input.clip_fill_rule = outline.fill_rule;
+        input.clip_map = outline.map;
+        input.clip_identity = &outline;
+        kernel_clip_held = (*state).outline;
+    }
+    frame::FrameTarget frame_target{};
+    frame_target.pixels = static_cast<std::uint8_t*>(pixels.writable_addr());
+    frame_target.row_bytes = pixels.rowBytes();
+    frame_target.width = static_cast<std::uint32_t>(pixels.width());
+    frame_target.height = static_cast<std::uint32_t>(pixels.height());
+    frame_target.opaque = opaque;
+    if ((*state).region_limited) {
+        // Disjoint region rectangles, within the recorded clip (draw_frame's
+        // cut): no pixel is blended twice.
+        kernel_clip_rects.clear();
+        for (SkRegion::Iterator piece((*state).region); !piece.done(); piece.next()) {
+            const SkIRect area = piece.rect();
+            const Rect piece_rect{static_cast<double>(area.left()), static_cast<double>(area.top()),
+                                  static_cast<double>(area.width()), static_cast<double>(area.height())};
+            const Rect kept = Rect::intersection(input.clip, piece_rect);
+            if (!kept.empty()) {
+                kernel_clip_rects.push_back(kept);
+            }
+        }
+        frame_target.clipped = true;
+        frame_target.clip_rects = std::span<const Rect>(kernel_clip_rects.data(), kernel_clip_rects.size());
+        if (kernel_clip_rects.empty()) {
+            return true;
+        }
+    }
+    const bool drawn = (*generator()).draw_now(input, frame_target);
+    return drawn;
+}
+
+SkiaRaster::Impl::ShapedClipOutline SkiaRaster::Impl::path_outline(const PaintPathView path,
+                                                                     const PolygonFillRule rule) {
+    ShapedClipOutline outline{};
+    outline.outline = detail::PaintOutline::path;
+    outline.verbs.assign(path.verbs.begin(), path.verbs.end());
+    outline.points.assign(path.points.begin(), path.points.end());
+    outline.fill_rule = rule;
+    outline.rect = paint_path_bounds(path);
+    return outline;
+}
+
+bool SkiaRaster::Impl::kernel_gradient(SkCanvas& target, frame::FrameKernelInput& input, const Rect rect,
+                                       const std::span<const GradientStop> stops) {
+    if (!rect.finite()) {
+        return false;
+    }
+    const bool same_stops = kernel_ramp_stops.size() == stops.size() &&
+                            std::equal(stops.begin(), stops.end(), kernel_ramp_stops.begin());
+    if (!same_stops) {
+        detail::sample_gradient_ramp(stops, kernel_ramp);
+        kernel_ramp_stops.assign(stops.begin(), stops.end());
+    }
+    input.kind = frame::FrameRouteKind::gradient;
+    input.rect = rect;
+    input.stops = stops;
+    input.ramp_offsets = std::span<const float>(kernel_ramp.offsets.data(), kernel_ramp.offsets.size());
+    input.ramp_samples = std::span<const std::uint32_t>(kernel_ramp.samples.data(), kernel_ramp.samples.size());
+    const bool drawn = kernel_draw(target, input, outset_rect(rect, 1.0));
+    return drawn;
+}
+
+bool SkiaRaster::Impl::kernel_shadow(SkCanvas& target, const Rect rect, const double corner_radius,
+                                     const Point offset, const double blur_radius, const double spread,
+                                     const Color color, const bool inset) {
+    if (!rect.finite() || !std::isfinite(corner_radius) || !std::isfinite(offset.x) || !std::isfinite(offset.y) ||
+        !std::isfinite(blur_radius) || !std::isfinite(spread)) {
+        return false;
+    }
+    frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::shadow, color);
+    input.rect = rect;
+    input.radii = uniform_corners(corner_radius);
+    input.shadow_offset = offset;
+    input.shadow_blur = blur_radius;
+    input.shadow_spread = spread;
+    input.inset = inset;
+    // An outer shadow reaches its blur's three sigmas and more past the
+    // rectangle moved and grown; an inset one stays inside the rectangle.
+    Rect reach = outset_rect(rect, 1.0);
+    if (!inset) {
+        const Rect moved{rect.x + offset.x, rect.y + offset.y, rect.width, rect.height};
+        const double around = std::fabs(spread) + blur_radius * 3.0 + 2.0;
+        const Rect grown = outset_rect(moved, around);
+        const double left = std::min(reach.x, grown.x);
+        const double top = std::min(reach.y, grown.y);
+        reach = Rect{left, top, std::max(reach.right(), grown.right()) - left,
+                     std::max(reach.bottom(), grown.bottom()) - top};
+    }
+    const bool drawn = kernel_draw(target, input, reach);
+    return drawn;
+}
+
+void SkiaRaster::Impl::note_shaped_clip(SkCanvas& target, ShapedClipOutline outline) {
+    TextClipState* const state = current_text_clip(target);
+    if (state == nullptr) {
+        return;
+    }
+    (*state).shaped_clips = (*state).shaped_clips + 1U;
+    (*state).outline.reset();
+    const SnapTransform transform = snap_transform_of(target);
+    if (!transform.axis_aligned) {
+        return;
+    }
+    outline.map = detail::PaintMap{transform.scale_x, 0.0, 0.0, transform.scale_y, transform.translate_x,
+                                   transform.translate_y};
+    (*state).outline = gui_forms::detail::make_library_shared<const ShapedClipOutline>(std::move(outline));
+}
+
 namespace {
 
 // Releases the reference an image keep-alive holds (frame_image).
@@ -2590,6 +2988,7 @@ void SkiaRaster::clip_damage(const DamageRegion& damage) {
 
 void SkiaRaster::end_frame() {
     (*impl_).close_groups();
+    (*impl_).trim_groups();
     if (SkCanvas* canvas = (*impl_).canvas()) {
         (*canvas).restoreAll();
     }
@@ -3094,6 +3493,9 @@ void SkiaRaster::clip_rect(Rect rect) {
             if (!(*state).rect.intersect(device)) {
                 (*state).rect.setEmpty();
             }
+            if (!(*state).rect_clips.intersect(device)) {
+                (*state).rect_clips.setEmpty();
+            }
         }
     }
 }
@@ -3114,6 +3516,11 @@ void SkiaRaster::clip_rounded_rect(Rect rect, double radius) {
                 (*state).rect.setEmpty();
             }
         }
+        Impl::ShapedClipOutline outline{};
+        outline.outline = detail::PaintOutline::rounded_rect;
+        outline.rect = rect;
+        outline.radii = PaintCornerRadii{radius, radius, radius, radius};
+        (*impl_).note_shaped_clip(*canvas, std::move(outline));
     }
 }
 
@@ -3137,11 +3544,24 @@ void SkiaRaster::clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii) {
                 (*state).rect.setEmpty();
             }
         }
+        Impl::ShapedClipOutline outline{};
+        outline.outline = detail::PaintOutline::rounded_rect;
+        outline.rect = rect;
+        outline.radii = radii;
+        (*impl_).note_shaped_clip(*canvas, std::move(outline));
     }
 }
 
 void SkiaRaster::fill_rect(Rect rect, Color color) {
     if (SkCanvas* canvas = (*impl_).canvas()) {
+        // The frame kernels' fill: the snapped edges, without antialiasing.
+        if (rect.finite()) {
+            frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::rect_fill, color);
+            input.rect = rect;
+            if ((*impl_).kernel_draw(*canvas, input, reach_of(rect, 1.0))) {
+                return;
+            }
+        }
         SkPaint paint = make_paint(color);
         const SkRect box = snapped_box((*impl_).snap_transform_of(*canvas), rect, paint);
         (*canvas).drawRect(box, paint);
@@ -3150,6 +3570,14 @@ void SkiaRaster::fill_rect(Rect rect, Color color) {
 
 void SkiaRaster::fill_rounded_rect(Rect rect, double radius, Color color) {
     if (SkCanvas* canvas = (*impl_).canvas()) {
+        if (rect.finite() && std::isfinite(radius)) {
+            frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::rounded_rect_fill, color);
+            input.rect = rect;
+            input.radii = uniform_corners(radius);
+            if ((*impl_).kernel_draw(*canvas, input, reach_of(rect, 1.0))) {
+                return;
+            }
+        }
         // The bounds snap, in device space; the corners keep their
         // antialiasing.
         const SnapTransform transform = (*impl_).snap_transform_of(*canvas);
@@ -3172,6 +3600,16 @@ void SkiaRaster::fill_rounded_rect(Rect rect, double radius, Color color) {
 
 void SkiaRaster::stroke_rect(Rect rect, Color color, double width) {
     if (SkCanvas* canvas = (*impl_).canvas()) {
+        if (rect.finite() && std::isfinite(width)) {
+            StrokeStyle style{};
+            style.color = color;
+            style.width = width;
+            frame::FrameKernelInput input = stroke_input(frame::FrameRouteKind::rect_stroke, style);
+            input.rect = rect;
+            if ((*impl_).kernel_draw(*canvas, input, reach_of(rect, std::fabs(width) * 0.5 + 1.0))) {
+                return;
+            }
+        }
         SkPaint paint = make_paint(color);
         // The stroke is centred on the edges. Snapped, it is the ring between
         // its snapped outer and inner edges, filled without antialiasing.
@@ -3202,6 +3640,18 @@ void SkiaRaster::stroke_rect(Rect rect, Color color, double width) {
 void SkiaRaster::stroke_rounded_rect(Rect rect, double radius, Color color,
                                     double width) {
     if (SkCanvas* canvas = (*impl_).canvas()) {
+        // A stroke of no width is Skia's hairline, which no kernel draws.
+        if (rect.finite() && std::isfinite(radius) && std::isfinite(width) && width > 0.0) {
+            StrokeStyle style{};
+            style.color = color;
+            style.width = width;
+            frame::FrameKernelInput input = stroke_input(frame::FrameRouteKind::rounded_rect_stroke, style);
+            input.rect = rect;
+            input.radii = uniform_corners(radius);
+            if ((*impl_).kernel_draw(*canvas, input, reach_of(rect, std::fabs(width) * 0.5 + 1.0))) {
+                return;
+            }
+        }
         SkPaint paint = make_paint(color);
         // The stroke is centred on the edges. Snapped, it is the ring between
         // its snapped outer and inner bounds, in device space as a rounded
@@ -3255,6 +3705,16 @@ void SkiaRaster::fill_linear_gradient_spread(
          spread != GradientSpreadMode::reflect)) {
         return;
     }
+    {
+        frame::FrameKernelInput input{};
+        input.gradient = detail::PaintGradientKind::linear;
+        input.gradient_start = start;
+        input.gradient_end = end;
+        input.spread = spread;
+        if ((*impl_).kernel_gradient(*canvas, input, rect, stops)) {
+            return;
+        }
+    }
     // The painter contract draws nothing for geometry stx_skia refuses (points
     // that overflow float, for example), as for the invalid input checked above.
     stx_skia::kernels::PreparedShader shader{};
@@ -3290,6 +3750,16 @@ void SkiaRaster::fill_retained_linear_gradient(const Rect rect, const Point star
     // stops, points or spread draws as fill_linear_gradient_spread (stops
     // expanded and a shader made for this draw) and keeps nothing;
     // prepare_commands makes it.
+    {
+        frame::FrameKernelInput input{};
+        input.gradient = detail::PaintGradientKind::linear;
+        input.gradient_start = start;
+        input.gradient_end = end;
+        input.spread = spread;
+        if ((*impl_).kernel_gradient(*canvas, input, rect, stops)) {
+            return;
+        }
+    }
     const GradientShaderMemo* const memo =
         cache ? gradient_shader_memo(*cache) : nullptr;
     if (memo == nullptr || !gradient_memo_matches(*memo, false, start, end, stops, spread)) {
@@ -3317,6 +3787,17 @@ void SkiaRaster::fill_radial_gradient_spread(
     if (canvas == nullptr || rect.empty() || radii.width <= 0.0 ||
         radii.height <= 0.0 || !valid_gradient_stops(stops) || !known_spread) {
         return;
+    }
+    {
+        frame::FrameKernelInput input{};
+        input.gradient = detail::PaintGradientKind::radial;
+        input.gradient_start = center;
+        input.gradient_radius = radii.width;
+        input.gradient_radii = radii;
+        input.spread = spread;
+        if ((*impl_).kernel_gradient(*canvas, input, rect, stops)) {
+            return;
+        }
     }
     stx_skia::kernels::PreparedShader shader{};
     shader.prepare(radial_gradient_shader(stops, spread));
@@ -3360,6 +3841,17 @@ void SkiaRaster::fill_retained_radial_gradient(const Rect rect, const Point cent
     // The memo is read, never written, here: one absent or made for other
     // stops or spread draws as fill_radial_gradient_spread and keeps
     // nothing; prepare_commands makes it.
+    {
+        frame::FrameKernelInput input{};
+        input.gradient = detail::PaintGradientKind::radial;
+        input.gradient_start = center;
+        input.gradient_radius = radii.width;
+        input.gradient_radii = radii;
+        input.spread = spread;
+        if ((*impl_).kernel_gradient(*canvas, input, rect, stops)) {
+            return;
+        }
+    }
     const GradientShaderMemo* const memo =
         cache ? gradient_shader_memo(*cache) : nullptr;
     if (memo == nullptr || !gradient_memo_matches(*memo, true, Point{}, Point{}, stops, spread)) {
@@ -3415,6 +3907,9 @@ void SkiaRaster::draw_box_shadow(Rect rect, double corner_radius, Point offset,
     if (shadow.empty()) {
         return;
     }
+    if ((*impl_).kernel_shadow(*canvas, rect, corner_radius, offset, blur_radius, spread, color, false)) {
+        return;
+    }
     SkPaint paint = make_paint(color);
     if (blur_radius > 0.0) {
         // A blur the filter refuses (a radius past float range, infinite)
@@ -3441,6 +3936,11 @@ void SkiaRaster::draw_retained_box_shadow(const Rect rect, const double corner_r
     SkCanvas* const canvas = (*impl_).canvas();
     if (canvas == nullptr || rect.empty() || color.alpha == 0U ||
         std::isnan(blur_radius) || blur_radius < 0.0) {
+        return;
+    }
+    // The frame kernels' shadow wherever they take it, as a batch's shadow
+    // item is drawn; the memo serves Skia's draw.
+    if ((*impl_).kernel_shadow(*canvas, rect, corner_radius, offset, blur_radius, spread, color, false)) {
         return;
     }
     const SkMatrix matrix = (*canvas).getTotalMatrix();
@@ -3671,6 +4171,9 @@ void SkiaRaster::draw_inset_box_shadow(
         std::isnan(blur_radius) || blur_radius < 0.0) {
         return;
     }
+    if ((*impl_).kernel_shadow(*canvas, rect, corner_radius, offset, blur_radius, spread, color, true)) {
+        return;
+    }
     const SkPath complement = inset_complement(rect, corner_radius, offset, blur_radius, spread);
     SkPaint paint = make_paint(color);
     if (blur_radius > 0.0) {
@@ -3697,6 +4200,9 @@ void SkiaRaster::draw_retained_inset_box_shadow(const Rect rect, const double co
                                                 const std::shared_ptr<RetainedDrawCache>& cache) {
     SkCanvas* const canvas = (*impl_).canvas();
     if (canvas == nullptr || rect.empty() || color.alpha == 0U || std::isnan(blur_radius) || blur_radius < 0.0) {
+        return;
+    }
+    if ((*impl_).kernel_shadow(*canvas, rect, corner_radius, offset, blur_radius, spread, color, true)) {
         return;
     }
     const SkMatrix matrix = (*canvas).getTotalMatrix();
@@ -3759,6 +4265,23 @@ void SkiaRaster::Impl::prepare_inset_box_shadow(const SkMatrix& matrix, const Re
 
 void SkiaRaster::draw_line(Point from, Point to, Color color, double width) {
     if (SkCanvas* canvas = (*impl_).canvas()) {
+        // Skia's stroked line with butt caps, or its hairline, as the
+        // frame kernels draw it.
+        const std::array<Point, 2> ends{from, to};
+        const Rect span = finite_bounds(std::span<const Point>(ends.data(), ends.size()));
+        const bool finite = std::isfinite(from.x) && std::isfinite(from.y) && std::isfinite(to.x) &&
+                            std::isfinite(to.y) && std::isfinite(width);
+        if (finite) {
+            StrokeStyle style{};
+            style.color = color;
+            style.width = width;
+            frame::FrameKernelInput input = stroke_input(frame::FrameRouteKind::line, style);
+            input.from = from;
+            input.to = to;
+            if ((*impl_).kernel_draw(*canvas, input, reach_of(span, std::fabs(width) * 0.5 + 2.0))) {
+                return;
+            }
+        }
         SkPaint paint = make_paint(color);
         paint.setStyle(SkPaint::kStroke_Style);
         paint.setStrokeWidth(static_cast<SkScalar>(width));
@@ -4209,8 +4732,14 @@ bool SkiaRaster::Impl::composite_coverage(SkCanvas& target, const detail::TextCo
     return true;
 }
 
-bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& raster, const Point origin,
+bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& shown, const Point origin,
                                       const double opacity) {
+    // A sliced raster's pixels, assembled for this composite alone.
+    const PartRasterPixels leased = shown.lease();
+    if (leased.raster == nullptr) {
+        return false;
+    }
+    const PartRaster& raster = *leased.raster;
     const SkMatrix matrix = target.getTotalMatrix();
     const SkScalar raster_scale = static_cast<SkScalar>(raster.scale().value);
     if (!matrix.isScaleTranslate() || raster_scale <= 0.0F) {
@@ -4249,8 +4778,14 @@ bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& raster
 // As composite_part, stretched over `destination`: its corners go on the
 // device pixels nearest them, and the shared blend samples the raster, at
 // the target's scale whatever scale the raster was baked at.
-bool SkiaRaster::Impl::composite_part_scaled(SkCanvas& target, const PartRaster& raster, const Rect destination,
+bool SkiaRaster::Impl::composite_part_scaled(SkCanvas& target, const PartRaster& shown, const Rect destination,
                                              const double opacity) {
+    // A sliced raster's pixels, assembled for this composite alone.
+    const PartRasterPixels leased = shown.lease();
+    if (leased.raster == nullptr) {
+        return false;
+    }
+    const PartRaster& raster = *leased.raster;
     const SkMatrix matrix = target.getTotalMatrix();
     if (!matrix.isScaleTranslate()) {
         return false;
@@ -4599,6 +5134,19 @@ void SkiaRaster::draw_image(ImageId image, Rect destination, double opacity) {
     }
     const sk_sp<SkImage> reduced =
         (*impl_).downscaled_for(image.value, (*found).second, (*canvas).getTotalMatrix(), destination);
+    // The frame kernels' image painter, as a batch's image item is drawn
+    // (FrameGenerator::resolve_image reads the image, or the reduced copy
+    // just kept, from this raster's registry).
+    {
+        frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::pixels_other, Color{});
+        input.pixel_source = detail::PixelSource::image;
+        input.image = image;
+        input.rect = destination;
+        input.opacity = stx_skia::blit::opacity_byte(opacity);
+        if ((*impl_).kernel_draw(*canvas, input, outset_rect(destination, 1.0))) {
+            return;
+        }
+    }
     const SkImage* const drawn = reduced ? reduced.get() : (*found).second.image.get();
     SkPaint paint;
     paint.setAlphaf(static_cast<float>(std::clamp(opacity, 0.0, 1.0)));
@@ -4714,17 +5262,21 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
     }
     const std::int32_t width = device.width();
     const std::int32_t height = device.height();
+    const std::int64_t area = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
+    level.frame_area = std::max(level.frame_area, area);
     if (!level.surface || (*level.surface).width() < width || (*level.surface).height() < height) {
-        const std::int32_t grown_width = level.surface ? std::max(width, (*level.surface).width()) : width;
-        const std::int32_t grown_height = level.surface ? std::max(height, (*level.surface).height()) : height;
-        const SkImageInfo info = SkImageInfo::Make(grown_width, grown_height, kBGRA_8888_SkColorType,
+        // Made at this group's size: a surface grown to the larger of each
+        // side of two groups (a wide one and a tall one) would hold the
+        // area of neither.
+        level.surface.reset();
+        const SkImageInfo info = SkImageInfo::Make(width, height, kBGRA_8888_SkColorType,
                                                    kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
-        sk_sp<SkSurface> grown = SkSurfaces::Raster(info);
-        if (!grown) {
+        sk_sp<SkSurface> made = SkSurfaces::Raster(info);
+        if (!made) {
             impl.group_refusals = impl.group_refusals + 1U;
             return;
         }
-        level.surface = std::move(grown);
+        level.surface = std::move(made);
     }
     SkCanvas& canvas = *(*level.surface).getCanvas();
     canvas.restoreAll();
@@ -4743,6 +5295,7 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
     impl.text_clips.clear();
     Impl::TextClipState base{};
     base.rect = SkRect::MakeIWH(width, height);
+    base.rect_clips = base.rect;
     // The surface's matrix still turns: composites inside give way as they
     // do on the parent.
     base.transformed = turned;
@@ -4839,6 +5392,11 @@ void SkiaRaster::end_group() {
 
 std::uint64_t SkiaRaster::group_refusals() const noexcept {
     return (*impl_).group_refusals;
+}
+
+std::uint64_t SkiaRaster::group_surface_bytes() const noexcept {
+    const std::uint64_t bytes = (*impl_).group_surface_bytes();
+    return bytes;
 }
 
 std::uint64_t SkiaRaster::clip_rasterizations() const noexcept {
@@ -4982,8 +5540,14 @@ SkiaRaster::Impl::PartImagePlan SkiaRaster::Impl::part_image_plan(const SkMatrix
 namespace {
 
 // A part raster's pixels as an image, borrowed: the caller keeps the raster
-// alive while the image lives. Null for an empty or unreadable raster.
-sk_sp<SkImage> borrowed_part_image(const PartRaster& raster) {
+// alive while the image lives. A sliced raster's pixels are assembled for
+// the image, which then owns them. Null for an empty or unreadable raster.
+sk_sp<SkImage> borrowed_part_image(const PartRaster& shown) {
+    const PartRasterPixels leased = shown.lease();
+    if (leased.raster == nullptr) {
+        return nullptr;
+    }
+    const PartRaster& raster = *leased.raster;
     const DeviceExtent extent = raster.extent();
     const BorrowedSpan<std::uint8_t> pixels = raster.pixels();
     if (extent.width == 0U || extent.height == 0U || pixels.empty()) {
@@ -4992,6 +5556,11 @@ sk_sp<SkImage> borrowed_part_image(const PartRaster& raster) {
     const SkImageInfo info = SkImageInfo::Make(static_cast<std::int32_t>(extent.width),
                                                static_cast<std::int32_t>(extent.height), kBGRA_8888_SkColorType,
                                                kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
+    if (leased.assembled) {
+        sk_sp<SkData> owned = SkData::MakeWithCopy(pixels.data(), pixels.size());
+        sk_sp<SkImage> image = SkImages::RasterFromData(info, std::move(owned), raster.row_bytes());
+        return image;
+    }
     const SkPixmap borrowed(info, pixels.data(), raster.row_bytes());
     sk_sp<SkImage> image = SkImages::RasterFromPixmap(borrowed, nullptr, nullptr);
     return image;
@@ -5491,6 +6060,47 @@ void SkiaRaster::draw_image_region_sampled(
                           SkCanvas::kStrict_SrcRectConstraint);
 }
 
+void SkiaRaster::draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity) {
+    const Impl::ImageMap::const_iterator found = (*impl_).images.find(image.value);
+    SkCanvas* canvas = (*impl_).canvas();
+    if (canvas == nullptr || found == (*impl_).images.end() || source.empty() || !source.finite() ||
+        !valid_paint_quad(corners) || !std::isfinite(opacity) || opacity <= 0.0) {
+        return;
+    }
+    const Rect image_bounds{0.0, 0.0, static_cast<double>((*(*found).second.image).width()),
+                            static_cast<double>((*(*found).second.image).height())};
+    if (!image_bounds.contains(source)) {
+        return;
+    }
+    // The region drawn at its own pixel size from the origin, then taken
+    // to the quad: the map between the two sets of four corners.
+    const std::array<SkPoint, 4U> from{
+        SkPoint::Make(0.0F, 0.0F), SkPoint::Make(static_cast<SkScalar>(source.width), 0.0F),
+        SkPoint::Make(static_cast<SkScalar>(source.width), static_cast<SkScalar>(source.height)),
+        SkPoint::Make(0.0F, static_cast<SkScalar>(source.height))};
+    const std::array<SkPoint, 4U> to{
+        SkPoint::Make(static_cast<SkScalar>(corners.top_left.x), static_cast<SkScalar>(corners.top_left.y)),
+        SkPoint::Make(static_cast<SkScalar>(corners.top_right.x), static_cast<SkScalar>(corners.top_right.y)),
+        SkPoint::Make(static_cast<SkScalar>(corners.bottom_right.x), static_cast<SkScalar>(corners.bottom_right.y)),
+        SkPoint::Make(static_cast<SkScalar>(corners.bottom_left.x), static_cast<SkScalar>(corners.bottom_left.y))};
+    SkMatrix projection{};
+    if (!projection.setPolyToPoly(SkSpan<const SkPoint>(from.data(), from.size()),
+                                  SkSpan<const SkPoint>(to.data(), to.size()))) {
+        return;
+    }
+    SkPaint paint;
+    paint.setAlphaf(static_cast<float>(std::clamp(opacity, 0.0, 1.0)));
+    // A turned picture's edges cross device pixels at any angle: covered
+    // with antialiasing, unlike the axis-aligned region draw.
+    paint.setAntiAlias(true);
+    (*canvas).save();
+    (*canvas).concat(projection);
+    (*canvas).drawImageRect((*found).second.image.get(), to_sk_rect(source),
+                            SkRect::MakeWH(static_cast<SkScalar>(source.width), static_cast<SkScalar>(source.height)),
+                            SkSamplingOptions(SkFilterMode::kLinear), &paint, SkCanvas::kStrict_SrcRectConstraint);
+    (*canvas).restore();
+}
+
 // fill_image_pattern where a tile spans whole device pixels and starts on
 // one, under a scale and translation: the tile is resampled once to device
 // resolution (linear, wrapping, as the direct draw samples it) and repeated
@@ -5642,6 +6252,18 @@ void SkiaRaster::fill_image_pattern(
         !std::isfinite(opacity) || opacity <= 0.0) {
         return;
     }
+    // The frame kernels' image painter, as a batch's pattern item is drawn.
+    {
+        frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::pixels_other, Color{});
+        input.pixel_source = detail::PixelSource::image;
+        input.tiled = true;
+        input.rect = destination;
+        input.opacity = stx_skia::blit::opacity_byte(opacity);
+        frame::frame_pattern_input(image, logical_tile_size, source_pixel_size, wrap, input);
+        if (input.image.value != 0U && (*impl_).kernel_draw(*canvas, input, outset_rect(destination, 1.0))) {
+            return;
+        }
+    }
     // The kept device tile repeats; a mirrored or clamped pattern is
     // sampled directly.
     if (!direct_patterns_ && wrap == ImagePatternWrap::tile &&
@@ -5773,11 +6395,38 @@ void SkiaRaster::stroke_polyline(std::span<const Point> points, const StrokeStyl
             return;
         }
     }
+    // Each run of finite points is one contour; a NaN starts the next. The
+    // whole geometry is stroked, whatever the style's trim.
+    {
+        PaintPath& path = (*impl_).kernel_path;
+        path.clear();
+        bool running = false;
+        for (const Point point : points) {
+            if (!finite_mark_point(point)) {
+                running = false;
+                continue;
+            }
+            if (running) {
+                path.line_to(point);
+            } else {
+                path.move_to(point);
+            }
+            running = true;
+        }
+        StrokeStyle whole = style;
+        whole.trim = StrokeTrim{};
+        frame::FrameKernelInput input = stroke_input(frame::FrameRouteKind::path_stroke, whole);
+        const PaintPathView view = path.view();
+        input.verbs = view.verbs;
+        input.points = view.points;
+        if ((*impl_).kernel_draw(*canvas, input, reach_of(finite_bounds(points), stroke_reach(style)))) {
+            return;
+        }
+    }
     SkPaint paint;
     if (!configure_mark_stroke(paint, style)) {
         return;
     }
-    // Each run of finite points is one contour; a NaN starts the next.
     SkPathBuilder builder;
     builder.incReserve(reserved_points(points.size()));
     bool in_run = false;
@@ -5807,6 +6456,23 @@ void SkiaRaster::fill_polygon(std::span<const Point> points, Color color, Polygo
             return;
         }
     }
+    {
+        PaintPath& path = (*impl_).kernel_path;
+        path.clear();
+        path.move_to(points[0]);
+        for (std::size_t index = 1U; index < points.size(); ++index) {
+            path.line_to(points[index]);
+        }
+        path.close();
+        frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::path_fill, color);
+        const PaintPathView view = path.view();
+        input.verbs = view.verbs;
+        input.points = view.points;
+        input.fill_rule = rule;
+        if ((*impl_).kernel_draw(*canvas, input, reach_of(finite_bounds(points), 1.0))) {
+            return;
+        }
+    }
     SkPathBuilder builder(rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding);
     builder.incReserve(reserved_points(points.size()));
     builder.moveTo(to_sk_point(points[0]));
@@ -5821,6 +6487,13 @@ void SkiaRaster::fill_path(PaintPathView path, Color color, PolygonFillRule rule
     SkCanvas* canvas = (*impl_).canvas();
     const bool known_rule = rule == PolygonFillRule::nonzero || rule == PolygonFillRule::even_odd;
     if (canvas == nullptr || !known_rule || !valid_paint_path(path)) {
+        return;
+    }
+    frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::path_fill, color);
+    input.verbs = path.verbs;
+    input.points = path.points;
+    input.fill_rule = rule;
+    if ((*impl_).kernel_draw(*canvas, input, reach_of(paint_path_bounds(path), 1.0))) {
         return;
     }
     const SkPathFillType fill = rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
@@ -5841,6 +6514,7 @@ void SkiaRaster::clip_path(PaintPathView path, PolygonFillRule rule) {
     }
     const SkPathFillType fill = rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
     const SkPath built = skia_paint_path::built_path(path, fill);
+    (*impl_).note_shaped_clip(*canvas, Impl::path_outline(path, rule));
     Impl::TextClipState* const state = (*impl_).current_text_clip(*canvas);
     if (state == nullptr) {
         (*canvas).clipPath(built, SkClipOp::kIntersect, true);
@@ -5928,6 +6602,7 @@ void SkiaRaster::clip_path_with_coverage(PaintPathView path, PolygonFillRule rul
         return;
     }
     if (coverage && (*impl_).clip_by_coverage(*canvas, coverage, picture_scale)) {
+        (*impl_).note_shaped_clip(*canvas, Impl::path_outline(path, rule));
         return;
     }
     clip_path(path, rule);
@@ -6159,6 +6834,15 @@ void SkiaRaster::stroke_path(PaintPathView path, const StrokeStyle& style) {
     if (canvas == nullptr || !valid_stroke_style(style) || !valid_paint_path(path)) {
         return;
     }
+    // The kernel cuts a trim as this call does (trim_paint_path).
+    {
+        frame::FrameKernelInput input = stroke_input(frame::FrameRouteKind::path_stroke, style);
+        input.verbs = path.verbs;
+        input.points = path.points;
+        if ((*impl_).kernel_draw(*canvas, input, reach_of(paint_path_bounds(path), stroke_reach(style)))) {
+            return;
+        }
+    }
     SkPaint paint;
     if (!configure_mark_stroke(paint, style)) {
         return;
@@ -6185,6 +6869,31 @@ void SkiaRaster::fill_band(std::span<const Point> upper, std::span<const Point> 
             return;
         }
     }
+    {
+        PaintPath& path = (*impl_).kernel_path;
+        path.clear();
+        path.move_to(upper[0]);
+        for (std::size_t index = 1U; index < upper.size(); ++index) {
+            path.line_to(upper[index]);
+        }
+        for (std::size_t index = lower.size(); index > 0U; --index) {
+            path.line_to(lower[index - 1U]);
+        }
+        path.close();
+        frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::path_fill, color);
+        const PaintPathView view = path.view();
+        input.verbs = view.verbs;
+        input.points = view.points;
+        const Rect upper_bounds = finite_bounds(upper);
+        const Rect lower_bounds = finite_bounds(lower);
+        const double left = std::min(upper_bounds.x, lower_bounds.x);
+        const double top = std::min(upper_bounds.y, lower_bounds.y);
+        const Rect bounds{left, top, std::max(upper_bounds.right(), lower_bounds.right()) - left,
+                          std::max(upper_bounds.bottom(), lower_bounds.bottom()) - top};
+        if ((*impl_).kernel_draw(*canvas, input, reach_of(bounds, 1.0))) {
+            return;
+        }
+    }
     SkPathBuilder builder(SkPathFillType::kWinding);
     builder.incReserve(reserved_points(upper.size() * 2U));
     builder.moveTo(to_sk_point(upper[0]));
@@ -6203,11 +6912,50 @@ void SkiaRaster::stroke_segments(std::span<const PaintSegment> segments, const S
     if (canvas == nullptr || segments.empty() || !valid_stroke_style(style)) {
         return;
     }
+    // One contour per segment: caps end each, dashes start again on each.
+    // The whole geometry is stroked, whatever the style's trim.
+    {
+        PaintPath& path = (*impl_).kernel_path;
+        path.clear();
+        bool any = false;
+        double left = 0.0;
+        double top = 0.0;
+        double right = 0.0;
+        double bottom = 0.0;
+        for (const PaintSegment segment : segments) {
+            if (!finite_mark_point(segment.from) || !finite_mark_point(segment.to)) {
+                continue;
+            }
+            path.move_to(segment.from);
+            path.line_to(segment.to);
+            const double low_x = std::min(segment.from.x, segment.to.x);
+            const double low_y = std::min(segment.from.y, segment.to.y);
+            const double high_x = std::max(segment.from.x, segment.to.x);
+            const double high_y = std::max(segment.from.y, segment.to.y);
+            left = any ? std::min(left, low_x) : low_x;
+            top = any ? std::min(top, low_y) : low_y;
+            right = any ? std::max(right, high_x) : high_x;
+            bottom = any ? std::max(bottom, high_y) : high_y;
+            any = true;
+        }
+        if (!any) {
+            return;
+        }
+        StrokeStyle whole = style;
+        whole.trim = StrokeTrim{};
+        frame::FrameKernelInput input = stroke_input(frame::FrameRouteKind::path_stroke, whole);
+        const PaintPathView view = path.view();
+        input.verbs = view.verbs;
+        input.points = view.points;
+        const Rect bounds{left, top, right - left, bottom - top};
+        if ((*impl_).kernel_draw(*canvas, input, reach_of(bounds, stroke_reach(style)))) {
+            return;
+        }
+    }
     SkPaint paint;
     if (!configure_mark_stroke(paint, style)) {
         return;
     }
-    // One contour per segment: caps end each, dashes start again on each.
     SkPathBuilder builder;
     builder.incReserve(reserved_points(segments.size() * 2U));
     for (const PaintSegment segment : segments) {
@@ -6236,22 +6984,77 @@ void SkiaRaster::draw_markers(std::span<const Point> centers, const MarkerStyle&
     SkPaint edge = make_paint(style.edge);
     edge.setStyle(SkPaint::kStroke_Style);
     edge.setStrokeWidth(static_cast<SkScalar>(style.edge_width));
-    // A transparent paint draws nothing visible; each marker is its fill
-    // then its edge, so a later marker covers an earlier one whole.
-    if (!draw_fill) {
-        fill.setColor(SK_ColorTRANSPARENT);
-    }
-    if (!draw_edge) {
-        edge.setColor(SK_ColorTRANSPARENT);
-    }
+    StrokeStyle edge_style{};
+    edge_style.color = style.edge;
+    edge_style.width = style.edge_width;
+    const double half = style.size * 0.5;
+    const double reach = half + style.edge_width + 1.0;
+    std::array<Point, maximum_marker_vertices> outline{};
+    std::array<PaintSegment, maximum_marker_lines> lines{};
+    // Each marker is its fill then its edge, so a later marker covers an
+    // earlier one whole; each part by the frame kernels where they take it,
+    // over the marker's own outline as a paint list writes it (a circle as
+    // four quarter arcs, the other filled shapes their outline, the stroked
+    // ones their lines), else by Skia at the marker's centre.
     for (const Point center : centers) {
         if (!finite_mark_point(center)) {
             continue;
         }
+        PaintPath& path = (*impl_).kernel_path;
+        path.clear();
+        if (style.shape == MarkerShape::circle) {
+            for (std::size_t quarter = 0U; quarter < 4U; ++quarter) {
+                if (half > 0.0) {
+                    path.arc_to(center, Size{half, half}, 90.0 * static_cast<double>(quarter), 90.0);
+                }
+            }
+            path.close();
+        } else if (stroked) {
+            const std::size_t count = marker_lines(style.shape, center, style.size, lines);
+            for (std::size_t at = 0U; at < count; ++at) {
+                path.move_to(lines[at].from);
+                path.line_to(lines[at].to);
+            }
+        } else {
+            const std::size_t count = marker_outline(style.shape, center, style.size, outline);
+            for (std::size_t at = 0U; at < count; ++at) {
+                if (at == 0U) {
+                    path.move_to(outline[at]);
+                } else {
+                    path.line_to(outline[at]);
+                }
+            }
+            if (count != 0U) {
+                path.close();
+            }
+        }
+        const PaintPathView view = path.view();
+        const Rect bounds{center.x - reach, center.y - reach, reach + reach, reach + reach};
+        bool fill_drawn = !draw_fill;
+        if (draw_fill) {
+            frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::path_fill, style.fill);
+            input.verbs = view.verbs;
+            input.points = view.points;
+            fill_drawn = (*impl_).kernel_draw(*canvas, input, bounds);
+        }
+        bool edge_drawn = !draw_edge;
+        if (draw_edge && fill_drawn) {
+            frame::FrameKernelInput input = stroke_input(frame::FrameRouteKind::path_stroke, edge_style);
+            input.verbs = view.verbs;
+            input.points = view.points;
+            edge_drawn = (*impl_).kernel_draw(*canvas, input, bounds);
+        }
+        if (fill_drawn && edge_drawn) {
+            continue;
+        }
         (*canvas).save();
         (*canvas).translate(static_cast<SkScalar>(center.x), static_cast<SkScalar>(center.y));
-        (*canvas).drawPath(shape, fill);
-        (*canvas).drawPath(shape, edge);
+        if (!fill_drawn) {
+            (*canvas).drawPath(shape, fill);
+        }
+        if (draw_edge && !edge_drawn) {
+            (*canvas).drawPath(shape, edge);
+        }
         (*canvas).restore();
     }
 }
@@ -6262,6 +7065,16 @@ void SkiaRaster::fill_conic_gradient(Rect rect, Point center, double start_degre
     if (canvas == nullptr || rect.empty() || !rect.finite() || !finite_mark_point(center) ||
         !std::isfinite(start_degrees) || !valid_gradient_stops(stops)) {
         return;
+    }
+    {
+        frame::FrameKernelInput input{};
+        input.gradient = detail::PaintGradientKind::conic;
+        input.gradient_start = center;
+        input.gradient_radius = start_degrees;
+        input.spread = GradientSpreadMode::pad;
+        if ((*impl_).kernel_gradient(*canvas, input, rect, stops)) {
+            return;
+        }
     }
     // One full turn from the start angle; the sweep runs clockwise from +x
     // in y-down coordinates, as the painter contract does.
@@ -6363,6 +7176,19 @@ void SkiaRaster::fill_focal_circle(const PreparedGradientFill& fill) {
         !valid_gradient_stops(stops) || !focal_circle_inside_ellipse(center, radii, focus, fill.focus_radius)) {
         return;
     }
+    {
+        frame::FrameKernelInput input{};
+        input.gradient = detail::PaintGradientKind::focal;
+        input.gradient_start = center;
+        input.gradient_end = focus;
+        input.gradient_radius = radii.width;
+        input.gradient_radii = radii;
+        input.focal_radius = fill.focus_radius;
+        input.spread = spread;
+        if ((*impl_).kernel_gradient(*canvas, input, rect, stops)) {
+            return;
+        }
+    }
     // The focus in the ellipse's own coordinates, inside the unit circle.
     const SkPoint start = SkPoint::Make(static_cast<SkScalar>((focus.x - center.x) / radii.width),
                                         static_cast<SkScalar>((focus.y - center.y) / radii.height));
@@ -6397,6 +7223,16 @@ void SkiaRaster::fill_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Co
     if (canvas == nullptr || rect.empty()) {
         return;
     }
+    const bool finite_radii = std::isfinite(radii.top_left) && std::isfinite(radii.top_right) &&
+                              std::isfinite(radii.bottom_right) && std::isfinite(radii.bottom_left);
+    if (rect.finite() && finite_radii) {
+        frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::rounded_rect_fill, color);
+        input.rect = rect;
+        input.radii = radii;
+        if ((*impl_).kernel_draw(*canvas, input, reach_of(rect, 1.0))) {
+            return;
+        }
+    }
     // As fill_rounded_rect: the bounds snap in device space and the corners
     // keep their antialiasing.
     const SnapTransform transform = (*impl_).snap_transform_of(*canvas);
@@ -6423,6 +7259,19 @@ void SkiaRaster::stroke_rounded_rect_corners(Rect rect, PaintCornerRadii radii, 
     SkCanvas* canvas = (*impl_).canvas();
     if (canvas == nullptr || rect.empty() || !std::isfinite(width) || width <= 0.0) {
         return;
+    }
+    const bool finite_radii = std::isfinite(radii.top_left) && std::isfinite(radii.top_right) &&
+                              std::isfinite(radii.bottom_right) && std::isfinite(radii.bottom_left);
+    if (rect.finite() && finite_radii) {
+        StrokeStyle style{};
+        style.color = color;
+        style.width = width;
+        frame::FrameKernelInput input = stroke_input(frame::FrameRouteKind::rounded_rect_stroke, style);
+        input.rect = rect;
+        input.radii = radii;
+        if ((*impl_).kernel_draw(*canvas, input, reach_of(rect, width * 0.5 + 1.0))) {
+            return;
+        }
     }
     // The ring between the snapped outer and inner bounds, as
     // stroke_rounded_rect draws it; a square corner stays square on both
@@ -6467,6 +7316,10 @@ void SkiaRaster::stroke_rounded_rect_corners(Rect rect, PaintCornerRadii radii, 
 
 void shutdown_skia_library() {
     SkGraphics::Shutdown();
+}
+
+void restart_skia_library() {
+    SkGraphics::Restart();
 }
 
 } // namespace gui_forms::render

@@ -5,6 +5,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -24,7 +26,12 @@ namespace gui_forms {
 // arrival is a change: every window of the program lays out again
 // (ApplicationResources::relayout_for_arrived_content), so text that drew a
 // missing face is shaped again with it at the next settle, and a requester
-// asked again then gets the bytes.
+// asked again then gets the bytes. That suits content that changes what is
+// measured (a face, a language). A file whose arrival changes only one
+// control, such as a picture whose box is already sized, is asked for on
+// that control's behalf instead (SurfaceRoot::request_page_file's owned
+// form): its arrival is handed to the control alone, and no window lays out
+// again.
 enum class PageFileStatus : std::uint8_t {
     arrived,     // `bytes` holds the file, handed over to the caller
     pending,     // requested; asked again after the arrival, it is there
@@ -60,5 +67,73 @@ struct GUI_FORMS_API PageFileAnswer final {
 // back-off of 2 s, doubling with each refusal up to 60 s; its arrival lays
 // the windows out again as any arrival does. Nothing off the web.
 GUI_FORMS_API void report_unusable_page_file(std::string_view path, std::string_view why);
+
+// A form a browser program sends to its own site, as an HTML form with
+// method="post" sends it: the fields encoded as
+// application/x-www-form-urlencoded (the browser's form encoding: UTF-8,
+// a space as `+`, every byte but ASCII letters, digits, `*`, `-`, `.` and
+// `_` as %XX, and each line break in a value as CR LF), posted to a path of
+// the page's site. The post is the page main thread's fetch, never waited
+// on: post_page_form answers at once with a ticket, and the answer arrives
+// later, as a page file does (every window lays out again,
+// ApplicationResources::relayout_for_arrived_content), for the caller to
+// read with page_form_answer. A post is never retried: sending a form
+// twice may do its work twice.
+struct GUI_FORMS_API PageFormField final {
+    std::string name{};
+    std::string value{};
+};
+
+enum class PageFormStatus : std::uint8_t {
+    answered,    // the site answered: `http_status`, `url` and `body` are set
+    pending,     // sent; not answered yet
+    failed,      // the request did not reach the site, or no answer came back
+    unavailable, // never on this platform, an unusable path or form, or an unknown ticket
+};
+
+struct GUI_FORMS_API PageFormAnswer final {
+    PageFormStatus status{PageFormStatus::unavailable};
+    // The answer's HTTP status after redirects (200 for a page a 303 led to).
+    std::uint16_t http_status{};
+    // Whether the site redirected the post (a 303 to a thanks page).
+    bool redirected{};
+    // The address the answer came from: the redirect's target when
+    // `redirected`, else the post's own.
+    std::string url{};
+    // The answer's first maximum_page_form_answer_bytes, as the site sent
+    // them (decoded where it compressed them).
+    std::vector<std::byte> body{};
+};
+
+// The most a form's encoded fields may take, and the most of an answer's
+// body kept.
+inline constexpr std::size_t maximum_page_form_bytes = 1024U * 1024U;
+inline constexpr std::size_t maximum_page_form_answer_bytes = 64U * 1024U;
+// The most fields one form sends.
+inline constexpr std::size_t maximum_page_form_fields = 256U;
+
+// A ticket for one post; 0 is none.
+using PageFormTicket = std::uint32_t;
+
+// Posts `fields` to `path` on the web: a path plainly relative to the page,
+// as request_page_file takes (such as "contact.php"), or one from the site's
+// root (such as "/contact.php", as an HTML form's action names it), never
+// another site. Returns its ticket,
+// or 0, posting nothing, for an unusable path, more than
+// maximum_page_form_fields fields or more than maximum_page_form_bytes
+// encoded, a field name or value that is not valid UTF-8, and off the web.
+// Any thread.
+[[nodiscard]] GUI_FORMS_API PageFormTicket post_page_form(std::string_view path,
+                                                          std::span<const PageFormField> fields);
+
+// The post's answer once it has come, handed over once: after an answered
+// or failed answer the ticket is forgotten, and asking again is
+// unavailable. Pending until then. Any thread.
+[[nodiscard]] GUI_FORMS_API PageFormAnswer page_form_answer(PageFormTicket ticket);
+
+// The fields encoded as post_page_form sends them (exposed for tests and
+// for a host that posts by other means); empty with `fits` false when they
+// break post_page_form's limits.
+[[nodiscard]] GUI_FORMS_API std::string encode_page_form(std::span<const PageFormField> fields, bool& fits);
 
 } // namespace gui_forms

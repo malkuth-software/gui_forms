@@ -21,9 +21,19 @@
 // bundled interface fonts must be present when its first window opens);
 // lazy font groups load afterwards, and the program hears of each
 // (gf_web_post_fonts) once its sentinel file exists.
+//
+// The module starts first. A page whose script tag names the program
+//   <script src="shell.js" data-program="plan_paint.js" data-version="..."></script>
+// has its module fetched and compiled (WebAssembly.compileStreaming) and its
+// loader fetched the moment this script runs, in parallel with the isolation
+// check, page.json and the packs; a page that names none starts both as soon
+// as page.json arrives. The loader then instantiates the compiled module
+// (Module.instantiateWasm) instead of fetching it itself, and no status
+// callback is passed, so Emscripten's run() sets no status timers.
 'use strict';
 
 (function () {
+  const declared = document.currentScript ? document.currentScript.dataset : {};
   const statusBox = document.getElementById('gui-forms-status');
   const statusText = document.getElementById('gui-forms-status-text');
   const progress = document.getElementById('gui-forms-progress');
@@ -77,6 +87,42 @@
     return version ? url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(version) : url;
   }
 
+  // The program's module, compiled while its bytes arrive. A server that
+  // sends the module without application/wasm refuses streaming; the bytes
+  // are then compiled whole (the second fetch is the browser cache's).
+  async function compileModule(url) {
+    if (WebAssembly.compileStreaming) {
+      try {
+        return await WebAssembly.compileStreaming(fetch(url));
+      } catch (error) {
+        console.warn('GUI.Forms: streaming compile refused, compiling whole', error);
+      }
+    }
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('cannot load ' + url);
+    return WebAssembly.compile(await response.arrayBuffer());
+  }
+
+  // The module and the loader for `program` at `version`, started once:
+  // the module compiling, the loader fetched by a preload (run later by
+  // loadScript, from the same URL, so the browser uses what it fetched).
+  let started = null;
+  function startProgram(program, version) {
+    if (started && started.program === program && started.version === version) return started;
+    const wasm = versioned(program.replace(/\.js$/, '') + '.wasm', version);
+    const module = compileModule(wasm);
+    // A refusal is reported when the loader asks for the module.
+    module.catch(() => {});
+    const preload = document.createElement('link');
+    preload.rel = 'preload';
+    preload.as = 'script';
+    preload.href = versioned(program, version);
+    document.head.append(preload);
+    started = { program, version, module };
+    return started;
+  }
+  if (declared.program && self.WebAssembly) startProgram(declared.program, declared.version || '');
+
   // Waits for a lazy font group's sentinel file, then tells the program.
   function watchFontGroup(group) {
     let attempts = 0;
@@ -120,6 +166,9 @@
   }
 
   async function start() {
+    // page.json is read while the isolation is checked.
+    const pageRequest = fetch('page.json', { cache: 'no-cache' }).then((response) => response.json());
+    pageRequest.catch(() => {});
     if (!(await ensureIsolation())) {
       fail('This browser cannot run Plan Paint here: the page is not cross-origin isolated, which ' +
            'shared memory and threads need. Try a current Chrome, Edge, Firefox or Safari.');
@@ -131,8 +180,7 @@
     }
     let page;
     try {
-      const response = await fetch('page.json', { cache: 'no-cache' });
-      page = await response.json();
+      page = await pageRequest;
     } catch (error) {
       fail('Plan Paint could not be loaded (page.json): ' + error.message);
       return;
@@ -140,6 +188,13 @@
     const version = page.version || '';
     const persistPath = page.persist || '';
     const fonts = page.fonts || {};
+    // page.json names the program; a declaration that names another is
+    // set aside.
+    if (typeof page.program !== 'string' || !page.program) {
+      fail('Plan Paint could not be loaded: page.json names no program');
+      return;
+    }
+    const program = startProgram(page.program, version);
     let totalDependencies = 0;
     window.Module = {
       guiFormsCanvas: document.getElementById('gui-forms-canvas'),
@@ -147,7 +202,13 @@
       locateFile: (path) => versioned(path, version),
       print: (text) => console.log(text),
       printErr: (text) => console.error(text),
-      setStatus: (text) => { if (text) setStatus(text); },
+      // The module compiled above, instantiated with the loader's imports.
+      instantiateWasm: (imports, receive) => {
+        program.module.then((module) => WebAssembly.instantiate(module, imports).then((instance) => {
+          receive(instance, module);
+        })).catch((error) => fail('The program could not be loaded: ' + error.message));
+        return {};
+      },
       monitorRunDependencies: (left) => {
         totalDependencies = Math.max(totalDependencies, left);
         progress.value = totalDependencies === 0 ? 1 : (totalDependencies - left) / totalDependencies;

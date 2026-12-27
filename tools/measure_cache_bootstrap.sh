@@ -31,17 +31,18 @@
 #       Which changed inputs made NEW's objects miss OLD's cache
 #       (tools/cache_blast_radius.py): not a build.
 #   app-intree NAME SEED_WORKSPACE|-
-#       Pocket Reference (main) compiling GUI.Forms at its pin in its own
+#       Plan Paint (main) compiling GUI.Forms at its pin in its own
 #       tree, as its CI does; the compiler cache copied from SEED_WORKSPACE,
-#       or empty with -. Shows whether GUI.Forms' cache serves an app.
+#       or empty with -. Shows whether GUI.Forms' cache serves an app. Plan
+#       Paint's image codecs compile in both app scenarios and are counted.
 #   app-sdk NAME SDK_WORKSPACE
-#       Pocket Reference (main) linking the SDK SDK_WORKSPACE installed
+#       Plan Paint (main) linking the SDK SDK_WORKSPACE installed
 #       (.build/native-<platform>/gui-forms-sdk), packed and extracted under
 #       NAME as gui-forms-sdk-<platform>.tar.gz would be: the release asset
 #       an app downloads instead of compiling GUI.Forms.
 #
 # Environment: JOBS (default 6); GUI_FORMS_URL (default
-# https://github.com/malkuth-software/gui_forms) and POCKET_REFERENCE_URL;
+# https://github.com/malkuth-software/gui_forms) and PLAN_PAINT_URL;
 # on macOS clang 23.1.7 from Homebrew's llvm@23 is put first on PATH. The
 # cold, seeded and app scenarios take the macOS runtime from CI's newest
 # published cache archive (downloaded once into ROOT/downloads), so their
@@ -67,7 +68,7 @@ mkdir -p "$root"
 root=$(cd "$root" && pwd -P)
 jobs=${JOBS:-6}
 gui_forms_url=${GUI_FORMS_URL:-https://github.com/malkuth-software/gui_forms}
-pocket_reference_url=${POCKET_REFERENCE_URL:-https://github.com/malkuth-software/pocket_reference}
+plan_paint_url=${PLAN_PAINT_URL:-https://github.com/malkuth-software/plan-paint}
 case "$(uname -s)" in
   Darwin)
     platform=macos-arm64
@@ -191,7 +192,9 @@ case "$scenario" in
     name=$1
     workspace="$root/$name"
     mkdir -p "$workspace"
-    [ -d "$workspace/app" ] || git clone -q "$pocket_reference_url" "$workspace/app"
+    [ -d "$workspace/app" ] || git clone -q "$plan_paint_url" "$workspace/app"
+    version=$(cd "$workspace/app" && python3 scripts/release_version.py)
+    app_options="-DCMAKE_BUILD_TYPE=Release -DRAINSTAR_SYSTEM_CODECS=OFF -DPAINT_RELEASE_VERSION=$version"
     pin=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"])' \
       "$workspace/app/third_party/gui-forms.lock.json")
     checkout "$workspace" "$pin"
@@ -201,19 +204,19 @@ case "$scenario" in
       if [ "$2" != - ] && [ ! -d "$workspace/.ccache" ]; then
         cp -R "$2/.ccache" "$workspace/.ccache"
       fi
-      measured "$name" "$workspace" sh -c "cmake -S app -B .build/app -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      measured "$name" "$workspace" sh -c "cmake -S app -B .build/app -G Ninja $app_options \
         -DCMAKE_TOOLCHAIN_FILE=$workspace/gui_forms/cmake/llvm.cmake \
-        -DPOCKET_REFERENCE_TOOLKIT_SOURCE_DIR=$workspace/gui_forms \
-        && cmake --build .build/app --target pocket-reference --parallel $jobs"
+        -DRAINSTAR_TOOLKIT_SOURCE_DIR=$workspace/gui_forms \
+        && cmake --build .build/app --target plan-paint --parallel $jobs"
     else
       archive="$root/gui-forms-sdk-$platform.tar.gz"
       tar -czf "$archive" -C "$2/.build/native-$platform" gui-forms-sdk
       echo "$name sdk-archive bytes=$(wc -c < "$archive")"
       rm -rf "$workspace/sdk" && mkdir "$workspace/sdk" && tar -xzf "$archive" -C "$workspace/sdk"
-      measured "$name" "$workspace" sh -c "cmake -S app -B .build/app -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      measured "$name" "$workspace" sh -c "cmake -S app -B .build/app -G Ninja $app_options \
         -DCMAKE_TOOLCHAIN_FILE=$workspace/gui_forms/cmake/llvm.cmake \
-        -DCMAKE_PREFIX_PATH=$workspace/sdk/gui-forms-sdk -DPOCKET_REFERENCE_DOCS=$workspace/gui_forms \
-        && cmake --build .build/app --target pocket-reference --parallel $jobs"
+        -DCMAKE_PREFIX_PATH=$workspace/sdk/gui-forms-sdk -DGUI_FORMS_STX_PREFIX=$workspace/sdk/gui-forms-sdk \
+        && cmake --build .build/app --target plan-paint --parallel $jobs"
     fi
     ;;
   *)

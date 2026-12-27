@@ -90,7 +90,7 @@ local socket, 20,000 round trips, the machine under a load of about 10, median o
 three runs), a round trip takes 3.75 µs at p50 and 10.9 µs at p99, against
 2.1 µs and 13.3 µs for a pair of blocking pipes on dedicated threads. It does so
 with one wakeup per hundred messages, where the blocking pipe takes one per
-message. GUI.Forms serves MCP and its hosted-content channels on this loop.
+message. GUI.Forms serves MCP on this loop.
 
 ## A program whose dependencies are checked
 

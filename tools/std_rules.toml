@@ -110,6 +110,11 @@ paths = ["src/runtime/automation/automation_run.cpp"]
 rules = ["bare-termination"]
 reason = "the automation runner's exit status: the help, listing and socket queries and the library-allocator check end the program with their status after flushing what they printed (STXC A4)"
 
+[[allow]]
+paths = ["include/gui_forms/c/gf_callback_guard.hpp"]
+rules = ["bare-termination"]
+reason = "a client's terminate handler, in the client's code: the library's report is written and the previous handler has returned or is absent, and a terminate handler may not return"
+
 # The std:: weak-spots plan, S1 (2026-12-01): rules that point GUI.Forms at
 # STXlib's existing replacements. The allowance records today's counts and
 # shrinks as each component's restructure step burns them down (S4); tests

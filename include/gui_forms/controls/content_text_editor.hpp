@@ -145,7 +145,8 @@ public:
     // Whether the adopted layout is for the current revision.
     [[nodiscard]] bool layout_current() const noexcept;
     // Opens the channel the consumer publishes the editor's frames through,
-    // revoking any earlier one (ContentSurface::open_content).
+    // revoking any earlier one: a raw frame channel, outside the execution
+    // mandate, as ContentSurface::open_content's.
     [[nodiscard]] ContentFrameSink open_frames(bool opaque);
     [[nodiscard]] std::shared_ptr<LiveSurface> live_surface() const noexcept { return surface_; }
 

@@ -124,12 +124,22 @@ DisplayChunk::DisplayChunk(std::uint64_t generation,
       extent_(extent), state_commands_(state_commands), draws_live_surface_(draws_live_surface),
       draws_prepared_text_(draws_prepared_text) {}
 
+// Recurses once: an overlay holds no overlay (DisplayChunk::overlay).
+// recursion-bound: 2; stack 64 bytes per level
 bool DisplayChunk::draws_same_as(const DisplayChunk& other) const noexcept {
     const bool same = plane_ == other.plane_ && logical_bounds_ == other.logical_bounds_ &&
                       opaque_cover_ == other.opaque_cover_ && opaque_cover_seamed_ == other.opaque_cover_seamed_ &&
                       same_display_commands(commands_, other.commands_) &&
                       same_paint_lists(paint_list_, other.paint_list_);
-    return same;
+    if (!same) {
+        return false;
+    }
+    // The overlays: both none, or both drawing the same.
+    if (!overlay_ || !other.overlay_) {
+        return !overlay_ && !other.overlay_;
+    }
+    const bool same_overlay = (*overlay_).draws_same_as(*other.overlay_);
+    return same_overlay;
 }
 
 DisplayChunkInfo DisplayChunk::info() const noexcept {

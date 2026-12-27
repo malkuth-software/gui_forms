@@ -48,10 +48,8 @@ bool valid_pointer_distance(double distance) noexcept {
 } // namespace
 
 void SurfaceRoot::release_tree() noexcept {
-    paint_wake_handler_ = {};
-    paint_wake_pending_ = false;
-    schedule_wake_handler_ = {};
-    schedule_wake_pending_ = false;
+    paint_wake_.release();
+    schedule_wake_.release();
     abandon_deferred_input();
     // Teardown order (house style §4): the controls are told everything
     // (overlays closing, capture and focus revoked, the tree detached) while
@@ -69,10 +67,7 @@ void SurfaceRoot::release_tree() noexcept {
     focus_scopes_.clear();
     // The clock is cancelled by name before its request goes with the rest.
     motion_clock_.cancel();
-    for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : frame_requests_) {
-        (*request).disconnect();
-    }
-    frame_requests_.clear();
+    frame_requests_.cancel_all();
     // Detaching the tree on its own thread is the controls' notifications,
     // each behind its gate: a throw past them here is a defect, stopped at
     // the gate.

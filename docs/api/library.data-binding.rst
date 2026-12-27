@@ -2405,7 +2405,7 @@ Functions, constants and aliases
 
 .. cpp:function:: template <const PropertySpec& Spec> const PropertyDescriptor& describe_property()
 
-   A table entry's describe(): the descriptor of ``Spec``, built and checked once, on first use, and kept for the program's life. Spec: a constexpr PropertySpec with static storage.
+   A table entry's describe(): the descriptor of ``Spec``, built and checked once, on first use, and kept for the program's life. Spec: a constexpr PropertySpec with static storage. The descriptor and every text it holds are the process's (detail::ProcessStatic), whichever thread asks first.
 
 .. cpp:function:: std::shared_ptr<const PropertyEnumDescriptor> make_property_enumeration(const PropertyEnumerationSpec& spec)
 
@@ -2413,7 +2413,7 @@ Functions, constants and aliases
 
 .. cpp:function:: template <const PropertyEnumerationSpec& Spec> std::shared_ptr<const PropertyEnumDescriptor> property_enumeration()
 
-   An enumeration's choice set getter (a PropertyEnumerationSource): the descriptor of ``Spec``, made once on first use and kept for the program's life. Any thread may read it.
+   An enumeration's choice set getter (a PropertyEnumerationSource): the descriptor of ``Spec``, made once on first use and kept for the program's life, in the process's memory. Any thread may read it.
 
 .. cpp:function:: BindingValue enumeration_to_binding(std::int64_t number, const std::shared_ptr<const PropertyEnumDescriptor>& enumeration)
 

@@ -15,4 +15,23 @@ namespace gui_forms::abi1::ic_dispatch {
     return result;
 }
 
+// gf_dispatch_table::callback_failed: not_null(failure); else returns GF_STATUS_INVALID_ARGUMENT.
+[[nodiscard]] constexpr bool admits_callback_failed_failure(const gf_callback_failure* failure) noexcept {
+    const bool result = failure != nullptr;
+    return result;
+}
+
+// gf_dispatch_table::take_callback_failure: not_null(owner) and not_null(exception); else returns
+// GF_STATUS_INVALID_ARGUMENT.
+[[nodiscard]] constexpr bool admits_take_callback_failure_outputs(const void* owner, void* const* exception) noexcept {
+    const bool result = (owner != nullptr) && (exception != nullptr);
+    return result;
+}
+
+// gf_dispatch_table::failure_route: not_null(route); else returns GF_STATUS_INVALID_ARGUMENT.
+[[nodiscard]] constexpr bool admits_failure_route_route(const gf_failure_route* route) noexcept {
+    const bool result = route != nullptr;
+    return result;
+}
+
 } // namespace gui_forms::abi1::ic_dispatch

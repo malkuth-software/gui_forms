@@ -19,7 +19,9 @@ gui_forms_application_identity(ledger
 vector drawing, or a PNG of 256 to 4096 pixels, reduced by area averaging.
 A build-time tool, `gui_forms_icon_tool`, makes the containers from it.
 The tool uses GUI.Forms' own image code, not ImageMagick or `iconutil`, so
-a cross build on any host writes the same files.
+a cross build on any host writes the same files. `ICNS <file>` names an
+`.icns` made once with Apple's `iconutil` and committed; on macOS the
+bundle carries it as it is, and the tool writes none.
 
 | | Windows | macOS | Linux (X11) |
 |---|---|---|---|

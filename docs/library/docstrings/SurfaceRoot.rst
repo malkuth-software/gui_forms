@@ -179,7 +179,7 @@ invalidation_overlay_setting
 band_presented_requested
     Whether the window asked, with `set_band_presented`, for its outer band
     to be composed by the host at present time instead of painted into the
-    raster. `band_presented` tells whether that is in force: it needs a
+    raster. The focus ring is composed there with it. `band_presented` tells whether that is in force: it needs a
     framebuffer painter.
 blend_study_setting
     The window's own setting for the blend study, which counts how each

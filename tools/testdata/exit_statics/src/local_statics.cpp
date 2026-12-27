@@ -21,6 +21,12 @@ const Named& named() {
 }
 
 const Wrapper& wrapper() {
+    static const gui_forms::detail::ProcessStatic<const Wrapper> value{};
+    return value.get();
+}
+
+const Wrapper& leaked() {
+    // expect
     static const Wrapper* const value = new const Wrapper{};
     return *value;
 }

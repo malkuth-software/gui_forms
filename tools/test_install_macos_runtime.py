@@ -58,13 +58,14 @@ class InstallMacosRuntimeTests(unittest.TestCase):
             (prefix / 'runtime-manifest.json').write_text('{}', encoding='utf-8')
             self.assertEqual(self.run_script(Path(scratch), 0), (0, []))
 
-    def test_every_macos_runtime_step_goes_through_the_script(self) -> None:
+    def test_no_workflow_builds_the_mac_built_runtime(self) -> None:
+        """CI's macOS runtime is STXlib's, built from its declarations on the Linux build host
+        (tools/macos_cross.py prepare; owner ruling, 2026-12-23); this script serves a Mac by hand."""
         name: str
         for name in ('native-platform.yml', 'release.yml', 'native.yml'):
             text: str = (WORKFLOWS / name).read_text(encoding='utf-8')
             self.assertNotIn('build_macos_runtimes.py --work', text, name)
-            self.assertIn('sh gui_forms/tools/install_macos_runtime.sh "$GUI_FORMS_LLVM_RUNTIME" '
-                          '"$RUNNER_TEMP/llvm-runtimes"', text, name)
+            self.assertNotIn('install_macos_runtime.sh', text, name)
 
 
 if __name__ == '__main__':

@@ -120,6 +120,162 @@
         "value": "GF_STATUS_INVALID_ARGUMENT"
       },
       "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.dispatch.callback_failed",
+      "mode": "legal",
+      "call": "callback_failed",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "failure",
+          "type": "gf_callback_failure*",
+          "bounded_by": [
+            "not_null(failure)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(failure)"
+      ],
+      "fails": [
+        {
+          "failure": "invalid_argument",
+          "when": "code: struct_size below 72, reserved not zero, or owner or drop null",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "invalid_state",
+          "when": "GF_STATUS_INVALID_STATE outside a callback, or where no later call could return the failure.",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.dispatch.callback_failed.misuse.callback_failed_failure",
+      "mode": "misuse",
+      "call": "callback_failed",
+      "violates": "not_null(failure)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.dispatch.take_callback_failure",
+      "mode": "legal",
+      "call": "take_callback_failure",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "owner",
+          "type": "void*",
+          "bounded_by": [
+            "not_null(owner) and not_null(exception)"
+          ]
+        },
+        {
+          "name": "exception",
+          "type": "void**",
+          "bounded_by": [
+            "not_null(owner) and not_null(exception)"
+          ]
+        },
+        {
+          "name": "report",
+          "type": "uint64_t*",
+          "bounded_by": []
+        }
+      ],
+      "requires": [
+        "not_null(owner) and not_null(exception)"
+      ],
+      "fails": [
+        {
+          "failure": "not_found",
+          "when": "GF_STATUS_NOT_FOUND when the last call left no failure, or one another owner made.",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.dispatch.take_callback_failure.misuse.take_callback_failure_outputs",
+      "mode": "misuse",
+      "call": "take_callback_failure",
+      "violates": "not_null(owner) and not_null(exception)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.dispatch.write_failure_report",
+      "mode": "legal",
+      "call": "write_failure_report",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "report",
+          "type": "uint64_t",
+          "bounded_by": []
+        }
+      ],
+      "requires": [],
+      "fails": [
+        {
+          "failure": "not_found",
+          "when": "GF_STATUS_NOT_FOUND for a report never made or no longer kept.",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.dispatch.failure_route",
+      "mode": "legal",
+      "call": "failure_route",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "route",
+          "type": "gf_failure_route*",
+          "bounded_by": [
+            "not_null(route)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(route)"
+      ],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.dispatch.failure_route.misuse.failure_route_route",
+      "mode": "misuse",
+      "call": "failure_route",
+      "violates": "not_null(route)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
     }
   ]
 }

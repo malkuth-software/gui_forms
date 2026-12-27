@@ -1,6 +1,7 @@
 // The contrast report (stage T4 phase 1): see theme_contrast.hpp.
 
 #include "../../collections/array.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "theme_contrast.hpp"
 #include "../../image/resource_pixels.hpp"
 #include "../../resources/bundled_images/bundled_images.hpp"
@@ -208,7 +209,7 @@ const FaceSamples* image_samples(const MaterialFillLayer& fill) noexcept {
     BundleSwatches& cache = held.get();
     std::optional<FaceSamples>& stored = cache.entries[slot];
     {
-        const stxlib::ScopedLock lock(cache.mutex);
+        const gui_forms::detail::ProcessLock lock(cache.mutex);
         if (stored) {
             return &*stored;
         }
@@ -224,7 +225,7 @@ const FaceSamples* image_samples(const MaterialFillLayer& fill) noexcept {
     } catch (const std::length_error&) {
         return nullptr;
     }
-    const stxlib::ScopedLock lock(cache.mutex);
+    const gui_forms::detail::ProcessLock lock(cache.mutex);
     if (!stored) {
         stored.emplace(samples);
     }

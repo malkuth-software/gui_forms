@@ -3,9 +3,14 @@
 #include "../../failure/fail_fast.hpp"
 #include "../../failure/proven_calls.hpp"
 
+#include "../../theme/theme_bake/theme_bake.hpp"
+
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/theme/program_theme_bake/program_theme_bake.hpp"
+#include "gui_forms/theme/theme/theme.hpp"
 
 #include <atomic>
+#include <memory>
 #include <cstddef>
 #include <cstdio>
 #include <new>
@@ -56,6 +61,15 @@ void report(const stxlib::Operation site, const std::string& text) noexcept {
 
 } // namespace
 
+const BakedTheme* program_baked_theme(const std::string_view key) noexcept {
+    for (const BakedTheme& theme : program_theme_bakes().themes) {
+        if (theme.key == key) {
+            return &theme;
+        }
+    }
+    return nullptr;
+}
+
 bool theme_bake_left_out(std::string_view name) noexcept {
     const std::string_view stem = bake_stem(name);
     for (const std::string_view left_out : program_theme_bakes().left_out) {
@@ -84,6 +98,23 @@ void report_left_out_theme_bake(std::string_view name) noexcept {
     }
 }
 
+void report_unreadable_theme_bake(const std::string_view key) noexcept {
+    try {
+        std::string text = "GUI.Forms: the theme ";
+        text.append(key);
+        text.append(" baked by ");
+        text.append(program_theme_bakes().declaration);
+        text.append(" does not read with this engine; rebuild the program so theme_check bakes it again.");
+        report("theme_bakes.unreadable_theme", text);
+    } catch (const std::bad_alloc&) {
+        // No storage for a diagnostic. Leave the caller's decision intact.
+        return;
+    } catch (const std::length_error&) {
+        // The assembled diagnostic exceeds the string limit.
+        return;
+    }
+}
+
 void report_dynamic_window_in_fixed_program() noexcept {
     try {
         std::string text = "GUI.Forms: a form document was made into a window at run time, but this program "
@@ -102,3 +133,23 @@ void report_dynamic_window_in_fixed_program() noexcept {
 }
 
 } // namespace gui_forms::detail
+
+namespace gui_forms {
+
+std::shared_ptr<const Theme> read_program_theme_bake(const std::string_view package_name) {
+    const std::string key = detail::program_theme_bake_key(package_name);
+    const detail::BakedTheme* const baked = detail::program_baked_theme(key);
+    if (baked == nullptr) {
+        return nullptr;
+    }
+    ThemeDefinition definition{};
+    const std::span<const std::byte> bytes = std::as_bytes((*baked).bytes);
+    if (!detail::read_theme_bake(bytes, definition)) {
+        detail::report_unreadable_theme_bake(key);
+        return nullptr;
+    }
+    std::shared_ptr<const Theme> theme = Theme::create(definition);
+    return theme;
+}
+
+} // namespace gui_forms

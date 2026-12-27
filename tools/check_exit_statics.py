@@ -6,20 +6,24 @@ object with a destructor is destroyed at exit, on the exiting thread, while
 other threads may still run (Linux, macOS), or under the loader lock at
 process detach (Windows); a C ABI table held that way releases client
 callbacks and controls at exit (audit 2026-11-15, A-gf-abi-03-F2 and
-A-gf-abi-01-F5). The stable registry shows the accepted form:
+A-gf-abi-01-F5). The accepted form is the static-storage holder:
 
-    static HandleRegistry* const instance = new HandleRegistry();
+    static gui_forms::detail::ProcessStatic<Registry> held{};
 
 The rule, over src/ (the C ABI first, A-gf-abi-03-F2; all of src/ since,
 as the rule holds everywhere): every object of static storage duration is
-either never destroyed (a `* const` pointer to an object made with `new`),
-or of a type the source shows is trivially destructible: a scalar, a
+either never destroyed (a ProcessStatic), or of a type the source shows is trivially destructible: a scalar, a
 `std::atomic`, a C record of the ABI (`gf_*`, `gd_*`), or a type named in a
 `static_assert(std::is_trivially_destructible_v<Type>)` in the same file.
 A gui_forms::detail::ProcessStatic (include/gui_forms/detail/
 process_static.hpp), named or through a `using` alias of it in the same
 file, is never destroyed: it builds its object in its own storage and is
 itself trivially destructible (check_globals.py reads it as `held`).
+A local static made with `new` (`static T* const x = new T()`) is never
+destroyed either, but is a finding: a static is built on the first call's
+thread, and on a ManagedThread `new` takes the object from the run's arena,
+which goes when the run is killed. A ProcessStatic is built in process scope
+(docs/user/managed-threads.md, "Process scope").
 A Windows scalar or handle (`DWORD`, `LONG`, `HWND`, ...) and GLib's
 `GType` count as scalars. A `static` with a parenthesised list is read as
 a function declaration and skipped.
@@ -50,6 +54,10 @@ LOCAL_STATIC: re.Pattern[str] = re.compile(
     r'^(?P<indent>[ \t]+)static[ \t]+(?P<type>(?:const[ \t]+)?[A-Za-z_][\w:]*(?:[ \t]*<[^;{}()\n]*>)?(?:[ \t]*(?:const[ \t]*)?\*[ \t]*(?:const[ \t]*)?)?)'
     r'[ \t]*(?P<name>[A-Za-z_]\w*)[ \t]*(?P<init>\{[^;\n]*\}|=[^;\n]*|\([^;\n]*\))?[ \t]*;[ \t]*$',
     re.MULTILINE)
+# A local static initialized with `new`, on one line or two, placement
+# included.
+LOCAL_STATIC_NEW: re.Pattern[str] = re.compile(
+    r'^[ \t]+static\b[^;{}()=]*?\b(?P<name>[A-Za-z_]\w*)\s*(?:=\s*|\{\s*)(?:::\s*)?new\b', re.MULTILINE)
 # An unindented declaration of an object: a namespace-scope object in the
 # house style's layout (record members and function bodies are indented).
 NAMESPACE_OBJECT: re.Pattern[str] = re.compile(
@@ -93,15 +101,13 @@ def in_scope(path: Path) -> bool:
     return False
 
 
+def finding_line(finding: Finding) -> int:
+    return finding.line
+
+
 def line_of(text: str, offset: int) -> int:
     result: int = text.count('\n', 0, offset) + 1
     return result
-
-
-def never_destroyed(type_text: str, init: str) -> bool:
-    pointer: bool = re.search(r'\*\s*const\s*$', type_text) is not None
-    made: bool = re.match(r'=\s*new\b', init.strip()) is not None
-    return pointer and made
 
 
 def trivially_destructible(type_text: str, asserted: set[str]) -> bool:
@@ -150,14 +156,19 @@ def check_exit_statics(path: Path, text: str, index: destructor_index.TypeIndex 
             # static member function, or a declaration in a body); the house
             # style initializes objects with braces or `=`.
             continue
-        if never_destroyed(type_text, init) or trivially_destructible(type_text, asserted):
+        if trivially_destructible(type_text, asserted):
             continue
         if index.classify(type_text, path) == destructor_index.TRIVIAL:
             continue
         findings.append(Finding(str(path), line_of(text, match.start('name')), RULE,
                                 f"static '{match.group('name')}' of type '{type_text.strip()}' is destroyed at exit; "
-                                'make it a never-destroyed pointer (static T* const x = new T()), or assert its '
-                                'type trivially destructible'))
+                                'hold it in a gui_forms::detail::ProcessStatic, or assert its type trivially '
+                                'destructible'))
+    for match in LOCAL_STATIC_NEW.finditer(text):
+        findings.append(Finding(str(path), line_of(text, match.start('name')), RULE,
+                                f"static '{match.group('name')}' is made with new, in the arena of the ManagedThread "
+                                'run that builds it first, if one does; hold it in a '
+                                'gui_forms::detail::ProcessStatic'))
     for match in NAMESPACE_OBJECT.finditer(text):
         if NOT_AN_OBJECT.match(match.group(0)) is not None:
             continue
@@ -170,4 +181,5 @@ def check_exit_statics(path: Path, text: str, index: destructor_index.TypeIndex 
                                 f"namespace-scope '{match.group('name')}' of type '{type_text.strip()}' is "
                                 'destroyed at exit with work to do; reach it through a function returning a '
                                 'never-destroyed object'))
+    findings.sort(key=finding_line)
     return findings

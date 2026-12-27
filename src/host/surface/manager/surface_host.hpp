@@ -58,47 +58,6 @@ enum class SurfacePresentResult : std::uint8_t {
     failed,
 };
 
-// One window as a layered host shows it (SurfaceHost::layered): its raster,
-// where it lies in the surface's logical units, and what it is.
-enum class SurfaceHostLayerRole : std::uint8_t {
-    // The primary window: the surface itself.
-    primary,
-    // An owned, tool or floating window.
-    window,
-    // A popup layer (ApplicationWindow::popup) or a Splash.
-    popup,
-    // A window shown with run_modal.
-    modal,
-};
-
-struct SurfaceHostLayer final {
-    HostWindowId window{};
-    // The owner's id (SurfaceApplicationWindow::owner_id's window), or none.
-    HostWindowId owner{};
-    SurfaceHostLayerRole role{SurfaceHostLayerRole::window};
-    Rect content{};
-    double scale{1.0};
-    // The raster, owned by the manager, valid until the next turn.
-    const std::uint8_t* pixels{};
-    std::size_t row_bytes{};
-    std::uint32_t width{};
-    std::uint32_t height{};
-    // The raster composes its alpha (a popup, a transparent backdrop).
-    bool blended{};
-    // A Splash (a tooltip, a splashscreen): it takes no input.
-    bool splash{};
-    // The raster changed since the last present_layers (the whole of it is
-    // sent again: the layered host's frames carry no damage yet).
-    bool repainted{};
-    bool active{};
-    std::string_view title{};
-    // The window's model and stable ID, for the host's reads on the
-    // manager's thread (its semantic tree, its main menu); valid until the
-    // next turn.
-    Window* model{};
-    std::string_view stable_id{};
-};
-
 // The surface's logical size (the desktop's units) and device scale when
 // the run begins.
 struct SurfaceHostStart final {
@@ -139,9 +98,27 @@ public:
     // Returns null pixels when the host cannot supply it; the manager then
     // composes nothing and tries again on the next turn.
     virtual SurfaceView acquire_surface(std::uint32_t width, std::uint32_t height) = 0;
-    // Shows the damaged rectangles of the surface last acquired (at least
-    // one, within it).
-    virtual SurfacePresentResult present(std::span<const SurfaceDeviceRect> damage) = 0;
+    // Shows the surface last acquired: first its `moves`, in order (none
+    // unless host scroll is on), then the damaged rectangles (at least one
+    // rectangle or move, all within it). A move's source and destination
+    // are not among the rectangles: a host that cannot move what it shows
+    // copies each move's destination as one more rectangle.
+    virtual SurfacePresentResult present(std::span<const SurfaceDeviceRect> damage,
+                                         std::span<const SurfaceMove> moves) = 0;
+    // Presents a window's raster in place of the surface, where the surface
+    // would only hold a copy of it: one opaque window covering the whole
+    // surface at its origin, nothing drawn over it (no frame, popup, tab,
+    // snap preview or drawn cursor). Each move first, then the damaged
+    // rectangles, read from `source`, exactly as present reads the surface.
+    // Until the present is taken (presented, or the presented record of a
+    // pending one) the manager writes none of `source`'s pixels, as for the
+    // surface. The host may let its own surface go meanwhile: the manager
+    // composes the whole surface again when it next acquires it. Asked only
+    // where presents_from_raster() is true; a host whose surface is the
+    // screen's own buffer (a framebuffer, Haiku's view) keeps presenting it.
+    [[nodiscard]] virtual bool presents_from_raster() const noexcept;
+    virtual SurfacePresentResult present_from(const SurfaceView& source, std::span<const SurfaceDeviceRect> damage,
+                                              std::span<const SurfaceMove> moves);
     // Whether the host should post SurfaceInputKind::frame on each display
     // frame (a live surface animates).
     virtual void want_frames(bool wanted) = 0;
@@ -152,8 +129,9 @@ public:
     // owns, which must outlive the run; the default is none.
     [[nodiscard]] virtual presentation::PresentTrace* presentation_trace() noexcept;
     // What the manager may use beyond composing damage: host scroll moves
-    // the surface's pixels for a window's scroll copy. The default reads
-    // GUI_FORMS_PRESENT; a test host turns it on directly.
+    // the surface's pixels for a window's scroll copy, and present carries
+    // the moves. The default reads GUI_FORMS_PRESENT; the browser's host,
+    // whose page moves what it shows, and a test host turn it on directly.
     [[nodiscard]] virtual presentation::PresentPolicy presentation_policy() const;
 
     // The primary window's title (a document title, a terminal's name).
@@ -179,25 +157,13 @@ public:
     // reach here.
     virtual HostServiceStatus start_dialog(const HostDialogRequest& request, std::uint64_t ticket) = 0;
 
-    // A layered host shows each window as a layer of its own instead of one
-    // composed surface (a program hosted in a frame program,
-    // src/host/hosted): the manager then composes nothing, draws no frames,
-    // title strips, tabs or cursor, and at each compose hands the host every
-    // shown window, back to front, through present_layers. acquire_surface
-    // and present are not called. The default is false.
-    [[nodiscard]] virtual bool layered() const noexcept;
-    // The shown windows, back to front, after every turn that changed one.
-    // A window missing from the list is closed or hidden. Called only when
-    // layered().
-    virtual void present_layers(std::span<const SurfaceHostLayer> layers);
-    // A key record with a sequence number (SurfaceInputRecord::sequence)
-    // that no window handled. The default ignores it.
-    virtual void key_unhandled(const SurfaceInputRecord& record);
     // The answer to a close_query record. The default ignores it.
     virtual void close_answered(std::uint64_t query, bool allowed);
-    // Runs on the manager's thread for each host_work record (a layered
-    // host applies the frame's theme there). The default does nothing.
-    virtual void host_work();
+    // Opens `url` (HostServices::open_url validated it: http, https or
+    // mailto) where `placement` says, returning once the host has it. Only
+    // a host that reports HostCapability::open_url is asked; the default
+    // refuses as unsupported.
+    virtual HostServiceStatus open_url(std::string_view url, HostUrlPlacement placement);
 };
 
 // Runs the windows on `host` until the primary window closes, on the

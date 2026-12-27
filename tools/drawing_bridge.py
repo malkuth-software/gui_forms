@@ -18,7 +18,7 @@ edits, with one substitution: ``@NATIVE_LIBRARY@``, the library both imports
 load. Since the one-module decision (owner, 2026-11-15) the drawing ABI and its
 raster service are part of the C ABI library, so the name is that library's
 logical name, ``gui_forms_abi<GF_ABI_MAJOR>`` with the major read from
-``include/gui_forms/c/gf_abi.h`` (bindings/csharp's NativeLibraryName maps the
+``include/gui_forms/c/gf_abi_basic.h`` (bindings/csharp's NativeLibraryName maps the
 same logical name to a file per platform). The facade is Windows-only, where
 that name is the DLL's.
 
@@ -34,7 +34,7 @@ from pathlib import Path
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 TEMPLATE: Path = ROOT / "tools" / "drawing_bridge" / "DrawingBridge.cs.in"
-HEADER: Path = ROOT / "include" / "gui_forms" / "c" / "gf_abi.h"
+HEADER: Path = ROOT / "include" / "gui_forms" / "c" / "gf_abi_basic.h"
 OUTPUT: Path = ROOT / "generated" / "facade-v1" / "System.Drawing.Common" / "DrawingBridge.g.cs"
 PLACEHOLDER: str = "@NATIVE_LIBRARY@"
 # The import that names the library: gd_get_api_v0 (the raster is installed
@@ -48,10 +48,10 @@ class BridgeError(Exception):
 
 
 def abi_major(header_text: str) -> int:
-    """GF_ABI_MAJOR as gf_abi.h defines it; BridgeError when it is not defined once."""
+    """GF_ABI_MAJOR as gf_abi_basic.h defines it; BridgeError when it is not defined once."""
     matches: list[str] = MAJOR_DEFINITION.findall(header_text)
     if len(matches) != 1:
-        raise BridgeError(f"gf_abi.h defines GF_ABI_MAJOR {len(matches)} times; expected once")
+        raise BridgeError(f"gf_abi_basic.h defines GF_ABI_MAJOR {len(matches)} times; expected once")
     return int(matches[0])
 
 

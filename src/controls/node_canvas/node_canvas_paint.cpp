@@ -155,7 +155,7 @@ void NodeCanvas::resolve_node_look(std::uint32_t slot, const NodeRecord& node) {
     kept.titles = node_resolved.titles;
     kept.selection = node_resolved.selection;
     kept.focus = node_resolved.focus;
-    ++statistics_.item_looks_resolved;
+    statistics_.painted(StatisticsRecord::Paint::item_look);
     // Each port: "<node key>.<port name>" with its socket class.
     kept.ports.resize(node.ports.size());
     item_classes_.resize(1U);
@@ -173,7 +173,7 @@ void NodeCanvas::resolve_node_look(std::uint32_t slot, const NodeRecord& node) {
         parts.lamps = port_resolved.lamps;
         parts.focus = port_resolved.focus;
         parts.previews = port_resolved.link_previews;
-        ++statistics_.item_looks_resolved;
+        statistics_.painted(StatisticsRecord::Paint::item_look);
     }
     kept.stamp = look_stamp_;
     kept.generation = node.generation;
@@ -198,7 +198,7 @@ void NodeCanvas::resolve_link_look(std::uint32_t slot, const LinkRecord& link) {
     kept.dashed_links = resolved.dashed_links;
     kept.stamp = look_stamp_;
     kept.generation = link.generation;
-    ++statistics_.item_looks_resolved;
+    statistics_.painted(StatisticsRecord::Paint::item_look);
 }
 
 const CanvasLook& NodeCanvas::node_look(std::uint32_t slot, const NodeRecord& node) {
@@ -259,7 +259,7 @@ const CanvasLook& NodeCanvas::link_look(std::uint32_t slot, const LinkRecord& li
 // -- the frame ------------------------------------------------------------------------------
 
 void NodeCanvas::on_paint(Painter& painter, Rect) {
-    ++statistics_.frames_painted;
+    statistics_.painted(StatisticsRecord::Paint::frame);
     const Rect client = client_rectangle();
     ensure_look();
     // The background first, untranslated and unclipped: the region, the
@@ -275,11 +275,8 @@ void NodeCanvas::on_paint(Painter& painter, Rect) {
     }
     ensure_caches();
     const SceneDetailLevel level = next_scene_detail_level(level_, view_.zoom, thresholds_);
-    if (level != level_) {
-        ++statistics_.level_transitions;
-    }
+    statistics_.level_reached(level, level != level_);
     level_ = level;
-    statistics_.level = level;
 
     painter.save();
     painter.clip_rect(client);
@@ -312,9 +309,9 @@ void NodeCanvas::on_paint(Painter& painter, Rect) {
         const Rect inside{client.x + inset, client.y + inset, std::max(0.0, client.width - 2.0 * inset),
                           std::max(0.0, client.height - 2.0 * inset)};
         paint_canvas_focus(painter, look_, inside, 0.0);
-        ++statistics_.focus_rings_painted;
+        statistics_.painted(StatisticsRecord::Paint::focus_ring);
     }
-    statistics_.last_frame_nodes = visible_nodes_.size();
+    statistics_.frame_nodes(visible_nodes_.size());
     painted_lamp_revision_ = (*graph_).lamp_revision();
 }
 
@@ -345,7 +342,7 @@ void NodeCanvas::paint_links(Painter& painter) {
         if (count < 2U) {
             continue;
         }
-        statistics_.link_points_flattened += count;
+        statistics_.painted(StatisticsRecord::Paint::link_points, count);
         const std::span<const Point> path(link_points_.data(), count);
         const LinkId id{slot, link.generation};
         const bool chosen = selected_link_.present() && *selected_link_.value() == id;
@@ -368,8 +365,7 @@ void NodeCanvas::paint_links(Painter& painter) {
         target.count = static_cast<std::uint32_t>(kept);
         flow_view_.links.count = flow_view_.links.count + 1U;
     }
-    statistics_.links_painted += painted;
-    statistics_.last_frame_links = painted;
+    statistics_.frame_links(painted);
 }
 
 void NodeCanvas::paint_flow(Painter& painter) {
@@ -396,7 +392,7 @@ void NodeCanvas::paint_flow(Painter& painter) {
     const bool suppressed = root != nullptr && (*root).motion_clock().ambient_suppressed();
     const bool still = !flow_moves() || suppressed;
     flow_.paint(painter, client_rectangle(), surface_scale(), still, flow_view_);
-    statistics_.flow_links_painted += flow_view_.links.count;
+    statistics_.painted(StatisticsRecord::Paint::flow_links, flow_view_.links.count);
 }
 
 void NodeCanvas::paint_nodes(Painter& painter) {
@@ -422,7 +418,7 @@ void NodeCanvas::paint_nodes(Painter& painter) {
         const std::span<const Rect> selected_bodies(overview_selected_.data(), overview_selected_.size());
         paint_canvas_overview(painter, look_, resting_bodies, CanvasNodeState::normal);
         paint_canvas_overview(painter, look_, selected_bodies, CanvasNodeState::selected);
-        statistics_.nodes_painted += visible_nodes_.size();
+        statistics_.painted(StatisticsRecord::Paint::nodes, visible_nodes_.size());
         return;
     }
     for (const std::uint32_t slot : visible_nodes_) {
@@ -431,7 +427,7 @@ void NodeCanvas::paint_nodes(Painter& painter) {
         }
         paint_node(painter, slot, slots[slot]);
     }
-    statistics_.nodes_painted += visible_nodes_.size();
+    statistics_.painted(StatisticsRecord::Paint::nodes, visible_nodes_.size());
 }
 
 void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeRecord& node) {
@@ -450,7 +446,7 @@ void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeReco
         paint_canvas_node(painter, look, rect, 0.0, state);
         if (states.contains(AnatomyState::focus_visible)) {
             paint_canvas_focus(painter, look, rect, corner);
-            ++statistics_.focus_rings_painted;
+            statistics_.painted(StatisticsRecord::Paint::focus_ring);
         }
         return;
     }
@@ -467,9 +463,9 @@ void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeReco
         const FontSpec font = effective_font(base);
         const Point baseline{band.x, band.y + band.height / 2.0 + title_baseline_share * title_size};
         paint_canvas_node_title(painter, look, band, baseline, node.title, font, state);
-        ++statistics_.captions_drawn;
+        statistics_.painted(StatisticsRecord::Paint::caption);
     } else {
-        ++statistics_.text_skipped_small;
+        statistics_.painted(StatisticsRecord::Paint::text_skipped_small);
     }
 
     if (level_ == SceneDetailLevel::full) {
@@ -499,7 +495,7 @@ void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeReco
     if (states.contains(AnatomyState::focus_visible) && !focused_port_.present()) {
         // node_look again: the ports wrote their own focus record.
         paint_canvas_focus(painter, node_look(slot, node), rect, corner);
-        ++statistics_.focus_rings_painted;
+        statistics_.painted(StatisticsRecord::Paint::focus_ring);
     }
 }
 
@@ -547,7 +543,7 @@ void NodeCanvas::paint_ports(Painter& painter, std::uint32_t slot, const NodeRec
     const double label_size = port_label_size * zoom;
     const bool labels = full && label_size >= smallest_text;
     if (full && label_size < smallest_text) {
-        ++statistics_.text_skipped_small;
+        statistics_.painted(StatisticsRecord::Paint::text_skipped_small);
     }
     FontSpec label_base{};
     label_base.size = label_size;
@@ -561,11 +557,11 @@ void NodeCanvas::paint_ports(Painter& painter, std::uint32_t slot, const NodeRec
         const CanvasPortState state = port_state(slot, port);
         const CanvasLook& look = port_look(slot, node, port);
         paint_canvas_port(painter, look, anchor, radius, state);
-        ++statistics_.ports_painted;
+        statistics_.painted(StatisticsRecord::Paint::port);
         if (record.direction == PortDirection::output) {
             const Point centre = lamp_centre(node, record, zoom, view_);
             paint_canvas_lamp(painter, look, centre, lamp, canvas_lamp_state(record.lamp));
-            ++statistics_.lamps_painted;
+            statistics_.painted(StatisticsRecord::Paint::lamp);
         }
         if (labels) {
             // Inputs label to the inside of a left edge, outputs to the
@@ -590,7 +586,7 @@ void NodeCanvas::paint_ports(Painter& painter, std::uint32_t slot, const NodeRec
         if (node_focus_cue && focused_port_.present() && (*focused_port_.value()).value == port) {
             const Rect disc{anchor.x - radius, anchor.y - radius, 2.0 * radius, 2.0 * radius};
             paint_canvas_focus(painter, look, disc, radius);
-            ++statistics_.focus_rings_painted;
+            statistics_.painted(StatisticsRecord::Paint::focus_ring);
         }
     }
 }
@@ -694,7 +690,7 @@ bool NodeCanvas::on_ambient_frame(FrameTime now) {
     }
     flow_paints_seen_ = flow_paints_;
     static_cast<void>(flow_.advance(now));
-    ++statistics_.flow_frames;
+    statistics_.painted(StatisticsRecord::Paint::flow_frame);
     invalidate(Dirty::paint);
     return true;
 }

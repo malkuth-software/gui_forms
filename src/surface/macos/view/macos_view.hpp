@@ -30,7 +30,9 @@
 #include "macos_presentation.hpp"
 #include "../../../host/touch/touch_digitizer.hpp"
 
+#include <array>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -64,11 +66,20 @@ enum class MacFirstShowPhase : std::uint8_t {
     ordered,
 };
 
+// How many display requests a view keeps between draws (its own
+// setNeedsDisplayInRect: calls); past it the next draw copies everything
+// AppKit asks for.
+inline constexpr std::size_t maximum_recorded_display_requests = 32U;
+
 // Nullability: every object pointer in the declarations below is non-null
 // unless marked nullable. The pointer ivars are nil until the view sets
 // them up and again once it releases them (the runtime zeroes ivars), so
 // each is marked _Nullable.
 NS_ASSUME_NONNULL_BEGIN
+
+// A guest's report that its parent went (macos_guest.mm): a plain function
+// and its context, called on the main thread.
+using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
 
 @interface GUIFormsView : NSView <NSTextInputClient, NSDraggingDestination> {
     std::unique_ptr<Window> _model;
@@ -145,6 +156,21 @@ NS_ASSUME_NONNULL_BEGIN
     // what it showed (LiveSurface::notify_presented); 0 for no frame.
     std::vector<std::uint64_t> _liveFrameGenerations;
     std::vector<GFRect> _uncoveredDamage;
+    // The rectangles this view asked AppKit to draw since its last draw
+    // (setNeedsDisplayInRect:), and whether a request named the whole view
+    // or outgrew the list; taken at each draw's start (the _drawRequested
+    // copy), so requests made inside a draw are the next draw's.
+    std::array<GFRect, maximum_recorded_display_requests> _displayRequested;
+    std::size_t _displayRequestedCount;
+    BOOL _displayRequestedWhole;
+    std::array<GFRect, maximum_recorded_display_requests> _drawRequested;
+    std::size_t _drawRequestedCount;
+    BOOL _drawRequestedWhole;
+    // This draw's own clip for the copy (presentCopyClip:): the rectangles
+    // the view asked for, when AppKit's request is only their coalesced
+    // bounding box; a count of zero copies everything AppKit asked for.
+    std::array<CGRect, maximum_recorded_display_requests> _presentClip;
+    std::size_t _presentClipCount;
     // Per drawRect: on a reusable raster, the pending live presentations'
     // destinations and the parts of the uncovered damage inside them.
     std::vector<GFRect> _liveDestinations;
@@ -224,19 +250,25 @@ NS_ASSUME_NONNULL_BEGIN
     // The copy path's compact box (copyFramePixels:): a drawn box's rows,
     // packed, when they are narrow against the raster's stride.
     std::vector<std::byte> _presentCompact;
-    // The outer band's own layers (presentBandLayers:areas:): one per
-    // strip, above the view's drawing, each holding its strip's pixels
+    // The outer band's and the focus ring's own layers
+    // (presentBandLayers:areas:): one per strip and one per piece of the
+    // ring's outline (SurfaceRoot::present_areas), above the view's drawing, each holding its area's pixels
     // (the raster beneath with the band and the focus ring composed over
-    // it), opaque in an opaque window. A band change sets their contents
+    // it), opaque in an opaque window. A change of either sets their contents
     // and draws nothing in the view, so AppKit never merges the strips
-    // into one rectangle with each other or with content. Made when the
-    // band is first composed at present time; hidden while it is not.
+    // into one rectangle with each other or with content. Made when
+    // either is first composed at present time; hidden while neither is.
     NSArray<CALayer*>* _Nullable _bandLayers;
-    // Whether the layers show the band now; the strips' device rectangles
-    // they were composed for; the strip buffers, each lent to one layer's
-    // image until Core Animation releases it.
+    // Whether the layers show now; the device rectangles they were composed
+    // for; the strip buffers, each lent to one layer's image until Core
+    // Animation releases it; and the areas (logical) the view's own draw
+    // composed before the layers showed.
     BOOL _bandLayersShown;
-    std::array<gui_forms::DevicePixelRect, 4> _bandLayerDevices;
+    std::array<gui_forms::DevicePixelRect, gui_forms::SurfaceRoot::PresentAreas::capacity()> _bandLayerDevices;
+    gui_forms::DamageRegion _composedInView;
+    // The band's and the focus ring's changed areas taken with damage: they
+    // show with the draw that presents it (drawRetainedRect:), not before.
+    gui_forms::DamageRegion _bandOwed;
     std::vector<gui_forms::host::macos::MacBandStripBuffer*> _bandStripBuffers;
     // The device boxes of the rectangles a present draws, when it composes
     // in the scratch frame (the overlay, the heat map, the band), reused.
@@ -286,11 +318,49 @@ NS_ASSUME_NONNULL_BEGIN
     // observing; CompositorState::assistive_technology) until dealloc or
     // shutdown removes it.
     BOOL _observingVoiceOver;
+    // A guest's view (macos_guest.mm): a subview of another program's view,
+    // in a window that program owns. Its first show reveals its content
+    // (alpha 1) instead of ordering a window; activation follows the first
+    // responder; an unhandled key goes up the responder chain; NSApp and
+    // the window are never changed. Set before initializeHost.
+    BOOL _guest;
+    // The guest's outermost view (hostContentView's answer), which the
+    // first show reveals. Weak: the guest host holds it.
+    __weak NSView* _Nullable _guestContent;
+    // The guest's loss watch (setGuestLossCall:context:): the view left its
+    // window, or the window began to close, without the guest host's own
+    // removal (_guestDetaching); one check is posted to the main run loop,
+    // which reports when the view is still out of a window or the window
+    // closed.
+    GUIFormsGuestLossCall _Nullable _guestLost;
+    void* _Nullable _guestLostContext;
+    BOOL _guestDetaching;
+    BOOL _guestLossCheckPosted;
+    BOOL _guestWindowClosing;
+    // The window whose NSWindowWillCloseNotification the view observes.
+    __weak NSWindow* _Nullable _guestObservedWindow;
 }
 - (instancetype)initWithModel:(std::unique_ptr<Window>)model
        transparentFullSizeContent:(BOOL)transparentFullSizeContent
               windowDragRegionIds:(std::vector<std::string>)windowDragRegionIds;
 - (BOOL)initializeHost;
+// A guest's view (the _guest ivar): `content` is its outermost view, kept
+// transparent (alpha 0) until the first show.
+- (void)markGuestWithContent:(NSView*)content;
+- (BOOL)isGuest;
+// A guest's view under a new parent, or out of one: its visibility is
+// its window's (no window delegate reports it).
+- (void)noteGuestVisible:(BOOL)visible;
+// The guest's loss report (nil call: none, and the watch ends).
+- (void)setGuestLossCall:(GUIFormsGuestLossCall _Nullable)call context:(void* _Nullable)context;
+// Around the guest host's own removal of its content (detach, destruction),
+// which is never a loss.
+- (void)noteGuestDetaching:(BOOL)detaching;
+// The posted check, and the observed window's close.
+- (void)guestLossCheck;
+- (void)guestWindowWillClose:(NSNotification*)notification;
+- (void)observeGuestWindow:(NSWindow* _Nullable)window;
+- (void)postGuestLossCheck;
 - (void)installCloseRequestHandler:(std::function<void(HostCloseRequest&)>)handler;
 - (HostDispatchResult)dispatchHostPayload:(HostEventPayload)payload
                          timestampNanoseconds:(std::uint64_t)timestamp;
@@ -302,6 +372,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)notifyClosed;
 - (void)notifyClosedWithReason:(HostCloseReason)reason;
 - (void)notifyActivation:(BOOL)active;
+// What the first-responder and opacity entries answer, behind the fail-fast
+// boundary.
+- (BOOL)answerBecomeFirstResponder;
+- (BOOL)answerResignFirstResponder;
+- (BOOL)answerIsOpaque;
 // AppKit's occlusion changed (or attach read it): the input the model's
 // occlusion is derived from (refreshOcclusion).
 - (void)notifyOcclusion:(BOOL)occluded;
@@ -424,10 +499,10 @@ NS_ASSUME_NONNULL_BEGIN
 // capture (macos_view_drawing.mm).
 @interface GUIFormsView (Drawing)
 - (void)installFrameCapturePath:(std::string)path;
-// The band's layers (_bandLayers): composes again each strip that meets
-// one of `areas` (logical; `all` for every strip) from the raster, and
-// sets it as its layer's contents. Hides them while the band is not
-// composed at present time or the raster holds nothing.
+// The band's and the focus ring's layers (_bandLayers): composes again each
+// area that moved or meets one of `areas` (logical; `all` for every area)
+// from the raster, and sets it as its layer's contents. Hides them while
+// nothing is composed at present time or the raster holds nothing.
 - (void)presentBandLayers:(BOOL)all areas:(std::span<const GFRect>)areas;
 - (void)hideBandLayers;
 // A strip buffer of at least `size` bytes, free of any image, lent (its

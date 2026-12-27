@@ -349,7 +349,7 @@ Related types
 
    .. cpp:member:: double overlay_damage_area
 
-      The declared damage frames took, by plane, in logical square units (each plane's rectangles as declared, when a frame drains them: a host's take_damage, or the paint pass that consumes them): the overlay plane's (the focus ring, the band, overlays), and the content planes' (backplane and control). A window whose only change is its focus ring's pulse takes overlay damage and no content damage.
+      The declared damage frames took, by plane, in logical square units (each plane's rectangles as declared, when a frame drains them: a host's take_damage, or the paint pass that consumes them): the overlay plane's (the focus ring, the band, overlays), and the content planes' (backplane and control). A window whose only change is its focus ring, composed at present time, takes neither.
 
    .. cpp:member:: double content_damage_area
 

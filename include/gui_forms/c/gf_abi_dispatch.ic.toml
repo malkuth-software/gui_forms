@@ -43,3 +43,50 @@ parameters = { invoked = "uint64_t*" }
 requires = [
   { holds = "not_null(invoked)", refuses = "value:GF_STATUS_INVALID_ARGUMENT", check = "run_pending_invoked" },
 ]
+
+[[call]]
+name = "callback_failed"
+declarations = ["gf_status (GF_CALL* callback_failed)("]
+kind = "static"
+thread = "any"
+parameters = { failure = "gf_callback_failure*" }
+requires = [
+  { holds = "not_null(failure)", refuses = "value:GF_STATUS_INVALID_ARGUMENT", check = "callback_failed_failure" },
+]
+fails = [
+  { failure = "invalid_argument", when = "code: struct_size below 72, reserved not zero, or owner or drop null" },
+  { failure = "invalid_state", when = "GF_STATUS_INVALID_STATE outside a callback, or where no later call could return the failure." },
+]
+
+[[call]]
+name = "take_callback_failure"
+declarations = ["gf_status (GF_CALL* take_callback_failure)("]
+kind = "static"
+thread = "any"
+parameters = { owner = "void*", exception = "void**", report = "uint64_t*" }
+requires = [
+  { holds = "not_null(owner) and not_null(exception)", refuses = "value:GF_STATUS_INVALID_ARGUMENT", check = "take_callback_failure_outputs" },
+]
+fails = [
+  { failure = "not_found", when = "GF_STATUS_NOT_FOUND when the last call left no failure, or one another owner made." },
+]
+
+[[call]]
+name = "write_failure_report"
+declarations = ["gf_status (GF_CALL* write_failure_report)("]
+kind = "static"
+thread = "any"
+parameters = { report = "uint64_t" }
+fails = [
+  { failure = "not_found", when = "GF_STATUS_NOT_FOUND for a report never made or no longer kept." },
+]
+
+[[call]]
+name = "failure_route"
+declarations = ["gf_status (GF_CALL* failure_route)("]
+kind = "static"
+thread = "any"
+parameters = { route = "gf_failure_route*" }
+requires = [
+  { holds = "not_null(route)", refuses = "value:GF_STATUS_INVALID_ARGUMENT", check = "failure_route_route" },
+]

@@ -283,6 +283,16 @@ public:
     // later destructive act asks again, and the act that asked says why
     // (round 2: a question never shown is never "the user did not allow").
     void consent_not_shown(std::string why);
+    // The owner of the question scopes a take-back ends (model_dialogs.hpp):
+    // 0, the application's, unless a guest's core sets its own.
+    void set_question_owner(std::uint64_t owner) noexcept { question_owner_ = owner; }
+    // A guest's consent is its embedder's (guest automation, G4): the
+    // answer the embedder gave for the call about to step, allowed or not,
+    // with no question shown. Only a guest's control (one with no
+    // presenter) is set so.
+    void set_embedder_consent(bool allowed) noexcept {
+        consent_ = allowed ? ConsentState::allowed : ConsentState::declined;
+    }
     [[nodiscard]] const std::string& consent_failure() const& noexcept { return consent_failure_; }
     const std::string& consent_failure() const&& = delete;
 
@@ -334,6 +344,7 @@ private:
     // grant_session_consent.
     bool session_consent_{};
     std::string consent_failure_{};
+    std::uint64_t question_owner_{};
     Counters counters_{};
     // Posted work holds this weakly; reset first in the destructor.
     std::shared_ptr<AutomationControl*> self_{};

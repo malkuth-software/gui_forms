@@ -103,7 +103,6 @@ live-surfaces
 graphics-engine
 sub-surfaces
 content-surfaces
-frame-programs
 ```
 
 ```{toctree}
@@ -136,6 +135,7 @@ message-packs-tool
 :maxdepth: 1
 
 reliability
+client-exceptions
 debugging
 threading
 ```
@@ -156,6 +156,7 @@ audio-portaudio
 c-abi-conformance-kit
 hosts-and-capabilities
 native-hosts
+guest-ui
 running-on-a-framebuffer
 compositor-cooperation
 presentation
@@ -175,5 +176,6 @@ generation
 generation-frame-and-kernels
 membrane-string
 built-on-stxlib
+managed-threads
 code-statistics
 ```

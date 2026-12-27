@@ -62,7 +62,7 @@ bool Runtime::tile_window(HostWindowId target, SurfaceTileSide side) {
         (*found).apply_content(*placed);
     }
     (*found).refresh_chrome();
-    scene_dirty_ = true;
+    scene_request_.request();
     return true;
 }
 
@@ -80,7 +80,7 @@ void Runtime::show_capsule_look() {
         (*now).refresh_chrome();
     }
     // The snap preview may have changed.
-    scene_dirty_ = true;
+    scene_request_.request();
 }
 
 void Runtime::forget_capsule(HostWindowId target) {

@@ -434,7 +434,8 @@ public:
     surface_detail::SurfaceHostStart start() override;
     [[nodiscard]] surface_detail::SurfaceInputQueue& input() noexcept override { return queue_; }
     surface_detail::SurfaceView acquire_surface(std::uint32_t width, std::uint32_t height) override;
-    surface_detail::SurfacePresentResult present(std::span<const surface_detail::SurfaceDeviceRect> damage) override;
+    surface_detail::SurfacePresentResult present(std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                 std::span<const surface_detail::SurfaceMove> moves) override;
     void want_frames(bool wanted) override;
     void set_title(std::string_view title) override;
     void set_cursor(CursorKind cursor) override;
@@ -649,7 +650,8 @@ surface_detail::SurfaceView HaikuSurfaceHost::acquire_surface(const std::uint32_
 }
 
 surface_detail::SurfacePresentResult HaikuSurfaceHost::present(
-    const std::span<const surface_detail::SurfaceDeviceRect> damage) {
+    const std::span<const surface_detail::SurfaceDeviceRect> damage,
+    const std::span<const surface_detail::SurfaceMove> moves) {
     if (!bitmap_ || !(*window_).Lock()) {
         return surface_detail::SurfacePresentResult::failed;
     }
@@ -660,6 +662,21 @@ surface_detail::SurfacePresentResult HaikuSurfaceHost::present(
         (*window_).Show();
         (*window_).Unlock();
         return surface_detail::SurfacePresentResult::presented;
+    }
+    // The moves first, in order: app_server moves what the view shows
+    // (CopyBits, as XCopyArea on X11), so only the exposed bands and the
+    // damage are drawn from the bitmap.
+    for (const surface_detail::SurfaceMove& move : moves) {
+        const surface_detail::SurfaceDeviceRect& from = move.source;
+        if (from.empty()) {
+            continue;
+        }
+        const BRect source(static_cast<float>(from.left), static_cast<float>(from.top),
+                           static_cast<float>(from.right - 1), static_cast<float>(from.bottom - 1));
+        const BRect destination(static_cast<float>(from.left + move.dx), static_cast<float>(from.top + move.dy),
+                                static_cast<float>(from.right - 1 + move.dx),
+                                static_cast<float>(from.bottom - 1 + move.dy));
+        (*view_).CopyBits(source, destination);
     }
     for (const surface_detail::SurfaceDeviceRect& rect : damage) {
         const std::int32_t left = std::max(rect.left, 0);

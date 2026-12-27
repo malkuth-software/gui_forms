@@ -74,7 +74,7 @@ release
 See Also
 --------
 LiveSurface : A surface whose frames a producer publishes and a window presents.
-ContentSurface : The control that shows in-process or hosted content.
+ContentSurface : The control that shows content a program renders itself.
 
 Notes
 -----

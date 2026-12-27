@@ -1,4 +1,6 @@
 #include "gui_forms/controls/lcd_values.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
+#include "../../../core/collections/array.hpp"
 
 #include "lcd_backlight_property.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -45,11 +47,18 @@ double timed_level(double seconds, bool reduced_motion, const LcdLampTiming& tim
 
 } // namespace
 
+namespace {
+
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> lcd_backlight_enum_choices{{
+    {"off", 0}, {"on", 1}, {"timed", 2}, {"slow_blink", 3}, {"flash", 4},
+}};
+constexpr PropertyEnumerationSpec lcd_backlight_enum_spec{"lcd_backlight", lcd_backlight_enum_choices, false};
+
+} // namespace
+
 std::shared_ptr<const PropertyEnumDescriptor> lcd_detail::lcd_backlight_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "lcd_backlight", {{"off", 0}, {"on", 1}, {"timed", 2}, {"slow_blink", 3}, {"flash", 4}}, false});
-    return value;
+    std::shared_ptr<const PropertyEnumDescriptor> held = property_enumeration<lcd_backlight_enum_spec>();
+    return held;
 }
 
 bool lcd_detail::lcd_backlight_known(LcdBacklight mode) noexcept {

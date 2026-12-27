@@ -27,7 +27,7 @@ delivers through the second.
 | `Window` | a top-level window's surface root, run by an application | the window's UI thread | [The application and its windows](application-and-windows.md) |
 | `SubSurfaceHost`, `SubSurface` | a control whose region is drawn by a control tree on a thread of its own | its own thread | [GUI.Forms sub-surfaces](sub-surfaces.md) |
 | `LiveSurface` | a buffer pool a producer writes and a window shows; pacing | the producer's thread | [GUI.Forms live surfaces and pacing](live-surfaces.md) |
-| `ContentSurface`, hosted content, `ContentTextEditor` | a region whose pixels come from a program's own engine, in process or in its own process | a thread or a process | [Content surfaces](content-surfaces.md) |
+| `ContentSurface`, `ContentTextEditor` | a region whose pixels come from a program's own engine | a thread | [Content surfaces](content-surfaces.md) |
 | Overlay | a control subtree attached as a separate root of its owner's window, in the window's own pixels | the owner's thread | [Overlays, Popups and Splash](overlays-popups-and-splash.md) |
 | Popup window | an owned, undecorated native window that asks for a decision | the owner's thread | [Overlays, Popups and Splash](overlays-popups-and-splash.md) |
 | Splash window | an owned native window that takes no input: tooltips, the splashscreen | the owner's thread; tooltips are painted ahead on the run's Splash baker | [Overlays, Popups and Splash](overlays-popups-and-splash.md) |
@@ -89,15 +89,14 @@ path:
 | raw producer | application code, on its own thread | a `LiveSurface` it creates |
 | `SubSurfaceHost` | a GUI.Forms control tree on its own thread | a live surface its host owns |
 | `ContentSurface` | a program's own engine, on a thread | a live surface its channel creates |
-| hosted content | a program in its own process | frame slots into that same channel |
 
-The figure below shows the four producers on the left, each writing whole
+The figure below shows the three producers on the left, each writing whole
 frames into one `LiveSurface`, and the window on the right reading the
 newest frame at its present tick.
 
-![Four producers (a raw producer, a sub-surface, a content surface and hosted content) each write whole frames into a LiveSurface of 2 to 8 buffers; the window's present tick reads the newest frame, places it, copies its rows into the window raster and repaints what is drawn above it; surface services carry size, scale, epoch and forwarded input back to the producers.](diagrams/unified-surface.svg)
+![Three producers (a raw producer, a sub-surface and a content surface) each write whole frames into a LiveSurface of 2 to 8 buffers; the window's present tick reads the newest frame, places it, copies its rows into the window raster and repaints what is drawn above it; surface services carry size, scale, epoch and forwarded input back to the producers.](diagrams/unified-surface.svg)
 
-So these hold for all four, and are documented once, in
+So these hold for all three, and are documented once, in
 [GUI.Forms live surfaces and pacing](live-surfaces.md): whole frames with a
 damage rectangle, premultiplied sRGB BGRA8; inventory pacing by default,
 display pacing where the program chooses it; sized in device pixels, so frames are copied and never scaled;
@@ -107,15 +106,15 @@ same tick; its control is not described again when a frame arrives.
 
 ## Per kind
 
-| | raw `LiveSurface` | `SubSurfaceHost` | `ContentSurface` | hosted content |
-|---|---|---|---|---|
-| content | pixels | GUI.Forms controls | pixels | pixels |
-| told what size to draw | by the program | a configuration with a content epoch | `request()` with a generation | size messages through `pump` |
-| input | none | everything reaching the host, forwarded in order; unhandled keys return | GUI.Forms first; unhandled physical events forwarded | same, over its channel |
-| theme and settings | none | its window's | none: content brings its own look | none |
-| accessibility | none | snapshots stitched in as virtual children of the host | `publish_semantics` text | same |
-| if it stalls | last frame stays | last frame stays; the window is unaffected | watchdog: `stale`, veil, caption | same; the process can be ended |
-| stop | the program stops the producer | stop requested, pending invokes onto the parent revoked, then joined | stop token; abandoned after a grace | stop message, then a forced end |
+| | raw `LiveSurface` | `SubSurfaceHost` | `ContentSurface` |
+|---|---|---|---|
+| content | pixels | GUI.Forms controls | pixels |
+| told what size to draw | by the program | a configuration with a content epoch | `request()` with a generation |
+| input | none | everything reaching the host, forwarded in order; unhandled keys return | the control's own events, as any control's |
+| theme and settings | none | its window's | none: content brings its own look |
+| accessibility | none | snapshots stitched in as virtual children of the host | `publish_semantics` text |
+| if it stalls | last frame stays | last frame stays; the window is unaffected | watchdog: `stale`, veil, caption |
+| stop | the program stops the producer | stop requested, pending invokes onto the parent revoked, then joined | stop token; abandoned after a grace |
 
 The rows differ by who is inside. A sub-surface holds GUI.Forms' own
 controls, so it gets its window's theme, ordered input and keys back, and
@@ -130,7 +129,7 @@ which may never return, so it alone has a watchdog, a veil and abandonment.
 | parts of a window move now and then | `AnimationTimer` in a retained control ([Animation and live content](animation-and-live-content.md)) | the window's UI thread |
 | a region that changes continuously, built from controls; a heavy grid or editor | `SubSurfaceHost` | its own |
 | pixels your code writes itself | `LiveSurface` | the producer's |
-| pixels from an engine that may stall or crash | `ContentSurface`, or hosted content | a thread, or its own process |
+| pixels from an engine that may stall or crash | `ContentSurface` | a thread |
 | something shown beyond a control | overlay, Popup or Splash | the owner's |
 
 ## Coming from Windows Forms
@@ -139,5 +138,4 @@ which may never return, so it alone has a watchdog, a veil and abandonment.
 |---|---|---|
 | a busy region that must not freeze a form | a second UI thread with its own top-level window, or a child `HWND` from another thread | a sub-surface: same window, same tree, own thread |
 | host a renderer (DirectX, video) | a child `HWND`; nothing draws over it (airspace) | a live surface; controls draw over it, clip it and scroll it |
-| isolate a component that may crash or hang | a separate process and a hosted window handle | hosted content: own process, watchdog, forced end |
 | a drop-down that leaves the form | a top-level `ToolStripDropDown` window | a Popup window, or an overlay where none can open |

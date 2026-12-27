@@ -1,4 +1,6 @@
 #include "../../collections/vector.hpp"
+#include "gui_forms/detail/environment.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "../../collections/array.hpp"
 #include "../../anatomy/field_tables.hpp"
 #include "gui_forms/control.hpp"
@@ -28,6 +30,7 @@
 #include "../../surface_root/access/surface_tree_access.hpp"
 #include "inline_restyle.hpp"
 #include "../../engine/theme_compiler/control_inline_style.hpp"
+#include "../../theme/theme_bake/inline_style_bake.hpp"
 #include "style_epoch.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
@@ -71,6 +74,7 @@
 #include "gui_forms/detail/process_static.hpp"
 #include "../../diagnostics/stack_text/stack_text.hpp"
 #include <stxlib/threads.hpp>
+#include <stxlib/tracing_marks.hpp>
 
 namespace gui_forms {
 
@@ -85,7 +89,7 @@ bool dispose_trace_requested() noexcept {
 #if defined(NDEBUG) || defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    const char* const value = std::getenv("GUI_FORMS_TRACE_DISPOSE");
+    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_TRACE_DISPOSE");
     const bool requested = value != nullptr && value[0] != '\0' && !(value[0] == '0' && value[1] == '\0');
     return requested;
 #endif
@@ -113,7 +117,7 @@ DisposeTraceTable& dispose_traces() noexcept {
 void record_dispose_stack(const std::uint64_t runtime_id) {
     std::string stack = detail::current_stack_text();
     DisposeTraceTable& table = dispose_traces();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     if (table.stacks.size() >= maximum_dispose_traces) {
         table.stacks.clear();
     }
@@ -130,7 +134,7 @@ std::string disposed_message(const Control& control) {
     message += ")\ndisposed at:\n";
     {
         DisposeTraceTable& table = dispose_traces();
-        const stxlib::ScopedLock lock(table.mutex);
+        const gui_forms::detail::ProcessLock lock(table.mutex);
         const std::unordered_map<std::uint64_t, std::string>::const_iterator found =
             table.stacks.find(control.runtime_id().value);
         message += found == table.stacks.end() ? std::string("  (not recorded: disposing, or traced out)\n")
@@ -258,73 +262,56 @@ void draw_owner_decoration_edge(
         value == BindingValueKind::collection;
 }
 
-std::shared_ptr<const PropertyEnumDescriptor> dock_style_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "dock_style",
-            {{"none", 0}, {"top", 1}, {"bottom", 2}, {"left", 3},
-             {"right", 4}, {"fill", 5}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 6U> dock_style_property_enum_impl_choices{{
+    {"none", 0}, {"top", 1}, {"bottom", 2}, {"left", 3}, {"right", 4}, {"fill", 5},
+}};
+constexpr PropertyEnumerationSpec dock_style_property_enum_impl_spec{
+    "dock_style", dock_style_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource dock_style_property_enum_impl = &property_enumeration<dock_style_property_enum_impl_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> self_alignment_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "self_alignment",
-            {{"automatic", 0}, {"start", 1}, {"center", 2}, {"end", 3},
-             {"stretch", 4}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> self_alignment_property_enum_impl_choices{{
+    {"automatic", 0}, {"start", 1}, {"center", 2}, {"end", 3}, {"stretch", 4},
+}};
+constexpr PropertyEnumerationSpec self_alignment_property_enum_impl_spec{
+    "self_alignment", self_alignment_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource self_alignment_property_enum_impl = &property_enumeration<self_alignment_property_enum_impl_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> anchor_styles_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "anchor_styles",
-            {{"none", 0}, {"top", 1}, {"bottom", 2}, {"left", 4},
-             {"right", 8}},
-            true});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> anchor_styles_property_enum_impl_choices{{
+    {"none", 0}, {"top", 1}, {"bottom", 2}, {"left", 4}, {"right", 8},
+}};
+constexpr PropertyEnumerationSpec anchor_styles_property_enum_impl_spec{
+    "anchor_styles", anchor_styles_property_enum_impl_choices, true};
+constexpr PropertyEnumerationSource anchor_styles_property_enum_impl = &property_enumeration<anchor_styles_property_enum_impl_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> auto_size_mode_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "auto_size_mode",
-            {{"grow_and_shrink", 0}, {"grow_only", 1}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> auto_size_mode_property_enum_impl_choices{{
+    {"grow_and_shrink", 0}, {"grow_only", 1},
+}};
+constexpr PropertyEnumerationSpec auto_size_mode_property_enum_impl_spec{
+    "auto_size_mode", auto_size_mode_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource auto_size_mode_property_enum_impl = &property_enumeration<auto_size_mode_property_enum_impl_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> layout_direction_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "layout_direction",
-            {{"inherit", 0}, {"left_to_right", 1}, {"right_to_left", 2}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> layout_direction_property_enum_impl_choices{{
+    {"inherit", 0}, {"left_to_right", 1}, {"right_to_left", 2},
+}};
+constexpr PropertyEnumerationSpec layout_direction_property_enum_impl_spec{
+    "layout_direction", layout_direction_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource layout_direction_property_enum_impl = &property_enumeration<layout_direction_property_enum_impl_spec>;
 
 // Windows Forms' RightToLeft choices at its own values (RightToLeft).
-std::shared_ptr<const PropertyEnumDescriptor> right_to_left_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "right_to_left",
-            {{"no", 0}, {"yes", 1}, {"inherit", 2}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> right_to_left_property_enum_impl_choices{{
+    {"no", 0}, {"yes", 1}, {"inherit", 2},
+}};
+constexpr PropertyEnumerationSpec right_to_left_property_enum_impl_spec{
+    "right_to_left", right_to_left_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource right_to_left_property_enum_impl = &property_enumeration<right_to_left_property_enum_impl_spec>;
 
 // The landmark property's choices at SemanticLandmark's values.
-std::shared_ptr<const PropertyEnumDescriptor> landmark_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "semantic_landmark",
-            {{"none", 0}, {"main", 1}, {"navigation", 2}, {"search", 3}, {"form", 4}, {"region", 5}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 6U> landmark_property_enum_impl_choices{{
+    {"none", 0}, {"main", 1}, {"navigation", 2}, {"search", 3}, {"form", 4}, {"region", 5},
+}};
+constexpr PropertyEnumerationSpec landmark_property_enum_impl_spec{
+    "semantic_landmark", landmark_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource landmark_property_enum_impl = &property_enumeration<landmark_property_enum_impl_spec>;
 
 // A container of the control's retained state whose size no write can make
 // (its header corrupted): the defect report, naming what was read.
@@ -449,16 +436,14 @@ Rect mirror_horizontally(Rect bounds, Rect frame) noexcept {
 
 // The cursor property's choices: inherit, then each CursorKind at its
 // underlying value plus one.
-std::shared_ptr<const PropertyEnumDescriptor> cursor_kind_property_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "cursor_kind",
-            {{"inherit", 0}, {"arrow", 1}, {"text", 2}, {"hand", 3}, {"crosshair", 4},
-             {"resize_horizontal", 5}, {"resize_vertical", 6}, {"wait", 7}, {"forbidden", 8},
-             {"resize_diagonal_down", 9}, {"resize_diagonal_up", 10}, {"help", 11}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 12U> cursor_kind_property_enum_choices{{
+    {"inherit", 0}, {"arrow", 1}, {"text", 2}, {"hand", 3}, {"crosshair", 4}, {"resize_horizontal", 5},
+    {"resize_vertical", 6}, {"wait", 7}, {"forbidden", 8}, {"resize_diagonal_down", 9}, {"resize_diagonal_up", 10},
+    {"help", 11},
+}};
+constexpr PropertyEnumerationSpec cursor_kind_property_enum_spec{
+    "cursor_kind", cursor_kind_property_enum_choices, false};
+constexpr PropertyEnumerationSource cursor_kind_property_enum = &property_enumeration<cursor_kind_property_enum_spec>;
 
 // `descriptor`, marked assignable (PropertyDescriptor::assignable_member)
 // when `assignable`.
@@ -684,10 +669,19 @@ void Control::set_back_color_property_value(const BindingValue& value) {
     back_color = stxlib::Optional<Color>::of(std::get<Color>(value));
 }
 
+namespace {
+
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> active_border_motion_property_enum_choices{{
+    {"steady", 0}, {"flashing", 1}, {"cycling", 2},
+}};
+constexpr PropertyEnumerationSpec active_border_motion_property_enum_spec{
+    "active_border_motion", active_border_motion_property_enum_choices, false};
+
+} // namespace
+
 std::shared_ptr<const PropertyEnumDescriptor> Control::active_border_motion_property_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{"active_border_motion", {{"steady", 0}, {"flashing", 1}, {"cycling", 2}}, false});
-    return value;
+    std::shared_ptr<const PropertyEnumDescriptor> held = property_enumeration<active_border_motion_property_enum_spec>();
+    return held;
 }
 
 BindingValue Control::active_border_property_value(RegisteredProperty property) const {
@@ -1272,6 +1266,19 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         focusable.serialization_visibility = PropertySerializationVisibility::hidden;
         return focusable;
     }
+    case RegisteredProperty::show_focus_ring: {
+        PropertyDescriptor show_focus_ring;
+        show_focus_ring.name = "show_focus_ring";
+        show_focus_ring.kind = BindingValueKind::boolean;
+        show_focus_ring.category = "Behavior";
+        show_focus_ring.description =
+            "Whether the window's focus ring marks this control while it shows focus. Focus itself is unchanged.";
+        // Each type has its own (a RasterCanvas shows none): no shared
+        // default. Reset gives the type's back.
+        show_focus_ring.invalidation_effects = Dirty::none;
+        show_focus_ring.bindable = false;
+        return show_focus_ring;
+    }
     case RegisteredProperty::allow_drop: {
         PropertyDescriptor allow_drop;
         allow_drop.name = "allow_drop";
@@ -1528,7 +1535,8 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
 template <Control::RegisteredProperty Property>
 const PropertyDescriptor& Control::describe_registered() {
     constexpr bool resettable = Property == RegisteredProperty::back_color ||
-                                Property == RegisteredProperty::fore_color;
+                                Property == RegisteredProperty::fore_color ||
+                                Property == RegisteredProperty::show_focus_ring;
     constexpr bool raises_change = Property == RegisteredProperty::name ||
                                    Property == RegisteredProperty::visible ||
                                    Property == RegisteredProperty::enabled ||
@@ -1547,10 +1555,17 @@ const PropertyDescriptor& Control::describe_registered() {
                                 Property != RegisteredProperty::back_color &&
                                 Property != RegisteredProperty::fore_color &&
                                 !active_border_property(Property);
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        assignable_descriptor(registered_descriptor(Property), assignable),
-        PropertyOperations{true, true, resettable, raises_change});
-    return descriptor;
+    struct Build final {
+        [[nodiscard]] static PropertyDescriptor make(const bool assigns, const bool resets, const bool raises) {
+            PropertyDescriptor made = property_table_descriptor(
+                assignable_descriptor(registered_descriptor(Property), assigns),
+                PropertyOperations{true, true, resets, raises});
+            return made;
+        }
+    };
+    static const detail::ProcessStatic<const PropertyDescriptor> descriptor{&Build::make, assignable, resettable,
+                                                                            raises_change};
+    return descriptor.get();
 }
 
 template <Control::RegisteredProperty Property>
@@ -1571,6 +1586,8 @@ void Control::reset_registered(Component& owner) {
     Control& control = static_cast<Control&>(owner);
     if constexpr (Property == RegisteredProperty::back_color) {
         control.back_color = stxlib::Optional<Color>::none();
+    } else if constexpr (Property == RegisteredProperty::show_focus_ring) {
+        control.author_focus_ring(stxlib::Optional<bool>::none());
     } else {
         static_assert(Property == RegisteredProperty::fore_color);
         control.fore_color = stxlib::Optional<Color>::none();
@@ -1602,6 +1619,18 @@ PropertyValueOrigin name_origin(const Component& owner) {
 }
 
 } // namespace
+
+bool Control::show_focus_ring_serialized(const Component& owner) {
+    const Control& control = static_cast<const Control&>(owner);
+    const bool written = control.authored_focus_ring_.present();
+    return written;
+}
+
+PropertyValueOrigin Control::show_focus_ring_origin(const Component& owner) {
+    const PropertyValueOrigin origin =
+        show_focus_ring_serialized(owner) ? PropertyValueOrigin::local : PropertyValueOrigin::defaulted;
+    return origin;
+}
 
 template <Control::RegisteredProperty Property>
 bool Control::active_border_serialized(const Component& owner) {
@@ -1689,6 +1718,9 @@ const std::array<PropertyEntry, Control::control_property_count>& Control::contr
          &write_registered<RegisteredProperty::tab_stop>, nullptr, nullptr, nullptr, nullptr},
         {"focusable", &describe_registered<RegisteredProperty::focusable>, &read_registered<RegisteredProperty::focusable>,
          &write_registered<RegisteredProperty::focusable>, nullptr, nullptr, nullptr, nullptr},
+        {"show_focus_ring", &describe_registered<RegisteredProperty::show_focus_ring>, &read_registered<RegisteredProperty::show_focus_ring>,
+         &write_registered<RegisteredProperty::show_focus_ring>, &reset_registered<RegisteredProperty::show_focus_ring>,
+         &show_focus_ring_serialized, &show_focus_ring_origin, nullptr},
         {"allow_drop", &describe_registered<RegisteredProperty::allow_drop>, &read_registered<RegisteredProperty::allow_drop>,
          &write_registered<RegisteredProperty::allow_drop>, nullptr, nullptr, nullptr, nullptr},
         {"hit_test_transparent", &describe_registered<RegisteredProperty::hit_test_transparent>, &read_registered<RegisteredProperty::hit_test_transparent>,
@@ -1744,6 +1776,12 @@ std::span<const PropertyEntry> Control::property_table() const noexcept {
 }
 
 Control::~Control() {
+    // A child that outlives this control keeps inherited values naming this
+    // control's theme override, which may die with it: dropping it advances
+    // the generation, as clear_theme_override and disposal do.
+    if (theme_override_) {
+        advance_inherited_generation();
+    }
     // The theme compilation this control's look holds becomes evictable.
     release_composite_look();
     // Normally a control leaves its window (detach) before it is destroyed.
@@ -2405,7 +2443,7 @@ double Control::snap_text_baseline(double logical_baseline) const noexcept {
     return gui_forms::snap_text_baseline(logical_baseline, surface_scale());
 }
 
-const Theme& Control::effective_theme() const noexcept {
+STXLIB_UNTRACED const Theme& Control::effective_theme() const noexcept {
     const Theme& chosen = chosen_theme();
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
     if (facts == nullptr || chosen.supports((*facts).presentation.colour_scheme)) {
@@ -2420,7 +2458,7 @@ const Theme& Control::effective_theme() const noexcept {
 // window's theme override (SurfaceRoot::set_theme_override: the window's
 // theme alone), else its application theme, read now, as the topmost
 // ancestor shares this control's surface root.
-const Theme& Control::chosen_theme() const noexcept {
+STXLIB_UNTRACED const Theme& Control::chosen_theme() const noexcept {
     const Theme* const nearest = inherited_values().theme_override;
     if (nearest != nullptr) {
         return *nearest;
@@ -2588,8 +2626,8 @@ bool Control::collect_inline_restyles(const Theme& theme, std::vector<detail::In
             continue;
         }
         const std::string file = "inline:" + std::string(control.stable_id().value());
-        std::shared_ptr<const detail::ControlInlineStyle> compiled = detail::compile_inline_style(
-            (*control.inline_style_).text, control.anatomy(), control.stable_id().value(), file, theme, diagnostics);
+        std::shared_ptr<const detail::ControlInlineStyle> compiled = detail::restyled_inline_style(
+            *control.inline_style_, control.anatomy(), control.stable_id().value(), file, theme, diagnostics);
         if (compiled == nullptr) {
             return false;
         }
@@ -2620,7 +2658,7 @@ void Control::refresh_inline_style() {
     const std::string file = "inline:" + std::string(stable_id().value());
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     std::shared_ptr<const detail::ControlInlineStyle> compiled =
-        detail::compile_inline_style((*inline_style_).text, anatomy(), stable_id().value(), file, theme, diagnostics);
+        detail::restyled_inline_style(*inline_style_, anatomy(), stable_id().value(), file, theme, diagnostics);
     if (compiled == nullptr) {
         // Kept as it was, with one log line (owner, 2026-10-31).
         const std::string line = detail::inline_restyle_kept(file, diagnostics);
@@ -3641,9 +3679,12 @@ const ControlBindingsCollection& Control::data_bindings() const {
     if (data_bindings_) {
         return *data_bindings_;
     }
+    struct Build final {
+        [[nodiscard]] static ControlBindingsCollection make() noexcept { return ControlBindingsCollection(); }
+    };
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const ControlBindingsCollection* const empty = new const ControlBindingsCollection();
-    return *empty;
+    static const detail::ProcessStatic<const ControlBindingsCollection> empty{&Build::make};
+    return empty.get();
 }
 
 void Control::set_style(ControlStyles style, bool enabled) {
@@ -3662,6 +3703,39 @@ void Control::set_style(ControlStyles style, bool enabled) {
         return;
     }
     styles_ = static_cast<ControlStyles>(updated);
+}
+
+void Control::write_view(const decltype(show_focus_ring)&, bool incoming) {
+    author_focus_ring(stxlib::Optional<bool>::of(incoming));
+}
+
+bool Control::read_view(const decltype(show_focus_ring)&) const {
+    const bool shown = authored_focus_ring_.present() ? *authored_focus_ring_.value() : type_focus_ring_;
+    return shown;
+}
+
+void Control::author_focus_ring(stxlib::Optional<bool> value) {
+    require_mutable();
+    if (authored_focus_ring_ == value) {
+        return;
+    }
+    authored_focus_ring_ = value;
+    focus_ring_value_changed();
+}
+
+void Control::set_type_focus_ring(bool shown) {
+    if (type_focus_ring_ == shown) {
+        return;
+    }
+    type_focus_ring_ = shown;
+    focus_ring_value_changed();
+}
+
+void Control::focus_ring_value_changed() {
+    SurfaceRoot* const root = attached_root();
+    if (root != nullptr) {
+        detail::SurfaceTreeAccess::refresh_focus_ring(*root);
+    }
 }
 
 void Control::write_view(const decltype(double_buffered)&, bool incoming) {
@@ -5272,6 +5346,15 @@ Control::Ptr Control::get_child_at_point(
     if (!child_viewport_rectangle().contains(client_point)) {
         return {};
     }
+    // The overlay lies over the children where it takes the pointer
+    // (overlay_hit_rectangles): no child is found there.
+    std::array<Rect, maximum_overlay_hit_rectangles> overlay{};
+    const std::size_t overlaid = std::min(overlay_hit_rectangles(overlay), overlay.size());
+    for (std::size_t index = 0U; index < overlaid; ++index) {
+        if (overlay[index].contains(client_point)) {
+            return {};
+        }
+    }
     for (ChildList::const_reverse_iterator current = children_.rbegin();
          current != children_.rend();
          ++current) {
@@ -5530,6 +5613,24 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
     return InlineStyleResult::applied(std::move(diagnostics));
 }
 
+InlineStyleResult Control::set_inline_style(const CompiledInlineStyle& style) {
+    require_mutable();
+    if (style.sheet.empty()) {
+        return set_inline_style(std::string_view{});
+    }
+    std::vector<ThemeCompileDiagnostic> diagnostics{};
+    std::shared_ptr<const detail::ControlInlineStyle> baked =
+        detail::baked_inline_style(style, product::theme_of(*this), diagnostics);
+    if (baked == nullptr) {
+        return InlineStyleResult::refused(std::move(diagnostics));
+    }
+    inline_style_ = std::move(baked);
+    inline_style_lender_.invalidate();
+    refresh_text_font();
+    invalidate(invalidation::content);
+    return InlineStyleResult::applied(std::move(diagnostics));
+}
+
 BorrowedText Control::inline_style() const noexcept {
     std::string_view text{};
     if (inline_style_ != nullptr) {
@@ -5635,7 +5736,7 @@ CursorKind Control::effective_cursor() const noexcept {
 }
 
 // recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
-const Control::InheritedValues& Control::inherited_values() const noexcept {
+STXLIB_UNTRACED const Control::InheritedValues& Control::inherited_values() const noexcept {
     InheritedValues& kept = detail::tracker::granted_by_tree(*this).values;
     const std::uint64_t now = current_inherited_generation();
     // The kept values are a copy, so they are used only while current and
@@ -5697,7 +5798,7 @@ bool Control::effectively_enabled() const noexcept {
     return usable;
 }
 
-bool Control::eligible_for_input() const noexcept {
+STXLIB_UNTRACED bool Control::eligible_for_input() const noexcept {
     return attached_root() != nullptr && !initialization_blocked() &&
            effectively_visible() && effectively_enabled();
 }
@@ -6565,6 +6666,10 @@ void Control::set_child_layout_collapsed(const Ptr& child, bool collapsed) {
 
 void Control::on_paint(Painter&, Rect) {}
 void Control::on_paint_overlay(Painter&, Rect) {}
+bool Control::paints_overlay() const noexcept { return false; }
+std::size_t Control::overlay_hit_rectangles(std::span<Rect, maximum_overlay_hit_rectangles>) const noexcept {
+    return 0U;
+}
 
 void Control::report_opaque_cover(const Painter& painter, const Rect local) const noexcept {
     // Through the presenting services of the root that indexes the control

@@ -10,10 +10,12 @@
 #include "macos_view.hpp"
 #include "../application/macos_values.hpp"
 #include "../../../host/touch/touch_glass_mapping.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #import <IOKit/hid/IOHIDKeys.h>
 #import <IOKit/hid/IOHIDManager.h>
 
+#include <cstdint>
 #include <cstdio>
 #include <optional>
 #include <span>
@@ -528,8 +530,8 @@ private:
 // The process's one source, never destroyed: the HID manager and its
 // devices stay open to the process's end.
 MacTouchSource& touch_source() {
-    static MacTouchSource* const source = new MacTouchSource();
-    return *source;
+    static gui_forms::detail::ProcessStatic<MacTouchSource> source{};
+    return source.get();
 }
 
 // The HID manager's callbacks: foreign entries, each through the fail-fast

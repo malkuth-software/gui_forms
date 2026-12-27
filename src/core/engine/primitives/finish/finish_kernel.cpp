@@ -1,6 +1,7 @@
 #include "finish_kernel.hpp"
 
 #include "stxlib/math.hpp"
+#include <stxlib/tracing_marks.hpp>
 
 #include <algorithm>
 #include <array>
@@ -545,7 +546,7 @@ std::uint32_t bin_key(double cx, double cy) noexcept {
 // bilinearly, so that a moving light makes glints come and go rather than
 // swell. The reference's sums of signed 32-bit values are taken modulo 2^32,
 // as its `| 0` reads them.
-GlintDensity sub_pixel_density(const GlintState& state, double x, double y, double facets, double hx, double hy) noexcept {
+STXLIB_UNTRACED GlintDensity sub_pixel_density(const GlintState& state, double x, double y, double facets, double hx, double hy) noexcept {
     const double w = state.bin_width;
     const double bx = hx / w - 0.5;
     const double by = hy / w - 0.5;

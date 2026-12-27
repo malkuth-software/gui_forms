@@ -466,6 +466,39 @@ public:
         return called;
     }
 
+    [[nodiscard]] gf_status callback_failed(gf_callback_failure* failure) const noexcept {
+        if (table_.struct_size < 32u || table_.callback_failed == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.callback_failed(failure);
+        return called;
+    }
+
+    [[nodiscard]] gf_status take_callback_failure(const void* owner, void** exception,
+                                                  uint64_t* report) const noexcept {
+        if (table_.struct_size < 40u || table_.take_callback_failure == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.take_callback_failure(owner, exception, report);
+        return called;
+    }
+
+    [[nodiscard]] gf_status write_failure_report(uint64_t report) const noexcept {
+        if (table_.struct_size < 48u || table_.write_failure_report == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.write_failure_report(report);
+        return called;
+    }
+
+    [[nodiscard]] gf_status failure_route(gf_failure_route* route) const noexcept {
+        if (table_.struct_size < 56u || table_.failure_route == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.failure_route(route);
+        return called;
+    }
+
 private:
     gf_dispatch_table table_;
 };
@@ -2391,6 +2424,22 @@ public:
         return called;
     }
 
+    [[nodiscard]] gf_status set_termination_grace(gf_object host, uint64_t milliseconds) const noexcept {
+        if (table_.struct_size < 56u || table_.set_termination_grace == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.set_termination_grace(host, milliseconds);
+        return called;
+    }
+
+    [[nodiscard]] gf_status managed_diagnostics(gf_object host, gf_managed_diagnostics* diagnostics) const noexcept {
+        if (table_.struct_size < 64u || table_.managed_diagnostics == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.managed_diagnostics(host, diagnostics);
+        return called;
+    }
+
 private:
     gf_subsurfaces_table table_;
 };
@@ -3420,11 +3469,11 @@ public:
         return called;
     }
 
-    [[nodiscard]] gf_status start_hosted(gf_object surface, const gf_hosted_options* options) const noexcept {
-        if (table_.struct_size < 40u || table_.start_hosted == nullptr) {
+    [[nodiscard]] gf_status retired_start_hosted() const noexcept {
+        if (table_.struct_size < 40u || table_.retired_start_hosted == nullptr) {
             return GF_STATUS_UNSUPPORTED_VERSION;
         }
-        const gf_status called = table_.start_hosted(surface, options);
+        const gf_status called = table_.retired_start_hosted();
         return called;
     }
 
@@ -3510,19 +3559,19 @@ public:
         return called;
     }
 
-    [[nodiscard]] gf_status hosted_input(gf_object surface, gf_hosted_input_report* report) const noexcept {
-        if (table_.struct_size < 128u || table_.hosted_input == nullptr) {
+    [[nodiscard]] gf_status retired_hosted_input() const noexcept {
+        if (table_.struct_size < 128u || table_.retired_hosted_input == nullptr) {
             return GF_STATUS_UNSUPPORTED_VERSION;
         }
-        const gf_status called = table_.hosted_input(surface, report);
+        const gf_status called = table_.retired_hosted_input();
         return called;
     }
 
-    [[nodiscard]] gf_status hosted_support(gf_hosted_support* support) const noexcept {
-        if (table_.struct_size < 136u || table_.hosted_support == nullptr) {
+    [[nodiscard]] gf_status retired_hosted_support() const noexcept {
+        if (table_.struct_size < 136u || table_.retired_hosted_support == nullptr) {
             return GF_STATUS_UNSUPPORTED_VERSION;
         }
-        const gf_status called = table_.hosted_support(support);
+        const gf_status called = table_.retired_hosted_support();
         return called;
     }
 
@@ -3770,6 +3819,14 @@ public:
             return GF_STATUS_UNSUPPORTED_VERSION;
         }
         const gf_status called = table_.editor_composition_quads(editor, buffer, capacity, required);
+        return called;
+    }
+
+    [[nodiscard]] gf_status program_diagnostics(gf_object surface, gf_managed_diagnostics* diagnostics) const noexcept {
+        if (table_.struct_size < 376u || table_.program_diagnostics == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.program_diagnostics(surface, diagnostics);
         return called;
     }
 

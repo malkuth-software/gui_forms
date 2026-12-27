@@ -1,6 +1,8 @@
 #include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/collections/array.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/button_base.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "../../core/failure/fail_fast.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -38,11 +40,19 @@
 namespace gui_forms {
 namespace ic = detail::ic::button_base;
 
+namespace {
+
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> choice_indicator_style_enum_choices{{
+    {"classic", 0}, {"modern", 1}, {"toggle", 2}, {"lamp", 3},
+}};
+constexpr PropertyEnumerationSpec choice_indicator_style_enum_spec{
+    "indicator_style", choice_indicator_style_enum_choices, false};
+
+} // namespace
+
 std::shared_ptr<const PropertyEnumDescriptor> button_base_detail::choice_indicator_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "indicator_style", {{"classic", 0}, {"modern", 1}, {"toggle", 2}, {"lamp", 3}}, false});
-    return value;
+    std::shared_ptr<const PropertyEnumDescriptor> held = property_enumeration<choice_indicator_style_enum_spec>();
+    return held;
 }
 
 class ButtonBase::CommandConnection final
@@ -197,15 +207,13 @@ namespace {
     return placed;
 }
 
-std::shared_ptr<const PropertyEnumDescriptor> content_alignment_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "content_alignment",
-            {{"top_left", 0}, {"top_center", 1}, {"top_right", 2}, {"middle_left", 3}, {"middle_center", 4},
-             {"middle_right", 5}, {"bottom_left", 6}, {"bottom_center", 7}, {"bottom_right", 8}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 9U> content_alignment_enum_choices{{
+    {"top_left", 0}, {"top_center", 1}, {"top_right", 2}, {"middle_left", 3}, {"middle_center", 4},
+    {"middle_right", 5}, {"bottom_left", 6}, {"bottom_center", 7}, {"bottom_right", 8},
+}};
+constexpr PropertyEnumerationSpec content_alignment_enum_spec{
+    "content_alignment", content_alignment_enum_choices, false};
+constexpr PropertyEnumerationSource content_alignment_enum = &property_enumeration<content_alignment_enum_spec>;
 
 std::vector<std::string_view> button_text_lines(std::string_view text) {
     std::vector<std::string_view> result;

@@ -33,6 +33,7 @@
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/scheduler.hpp"
 #include "gui_forms/types.hpp"
+#include "gui_forms/theme/compiled_inline_style/compiled_inline_style.hpp"
 #include "gui_forms/theme/theme/resolved_font.hpp"
 #include "gui_forms/theme/types/control_visual_types.hpp"
 #include "gui_forms/text/locale_file/locale_file.hpp"
@@ -226,6 +227,10 @@ enum class GetChildAtPointSkip : std::uint8_t {
     disabled = 2U,
     transparent = 4U,
 };
+
+// The most rectangles a control's overlay takes the pointer in
+// (Control::overlay_hit_rectangles).
+inline constexpr std::size_t maximum_overlay_hit_rectangles = 4U;
 
 enum class OwnerDecorationLayer : std::uint8_t {
     before_content,
@@ -914,6 +919,13 @@ public:
     // theme compiles it again (ApplicationResources::set_theme,
     // set_theme_override, attachment).
     [[nodiscard]] InlineStyleResult set_inline_style(std::string_view text);
+    // An inline style compiled at build time (gui_forms_add_inline_styles):
+    // applied as set_inline_style(style.text) would apply it, with no theme
+    // compiler at run time. A bake this engine cannot read is refused with
+    // E991 and changes nothing. The style is kept by address and must
+    // outlive the control: a generated one is static. A change of the theme
+    // lowers its bake again.
+    [[nodiscard]] InlineStyleResult set_inline_style(const CompiledInlineStyle& style);
     // The control's theme sheet (the ImGui-class demonstrator's I7): a whole
     // program theme's text, as theme_sheet_package(text, name) holds it,
     // compiled with the stock control anatomies into the window's
@@ -1235,7 +1247,7 @@ public:
     void adopt_property_link(std::unique_ptr<PropertyLink> link);
     // Control's own table (its capabilities' entries); a derived type joins
     // it first (join_property_tables) and returns the joined table.
-    static constexpr std::size_t control_property_count = 45U;
+    static constexpr std::size_t control_property_count = 46U;
     [[nodiscard]] static const std::array<PropertyEntry, control_property_count>& control_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
     // The properties below are the instance registry's
@@ -1810,6 +1822,10 @@ public:
         std::size_t item) const;
 
 protected:
+    // The value show_focus_ring has until a program writes one: true unless
+    // the type says otherwise (RasterCanvas, an editable text editor of
+    // several lines). A written value stands over it.
+    void set_type_focus_ring(bool shown);
     // The surface's facts as the segment that indexes this control holds
     // them (its header, tracker::SurfaceFacts): the same answers in a window
     // and in a sub-surface, where window() is null. While no segment
@@ -2187,10 +2203,28 @@ protected:
     // Refused like arrange when called on a control other than the one the
     // window's layout pass is arranging.
     void arrange_self(Rect final_bounds) noexcept;
-    // Framework chrome is recorded after application paint. Descendant replay
+    // Framework chrome: what a control draws over its own content. A
+    // control whose paints_overlay answers true has on_paint_overlay
+    // recorded on its own and replayed after its descendants, above them
+    // and within its own clip (in the control plane when the control lies
+    // in the backplane), on every host; one that answers false has it
+    // recorded after on_paint, beneath its descendants. Descendant replay
     // and hit testing are clipped to the local child viewport, letting a
     // retained scroll container reserve its bars without a platform HWND.
     virtual void on_paint_overlay(Painter& painter, Rect local_damage);
+    // Whether on_paint_overlay draws above the descendants (see above). The
+    // answer is the control's type's: the same for its whole life, as the
+    // window's kept draw order places the overlay from it. False by
+    // default.
+    [[nodiscard]] virtual bool paints_overlay() const noexcept;
+    // Where the overlay takes the pointer before the descendants: up to
+    // maximum_overlay_hit_rectangles rectangles in local coordinates, filled
+    // into `into`, their count returned (0 by default). A point in one hits
+    // this control (when it is hit-testable) whatever child lies there, for
+    // the pointer and for touch. The answer may change only together with a
+    // Dirty::hit_test mark on the control.
+    [[nodiscard]] virtual std::size_t overlay_hit_rectangles(
+        std::span<Rect, maximum_overlay_hit_rectangles> into) const noexcept;
     // Published as visual_outsets is, under the same
     // contract: the answer may change only together with a mark on the
     // control or inside its arrange.
@@ -2467,6 +2501,13 @@ private:
     [[nodiscard]] std::any read_view(const decltype(tag)& cell) const;
     void prepare_write(const decltype(focusable)& cell, bool& value);
     void written(const decltype(focusable)& cell);
+    // show_focus_ring holds the program's value over the type's own. A
+    // changed value places the window's ring again and marks nothing else.
+    void write_view(const decltype(show_focus_ring)& cell, bool incoming);
+    [[nodiscard]] bool read_view(const decltype(show_focus_ring)& cell) const;
+    // Stores the program's value, or drops it (none).
+    void author_focus_ring(stxlib::Optional<bool> value);
+    void focus_ring_value_changed();
     void write_view(const decltype(double_buffered)& cell, bool incoming);
     [[nodiscard]] bool read_view(const decltype(double_buffered)& cell) const;
     void prepare_write(const decltype(classes)& cell, std::vector<std::string>& value);
@@ -2685,6 +2726,10 @@ private:
     // Set by stop_inherited_colours: the parent's back_color and fore_color
     // are not inherited here.
     bool stops_inherited_colours_{};
+    // show_focus_ring: the program's value (none until it writes one), and
+    // the control type's own.
+    stxlib::Optional<bool> authored_focus_ring_{};
+    bool type_focus_ring_{true};
     [[nodiscard]] const InheritedValues& inherited_values() const noexcept;
     // property_descriptors' list, gathered (the public call adds the
     // corrupted-size check around it).
@@ -3025,6 +3070,7 @@ private:
         back_color,
         fore_color,
         focusable,
+        show_focus_ring,
         right_to_left,
         // The control border (active_border.hpp) as properties (the owner's
         // approval of 2026-11-13, roadmap row 3.1).
@@ -3065,6 +3111,10 @@ private:
     // it differs from the default border's.
     template <RegisteredProperty Property>
     [[nodiscard]] static bool active_border_serialized(const Component& owner);
+
+    // show_focus_ring serializes, and is local, once a program wrote it.
+    [[nodiscard]] static bool show_focus_ring_serialized(const Component& owner);
+    [[nodiscard]] static PropertyValueOrigin show_focus_ring_origin(const Component& owner);
 
     // Control's table operations over the adapters below (study section
     // 14): one entry per migrated property, built by
@@ -3149,6 +3199,8 @@ private:
                 return BindingValue{(*control).tab_stop.read()};
             } else if constexpr (Property == RegisteredProperty::focusable) {
                 return BindingValue{(*control).focusable.read()};
+            } else if constexpr (Property == RegisteredProperty::show_focus_ring) {
+                return BindingValue{(*control).show_focus_ring.read()};
             } else if constexpr (Property == RegisteredProperty::allow_drop) {
                 return BindingValue{(*control).allow_drop.read()};
             } else if constexpr (
@@ -3276,6 +3328,8 @@ private:
                 (*control).tab_stop = std::get<bool>(value);
             } else if constexpr (Property == RegisteredProperty::focusable) {
                 (*control).focusable = std::get<bool>(value);
+            } else if constexpr (Property == RegisteredProperty::show_focus_ring) {
+                (*control).show_focus_ring = std::get<bool>(value);
             } else if constexpr (Property == RegisteredProperty::allow_drop) {
                 (*control).allow_drop = std::get<bool>(value);
             } else if constexpr (

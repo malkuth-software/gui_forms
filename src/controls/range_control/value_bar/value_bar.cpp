@@ -1,7 +1,9 @@
 #include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/collections/array.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/value_bar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 
 #include "../range_control_rendering.hpp"
 #include "value_text.hpp"
@@ -30,12 +32,9 @@ namespace {
 
 // The ValueBarStyle and ValueUnit enumerations, numbered as declared.
 // Static storage; any thread may read them.
-std::shared_ptr<const PropertyEnumDescriptor> value_bar_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-            PropertyEnumDescriptor{"value_bar_style", {{"fill", 0}, {"field", 1}}, false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> value_bar_style_enum_choices{{{"fill", 0}, {"field", 1}}};
+constexpr PropertyEnumerationSpec value_bar_style_enum_spec{"value_bar_style", value_bar_style_enum_choices, false};
+constexpr PropertyEnumerationSource value_bar_style_enum = &property_enumeration<value_bar_style_enum_spec>;
 
 constexpr stx::Array<PropertyEnumChoiceSpec, 5U> value_unit_enum_choices{{{"none", 0}, {"percent", 1}, {"length", 2}, {"angle", 3}, {"time", 4}}};
 constexpr PropertyEnumerationSpec value_unit_enum_spec{"value_unit", value_unit_enum_choices, false};

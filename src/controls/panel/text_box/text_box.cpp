@@ -219,6 +219,7 @@ void TextBox::write_view(const decltype(read_only)&, bool incoming) {
     }
     end_auto_complete(false);
     (*editing_).set_read_only(incoming);
+    set_type_focus_ring(!multiline.read() || incoming);
     invalidate(Dirty::paint | Dirty::semantics);
     on_read_only_changed();
 }
@@ -237,6 +238,9 @@ void TextBox::prepare_write(const decltype(multiline)&, bool& incoming) {
 void TextBox::written(const decltype(multiline)&) {
     end_auto_complete(false);
     (*editing_).set_multiline(multiline.read());
+    // The caret of an editable text page shows the focus; the ring marks the
+    // others.
+    set_type_focus_ring(!multiline.read() || (*editing_).read_only());
     multiline_width_ = -1.0;
     horizontal_offset_ = 0.0;
     vertical_offset_ = 0.0;

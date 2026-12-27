@@ -3,6 +3,7 @@
 #include "automation_internal.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
+#include "../../../core/surface_root/access/surface_automation_access.hpp"
 #include "../marks/automation_marks_internal.hpp"
 
 #include "gui_forms/window.hpp"
@@ -61,7 +62,6 @@ FlatNode flat_node_of(const SemanticNode& node, std::size_t depth, std::size_t p
     flat.bounds = node.bounds;
     flat.actions = node.actions;
     flat.has_popup = node.has_popup;
-    flat.omitted_descendants = node.omitted_descendants;
     if (const std::size_t* const position = node.position_in_set.value()) {
         flat.position_in_set = *position;
     }
@@ -563,11 +563,6 @@ void append_node_line(const FlatNode& node, bool with_bounds, std::string& text)
         append_number(node.maximum_value, text);
     }
     append_node_facts(node, text);
-    if (node.omitted_descendants != 0U) {
-        // Never left out in silence: the count, and the way to the rest.
-        text += " truncated=" + std::to_string(node.omitted_descendants) +
-                " (deeper nodes: snapshot the document by its path)";
-    }
     if (with_bounds) {
         text += " bounds=";
         append_number(node.bounds.x, text);
@@ -684,12 +679,13 @@ bool names_an_opener(std::string_view name) noexcept {
 }
 
 std::string modal_scope_of(const Window& window) {
-    const Control::Ptr scope = window.active_focus_scope_root();
+    // The scope that restricts the tree: a menu's or drop-down's is not
+    // modal and leaves it whole, so a dialog under an open menu still counts.
+    const Control::Ptr scope = gui_forms::detail::SurfaceAutomationAccess::semantic_scope_root(window);
     if (!scope || scope == window.root()) {
         return std::string{};
     }
-    // A modal dialog at or above the scope's root (a menu's scope is not
-    // modal, and leaves the tree whole).
+    // A modal dialog at or above the scope's root.
     for (Control::Ptr ancestor = scope; ancestor != nullptr; ancestor = (*ancestor).parent()) {
         const SemanticDescriptor descriptor = (*ancestor).semantic_descriptor();
         if (descriptor.role != SemanticRole::dialog || !descriptor.modal) {

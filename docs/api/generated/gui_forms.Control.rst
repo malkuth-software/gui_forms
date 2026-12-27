@@ -194,6 +194,15 @@ gui_forms::Control
          Whether the control can take keyboard focus. Interactive stock controls
          such as buttons and text boxes turn it on.
 
+      **show_focus_ring** : ``bool``, default ``true``
+         Whether the window's focus ring marks the control while it shows focus.
+         It changes the ring only: focus, Tab order, keys, ``on_focus_cue_changed``,
+         focus states and accessibility stay the same. A :cpp:class:`RasterCanvas <gui_forms::RasterCanvas>` starts
+         with false, and so does a text editor of several lines while its text can
+         be edited. A composite is ringed only if it and its edit part both say
+         yes. A written value stands over these until :cpp:func:`reset_property <gui_forms::Control::reset_property>` drops it.
+         It alone decides the ring: :cpp:member:`tab_stop <gui_forms::Control::tab_stop>` plays no part.
+
       **double_buffered** : ``bool``
          Whether both buffering styles are set. GUI.Forms always presents whole
          composited frames, so the flag changes nothing visible.
@@ -1257,6 +1266,16 @@ gui_forms::Control
 
       Whether the control can take keyboard focus. Interactive stock controls
       such as buttons and text boxes turn it on.
+
+   .. cpp:member:: bool show_focus_ring
+
+      Whether the window's focus ring marks the control while it shows focus.
+      It changes the ring only: focus, Tab order, keys, ``on_focus_cue_changed``,
+      focus states and accessibility stay the same. A :cpp:class:`RasterCanvas <gui_forms::RasterCanvas>` starts
+      with false, and so does a text editor of several lines while its text can
+      be edited. A composite is ringed only if it and its edit part both say
+      yes. A written value stands over these until :cpp:func:`reset_property <gui_forms::Control::reset_property>` drops it.
+      It alone decides the ring: :cpp:member:`tab_stop <gui_forms::Control::tab_stop>` plays no part.
 
    .. cpp:member:: bool double_buffered
 
@@ -2799,6 +2818,12 @@ gui_forms::Control
       ``realized_item_count``; an override keeps that rule. The base reports no
       states.
 
+   .. cpp:function:: void set_type_focus_ring(bool shown)
+
+      *Protected.*
+
+      The value show_focus_ring has until a program writes one: true unless the type says otherwise (RasterCanvas, an editable text editor of several lines). A written value stands over it.
+
    .. cpp:function:: double surface_scale() const noexcept
 
       *Protected.*
@@ -3583,11 +3608,11 @@ gui_forms::Control
 
    .. cpp:member:: constexpr std::size_t control_property_count
 
-      Control's own table (its capabilities' entries); a derived type joins it first (join_property_tables) and returns the joined table. Default: ``45U``.
+      Control's own table (its capabilities' entries); a derived type joins it first (join_property_tables) and returns the joined table. Default: ``46U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 344 supported, 52 deferred, 115 excluded, 111 unclassified; 265 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 346 supported, 52 deferred, 115 excluded, 110 unclassified; 266 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -5344,6 +5369,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 344 supp
      - supported
    * - property
      - GUI.Forms-only
+     - ``show_focus_ring``
+     - supported
+   * - property
+     - GUI.Forms-only
      - ``shown_content_effect``
      - supported
    * - property
@@ -5749,7 +5778,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 344 supp
    * - method
      - GUI.Forms-only
      - ``on_focus_cue_changed``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``on_gesture``
