@@ -23,16 +23,26 @@ namespace {
     return !Rect::intersection(first, second).empty();
 }
 
-// A box's whole device pixels. Levels compare these: two boxes that share
-// a pixel only in part (a fractional edge) still overlap, so that the items
-// of one level never write one pixel (Generate draws a level's items
-// concurrently). Settle's level grids hold these boxes too, so two items
-// sharing a pixel always share a cell.
+// A box's whole device pixels: two boxes that share a pixel only in part
+// (a fractional edge) still overlap. kernel_reach grows these by the pixel
+// a kernel can write beyond them.
 [[nodiscard]] Rect outward(const Rect rect) noexcept {
     const double left = std::floor(rect.x);
     const double top = std::floor(rect.y);
     const Rect rounded{left, top, std::ceil(rect.right()) - left, std::ceil(rect.bottom()) - top};
     return rounded;
+}
+
+// The device pixels an item's kernel can write: its whole pixels grown by
+// one on every side for antialiased edges, as frame_kernel_area reaches
+// (frame_kernel.hpp). Levels compare these, not the boxes: two items whose
+// boxes only touch, or lie one pixel apart, can both write the pixel
+// between them, so they are never one level (Generate draws a level's
+// items concurrently).
+[[nodiscard]] Rect kernel_reach(const Rect rect) noexcept {
+    const Rect pixels = outward(rect);
+    const Rect grown{pixels.x - 1.0, pixels.y - 1.0, pixels.width + 2.0, pixels.height + 2.0};
+    return grown;
 }
 
 [[nodiscard]] std::uint32_t colour_key(const Color color) noexcept {
@@ -542,7 +552,7 @@ void FramePlanList::note_small_level(PlanLevelGrid& grid, const Rect outer, cons
 void FramePlanList::compute_levels() {
     levels_ = 0U;
     settle_checks_ = 0U;
-    // Each item's whole-pixel box (two boxes overlap when these do) and
+    // Each item's kernel reach (two items overlap when these do) and
     // class: wide as build_grid keeps it, else small or large by the fine
     // cells it reaches.
     level_class_.assign(items_.size(), level_none);
@@ -554,7 +564,7 @@ void FramePlanList::compute_levels() {
         if (box.empty() || !box.finite()) {
             continue;
         }
-        outer_[index] = outward(box);
+        outer_[index] = kernel_reach(box);
         bounds = any ? Rect::united(bounds, outer_[index]) : outer_[index];
         any = true;
     }
