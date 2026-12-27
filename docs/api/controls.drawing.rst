@@ -2109,7 +2109,7 @@ Related types
 
       Posts to the sub-surface's thread. Empty (posting throws, as an empty WindowDispatcher does) until the state is running; any thread may keep the handle after the sub-surface stopped, and posts then fail as posts to a closed window do.
 
-   .. cpp:function:: SubSurfaceState state() const
+   .. cpp:function:: SubSurfaceState state() const noexcept
 
       Where the sub-surface is, as the parent last saw it: starting (building the content's tree), running, stopped (after ``stop()``, the tree released), or failed (the content threw or built no root; ``failure()`` says what).
 

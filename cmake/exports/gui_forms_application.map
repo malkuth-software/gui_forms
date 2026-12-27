@@ -8125,6 +8125,8 @@
     _ZN9gui_forms6detail25teardown_reserve_capacityE*;
     _ZN9gui_forms6detail27count_parked_frames_droppedB*;
     _ZN9gui_forms6detail27count_parked_frames_droppedE*;
+    _ZN9gui_forms6detail27destroy_picture_decode_holdB*;
+    _ZN9gui_forms6detail27destroy_picture_decode_holdE*;
     _ZN9gui_forms6detail27library_allocations_grantedB*;
     _ZN9gui_forms6detail27library_allocations_grantedE*;
     _ZN9gui_forms6detail28advance_property_write_epochB*;

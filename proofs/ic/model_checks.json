@@ -351,7 +351,7 @@
         "proofs/genmc/gui_forms_dispatch_post.c": "b58a29d1816b4fa0d22e5a67c42d4b280eb86cb6edd2eaf9f106ea1f47c1fced",
         "src/core/dispatcher/state/dispatcher_state.hpp": "f7a416e72110880715aafb7a60fe5374e44d04342c3105aa78a9f1712810bca9",
         "src/core/dispatcher/state/post_dispatch.cpp": "5bab45fc2d7d7bea90aa036ee0a5b8422932bc00857f6d2f646002057eeeccaf",
-        "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp": "d5affc0e467a40628a86a23fd57d2a34c92ebf20a87b62c7da975ec2af6d5c50",
+        "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp": "68eb6710012aa33c19e41ac440f2c262d2a0afd8ee54f003373ed0167b73d74b",
         "src/core/dispatcher/operation/dispatch_operation.cpp": "2a6fb992a5cf315ccec8929341c8b35ef3820667975196f01624c7217bd33163"
       },
       "level": "model-checked",
@@ -422,7 +422,7 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_CANCEL_STORE proofs/genmc/gui_forms_dispatch_post.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.04s"
+          "last_line": "Total wall-clock time: 0.11s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_CHECK_THEN_ADD proofs/genmc/gui_forms_dispatch_post.c",

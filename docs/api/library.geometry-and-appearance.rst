@@ -6910,7 +6910,7 @@ Related types
 
       The pixel bytes the raster was made with: its extent's for a raster of its own, none for a sliced one (its reference is held, and counted, where it is shared). Fixed at creation, so a cache that adds it when it keeps the raster takes the same away when it drops it.
 
-   .. cpp:function:: PartRasterPixels lease() const
+   .. cpp:function:: PartRasterPixels lease() const noexcept
 
       The raster's pixels for one use: itself when it holds them; for a sliced raster, a raster assembled from the reference for this use (null ``raster`` when that allocation fails). Root or render thread; the leased value is never shared with another use.
 
@@ -6928,7 +6928,7 @@ Related types
 
    .. cpp:function:: BorrowedSpan<std::uint8_t> pixels() const& noexcept
 
-      Borrowed from the raster: the sanitizer tree reports a use after the raster died (the last shared owner let it go). A sliced raster assembles its pixels at the first call and then keeps them for its life: a reader that does not keep them takes a lease() instead.
+      Borrowed from the raster: the sanitizer tree reports a use after the raster died (the last shared owner let it go). A sliced raster assembles its pixels at the first call and then keeps them for its life: a reader that does not keep them takes a lease() instead. Empty for a sliced raster whose assembly could not allocate (a later call tries again), as lease() answers null then.
 
    .. cpp:function:: DeviceExtent extent() const noexcept
 
