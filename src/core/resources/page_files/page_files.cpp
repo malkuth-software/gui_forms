@@ -18,6 +18,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <stxlib/casts.hpp>
 #include <stxlib/clocks.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -106,7 +107,8 @@ public:
     [[nodiscard]] const std::byte* data() const noexcept { return static_cast<const std::byte*>(data_); }
     [[nodiscard]] std::size_t size() const noexcept { return size_; }
     // The bytes as a length-bearing view; empty when nothing was handed over.
-    [[nodiscard]] std::span<const std::byte> bytes() const noexcept { return {data(), size_}; }
+    [[nodiscard]] std::span<const std::byte> bytes() const& noexcept { return {data(), size_}; }
+    std::span<const std::byte> bytes() && = delete;
 
 private:
     void* data_{};
@@ -424,7 +426,7 @@ void gui_forms::detail::page_form_answered(int id, int status, int redirected, v
                 answer.http_status = static_cast<std::uint16_t>(status);
                 answer.redirected = redirected != 0;
                 if (held_url.data() != nullptr) {
-                    const char* const first = reinterpret_cast<const char*>(held_url.data());
+                    const char* const first = stxlib::byte_view<const char>(held_url.data());
                     answer.url.assign(first, held_url.size());
                 }
                 if (held_body.data() != nullptr) {

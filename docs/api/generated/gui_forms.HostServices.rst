@@ -345,6 +345,10 @@ gui_forms::HostServices
 
       Hands ``url`` to the platform, which opens it in the user's browser or mail program (capability open_url); it returns once the platform has the address, not when anything opened. Refused, changing nothing: unsupported without open_url; invalid_argument for an address that is not valid UTF-8, is longer than maximum_url_bytes, holds a space or a control character, or does not begin "https://", "http://" (each with something after it) or "mailto:" (with an address after it). No other scheme reaches the platform: a file, a program or a custom handler is never opened this way. UI thread.
 
+   .. cpp:function:: HostServiceStatus open_url(std::string_view url_utf8, HostUrlPlacement placement)
+
+      open_url with a placement (HostUrlPlacement), validated and counted the same way. open_url(url) is open_url(url, new_view).
+
    .. cpp:function:: HostClipboardTextResult read_clipboard_text()
 
       Reads the clipboard's text (capability ``clipboard``). Text over 16 MiB or
@@ -613,6 +617,12 @@ gui_forms::HostServices
       *Protected.*
 
       Called with an address open_url validated, on a host that advertises open_url. The default refuses as unsupported.
+
+   .. cpp:function:: virtual HostServiceStatus open_url_placed_impl(std::string_view url_utf8, HostUrlPlacement placement)
+
+      *Protected.*
+
+      The placed form, called with an address open_url validated. The default ignores the placement and calls open_url_impl, which is right for a host whose addresses always open outside the program; a host where the program is a page (the surface manager, for the web host) overrides it.
 
    .. cpp:function:: virtual HostClipboardTextResult read_clipboard_text_impl() = 0
 

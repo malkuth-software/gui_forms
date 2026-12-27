@@ -747,6 +747,10 @@ gui_forms::SurfaceRoot
         - Stops accepting posted work and cancels everything still queued.
       * - :cpp:func:`load_png <gui_forms::SurfaceRoot::load_png>`
         - Decodes PNG bytes into the shared image registry and returns the new :cpp:class:`ImageId <gui_forms::ImageId>`, or an error such as a malformed image or a limit exceeded.
+      * - :cpp:func:`load_png_async <gui_forms::SurfaceRoot::load_png_async>`
+        - Loads a PNG without decoding it on this thread (owner decision D4): the file is validated and decoded on the process's shared pool, so neither the decode nor the picture's arrival stalls a frame, and its pixels are loaded into this root's registry at a later dispatcher turn (as load_bgra32_premultiplied), where ``loaded`` then runs with the result (an error as load_png reports it).
+      * - :cpp:func:`request_page_file <gui_forms::SurfaceRoot::request_page_file>`
+        - request_page_file (gui_forms/platform/page_files.hpp) on behalf of ``owner``: the file's arrival is handed to ``loaded`` at a dispatcher turn of this root and changes nothing else.
       * - :cpp:func:`load_bgra32_premultiplied <gui_forms::SurfaceRoot::load_bgra32_premultiplied>`
         - Adds premultiplied BGRA pixels of a width, height and row stride to the shared image registry and returns the new :cpp:class:`ImageId <gui_forms::ImageId>` or an error.
       * - :cpp:func:`replace_png <gui_forms::SurfaceRoot::replace_png>`
@@ -819,6 +823,8 @@ gui_forms::SurfaceRoot
         - Shows a detached control as an overlay owned by another control, such as a menu or a drop-down, and returns a :cpp:class:`OverlayToken <gui_forms::OverlayToken>` that closes it.
       * - :cpp:func:`show_tool_tip <gui_forms::SurfaceRoot::show_tool_tip>`
         - ``show_tool_tip(control)`` shows the control's tooltip at once, below it, for the auto-pop delay; ``show_tool_tip(control, duration)`` for ``duration``, where zero means until hidden.
+      * - :cpp:func:`show_tool_tip_at <gui_forms::SurfaceRoot::show_tool_tip_at>`
+        - Shows ``text`` at once below ``location`` (in ``target``'s coordinates), whatever the switches, for ``duration`` (none: the settings' auto_pop_delay; zero: until hidden), as Windows Forms' ToolTip.Show(text, window, point, duration) does: for a part of a control that has no control of its own (a link in a run of text, a "Copied" note).
       * - :cpp:func:`hide_tool_tip <gui_forms::SurfaceRoot::hide_tool_tip>`
         - Closes the tooltip that shows and cancels one waiting to show.
       * - :cpp:func:`request_tool_tip <gui_forms::SurfaceRoot::request_tool_tip>`
@@ -2059,6 +2065,20 @@ gui_forms::SurfaceRoot
       :cpp:class:`ImageId <gui_forms::ImageId>`, or an error such as a malformed image or a limit exceeded.
       Root thread.
 
+   .. cpp:function:: void load_png_async(std::vector<std::byte> encoded, PngLoaded loaded)
+
+      Loads a PNG without decoding it on this thread (owner decision D4): the file is validated and decoded on the process's shared pool, so neither the decode nor the picture's arrival stalls a frame, and its pixels are loaded into this root's registry at a later dispatcher turn (as load_bgra32_premultiplied), where ``loaded`` then runs with the result (an error as load_png reports it). Nothing decodes before it is asked for. The loads asked for during one dispatcher turn go to the decode queue at the turn's end, before its frame (a load outside a turn, at the next turn). The process decodes one picture at a time, in the order asked for, so a page's memory peak is one decode's (WebAssembly memory never shrinks): ask for the nearest picture first. The owned overload loads nothing and calls nothing when ``owner`` is disposed or has left this root before the result arrives (as the owned begin_invoke); a null owner is std::invalid_argument. A root shut down first drops the result. Where the process can run no decode thread, the decode runs at the next dispatcher turn on this thread. Root thread only.
+
+   .. cpp:function:: void load_png_async(const Control::Ptr& owner, std::vector<std::byte> encoded, PngLoaded loaded)
+
+   .. cpp:function:: void load_png_async(const Control::Ptr& owner, std::vector<std::byte> encoded, const PictureFitTarget& fit, PngLoaded loaded)
+
+      The owned load, decoded to the device-pixel box ``fit`` names: on the pool, the file is decoded and resampled once (in integers on its premultiplied pixels: halved by pixel pairs while an axis reduces by 2:1 or more, then one bilinear pass with 8-bit weights; it reduces and enlarges alike), so the image arrives at fitted_picture_extent's size and a paint at that size copies it one to one instead of scaling it at every paint. A picture already at that size is not resampled. A box that is empty, wider or taller than 32768 pixels or past the registry's limits answers dimension_limit_exceeded. A new box (a resize, a new display scale) is a new load from the encoded file: the caller keeps the file, which is smaller than the source's pixels, and removes the image it replaces (remove_image) once the new one has arrived. Root thread only.
+
+   .. cpp:function:: void request_page_file(const Control::Ptr& owner, std::string_view path, PageFileLoaded loaded)
+
+      request_page_file (gui_forms/platform/page_files.hpp) on behalf of ``owner``: the file's arrival is handed to ``loaded`` at a dispatcher turn of this root and changes nothing else. No window lays out again, so a picture whose box its owner already sized repaints only that box. A file already there, or one that is never available (off the web, an unusable path), is answered at the next turn; ``loaded`` never runs during this call. Requests from several owners for one file are each answered with their own copy. When ``owner`` is disposed or leaves this root first, its answer is dropped, as the owned begin_invoke's work is. A null owner is std::invalid_argument. Root thread only.
+
    .. cpp:function:: ImageLoadResult load_bgra32_premultiplied(std::uint32_t width, std::uint32_t height, std::uint64_t row_bytes, std::span<const std::byte> pixels)
 
       Adds premultiplied BGRA pixels of a width, height and row stride to the
@@ -2254,6 +2274,10 @@ gui_forms::SurfaceRoot
       ``duration``, where zero means until hidden. It shows even with the
       switches off. A control without tooltip text throws
       ``std::invalid_argument``.
+
+   .. cpp:function:: void show_tool_tip_at(const Control::Ptr& target, std::string text, Point location, stxlib::Optional<std::chrono::milliseconds> duration = stxlib::Optional<std::chrono::milliseconds>::none())
+
+      Shows ``text`` at once below ``location`` (in ``target``'s coordinates), whatever the switches, for ``duration`` (none: the settings' auto_pop_delay; zero: until hidden), as Windows Forms' ToolTip.Show(text, window, point, duration) does: for a part of a control that has no control of its own (a link in a run of text, a "Copied" note). The tip belongs to ``target`` and closes as its other tooltips do. Throws std::invalid_argument for a target that is not a live control attached to this window, for empty text and for a negative duration.
 
    .. cpp:function:: void hide_tool_tip()
 
@@ -3161,6 +3185,14 @@ gui_forms::SurfaceRoot
    .. cpp:type:: PresentAreas = stxlib::InlineVector<DevicePixelRect, 16>
 
       Every area a present composes in, in the same device pixels: the band's strips, then the pieces of the shown focus ring's outline, which may lie over a strip. Empty while composes_at_present() is false. UI thread.
+
+   .. cpp:type:: PngLoaded = std::function<void(const ImageLoadResult&)>
+
+      What load_png_async calls with its result, on the root's thread.
+
+   .. cpp:type:: PageFileLoaded = std::function<void(PageFileAnswer&)>
+
+      What request_page_file's owned form calls with its answer, on the root's thread: arrived, with the bytes handed over, or unavailable.
 
    .. cpp:member:: constexpr std::size_t maximum_invalidation_trace_lines
 

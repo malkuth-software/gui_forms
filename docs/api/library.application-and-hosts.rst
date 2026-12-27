@@ -296,6 +296,10 @@ Related types
      - MacHostServiceOptions injects bounded dialog, tooltip, clipboard, and semantic-sound services into an AppKit session.
    * - :cpp:class:`PageFileAnswer <gui_forms::PageFileAnswer>`
      -  
+   * - :cpp:class:`PageFormAnswer <gui_forms::PageFormAnswer>`
+     -  
+   * - :cpp:class:`PageFormField <gui_forms::PageFormField>`
+     - A form a browser program sends to its own site, as an HTML form with method="post" sends it: the fields encoded as application/x-www-form-urlencoded (the browser's form encoding: UTF-8, a space as ``+``, every byte but ASCII letters, digits, ``*``, ``-``, ``.`` and ``_`` as %XX, and each line break in a value as CR LF), posted to a path of the page's site.
    * - :cpp:class:`Splashscreen <gui_forms::Splashscreen>`
      - One shown splashscreen, owned by the program.
    * - :cpp:class:`SplashscreenOptions <gui_forms::SplashscreenOptions>`
@@ -368,6 +372,10 @@ Related types
    .. cpp:member:: ImageRegistryLimits image_limits
 
       The quotas of the application's shared image registry.
+
+   .. cpp:member:: DamageLimits damage_limits
+
+      How many rectangles damage keeps before it becomes their bounds (DamageLimits): set for the process while the application is current, each clamped to 1 through damage_rectangle_ceiling; the defaults (64 and 32) when unset, and again once the application closes.
 
    .. cpp:member:: bool connect_host
 
@@ -3090,6 +3098,44 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PageFormAnswer final
+
+   ``#include <gui_forms/platform/page_files.hpp>`` (:src:`source <include/gui_forms/platform/page_files.hpp>`)
+
+   .. cpp:member:: PageFormStatus status
+
+      Default: ``{PageFormStatus::unavailable}``.
+
+   .. cpp:member:: std::uint16_t http_status
+
+      The answer's HTTP status after redirects (200 for a page a 303 led to).
+
+   .. cpp:member:: bool redirected
+
+      Whether the site redirected the post (a 303 to a thanks page).
+
+   .. cpp:member:: std::string url
+
+      The address the answer came from: the redirect's target when :cpp:member:`redirected <gui_forms::PageFormAnswer::redirected>`, else the post's own.
+
+   .. cpp:member:: std::vector<std::byte> body
+
+      The answer's first maximum_page_form_answer_bytes, as the site sent them (decoded where it compressed them).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PageFormField final
+
+   ``#include <gui_forms/platform/page_files.hpp>`` (:src:`source <include/gui_forms/platform/page_files.hpp>`)
+
+   A form a browser program sends to its own site, as an HTML form with method="post" sends it: the fields encoded as application/x-www-form-urlencoded (the browser's form encoding: UTF-8, a space as ``+``, every byte but ASCII letters, digits, ``*``, ``-``, ``.`` and ``_`` as %XX, and each line break in a value as CR LF), posted to a path of the page's site. The post is the page main thread's fetch, never waited on: post_page_form answers at once with a ticket, and the answer arrives later, as a page file does (every window lays out again, ApplicationResources::relayout_for_arrived_content), for the caller to read with page_form_answer. A post is never retried: sending a form twice may do its work twice.
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: std::string value
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: Splashscreen final
 
    ``#include <gui_forms/application/splashscreen/splashscreen.hpp>`` (:src:`source <include/gui_forms/application/splashscreen/splashscreen.hpp>`)
@@ -4448,6 +4494,16 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: HostUrlPlacement
+
+   ``#include <gui_forms/host/services/host_services.hpp>`` (:src:`source <include/gui_forms/host/services/host_services.hpp>`)
+
+   .. cpp:enumerator:: new_view
+
+   .. cpp:enumerator:: this_view
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: HostWeekday
 
    ``#include <gui_forms/host/types/host_locale/host_locale.hpp>`` (:src:`source <include/gui_forms/host/types/host_locale/host_locale.hpp>`)
@@ -4531,6 +4587,20 @@ Enumerations
    .. cpp:enumerator:: arrived
 
    .. cpp:enumerator:: pending
+
+   .. cpp:enumerator:: unavailable
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: PageFormStatus
+
+   ``#include <gui_forms/platform/page_files.hpp>`` (:src:`source <include/gui_forms/platform/page_files.hpp>`)
+
+   .. cpp:enumerator:: answered
+
+   .. cpp:enumerator:: pending
+
+   .. cpp:enumerator:: failed
 
    .. cpp:enumerator:: unavailable
 
@@ -5118,6 +5188,34 @@ Functions, constants and aliases
 .. cpp:function:: void report_unusable_page_file(std::string_view path, std::string_view why)
 
    For a caller that refuses what arrived (a digest that does not match, a file that does not parse): logged, and the file is fetched again after a back-off of 2 s, doubling with each refusal up to 60 s; its arrival lays the windows out again as any arrival does. Nothing off the web.
+
+.. cpp:function:: PageFormTicket post_page_form(std::string_view path, std::span<const PageFormField> fields)
+
+   Posts ``fields`` to ``path`` on the web: a path plainly relative to the page, as request_page_file takes (such as "contact.php"), or one from the site's root (such as "/contact.php", as an HTML form's action names it), never another site. Returns its ticket, or 0, posting nothing, for an unusable path, more than maximum_page_form_fields fields or more than maximum_page_form_bytes encoded, a field name or value that is not valid UTF-8, and off the web. Any thread.
+
+.. cpp:function:: PageFormAnswer page_form_answer(PageFormTicket ticket)
+
+   The post's answer once it has come, handed over once: after an answered or failed answer the ticket is forgotten, and asking again is unavailable. Pending until then. Any thread.
+
+.. cpp:function:: std::string encode_page_form(std::span<const PageFormField> fields, bool& fits)
+
+   The fields encoded as post_page_form sends them (exposed for tests and for a host that posts by other means); empty with ``fits`` false when they break post_page_form's limits.
+
+.. cpp:var:: constexpr std::size_t maximum_page_form_bytes
+
+   The most a form's encoded fields may take, and the most of an answer's body kept. Value: ``1024U * 1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_page_form_answer_bytes
+
+   Value: ``64U * 1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_page_form_fields
+
+   The most fields one form sends. Value: ``256U``.
+
+.. cpp:type:: PageFormTicket = std::uint32_t
+
+   A ticket for one post; 0 is none.
 
 .. cpp:namespace:: gui_forms::host
 

@@ -41,7 +41,8 @@ gui_forms::NodeGraph
          default. When a new step passes either limit the oldest steps are
          dropped, except the newest, which always stays. ``maximum_steps`` 0 turns
          recording off and empties the log. :cpp:func:`set_undo_limits <gui_forms::NodeGraph::set_undo_limits>` discards the redo
-         steps, applies the new bound and reserves the step table.
+         steps, applies the new bound at once, also while a group is open, and
+         reserves the step table.
 
       **undo_steps** : ``std::size_t``, read-only
          The number of steps :cpp:func:`undo <gui_forms::NodeGraph::undo>` can revert.
@@ -53,6 +54,13 @@ gui_forms::NodeGraph
       **undo_bytes** : ``std::size_t``, read-only
          The log's size estimate in bytes: each record's fixed size plus the
          texts, ports and positions it keeps. :cpp:func:`undo_limits <gui_forms::NodeGraph::undo_limits>` bounds it.
+
+      **formed_steps** : ``std::uint64_t``, read-only
+         The steps formed since the graph was made, less those a rollback took
+         back. The bound dropping old steps, :cpp:func:`undo <gui_forms::NodeGraph::undo>`, :cpp:func:`redo <gui_forms::NodeGraph::redo>`, :cpp:func:`clear_undo <gui_forms::NodeGraph::clear_undo>` and
+         :cpp:func:`load <gui_forms::NodeGraph::load>` leave it as it is, so a consumer that keeps a list of its own
+         beside the log reads from it how many steps a change formed, and from
+         :cpp:func:`undo_steps <gui_forms::NodeGraph::undo_steps>` how many the bound dropped.
 
       **node_slots** : ``std::span<const NodeRecord>``, read-only
          Every node slot, live or free, in slot order, which is the order the
@@ -107,7 +115,7 @@ gui_forms::NodeGraph
       * - :cpp:func:`begin_undo_group <gui_forms::NodeGraph::begin_undo_group>`
         - Opens an undo group.
       * - :cpp:func:`end_undo_group <gui_forms::NodeGraph::end_undo_group>`
-        - Closes one level of the open group; closing the outermost level ends the step.
+        - Closes one level of the open group; closing the outermost level ends the step, and only then does the log's bound drop its oldest steps.
       * - :cpp:func:`rollback_undo_group <gui_forms::NodeGraph::rollback_undo_group>`
         - Cancels the open group, as Escape during a drag does: reverts every operation recorded since the outermost begin, newest first and exactly as undo does, removes the group's step, and closes every level.
       * - :cpp:func:`clear_undo <gui_forms::NodeGraph::clear_undo>`
@@ -226,7 +234,8 @@ gui_forms::NodeGraph
       default. When a new step passes either limit the oldest steps are
       dropped, except the newest, which always stays. ``maximum_steps`` 0 turns
       recording off and empties the log. :cpp:func:`set_undo_limits <gui_forms::NodeGraph::set_undo_limits>` discards the redo
-      steps, applies the new bound and reserves the step table.
+      steps, applies the new bound at once, also while a group is open, and
+      reserves the step table.
 
    .. cpp:function:: void set_undo_limits(UndoLimits limits)
 
@@ -245,6 +254,14 @@ gui_forms::NodeGraph
 
       The log's size estimate in bytes: each record's fixed size plus the
       texts, ports and positions it keeps. :cpp:func:`undo_limits <gui_forms::NodeGraph::undo_limits>` bounds it.
+
+   .. cpp:function:: std::uint64_t formed_steps() const noexcept
+
+      The steps formed since the graph was made, less those a rollback took
+      back. The bound dropping old steps, :cpp:func:`undo <gui_forms::NodeGraph::undo>`, :cpp:func:`redo <gui_forms::NodeGraph::redo>`, :cpp:func:`clear_undo <gui_forms::NodeGraph::clear_undo>` and
+      :cpp:func:`load <gui_forms::NodeGraph::load>` leave it as it is, so a consumer that keeps a list of its own
+      beside the log reads from it how many steps a change formed, and from
+      :cpp:func:`undo_steps <gui_forms::NodeGraph::undo_steps>` how many the bound dropped.
 
    .. cpp:function:: std::span<const NodeRecord> node_slots() const& noexcept
 
@@ -362,13 +379,15 @@ gui_forms::NodeGraph
    .. cpp:function:: GraphResult end_undo_group() noexcept
 
       Closes one level of the open group; closing the outermost level ends
-      the step. :cpp:enumerator:`GraphStatus::no_group <gui_forms::GraphStatus::no_group>` when no group is open.
+      the step, and only then does the log's bound drop its oldest steps.
+      :cpp:enumerator:`GraphStatus::no_group <gui_forms::GraphStatus::no_group>` when no group is open.
 
    .. cpp:function:: GraphResult rollback_undo_group() noexcept
 
       Cancels the open group, as Escape during a drag does: reverts every
       operation recorded since the outermost begin, newest first and exactly
-      as undo does, removes the group's step, and closes every level. Lamp
+      as undo does, removes the group's step, and closes every level. The
+      oldest steps are as they were before the group began. Lamp
       writes inside the group stay. ``no_group`` without an open group;
       ``nothing_to_undo`` when recording is off, the group then closed with its
       operations kept. Never allocates.

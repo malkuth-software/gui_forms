@@ -306,6 +306,16 @@ gui_forms::ToolTip
       negative duration. A hidden control shows nothing, and so does a
       disabled one unless :cpp:member:`show_always <gui_forms::ToolTip::show_always>` is true.
 
+   .. cpp:function:: void show(std::string text, const std::shared_ptr<Control>& target, Point location, std::chrono::milliseconds duration)
+
+      ``show(control)`` shows the control's tooltip at once, placed below the
+      control, for :cpp:member:`auto_pop_delay <gui_forms::ToolTip::auto_pop_delay>`; ``show(control, duration)`` shows it for
+      ``duration``, where zero means until it is hidden. It shows even when the
+      window's or the program's tooltips are switched off. A control this
+      tool tip set no text on throws ``std::invalid_argument``, as does a
+      negative duration. A hidden control shows nothing, and so does a
+      disabled one unless :cpp:member:`show_always <gui_forms::ToolTip::show_always>` is true.
+
    .. cpp:function:: void hide()
 
       Closes the window's tooltip when it shows one of this tool tip's

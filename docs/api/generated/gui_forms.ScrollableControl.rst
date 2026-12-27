@@ -690,7 +690,19 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
-      Overrides ``Control::on_paint_overlay``: Framework chrome is recorded after application paint. Descendant replay and hit testing are clipped to the local child viewport, letting a retained scroll container reserve its bars without a platform HWND.
+      The bars and their corner, drawn above the children (paints_overlay answers true); each bar shown takes the pointer before the children beneath it (overlay_hit_rectangles).
+
+   .. cpp:function:: bool paints_overlay() const noexcept override
+
+      *Protected.*
+
+      Overrides ``Control::paints_overlay``: Whether on_paint_overlay draws above the descendants (see above). The answer is the control's type's: the same for its whole life, as the window's kept draw order places the overlay from it. False by default.
+
+   .. cpp:function:: std::size_t overlay_hit_rectangles(std::span<Rect, maximum_overlay_hit_rectangles> into) const noexcept override
+
+      *Protected.*
+
+      Overrides ``Control::overlay_hit_rectangles``: Where the overlay takes the pointer before the descendants: up to maximum_overlay_hit_rectangles rectangles in local coordinates, filled into ``into``, their count returned (0 by default). A point in one hits this control (when it is hit-testable) whatever child lies there, for the pointer and for touch. The answer may change only together with a Dirty::hit_test mark on the control.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 

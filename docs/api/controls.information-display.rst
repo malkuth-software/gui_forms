@@ -71,6 +71,8 @@ Labels, images, progress and review cards.
      - The help viewer: a top bar, the navigation pane (Contents, Index and Search, as tabs) docked beside the page (a find bar, a :cpp:class:`HelpBook <gui_forms::HelpBook>` and a status strip).
    * - :cpp:class:`HelpTopic <gui_forms::HelpTopic>`
      - A stand-alone help topic, such as "Make your first picture", that no control holds.
+   * - :cpp:class:`LaidTextSelection <gui_forms::LaidTextSelection>`
+     - A text selection for a control that lays out and paints its own text.
 
 .. toctree::
    :hidden:
@@ -105,6 +107,7 @@ Labels, images, progress and review cards.
    generated/gui_forms.HelpBook
    generated/gui_forms.HelpBookViewer
    generated/gui_forms.HelpTopic
+   generated/gui_forms.LaidTextSelection
 
 Related types
 -------------
@@ -325,6 +328,8 @@ Related types
      - Whether an ampersand in the text marks the access key (UseMnemonic).
    * - :cpp:class:`LabelVerticalAlignmentCapability <gui_forms::LabelVerticalAlignmentCapability>`
      - Vertical placement of the text: start, center or end.
+   * - :cpp:class:`LaidTextRange <gui_forms::LaidTextRange>`
+     - The selection as offsets into the laid text: ``low`` to ``high``, empty when they are equal.
    * - :cpp:class:`LcdGauge::Parts <gui_forms::LcdGauge::Parts>`
      - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`LcdGaugeBacklightCapability <gui_forms::LcdGaugeBacklightCapability>`
@@ -535,6 +540,10 @@ Related types
      - One bubble rising in the fill, or one puff of steam rising above the bar.
    * - :cpp:class:`ScopeSweep <gui_forms::ScopeSweep>`
      - The trace (a rise from the lower left to a peak above the level's place, and a fall to the right edge) and the sweep line crossing the plot once a period.
+   * - :cpp:class:`SelectablePiece <gui_forms::SelectablePiece>`
+     - One laid piece of selectable text as its owner placed it: its box and baseline in the owner's selection space (the space the points it forwards are in), the group it belongs to (a block; one group's pieces are consecutive), what the group is, and its table cell (counted from 0 across the row) or no_selectable_cell.
+   * - :cpp:class:`SelectableText <gui_forms::SelectableText>`
+     - The laid text a LaidTextSelection selects in, implemented by its owner over its own laid pieces.
    * - :cpp:class:`SevenSegmentCell <gui_forms::SevenSegmentCell>`
      - One cell of a seven-segment reading: the lit segments, as bits from a (the top bar, bit 0) clockwise through f (the upper left, bit 5) to g (the middle bar, bit 6); whether its decimal point is lit; and whether it is a colon cell, which is half a digit wide and shows two dots instead.
    * - :cpp:class:`SevenSegmentDisplay::Parts <gui_forms::SevenSegmentDisplay::Parts>`
@@ -3138,6 +3147,18 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: LaidTextRange final
+
+   ``#include <gui_forms/controls/laid_text_selection.hpp>`` (:src:`source <include/gui_forms/controls/laid_text_selection.hpp>`)
+
+   The selection as offsets into the laid text: ``low`` to ``high``, empty when they are equal.
+
+   .. cpp:member:: std::size_t low
+
+   .. cpp:member:: std::size_t high
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: LcdGauge::Parts final
 
    ``#include <gui_forms/controls/lcd_gauge.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge.hpp>`)
@@ -5643,6 +5664,55 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: SelectablePiece final
+
+   ``#include <gui_forms/controls/laid_text_selection.hpp>`` (:src:`source <include/gui_forms/controls/laid_text_selection.hpp>`)
+
+   One laid piece of selectable text as its owner placed it: its box and baseline in the owner's selection space (the space the points it forwards are in), the group it belongs to (a block; one group's pieces are consecutive), what the group is, and its table cell (counted from 0 across the row) or no_selectable_cell.
+
+   .. cpp:member:: Rect bounds
+
+   .. cpp:member:: double baseline
+
+   .. cpp:member:: std::size_t group
+
+   .. cpp:member:: SelectableGroupKind kind
+
+      Default: ``{SelectableGroupKind::prose}``.
+
+   .. cpp:member:: std::size_t cell
+
+      Default: ``{no_selectable_cell}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: SelectableText
+
+   ``#include <gui_forms/controls/laid_text_selection.hpp>`` (:src:`source <include/gui_forms/controls/laid_text_selection.hpp>`)
+
+   The laid text a LaidTextSelection selects in, implemented by its owner over its own laid pieces. The laid text is every piece's text in reading order; an offset into it is a byte offset. The selection reads it on each call and keeps no copy, so the owner answers from its current layout, and calls LaidTextSelection::index after each layout.
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual std::size_t selectable_piece_count() const noexcept = 0
+
+   .. cpp:function:: virtual std::string_view selectable_piece_text(std::size_t piece) const noexcept = 0
+
+      The piece's UTF-8 text, valid until the owner lays out again.
+
+   .. cpp:function:: virtual SelectablePiece selectable_piece(std::size_t piece) const noexcept = 0
+
+   .. cpp:function:: virtual double selectable_span_width(std::size_t piece, std::size_t from, std::size_t to) const = 0
+
+      The painted width of bytes ``from`` to ``to`` of the piece's text (both character boundaries, from <= to), any padding the piece draws before its text counted when ``from`` is 0 and after it when ``to`` is its end; an empty span is 0 wide. A hit test asks for prefixes (from 0); a selection's paint asks for the width before it and its own width.
+
+   .. cpp:function:: virtual void selectable_selection_changed(LaidTextRange before, LaidTextRange after) = 0
+
+      The selection changed from ``before`` to ``after``; the owner repaints the pieces whose selection changed (nothing is laid out). Called after the change is complete.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: SevenSegmentCell final
 
    ``#include <gui_forms/controls/seven_segment_display.hpp>`` (:src:`source <include/gui_forms/controls/seven_segment_display.hpp>`)
@@ -6796,6 +6866,18 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: SelectableGroupKind
+
+   ``#include <gui_forms/controls/laid_text_selection.hpp>`` (:src:`source <include/gui_forms/controls/laid_text_selection.hpp>`)
+
+   .. cpp:enumerator:: prose
+
+   .. cpp:enumerator:: code
+
+   .. cpp:enumerator:: table_row
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: TextCaseTransform
 
    ``#include <gui_forms/controls/label_values.hpp>`` (:src:`source <include/gui_forms/controls/label_values.hpp>`)
@@ -6868,6 +6950,14 @@ Functions, constants and aliases
 .. cpp:function:: constexpr HorizontalAlignment directed_alignment(HorizontalAlignment alignment, LayoutDirection direction) noexcept
 
    The alignment a control resolving ``direction`` places. ``start`` and ``end`` are CSS's logical values (text-align, box alignment): under right to left ``start`` is the right edge and ``end`` the left (Control:: effective_layout_direction), as Windows Forms mirrors a horizontal alignment under RightToLeft. A value outside the enumeration is kept.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/controls/laid_text_selection.hpp>`` (:src:`source <include/gui_forms/controls/laid_text_selection.hpp>`)
+
+.. cpp:var:: constexpr std::size_t no_selectable_cell
+
+   A piece outside a table row. Value: ``static_cast<std::size_t>(-1)``.
 
 .. cpp:namespace:: gui_forms
 

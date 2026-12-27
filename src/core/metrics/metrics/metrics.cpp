@@ -400,11 +400,13 @@ bool reported_miss(std::uint64_t misses) noexcept {
 // expectation_telemetry_records) and writes nothing; unset, empty or any
 // other value writes the line. Read once, at the first report. A web page
 // shows standard error in the browser's console, so a published page sets it.
+bool telemetry_written_from_environment() noexcept {
+    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_TELEMETRY");
+    return value == nullptr || std::string_view(value) != "counts";
+}
+
 bool telemetry_written() noexcept {
-    static const bool written = [] {
-        const char* const value = gui_forms::detail::environment_value("GUI_FORMS_TELEMETRY");
-        return value == nullptr || std::string_view(value) != "counts";
-    }();
+    static const bool written = telemetry_written_from_environment();
     return written;
 }
 
