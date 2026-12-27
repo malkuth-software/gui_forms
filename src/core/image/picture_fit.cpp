@@ -1,6 +1,8 @@
 #include "picture_fit.hpp"
 #include "png_pixels.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -56,20 +58,23 @@ struct PixelRows final {
 // of such a row, its four channel bytes. Every read and write below goes
 // through these two.
 template <class Byte>
-[[nodiscard]] std::span<Byte> pixel_row(const std::span<Byte> bytes, const std::size_t row_bytes,
-                                        const std::uint32_t width, const std::uint32_t y) noexcept {
+[[nodiscard]] std::span<Byte> pixel_row(const std::span<Byte> bytes GUI_FORMS_LIFETIMEBOUND,
+                                        const std::size_t row_bytes, const std::uint32_t width,
+                                        const std::uint32_t y) noexcept {
     const std::span<Byte> row =
         bytes.subspan(static_cast<std::size_t>(y) * row_bytes, static_cast<std::size_t>(width) * pixel_bytes);
     return row;
 }
 
 template <class Byte>
-[[nodiscard]] std::span<Byte, pixel_bytes> pixel_at(const std::span<Byte> row, const std::uint32_t x) noexcept {
+[[nodiscard]] std::span<Byte, pixel_bytes> pixel_at(const std::span<Byte> row GUI_FORMS_LIFETIMEBOUND,
+                                                    const std::uint32_t x) noexcept {
     const std::span<Byte, pixel_bytes> pixel =
         row.subspan(static_cast<std::size_t>(x) * pixel_bytes).template first<pixel_bytes>();
     return pixel;
 }
 
+// lifetimebound: none, the row borrows the image source.bytes views, not source itself
 [[nodiscard]] std::span<const std::byte> source_row(const PixelRows& source, const std::uint32_t y) noexcept {
     return pixel_row(source.bytes, source.row_bytes, source.width, y);
 }
