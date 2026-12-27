@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 680" width="680" height="680" font-family="Portsmouth, sans-serif" role="img" aria-label="The page start: build-time work, the parallel start of the page, and the program&#x27;s first frame"><defs><marker id="a8c959f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><marker id="abc4c00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#bc4c00"/></marker></defs><rect width="680" height="680" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms in a browser: from the page shell to the first frame</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">What runs in parallel at the start, and what is already done at build time.</text>
+<rect x="20" y="82.0" width="640" height="132.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="104.0" font-size="14" fill="#1f2328" font-weight="700">BUILD TIME</text>
+<rect x="32.0" y="118.0" width="145.0" height="84.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="104.5" y="138.0" font-size="14" fill="#1f2328" text-anchor="middle">themes baked by</text>
+<text x="104.5" y="156.0" font-size="14" fill="#1f2328" text-anchor="middle">theme_check</text>
+<text x="104.5" y="174.0" font-size="14" fill="#1f2328" text-anchor="middle">--bake</text>
+<text x="104.5" y="192.0" font-size="14" fill="#1f2328" text-anchor="middle">(FIXED_THEME)</text>
+<rect x="189.0" y="118.0" width="145.0" height="84.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="261.5" y="156.0" font-size="14" fill="#1f2328" text-anchor="middle">inline styles</text>
+<text x="261.5" y="174.0" font-size="14" fill="#1f2328" text-anchor="middle">compiled</text>
+<polyline points="178.0,160.0 188.0,160.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="346.0" y="118.0" width="145.0" height="84.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="418.5" y="147.0" font-size="14" fill="#1f2328" text-anchor="middle">theme compiler</text>
+<text x="418.5" y="165.0" font-size="14" fill="#1f2328" text-anchor="middle">left out by the</text>
+<text x="418.5" y="183.0" font-size="14" fill="#1f2328" text-anchor="middle">linker</text>
+<polyline points="335.0,160.0 345.0,160.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="503.0" y="118.0" width="145.0" height="84.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="575.5" y="156.0" font-size="14" fill="#1f2328" text-anchor="middle">.gz copies beside</text>
+<text x="575.5" y="174.0" font-size="14" fill="#1f2328" text-anchor="middle">the files</text>
+<polyline points="492.0,160.0 502.0,160.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="20" y="244.0" width="640" height="96.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="266.0" font-size="14" fill="#bc4c00" font-weight="700">THE PAGE STARTS</text>
+<text x="182.7" y="266.0" font-size="14" fill="#57606a">in parallel, the moment shell.js runs</text>
+<rect x="32.0" y="280.0" width="145.0" height="48.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.3"/>
+<text x="104.5" y="300.0" font-size="14" fill="#1f2328" text-anchor="middle">compileStreaming</text>
+<text x="104.5" y="318.0" font-size="14" fill="#1f2328" text-anchor="middle">of the module</text>
+<rect x="189.0" y="280.0" width="145.0" height="48.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.3"/>
+<text x="261.5" y="300.0" font-size="14" fill="#1f2328" text-anchor="middle">preload of the</text>
+<text x="261.5" y="318.0" font-size="14" fill="#1f2328" text-anchor="middle">loader</text>
+<rect x="346.0" y="280.0" width="145.0" height="48.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.3"/>
+<text x="418.5" y="309.0" font-size="14" fill="#1f2328" text-anchor="middle">isolation check</text>
+<rect x="503.0" y="280.0" width="145.0" height="48.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.3"/>
+<text x="575.5" y="300.0" font-size="14" fill="#1f2328" text-anchor="middle">page.json, then</text>
+<text x="575.5" y="318.0" font-size="14" fill="#1f2328" text-anchor="middle">the asset packs</text>
+<polyline points="104.5,328.0 104.5,390.0" fill="none" stroke="#bc4c00" stroke-width="1.6" marker-end="url(#abc4c00)"/>
+<rect x="109.5" y="358.0" width="172.0" height="17" fill="#ffffff"/>
+<text x="112.5" y="370.0" font-size="14" fill="#bc4c00">Module.instantiateWasm</text>
+<rect x="20" y="390.0" width="640" height="168.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="412.0" font-size="14" fill="#0b57d0" font-weight="700">THE PROGRAM STARTS</text>
+<rect x="32.0" y="426.0" width="145.0" height="120.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="104.5" y="446.0" font-size="14" fill="#1f2328" text-anchor="middle">main on its</text>
+<text x="104.5" y="464.0" font-size="14" fill="#1f2328" text-anchor="middle">worker</text>
+<text x="104.5" y="482.0" font-size="14" fill="#1f2328" text-anchor="middle">(PTHREAD_POOL_</text>
+<text x="104.5" y="500.0" font-size="14" fill="#1f2328" text-anchor="middle">DELAY_LOAD: the</text>
+<text x="104.5" y="518.0" font-size="14" fill="#1f2328" text-anchor="middle">pool loads</text>
+<text x="104.5" y="536.0" font-size="14" fill="#1f2328" text-anchor="middle">behind)</text>
+<rect x="189.0" y="426.0" width="145.0" height="120.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="261.5" y="482.0" font-size="14" fill="#1f2328" text-anchor="middle">first window,</text>
+<text x="261.5" y="500.0" font-size="14" fill="#1f2328" text-anchor="middle">themes ready</text>
+<polyline points="178.0,486.0 188.0,486.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="346.0" y="426.0" width="145.0" height="120.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="418.5" y="473.0" font-size="14" fill="#1f2328" text-anchor="middle">pictures decode</text>
+<text x="418.5" y="491.0" font-size="14" fill="#1f2328" text-anchor="middle">and fit on the</text>
+<text x="418.5" y="509.0" font-size="14" fill="#1f2328" text-anchor="middle">pool</text>
+<polyline points="335.0,486.0 345.0,486.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="503.0" y="426.0" width="145.0" height="120.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="575.5" y="473.0" font-size="14" fill="#1f2328" text-anchor="middle">first frame</text>
+<text x="575.5" y="491.0" font-size="14" fill="#1f2328" text-anchor="middle">reaches the</text>
+<text x="575.5" y="509.0" font-size="14" fill="#1f2328" text-anchor="middle">canvas: shown</text>
+<polyline points="492.0,486.0 502.0,486.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<text x="20.0" y="584.0" font-size="14" fill="#57606a">A window is shown at its first frame. Past its ceiling (300 ms by default) the whole</text>
+<text x="20.0" y="602.0" font-size="14" fill="#57606a">window is painted at once and shown with that frame (first-frame-slow); if that paint</text>
+<text x="20.0" y="620.0" font-size="14" fill="#57606a">presents nothing, with its backdrop.</text>
+<text x="20.0" y="644.0" font-size="14" fill="#57606a">First present with baked themes: 249 to 296 ms from navigation (headless Chrome on an</text>
+<text x="20.0" y="662.0" font-size="14" fill="#57606a">Apple M4, 1280 × 900 at 2×, local server).</text>
+</svg>

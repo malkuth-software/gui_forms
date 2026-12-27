@@ -2869,6 +2869,266 @@ def live_job_states():
     s.out(OUT.parents[1] / 'build-on' / 'diagrams' / 'live-job-states.svg',
           'A failing phase holds the job; a small fix resumes in place, a pushed fix is adopted; only failed phases rerun')
 
+# ================================================================ the browser host (running-in-a-browser.md)
+WEB_MAIN, WEB_PROG, WEB_PRES, WEB_POOL = ORG, ACC, GRN, PUR
+
+
+@figure
+def web_routes():
+    s = Svg()
+    y = s.header('From a software framebuffer to the canvas: three routes',
+                 'What each route does per frame. Grey: the routes Emscripten documents. Green: GUI.Forms.')
+    cw = (R - L - 2 * 12) / 3
+    cols = [
+        ('Proxied WebGL', LINE, ['GL calls on the program thread', 'each call queued to the main thread',
+                                 'the main thread runs them on its animation frame', 'canvas'],
+         'every GL call crosses threads; the program waits for the main thread'),
+        ('SDL framebuffer', LINE, ['frame in wasm memory', 'whole frame copied into an ImageData',
+                                   'putImageData on the main thread', 'canvas'],
+         'the whole frame copied twice, every frame, on the page\'s main thread'),
+        ('GUI.Forms presenter', WEB_PRES, ['frame in shared memory', 'damage and moves in one record; the doorbell',
+                                           'presenter: blits the moves, uploads the damage from the shared view',
+                                           'its own animation frame draws; canvas'],
+         'only changed pixels, one copy into the GPU; nothing drawn when idle'),
+    ]
+    y += 12
+    bottoms = []
+    for i, (title, col, steps, note) in enumerate(cols):
+        x = L + i * (cw + 12)
+        s.text(x + cw / 2, y + 16, title, SZ, INK if col == LINE else col, 'middle', True)
+        by = y + 34
+        prev = None
+        for t in steps:
+            b_ = s.node(x, by, cw, '', [t], col if col != LINE else LINE, 58, WHITE, False, 1.6 if col != LINE else 1.2,
+                        subcol=INK)
+            if prev is not None:
+                s.writes([(x + cw / 2, prev), (x + cw / 2, b_.y)], col if col != LINE else MUTED)
+            prev = b_.b
+            by = b_.b + 20
+        nb = s.para(x, by + 12, note, cw, SZ, col if col != LINE else MUTED)
+        bottoms.append(nb)
+    y = max(bottoms) + 14
+    for t in ['A route Emscripten names: proxied contexts, -sOFFSCREENCANVAS_SUPPORT (the canvas pinned to one pthread) '
+              'and -sOFFSCREEN_FRAMEBUFFER (a full-canvas blit at each commit). SDL\'s framebuffer is the route of a '
+              'program that draws on the CPU.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('web-routes.svg', 'Three routes from a software framebuffer to the canvas: proxied WebGL, the SDL framebuffer, and the GUI.Forms presenter')
+
+
+@figure
+def web_threads():
+    s = Svg()
+    y = s.header('GUI.Forms in a browser: three threads over one memory',
+                 'The program runs on a pthread; the browser\'s main thread and the presenter never wait. ' + LEGEND)
+    # browser main thread: DOM input above the input queue, page services above the window manager
+    y = s.begin_band(y + 8, 'BROWSER MAIN THREAD', 'never waits on the program', col=WEB_MAIN)
+    w3 = (R - L - 24 - 2 * 10) / 3
+    m = [s.node(L + 12 + i * (w3 + 10), y, w3, t, sub, WEB_MAIN, None) for i, (t, sub) in enumerate([
+        ('DOM input', ['pointer, wheel, keys, IME, paste']),
+        ('page services', ['choosers, links, clipboard, fetches']),
+        ('page state', ['resize, scale, visibility, locale'])])]
+    mb = s.end_band(max(b_.b for b_ in m) + 12)
+    # program thread
+    py = mb + 70
+    y = s.begin_band(py, 'PROGRAM THREAD', col=WEB_PROG)
+    w4 = (R - L - 24 - 3 * 10) / 4
+    items = [('input queue', ['portable records']), ('window manager', ['turn, draw gate, compose']),
+             ('window rasters', ['Skia and GUI.Forms kernels, SIMD128']), ('present record', ['rects, moves, atomic words'])]
+    hh = max(len(wrap(t, w4 - 18, SZ, True)) * 18 + sum(len(wrap(x_, w4 - 18)) for x_ in sub) * LH + 12 for t, sub in items)
+    p = [s.node(L + 12 + i * (w4 + 10), y, w4, t, sub, WEB_PROG, hh) for i, (t, sub) in enumerate(items)]
+    for a_, b_ in zip(p, p[1:]):
+        s.writes([(a_.r, a_.cy), (b_.x, b_.cy)], WEB_PROG)
+    pb = s.end_band(y + hh + 12)
+    # records and calls between the main thread and the program
+    xr = p[0].r - 10
+    s.writes([(xr, m[0].b), (xr, p[0].y)], WEB_MAIN)
+    s.labels(xr - 8, mb + 28, ['gf_web_post_*', 'records'], WEB_MAIN, 'end')
+    xc = (max(p[1].x, m[1].x) + min(p[1].r, m[1].r)) / 2
+    s.writes([(xc, p[1].y), (xc, m[1].b)], WEB_PROG)
+    s.label(xc + 8, mb + 48, 'gf_web_js_* calls, proxied', WEB_PROG)
+    # pool (left) and presenter (right)
+    qy = pb + 80
+    half = (R - L - 10) / 2
+    y = s.begin_band(qy, 'SHARED POOL', x=L, w=half, col=WEB_POOL)
+    pool = s.node(L + 12, y, half - 24, 'STXlib threads', ['a frame split by estimated work; PNG decode and fit'], WEB_POOL)
+    y2 = s.begin_band(qy, 'PRESENTER THREAD', x=L + half + 10, w=half, col=WEB_PRES)
+    pres = s.node(L + half + 22, y2, half - 24, 'OffscreenCanvas, WebGL2',
+                  ['callbacks only: the doorbell, its own animation frame'], WEB_PRES, pool.h)
+    s.end_band(pres.b + 12)
+    qb = s.end_band(pool.b + 12)
+    # rasters -> pool, record <-> presenter
+    xs = p[2].x + 24
+    xp = pool.r - 30
+    s.writes([(xs, p[2].b), (xs, pb + 22), (xp, pb + 22), (xp, pool.y)], WEB_PROG)
+    xd = p[3].r - 24
+    s.writes([(xd, p[3].b), (xd, pres.y)], WEB_PROG)
+    s.labels(xd - 8, pb + 34, ['rings the', 'doorbell'], WEB_PROG, 'end')
+    xl = p[3].x + 24
+    s.writes([(xl, pres.y), (xl, p[3].b)], WEB_PRES)
+    s.labels(xl - 8, pb + 44, ['releases;', 'posts records'], WEB_PRES, 'end')
+    y = qb + 26
+    for t in ['main is linked with PROXY_TO_PTHREAD: the program\'s loop, modal loops and dialog waits block on its thread, '
+              'as on a desktop.',
+              'Every thread shares one WebAssembly memory, a SharedArrayBuffer. The presenter reads the presented pixels '
+              'in place: no frame travels in a message.',
+              'A call that needs an answer or a user gesture (a chooser, a link, the clipboard) waits for the page\'s '
+              'return; the others are posted.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('web-threads.svg', 'GUI.Forms in a browser: the program thread, the browser main thread and the presenter thread over one memory')
+
+
+@figure
+def web_frame_path():
+    s = Svg()
+    y = s.header('GUI.Forms in a browser: one frame to the screen',
+                 'Each lane is a thread; a line between lanes is a crossing. Numbers follow the steps on the page.')
+    lanes = [('BROWSER MAIN THREAD', L, 195, WEB_MAIN), ('PROGRAM THREAD', L + 205, 225, WEB_PROG),
+             ('PRESENTER THREAD', L + 440, R - L - 440, WEB_PRES)]
+    st = {
+        1: (0, '1  input', 'a DOM event becomes a record in the input queue'),
+        2: (1, '2  the turn', 'records to windows; settle, lay out; draw only while the surface takes a frame'),
+        3: (1, '3  raster', 'damaged rectangles into the window raster, split by estimated work'),
+        4: (1, '4  compose', 'one opaque window: present_from, no copy; else into one surface'),
+        5: (1, '5  publish', 'rects and moves into the record; pending; ring the doorbell'),
+        6: (2, '6  upload', 'moves as blits; texSubImage2D per rect from the shared heap'),
+        7: (2, '7  release', 'pending cleared and notified; the release posted'),
+        8: (2, '8  display', 'its own animation frame draws one quad'),
+        9: (1, '9  receipts', 'held receipts acknowledged; the next paint may start'),
+    }
+    rows = [[1, 2], [3], [4], [5, 6], [9, 7], [8]]
+
+    def need(k):
+        lane, t, sub = st[k]
+        w = lanes[lane][2] - 20 - 18
+        return len(wrap(t, w, SZ, True)) * 18 + len(wrap(sub, w)) * LH + 12
+
+    top = y + 10
+    at = len(s.items)
+    y = top + 40
+    box = {}
+    for row in rows:
+        h = max(need(k) for k in row)
+        for k in row:
+            lane, t, sub = st[k]
+            _, lx, lw, col = lanes[lane]
+            box[k] = s.node(lx + 10, y, lw - 20, t, [sub], col, h)
+        y += h + 30
+    bottom = y - 8
+    for name, lx, lw, col in lanes:
+        s.rect(lx, top, lw, bottom - top, BAND, LINE, 8, 1.0, at=at)
+        s.text(lx + 10, top + 24, name, SZ, col, bold=True)
+    B = box
+    s.writes([(B[1].r, B[1].cy), (B[2].x, B[2].cy)], WEB_MAIN)
+    for a_, b_ in ((2, 3), (3, 4), (4, 5)):
+        s.writes([(B[a_].cx, B[a_].b), (B[b_].cx, B[b_].y)], WEB_PROG)
+    s.writes([(B[5].r, B[5].cy), (B[6].x, B[6].cy)], WEB_PROG)
+    s.writes([(B[6].cx, B[6].b), (B[7].cx, B[7].y)], WEB_PRES)
+    s.writes([(B[7].x, B[7].cy), (B[9].r, B[9].cy)], WEB_PRES)
+    s.writes([(B[7].cx, B[7].b), (B[8].cx, B[8].y)], WEB_PRES)
+    y = bottom + 26
+    for t in ['From publish to release the program writes no presented pixel, so the presenter reads them in place; '
+              'the browser\'s copy into GPU memory is the only copy.',
+              'The program waits about one upload for the release, never a display frame. Damage that arrives meanwhile '
+              'collects, and one paint covers it.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('web-frame-path.svg', 'GUI.Forms in a browser: one frame from an input event to the screen, across three threads')
+
+
+@figure
+def web_scroll_move():
+    s = Svg()
+    y = s.header('GUI.Forms in a browser: a scroll step on the texture',
+                 'A scroll by whole device pixels is copied, not repainted; the copy happens on the GPU and only the exposed band is uploaded.')
+    y += 10
+    y = s.begin_band(y, 'PROGRAM THREAD', col=WEB_PROG)
+    a = steps_row(s, L + 12, y, R - L - 24, ['raster scroll copy: the moved pixels stay', 'paint the exposed band only',
+                                           'record: move {source, dx, dy} plus the band as a rect'], 16, WEB_PROG, INK)
+    pb = s.end_band(a[0].b + 12)
+    y = pb + 50
+    s.writes([(a[2].cx, a[2].b), (a[2].cx, y)], WEB_PROG)
+    s.label(a[2].cx + 8, pb + 30, 'doorbell', WEB_PROG)
+    y = s.begin_band(y, 'PRESENTER THREAD', col=WEB_PRES)
+    b = steps_row(s, L + 12, y, R - L - 24, ['blit the source into a scratch texture', 'blit the scratch back at the destination',
+                                           'texSubImage2D the band from the shared heap', 'draw on the next animation frame'], 14, WEB_PRES, INK)
+    bb = s.end_band(b[0].b + 12)
+    y = bb + 26
+    for t in ['WebGL2 does not blit within one texture, so a move takes two blits through the scratch texture, before the uploads. '
+              'Moves past 8 in one present become rectangles to upload.',
+              'Without the moves, a scroll step would upload the whole scrolled area.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('web-scroll-move.svg', 'A scroll step as two blits on the texture and an upload of the exposed band')
+
+
+@figure
+def web_presenter_variants():
+    s = Svg()
+    y = s.header('GUI.Forms in a browser: how the presenter is chosen',
+                 'Once, at the start, from the page\'s features, never from the browser\'s name.')
+    y += 12
+    qw, vw = 260, 270
+    qx, vx = L + 10, R - 270
+    q1 = s.node(qx, y, qw, 'Does WebGL2 run on an OffscreenCanvas?', [], INK, 48)
+    v1 = s.node(vx, q1.y, vw, 'legacy', ['the page\'s main thread uploads and draws'], WEB_MAIN)
+    q2 = s.node(qx, max(q1.b, v1.b) + 40, qw, 'Can the canvas be transferred to a worker?', [], INK, 48)
+    v2 = s.node(vx, q2.y, vw, 'bitmap', ['the presenter posts an ImageBitmap; the page shows the newest in a bitmaprenderer canvas'], TEAL)
+    q3 = s.node(qx, max(q2.b, v2.b) + 40, qw, 'Does the presenter\'s worker have animation frames?', [], INK, 48)
+    v3 = s.node(vx, q3.y - 30, vw, 'presenter', ['uploads and draws on its own animation frame'], WEB_PRES)
+    v4 = s.node(vx, v3.b + 16, vw, 'page-paced', ['the page\'s animation frame rings the presenter'], WEB_PRES)
+    for q, v, col in ((q1, v1, WEB_MAIN), (q2, v2, TEAL)):
+        s.writes([(q.r, q.cy), (v.x, q.cy)] if v.y < q.cy < v.b else [(q.r, q.cy), (v.x - 20, q.cy), (v.x - 20, v.cy), (v.x, v.cy)], col)
+        s.label(q.r + 8, q.cy - 8, 'no', col)
+    for a_, b_ in ((q1, q2), (q2, q3)):
+        s.writes([(a_.cx, a_.b), (a_.cx, b_.y)], INK)
+        s.label(a_.cx + 8, a_.b + 24, 'yes', INK)
+    s.writes([(q3.r, q3.cy - 10), (v3.x - 20, q3.cy - 10), (v3.x - 20, v3.cy), (v3.x, v3.cy)], WEB_PRES)
+    s.writes([(q3.r, q3.cy + 10), (v4.x - 40, q3.cy + 10), (v4.x - 40, v4.cy), (v4.x, v4.cy)], WEB_PRES)
+    s.label(q3.r + 6, q3.cy - 16, 'yes', WEB_PRES)
+    s.label(q3.r + 6, q3.cy + 30, 'no', WEB_PRES)
+    y = max(v4.b, q3.b) + 26
+    for t in ['Every variant uploads through WebGL2 from the shared heap. The presenter wakes by Atomics.waitAsync on '
+              'the doorbell where the browser has it, and by a call proxied to its thread otherwise.',
+              'A pool with no worker left for the presenter is presented as legacy. For tests: gf-present= and gf-wake= '
+              'in the page\'s query.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('web-presenter-variants.svg', 'The four presenter variants and the page features that choose them')
+
+
+@figure
+def web_startup():
+    s = Svg()
+    y = s.header('GUI.Forms in a browser: from the page shell to the first frame',
+                 'What runs in parallel at the start, and what is already done at build time.')
+    y += 10
+    y = s.begin_band(y, 'BUILD TIME', col=INK)
+    a = steps_row(s, L + 12, y, R - L - 24, ['themes baked by theme_check --bake (FIXED_THEME)', 'inline styles compiled',
+                                           'theme compiler left out by the linker', '.gz copies beside the files'], 12, LINE, INK)
+    bb = s.end_band(a[0].b + 12)
+    y = bb + 30
+    y = s.begin_band(y, 'THE PAGE STARTS', 'in parallel, the moment shell.js runs', col=WEB_MAIN)
+    b = steps_row(s, L + 12, y, R - L - 24, ['compileStreaming of the module', 'preload of the loader', 'isolation check',
+                                           'page.json, then the asset packs'], 12, WEB_MAIN, INK, arrows=False)
+    pb = s.end_band(b[0].b + 12)
+    y = pb + 50
+    s.writes([(b[0].cx, b[0].b), (b[0].cx, y)], WEB_MAIN)
+    s.label(b[0].cx + 8, pb + 30, 'Module.instantiateWasm', WEB_MAIN)
+    y = s.begin_band(y, 'THE PROGRAM STARTS', col=WEB_PROG)
+    c = steps_row(s, L + 12, y, R - L - 24, ['main on its worker (PTHREAD_POOL_DELAY_LOAD: the pool loads behind)', 'first window, themes ready',
+                                           'pictures decode and fit on the pool', 'first frame reaches the canvas: shown'], 12, WEB_PROG, INK)
+    cb = s.end_band(c[0].b + 12)
+    y = cb + 26
+    for t in ['A window is shown at its first frame. Past its ceiling (300 ms by default) the whole window is painted at '
+              'once and shown with that frame (first-frame-slow); if that paint presents nothing, with its backdrop.',
+              'First present with baked themes: 249 to 296 ms from navigation (headless Chrome on an Apple M4, 1280 × 900 at 2×, '
+              'local server).']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('web-startup.svg', 'The page start: build-time work, the parallel start of the page, and the program\'s first frame')
+
 
 if __name__ == '__main__':
     import sys

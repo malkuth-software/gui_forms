@@ -159,6 +159,7 @@ hosts-and-capabilities
 native-hosts
 guest-ui
 the-window-manager
+running-in-a-browser
 running-on-a-framebuffer
 compositor-cooperation
 presentation
