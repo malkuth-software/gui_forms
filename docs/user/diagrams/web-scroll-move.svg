@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 464" width="680" height="464" font-family="Portsmouth, sans-serif" role="img" aria-label="A scroll step as two blits on the texture and an upload of the exposed band"><defs><marker id="a8c959f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><marker id="a0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker></defs><rect width="680" height="464" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms in a browser: a scroll step on the texture</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">A scroll by whole device pixels is copied, not repainted; the copy happens on the GPU</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">and only the exposed band is uploaded.</text>
+<rect x="20" y="100.0" width="640" height="114.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="122.0" font-size="14" fill="#0b57d0" font-weight="700">PROGRAM THREAD</text>
+<rect x="32.0" y="136.0" width="194.7" height="66.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="129.3" y="165.0" font-size="14" fill="#1f2328" text-anchor="middle">raster scroll copy: the</text>
+<text x="129.3" y="183.0" font-size="14" fill="#1f2328" text-anchor="middle">moved pixels stay</text>
+<rect x="242.7" y="136.0" width="194.7" height="66.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="340.0" y="165.0" font-size="14" fill="#1f2328" text-anchor="middle">paint the exposed band</text>
+<text x="340.0" y="183.0" font-size="14" fill="#1f2328" text-anchor="middle">only</text>
+<polyline points="227.7,169.0 241.7,169.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="453.3" y="136.0" width="194.7" height="66.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="550.7" y="156.0" font-size="14" fill="#1f2328" text-anchor="middle">record: move {source,</text>
+<text x="550.7" y="174.0" font-size="14" fill="#1f2328" text-anchor="middle">dx, dy} plus the band as</text>
+<text x="550.7" y="192.0" font-size="14" fill="#1f2328" text-anchor="middle">a rect</text>
+<polyline points="438.3,169.0 452.3,169.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<polyline points="550.7,202.0 550.7,264.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<rect x="555.7" y="232.0" width="65.2" height="17" fill="#ffffff"/>
+<text x="558.7" y="244.0" font-size="14" fill="#0b57d0">doorbell</text>
+<rect x="20" y="264.0" width="640" height="114.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="286.0" font-size="14" fill="#1a7f37" font-weight="700">PRESENTER THREAD</text>
+<rect x="32.0" y="300.0" width="143.5" height="66.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.3"/>
+<text x="103.8" y="320.0" font-size="14" fill="#1f2328" text-anchor="middle">blit the source</text>
+<text x="103.8" y="338.0" font-size="14" fill="#1f2328" text-anchor="middle">into a scratch</text>
+<text x="103.8" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle">texture</text>
+<rect x="189.5" y="300.0" width="143.5" height="66.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.3"/>
+<text x="261.2" y="320.0" font-size="14" fill="#1f2328" text-anchor="middle">blit the scratch</text>
+<text x="261.2" y="338.0" font-size="14" fill="#1f2328" text-anchor="middle">back at the</text>
+<text x="261.2" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle">destination</text>
+<polyline points="176.5,333.0 188.5,333.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="347.0" y="300.0" width="143.5" height="66.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.3"/>
+<text x="418.8" y="320.0" font-size="14" fill="#1f2328" text-anchor="middle">texSubImage2D</text>
+<text x="418.8" y="338.0" font-size="14" fill="#1f2328" text-anchor="middle">the band from the</text>
+<text x="418.8" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle">shared heap</text>
+<polyline points="334.0,333.0 346.0,333.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="504.5" y="300.0" width="143.5" height="66.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.3"/>
+<text x="576.2" y="329.0" font-size="14" fill="#1f2328" text-anchor="middle">draw on the next</text>
+<text x="576.2" y="347.0" font-size="14" fill="#1f2328" text-anchor="middle">animation frame</text>
+<polyline points="491.5,333.0 503.5,333.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<text x="20.0" y="404.0" font-size="14" fill="#57606a">WebGL2 does not blit within one texture, so a move takes two blits through the scratch</text>
+<text x="20.0" y="422.0" font-size="14" fill="#57606a">texture, before the uploads. Moves past 8 in one present become rectangles to upload.</text>
+<text x="20.0" y="446.0" font-size="14" fill="#57606a">Without the moves, a scroll step would upload the whole scrolled area.</text>
+</svg>

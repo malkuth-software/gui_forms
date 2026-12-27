@@ -1,5 +1,8 @@
 # The browser host
 
+The user documentation is docs/user/running-in-a-browser.md; this file keeps
+the host's rules for its maintainers.
+
 GUI.Forms in a web page, built with Emscripten (owner decisions, 2026-11-15).
 The first program is Plan Paint, at malkuthsoft.com/paint.
 
@@ -141,15 +144,15 @@ cmake --build .build/web --target gui_forms_application
 - The toolchain file pins emsdk 7.0.3 (clang 24.0.0git, libc++ 23.1.3).
 - It adds `-pthread -msimd128 -fwasm-exceptions` to every unit, the stx
   package's included.
-- stx_skia takes its WebAssembly baseline profile: SIMD128 through Skia's
-  SSE4.1 paths.
+- stx_skia takes its WebAssembly profile: `-msimd128` is the only SIMD flag,
+  and Skia selects its WebAssembly SIMD128 code (no x86 path).
 - A program links `GUIForms::Application`. That library carries the host's
   link options (`--js-library`, `PROXY_TO_PTHREAD`, the exports the page
   calls). The program adds its own settings, for example:
 
 ```text
--sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=512MB -sMAXIMUM_MEMORY=4GB
--sSTACK_SIZE=8MB -sDEFAULT_PTHREAD_STACK_SIZE=4MB
+-sINITIAL_MEMORY=256MB -sMAXIMUM_MEMORY=2GB
+-sDEFAULT_PTHREAD_STACK_SIZE=256KB
 ```
 
 - The target is wasm32: no `-sMEMORY64` and no `-m64`. The host's
@@ -160,7 +163,8 @@ cmake --build .build/web --target gui_forms_application
   `PTHREAD_POOL_SIZE_STRICT=2`) belong to STXlib's web profile. GUI.Forms
   sets none of them; a program may resize the pool (The page, below).
   GUI.Forms keeps `PROXY_TO_PTHREAD`.
-- The allocator is Emscripten's own (no mimalloc on the web).
+- GUI.Forms, STXlib and stx allocate through STXlib's allocator, in 16 MiB
+  regions on wasm32; C code's `malloc` is Emscripten's.
 - The emsdk root comes from `GUI_FORMS_EMSDK` (a cache entry or the
   environment) or `EMSDK`; nothing names a path. On the M4, STXlib's
   integrator installs emsdk 7.0.3 once and supplies its root.

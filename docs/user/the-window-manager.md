@@ -3,7 +3,7 @@
 
 GUI.Forms has its own window manager for hosts that offer one surface and
 no window manager of their own. It runs the browser host
-(src/host/web/README.md), the framebuffer host
+([GUI.Forms in a browser](running-in-a-browser.md)), the framebuffer host
 ([Running on a framebuffer](running-on-a-framebuffer.md)) and the Haiku host,
 each through `run_surface_application(host, windows, options)`. A program
 is the same GUI.Forms program a desktop host runs.
