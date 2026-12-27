@@ -1217,6 +1217,12 @@ endif()
 # ordinary mention draws no second copy. The generation-time refusal of the
 # combination, which guarded against a static Core beside a shared
 # Application, was retired with the shared library (one module, 2026-11-15).
+# The static web build (cmake/WebStatic.cmake): what Core leaves out there
+# (the message boxes' status icons baked at a window's start: the static
+# host offers no message boxes).
+if(GUI_FORMS_WEB_STATIC)
+    target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_WEB_STATIC=1)
+endif()
 if(GUI_FORMS_CHECKED_BORROWS)
     target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_CHECKED_BORROWS=1)
     if(GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS)
