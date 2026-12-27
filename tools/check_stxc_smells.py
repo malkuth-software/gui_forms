@@ -37,7 +37,8 @@ Detectors (baseline files in tools/stxc_smells/):
   raw_new          E3. A `new` expression not handed straight to an owner
                    (a smart pointer's constructor, `reset`, or a factory
                    argument that takes ownership). Placement new is not a
-                   smell here (it is MISRA 21.6.3's deviation).
+                   smell here (it is MISRA 21.6.3's deviation), and the
+                   JavaScript body of an EM_JS or EM_ASM macro is not read.
   implicit_ctor    E5. A constructor callable with one argument that is not
                    `explicit` (copy and move constructors and deleted ones
                    excepted).
@@ -260,10 +261,44 @@ def statement_before(shown: str, index: int) -> str:
     return window[cut + 1:]
 
 
+# Emscripten's macros whose body is JavaScript, not C++: EM_JS and
+# EM_ASYNC_JS (return type, name, parameters, body) and the EM_ASM family
+# (MAIN_THREAD_EM_ASM, MAIN_THREAD_ASYNC_EM_ASM, EM_ASM_INT, ...; the body,
+# then C++ arguments). A JavaScript `new` is no C++ allocation (owner,
+# 2026-12-27), so raw_new does not read the body: the first brace block at
+# the top level of the macro's parentheses. The C++ arguments after it are
+# still read.
+SCRIPT_MACRO = re.compile(r'\b(?:EM_JS|EM_ASYNC_JS|\w*EM_ASM\w*)\s*\(')
+
+
+def script_bodies(shown: str) -> list[tuple[int, int]]:
+    """The [begin, end) ranges of the JavaScript bodies of Emscripten's macros in `shown`."""
+    bodies: list[tuple[int, int]] = []
+    for match in SCRIPT_MACRO.finditer(shown):
+        opening = match.end() - 1
+        closing = balanced(shown, opening)
+        depth = 0
+        index = opening + 1
+        while index < closing - 1:
+            char = shown[index]
+            if char in '([':
+                depth += 1
+            elif char in ')]':
+                depth -= 1
+            elif char == '{' and depth == 0:
+                bodies.append((index, balanced(shown, index, '{', '}')))
+                break
+            index += 1
+    return bodies
+
+
 def find_raw_new(source: Source) -> list[Finding]:
     lines: list[int] = []
     shown = source.shown
+    bodies = script_bodies(shown)
     for match in NEW.finditer(shown):
+        if any(begin <= match.start() < end for begin, end in bodies):
+            continue  # JavaScript inside EM_JS or EM_ASM
         before = statement_before(shown, match.start())
         if re.search(r'\boperator\s*$', before):
             continue  # operator new, declared or called by name
