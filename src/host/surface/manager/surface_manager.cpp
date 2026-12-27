@@ -2284,7 +2284,8 @@ Runtime::ComposeResult Runtime::compose() {
     composed_tabs_ = tabs_;
     cursor_composed_ = cursor_rect();
     snap_composed_ = snap_preview_rect();
-    device_rects_.assign(device.begin(), device.begin() + static_cast<std::ptrdiff_t>(count));
+    const std::span<const SurfaceDeviceRect> written(device.data(), count);
+    device_rects_.assign(written.begin(), written.end());
     const SurfaceTarget target{stxlib::byte_view<std::uint8_t>(granted.pixels), granted.row_bytes, width, height};
     const SurfacePixel background = surface_opaque_pixel(desk.theme().background);
     for (std::size_t index = 0U; index < device_rects_.size(); ++index) {
@@ -2406,7 +2407,8 @@ std::optional<Runtime::ComposeResult> Runtime::present_raster(std::uint32_t widt
     }
     ComposeRects device{};
     const std::size_t count = surface_device_rects(shown.rectangles(), scale, width, height, compose_rects(device));
-    device_rects_.assign(device.begin(), device.begin() + static_cast<std::ptrdiff_t>(count));
+    const std::span<const SurfaceDeviceRect> written(device.data(), count);
+    device_rects_.assign(written.begin(), written.end());
     if (device_rects_.empty() && moves.empty()) {
         // Nothing within the surface changed.
         surface_damage_.clear();

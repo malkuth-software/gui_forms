@@ -6876,8 +6876,8 @@ void SkiaRaster::fill_band(std::span<const Point> upper, std::span<const Point> 
         for (std::size_t index = 1U; index < upper.size(); ++index) {
             path.line_to(upper[index]);
         }
-        for (std::size_t index = lower.size(); index > 0U; --index) {
-            path.line_to(lower[index - 1U]);
+        for (std::span<const Point>::reverse_iterator point = lower.rbegin(); point != lower.rend(); ++point) {
+            path.line_to(*point);
         }
         path.close();
         frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::path_fill, color);
@@ -6900,8 +6900,8 @@ void SkiaRaster::fill_band(std::span<const Point> upper, std::span<const Point> 
     for (std::size_t index = 1U; index < upper.size(); ++index) {
         builder.lineTo(to_sk_point(upper[index]));
     }
-    for (std::size_t index = lower.size(); index > 0U; --index) {
-        builder.lineTo(to_sk_point(lower[index - 1U]));
+    for (std::span<const Point>::reverse_iterator point = lower.rbegin(); point != lower.rend(); ++point) {
+        builder.lineTo(to_sk_point(*point));
     }
     builder.close();
     (*canvas).drawPath(builder.detach(), make_paint(color));
