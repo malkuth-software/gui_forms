@@ -7,7 +7,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <new>
 #include <span>
+#include <stdexcept>
 #include <utility>
 
 namespace gui_forms {
@@ -189,13 +191,21 @@ std::shared_ptr<PartRaster> PartRaster::create_sliced(std::shared_ptr<const Part
     return raster;
 }
 
-PartRasterPixels PartRaster::lease() const {
+PartRasterPixels PartRaster::lease() const noexcept {
     PartRasterPixels leased{};
     if (!sliced()) {
         leased.raster = this;
         return leased;
     }
-    std::shared_ptr<PartRaster> assembled = create(extent_, scale_);
+    // The assembly's one allocation: its failure is the null lease.
+    std::shared_ptr<PartRaster> assembled{};
+    try {
+        assembled = create(extent_, scale_);
+    } catch (const std::bad_alloc&) {
+        return leased;
+    } catch (const std::length_error&) {
+        return leased;
+    }
     if (!assembled) {
         return leased;
     }
@@ -213,7 +223,16 @@ BorrowedSpan<std::uint8_t> PartRaster::pixels() const& noexcept {
         const stxlib::ScopedLock lock(assembly_mutex_);
         if (!assembled_) {
             const std::size_t size = row_bytes_ * static_cast<std::size_t>(extent_.height);
-            pixels_.assign(size, std::uint8_t{0});
+            // The assembly's one allocation: its failure lends nothing.
+            try {
+                pixels_.assign(size, std::uint8_t{0});
+            } catch (const std::bad_alloc&) {
+                pixels_.clear();
+                return BorrowedSpan<std::uint8_t>{};
+            } catch (const std::length_error&) {
+                pixels_.clear();
+                return BorrowedSpan<std::uint8_t>{};
+            }
             const PartRasterView destination{std::span<std::uint8_t>(pixels_.data(), pixels_.size()), extent_,
                                              row_bytes_};
             detail::assemble_part_raster(*reference_, slices_, destination);

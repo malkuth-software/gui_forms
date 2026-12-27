@@ -102,7 +102,7 @@ public:
     // sliced raster, a raster assembled from the reference for this use
     // (null `raster` when that allocation fails). Root or render thread;
     // the leased value is never shared with another use.
-    [[nodiscard]] PartRasterPixels lease() const;
+    [[nodiscard]] PartRasterPixels lease() const noexcept;
 
     // The rectangle of this raster's pixels assembled from the reference
     // pixels in `reference_rect` (a rectangle of the reference): every
@@ -145,7 +145,9 @@ public:
     // Borrowed from the raster: the sanitizer tree reports a use after the
     // raster died (the last shared owner let it go). A sliced raster
     // assembles its pixels at the first call and then keeps them for its
-    // life: a reader that does not keep them takes a lease() instead.
+    // life: a reader that does not keep them takes a lease() instead. Empty
+    // for a sliced raster whose assembly could not allocate (a later call
+    // tries again), as lease() answers null then.
     [[nodiscard]] BorrowedSpan<std::uint8_t> pixels() const& noexcept;
     BorrowedSpan<std::uint8_t> pixels() const&& = delete;
     [[nodiscard]] DeviceExtent extent() const noexcept { return extent_; }
