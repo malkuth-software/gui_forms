@@ -1017,8 +1017,10 @@ struct PictureArrival final {
         }
         // The registry holds its own copy.
         (*picture).pixels = {};
+        // The caller's exception goes on to the drain, which keeps it as
+        // the work's fault (its channel); anything else fails fast.
         if (loaded) {
-            loaded(result);
+            detail::call_out_last_relaying("surface_root.png_loaded", loaded, result);
         }
     }
 };
@@ -1122,8 +1124,9 @@ struct PageFileArrival final {
     SurfaceRoot::PageFileLoaded loaded{};
 
     void operator()() const {
+        // As PictureArrival: the drain keeps the caller's exception.
         if (loaded) {
-            loaded(*answer);
+            detail::call_out_last_relaying("surface_root.page_file_loaded", loaded, *answer);
         }
     }
 };
@@ -6907,10 +6910,9 @@ void SurfaceRoot::request_paint_wake() noexcept {
         return;
     }
     paint_wake_.arm();
-    try {
-        paint_wake_.call();
+    if (paint_wake_.call()) {
         ++frame_.paint_wakes_queued;
-    } catch (...) {
+    } else {
         // Host wake seams are advisory and must never make a retained model
         // mutation fail. Clearing the coalescing bit permits a later mutation
         // or exposure transition to retry.
@@ -6937,9 +6939,7 @@ void SurfaceRoot::request_schedule_wake() noexcept {
         return;
     }
     schedule_wake_.arm();
-    try {
-        schedule_wake_.call();
-    } catch (...) {
+    if (!schedule_wake_.call()) {
         // Advisory, as the paint wake: a later request retries.
         schedule_wake_.cancel();
     }

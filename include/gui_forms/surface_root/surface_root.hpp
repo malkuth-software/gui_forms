@@ -5913,8 +5913,16 @@ private:
             pending_ = false;
         }
         void arm() noexcept { pending_ = true; }
-        // Runs the host's handler; it may throw (the caller's advisory catch).
-        void call() const { handler_(); }
+        // Runs the host's handler; false when it threw. The wake is
+        // advisory: a throw is the host's, and a later request retries.
+        [[nodiscard]] bool call() const noexcept {
+            try {
+                handler_();
+            } catch (...) {
+                return false;
+            }
+            return true;
+        }
         void acknowledge() noexcept { pending_ = false; }
         void cancel() noexcept { pending_ = false; }
 
