@@ -9907,9 +9907,12 @@ bool SurfaceRoot::rewrite_draw_subtree() {
     // The range: the subtree's group, when it has one, or its entry, to its
     // skip.
     std::size_t begin = entry_index;
-    if (begin > 0U && cold[begin - 1U].kind == detail::DrawEntryKind::group_begin &&
-        cold[begin - 1U].slot_index == cold[entry_index].slot_index) {
-        --begin;
+    if (begin > 0U) {
+        // The entry just before the subtree's: its group's begin, if any.
+        const detail::DrawEntry& before = std::span<const detail::DrawEntry>(cold).first(begin).back();
+        if (before.kind == detail::DrawEntryKind::group_begin && before.slot_index == cold[entry_index].slot_index) {
+            --begin;
+        }
     }
     const std::size_t end = hot[begin].skip;
     // Where the subtree is placed: its parent's children frame, from the
@@ -9947,8 +9950,11 @@ bool SurfaceRoot::rewrite_draw_subtree() {
     if (written.size() != end - begin) {
         return false;
     }
+    // The range in place, entry for entry beside what was written.
+    const std::span<detail::DrawEntry> range = std::span<detail::DrawEntry>(cold).subspan(begin, written.size());
+    const std::span<detail::DrawHot> range_hot = std::span<detail::DrawHot>(hot).subspan(begin, written.size());
     for (std::size_t offset = 0U; offset < written.size(); ++offset) {
-        const detail::DrawEntry& was = cold[begin + offset];
+        const detail::DrawEntry& was = range[offset];
         const detail::DrawEntry& now = written[offset];
         if (was.kind != now.kind || was.slot_index != now.slot_index || was.generation != now.generation) {
             return false;
@@ -9963,8 +9969,8 @@ bool SurfaceRoot::rewrite_draw_subtree() {
         }
         detail::DrawHot row = written_hot[offset];
         row.skip = row.skip + base;
-        cold[begin + offset] = entry;
-        hot[begin + offset] = row;
+        range[offset] = entry;
+        range_hot[offset] = row;
     }
     compute_draw_boxes(cold, hot, begin, end);
     frame_.pass.entries_written(written.size());
@@ -9986,12 +9992,17 @@ bool SurfaceRoot::rewrite_draw_subtree() {
         }
         unite_draw_box(hot[level_index], carried);
         carried = hot[level_index];
-        if (level_index > 0U && cold[level_index - 1U].kind == detail::DrawEntryKind::group_begin &&
-            cold[level_index - 1U].slot_index == cold[level_index].slot_index) {
+        if (level_index == 0U) {
+            continue;
+        }
+        // The entry just before the level's: its group's begin, if any.
+        const detail::DrawEntry& group = std::span<const detail::DrawEntry>(cold).first(level_index).back();
+        if (group.kind == detail::DrawEntryKind::group_begin && group.slot_index == cold[level_index].slot_index) {
+            detail::DrawHot& group_hot = std::span<detail::DrawHot>(hot).first(level_index).back();
             detail::DrawHot grown = carried;
-            grow_draw_box(grown, cold[level_index - 1U].reach);
-            unite_draw_box(hot[level_index - 1U], grown);
-            carried = hot[level_index - 1U];
+            grow_draw_box(grown, group.reach);
+            unite_draw_box(group_hot, grown);
+            carried = group_hot;
             // The group's box, which the plan holds, may have grown.
             note_frame_plan_range(list, level_index - 1U, level_index);
         }

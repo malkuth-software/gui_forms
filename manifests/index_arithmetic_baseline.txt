@@ -255,7 +255,7 @@ src/core/surface_root/presentation/surface_root_presentation.cpp	2
 src/core/surface_root/specification/surface_root_specification.cpp	1
 src/core/surface_root/sub_surface/sub_surface.cpp	2
 src/core/surface_root/sub_surface/sub_surface_host.cpp	2
-src/core/surface_root/surface_root_tree.cpp	18
+src/core/surface_root/surface_root_tree.cpp	9
 src/core/surface_root/tool_tips/tool_tip_subjects.cpp	3
 src/core/text/locale_file/locale_file.cpp	9
 src/core/text/localizable/localizable.cpp	2

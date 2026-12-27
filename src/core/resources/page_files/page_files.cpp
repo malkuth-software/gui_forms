@@ -243,11 +243,11 @@ PageFormEntry* form_by_id(PageFormTable& table, std::uint32_t id) noexcept {
 // Whether `text` is well-formed UTF-8 (no overlong form, surrogate or
 // scalar past U+10FFFF).
 bool well_formed_utf8(std::string_view text) noexcept {
-    std::size_t index = 0U;
-    while (index < text.size()) {
-        const unsigned char lead = static_cast<unsigned char>(text[index]);
+    std::string_view rest = text;
+    while (!rest.empty()) {
+        const unsigned char lead = static_cast<unsigned char>(rest.front());
         if (lead <= 0x7fU) {
-            ++index;
+            rest.remove_prefix(1U);
             continue;
         }
         std::size_t count = 0U;
@@ -268,11 +268,11 @@ bool well_formed_utf8(std::string_view text) noexcept {
         } else {
             return false;
         }
-        if (text.size() - index < count) {
+        if (rest.size() < count) {
             return false;
         }
-        for (std::size_t step = 1U; step < count; ++step) {
-            const unsigned char next = static_cast<unsigned char>(text[index + step]);
+        for (const char continuation : rest.substr(1U, count - 1U)) {
+            const unsigned char next = static_cast<unsigned char>(continuation);
             if ((next & 0xc0U) != 0x80U) {
                 return false;
             }
@@ -281,7 +281,7 @@ bool well_formed_utf8(std::string_view text) noexcept {
         if (scalar < minimum || scalar > 0x10ffffU || (scalar >= 0xd800U && scalar <= 0xdfffU)) {
             return false;
         }
-        index += count;
+        rest.remove_prefix(count);
     }
     return true;
 }
@@ -291,13 +291,13 @@ bool well_formed_utf8(std::string_view text) noexcept {
 // ASCII letters, digits, `*`, `-`, `.` and `_` as %XX in capitals.
 void append_form_encoded(std::string& out, std::string_view text) {
     constexpr std::string_view digits = "0123456789ABCDEF";
-    std::size_t index = 0U;
-    while (index < text.size()) {
-        const unsigned char byte = static_cast<unsigned char>(text[index]);
+    std::string_view rest = text;
+    while (!rest.empty()) {
+        const unsigned char byte = static_cast<unsigned char>(rest.front());
         if (byte == '\r' || byte == '\n') {
             out.append("%0D%0A");
-            const bool pair = byte == '\r' && index + 1U < text.size() && text[index + 1U] == '\n';
-            index += pair ? 2U : 1U;
+            const bool pair = byte == '\r' && rest.size() > 1U && rest[1U] == '\n';
+            rest.remove_prefix(pair ? 2U : 1U);
             continue;
         }
         const bool kept = (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') ||
@@ -311,7 +311,7 @@ void append_form_encoded(std::string& out, std::string_view text) {
             out.push_back(digits[byte >> 4U]);
             out.push_back(digits[byte & 0x0fU]);
         }
-        ++index;
+        rest.remove_prefix(1U);
     }
 }
 
@@ -431,7 +431,8 @@ void gui_forms::detail::page_form_answered(int id, int status, int redirected, v
                 }
                 if (held_body.data() != nullptr) {
                     const std::size_t kept = std::min(held_body.size(), gui_forms::maximum_page_form_answer_bytes);
-                    answer.body.assign(held_body.data(), held_body.data() + kept);
+                    const std::span<const std::byte> answered = held_body.bytes().first(kept);
+                    answer.body.assign(answered.begin(), answered.end());
                 }
             }
             // The page no longer reads them.

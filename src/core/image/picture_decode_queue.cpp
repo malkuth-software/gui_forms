@@ -117,10 +117,12 @@ private:
                 stxlib::ScopedLock lock(mutex_);
                 wake_.wait(lock, &PictureQueue::work_waiting, this);
                 const std::size_t taken = std::min(waiting_.size(), maximum_decodes_at_once);
+                LibraryVector<PictureJob>::iterator cursor = waiting_.begin();
                 for (std::size_t index = 0U; index < taken; ++index) {
-                    batch.push_back(std::move(waiting_[index]));
+                    batch.push_back(std::move(*cursor));
+                    ++cursor;
                 }
-                waiting_.erase(waiting_.begin(), waiting_.begin() + static_cast<std::ptrdiff_t>(taken));
+                waiting_.erase(waiting_.begin(), cursor);
             }
             tasks.clear();
             tasks.reserve(batch.size());

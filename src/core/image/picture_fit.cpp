@@ -41,15 +41,38 @@ std::uint32_t scaled_side(const std::uint32_t length, const double scale, const 
     return side;
 }
 
-// A premultiplied BGRA8 image held in `pixels`: `width` x `height`, rows
-// `row_bytes` apart from byte `offset`. Borrowed views of the decode and
-// of the halved copies; the vectors outlive every view of them.
+// A premultiplied BGRA8 image: `width` x `height`, rows `row_bytes` apart
+// from the first byte of `bytes`. Borrowed views of the decode and of the
+// halved copies; the vectors outlive every view of them.
 struct PixelRows final {
-    const std::byte* first{};
+    std::span<const std::byte> bytes{};
     std::uint32_t width{};
     std::uint32_t height{};
     std::size_t row_bytes{};
 };
+
+// The one place this file computes a position: row `y` of an image whose
+// rows are `row_bytes` apart in `bytes`, `width` pixels long, and pixel `x`
+// of such a row, its four channel bytes. Every read and write below goes
+// through these two.
+template <class Byte>
+[[nodiscard]] std::span<Byte> pixel_row(const std::span<Byte> bytes, const std::size_t row_bytes,
+                                        const std::uint32_t width, const std::uint32_t y) noexcept {
+    const std::span<Byte> row =
+        bytes.subspan(static_cast<std::size_t>(y) * row_bytes, static_cast<std::size_t>(width) * pixel_bytes);
+    return row;
+}
+
+template <class Byte>
+[[nodiscard]] std::span<Byte, pixel_bytes> pixel_at(const std::span<Byte> row, const std::uint32_t x) noexcept {
+    const std::span<Byte, pixel_bytes> pixel =
+        row.subspan(static_cast<std::size_t>(x) * pixel_bytes).template first<pixel_bytes>();
+    return pixel;
+}
+
+[[nodiscard]] std::span<const std::byte> source_row(const PixelRows& source, const std::uint32_t y) noexcept {
+    return pixel_row(source.bytes, source.row_bytes, source.width, y);
+}
 
 // Halves `source` along x when `across` and along y when `down`, each
 // output pixel the rounded mean of the two (or four) it covers; an odd
@@ -60,31 +83,34 @@ PixelRows halve(const PixelRows& source, const bool across, const bool down, std
     const std::uint32_t width = across ? source.width / 2U : source.width;
     const std::uint32_t height = down ? source.height / 2U : source.height;
     const std::size_t row_bytes = static_cast<std::size_t>(width) * pixel_bytes;
-    // The step between the pixels averaged: one pixel (or row) across or
-    // down, none along an axis that is kept.
-    const std::size_t next_column = across ? pixel_bytes : 0U;
-    const std::size_t next_row = down ? source.row_bytes : 0U;
-    const std::size_t column_step = across ? 2U * pixel_bytes : pixel_bytes;
-    const std::size_t row_step = down ? 2U * source.row_bytes : source.row_bytes;
     halved.resize(row_bytes * static_cast<std::size_t>(height));
+    const std::span<std::byte> out(halved);
     for (std::uint32_t y = 0U; y < height; ++y) {
-        const std::byte* const top = source.first + static_cast<std::size_t>(y) * row_step;
-        const std::byte* const bottom = top + next_row;
-        std::byte* const written = halved.data() + static_cast<std::size_t>(y) * row_bytes;
+        // The two rows (or one row twice, along a kept axis) averaged.
+        const std::uint32_t top_y = down ? 2U * y : y;
+        const std::span<const std::byte> top = source_row(source, top_y);
+        const std::span<const std::byte> bottom = source_row(source, down ? top_y + 1U : top_y);
+        const std::span<std::byte> written = pixel_row(out, row_bytes, width, y);
         for (std::uint32_t x = 0U; x < width; ++x) {
-            const std::size_t at = static_cast<std::size_t>(x) * column_step;
+            const std::uint32_t left_x = across ? 2U * x : x;
+            const std::uint32_t right_x = across ? left_x + 1U : left_x;
+            const std::span<const std::byte, pixel_bytes> top_left = pixel_at(top, left_x);
+            const std::span<const std::byte, pixel_bytes> top_right = pixel_at(top, right_x);
+            const std::span<const std::byte, pixel_bytes> bottom_left = pixel_at(bottom, left_x);
+            const std::span<const std::byte, pixel_bytes> bottom_right = pixel_at(bottom, right_x);
+            const std::span<std::byte, pixel_bytes> target = pixel_at(written, x);
             for (std::size_t channel = 0U; channel < pixel_bytes; ++channel) {
-                const std::uint32_t sum = std::to_integer<std::uint32_t>(top[at + channel]) +
-                                          std::to_integer<std::uint32_t>(top[at + next_column + channel]) +
-                                          std::to_integer<std::uint32_t>(bottom[at + channel]) +
-                                          std::to_integer<std::uint32_t>(bottom[at + next_column + channel]);
+                const std::uint32_t sum = std::to_integer<std::uint32_t>(top_left[channel]) +
+                                          std::to_integer<std::uint32_t>(top_right[channel]) +
+                                          std::to_integer<std::uint32_t>(bottom_left[channel]) +
+                                          std::to_integer<std::uint32_t>(bottom_right[channel]);
                 // Along a kept axis each pixel was counted twice: the mean
                 // of four is still right.
-                written[static_cast<std::size_t>(x) * pixel_bytes + channel] = static_cast<std::byte>((sum + 2U) / 4U);
+                target[channel] = static_cast<std::byte>((sum + 2U) / 4U);
             }
         }
     }
-    const PixelRows result{halved.data(), width, height, row_bytes};
+    const PixelRows result{std::span<const std::byte>(halved), width, height, row_bytes};
     return result;
 }
 
@@ -126,14 +152,17 @@ void bilinear(const PixelRows& source, const std::uint32_t width, const std::uin
     fill_taps(source.height, height, rows);
     const std::size_t out_row = static_cast<std::size_t>(width) * pixel_bytes;
     for (std::uint32_t y = 0U; y < height; ++y) {
-        const std::byte* const top = source.first + static_cast<std::size_t>(rows.near[y]) * source.row_bytes;
-        const std::byte* const bottom = source.first + static_cast<std::size_t>(rows.far[y]) * source.row_bytes;
+        const std::span<const std::byte> top = source_row(source, rows.near[y]);
+        const std::span<const std::byte> bottom = source_row(source, rows.far[y]);
         const std::uint32_t down = rows.weight[y];
         const std::uint32_t up = weight_one - down;
-        std::byte* const written = out.data() + static_cast<std::size_t>(y) * out_row;
+        const std::span<std::byte> written = pixel_row(out, out_row, width, y);
         for (std::uint32_t x = 0U; x < width; ++x) {
-            const std::size_t left = static_cast<std::size_t>(columns.near[x]) * pixel_bytes;
-            const std::size_t right = static_cast<std::size_t>(columns.far[x]) * pixel_bytes;
+            const std::span<const std::byte, pixel_bytes> near_top = pixel_at(top, columns.near[x]);
+            const std::span<const std::byte, pixel_bytes> far_top = pixel_at(top, columns.far[x]);
+            const std::span<const std::byte, pixel_bytes> near_bottom = pixel_at(bottom, columns.near[x]);
+            const std::span<const std::byte, pixel_bytes> far_bottom = pixel_at(bottom, columns.far[x]);
+            const std::span<std::byte, pixel_bytes> target = pixel_at(written, x);
             const std::uint32_t across = columns.weight[x];
             const std::uint32_t back = weight_one - across;
             const std::uint32_t top_left = back * up;
@@ -141,12 +170,11 @@ void bilinear(const PixelRows& source, const std::uint32_t width, const std::uin
             const std::uint32_t bottom_left = back * down;
             const std::uint32_t bottom_right = across * down;
             for (std::size_t channel = 0U; channel < pixel_bytes; ++channel) {
-                const std::uint32_t sum = std::to_integer<std::uint32_t>(top[left + channel]) * top_left +
-                                          std::to_integer<std::uint32_t>(top[right + channel]) * top_right +
-                                          std::to_integer<std::uint32_t>(bottom[left + channel]) * bottom_left +
-                                          std::to_integer<std::uint32_t>(bottom[right + channel]) * bottom_right;
-                written[static_cast<std::size_t>(x) * pixel_bytes + channel] =
-                    static_cast<std::byte>((sum + 32768U) >> 16U);
+                const std::uint32_t sum = std::to_integer<std::uint32_t>(near_top[channel]) * top_left +
+                                          std::to_integer<std::uint32_t>(far_top[channel]) * top_right +
+                                          std::to_integer<std::uint32_t>(near_bottom[channel]) * bottom_left +
+                                          std::to_integer<std::uint32_t>(far_bottom[channel]) * bottom_right;
+                target[channel] = static_cast<std::byte>((sum + 32768U) >> 16U);
             }
         }
     }
@@ -173,8 +201,9 @@ void resample(const PixelRows& crop, const PictureFitPlan& plan, std::span<std::
     if (level.width == plan.width && level.height == plan.height) {
         const std::size_t out_row = static_cast<std::size_t>(plan.width) * pixel_bytes;
         for (std::uint32_t y = 0U; y < plan.height; ++y) {
-            const std::byte* const row = level.first + static_cast<std::size_t>(y) * level.row_bytes;
-            std::copy(row, row + out_row, out.data() + static_cast<std::size_t>(y) * out_row);
+            const std::span<const std::byte> row = source_row(level, y);
+            const std::span<std::byte> written = pixel_row(out, out_row, plan.width, y);
+            std::copy(row.begin(), row.end(), written.begin());
         }
         return;
     }
@@ -276,7 +305,8 @@ DecodedPicture decode_fitted_picture(const std::span<const std::byte> encoded, c
                 const std::size_t row_bytes = static_cast<std::size_t>(width) * pixel_bytes;
                 const std::size_t crop_offset = static_cast<std::size_t>(plan.crop_y) * row_bytes +
                                                 static_cast<std::size_t>(plan.crop_x) * pixel_bytes;
-                const PixelRows crop{decoded.data() + crop_offset, plan.crop_width, plan.crop_height, row_bytes};
+                const PixelRows crop{std::span<const std::byte>(decoded).subspan(crop_offset), plan.crop_width,
+                                     plan.crop_height, row_bytes};
                 result.pixels.resize(static_cast<std::size_t>(plan.width) * static_cast<std::size_t>(plan.height) *
                                      pixel_bytes);
                 resample(crop, plan, result.pixels);
