@@ -8,7 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(join(here, '..', 'src', 'surface', 'web', 'page', 'web_host.js'), 'utf8');
+// The library is Emscripten's --js-library input: its {{{ ... }}} macros are
+// replaced at link time (C_STRUCTS offsets and the like), so each is a number here.
+const source = readFileSync(join(here, '..', 'src', 'surface', 'web', 'page', 'web_host.js'), 'utf8')
+  .replace(/\{\{\{[^}]*\}\}\}/g, '0');
 let library = null;
 new Function('addToLibrary', source)((entries) => { library = entries; });
 const GFWeb = library.$GFWeb;
