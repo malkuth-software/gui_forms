@@ -34,9 +34,13 @@
 #include <emscripten/proxying.h>
 #include <emscripten/heap.h>
 #include <emscripten/threading.h>
-#include <malloc.h>
 #include <pthread.h>
 #include <unistd.h>
+#if defined(STXLIB_WEB_OWN_MALLOC)
+#include "stxlib/web_memory.hpp"
+#else
+#include <malloc.h>
+#endif
 
 // The linker's end of the static data and the main stack.
 extern "C" char __heap_base;
@@ -127,10 +131,14 @@ void ring_presenter() noexcept {
 
 void web_memory_census(double* out) noexcept {
 #if defined(__EMSCRIPTEN__)
-    // Linear memory and its break; dlmalloc's own statistics (C code, and
-    // what malloc serves; STXlib takes its regions from the break beside
-    // it); the surface; the stack a thread gets by default.
-    const struct mallinfo info = mallinfo();
+    // Linear memory and its break; the heap's figures; the surface; the
+    // stack a thread gets by default; and which heap the figures are.
+    // Where malloc is STXlib's (STXLIB_WEB_OWN_MALLOC: every allocation,
+    // C code and Emscripten's runtime included, is its allocator's, and
+    // only it moves the break) they are its census (stxlib/web_memory.hpp):
+    // held, its free list's bytes, what it has reserved in all, and the
+    // free list's ranges. Otherwise dlmalloc's (mallinfo): arena, mapped,
+    // in use and free.
     pthread_attr_t attributes;
     std::size_t stack = 0U;
     if (pthread_attr_init(&attributes) == 0) {
@@ -140,10 +148,21 @@ void web_memory_census(double* out) noexcept {
     out[0] = static_cast<double>(emscripten_get_heap_size());
     out[1] = static_cast<double>(reinterpret_cast<std::uintptr_t>(sbrk(0)));
     out[2] = static_cast<double>(reinterpret_cast<std::uintptr_t>(&__heap_base));
+#if defined(STXLIB_WEB_OWN_MALLOC)
+    const stxlib::WebMemoryUsage usage = stxlib::web_memory_usage();
+    out[3] = static_cast<double>(usage.held_bytes);
+    out[4] = static_cast<double>(usage.listed_bytes);
+    out[5] = static_cast<double>(usage.reserved_bytes);
+    out[6] = static_cast<double>(usage.listed_ranges);
+    out[9] = 1.0;
+#else
+    const struct mallinfo info = mallinfo();
     out[3] = static_cast<double>(static_cast<unsigned int>(info.arena));
     out[4] = static_cast<double>(static_cast<unsigned int>(info.hblkhd));
     out[5] = static_cast<double>(static_cast<unsigned int>(info.uordblks));
     out[6] = static_cast<double>(static_cast<unsigned int>(info.fordblks));
+    out[9] = 0.0;
+#endif
     out[7] = static_cast<double>(present_record.width) * static_cast<double>(present_record.height) * 4.0;
     out[8] = static_cast<double>(stack);
 #if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
