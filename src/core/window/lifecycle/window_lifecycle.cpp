@@ -135,8 +135,12 @@ Window::Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationR
         throw std::logic_error("GUI.Forms window root may not be disposed");
     }
     // The status icons are baked for the window's scale at launch (stock
-    // icons, E10), once per scale for the process.
+    // icons, E10), once per scale for the process. Not in the static web
+    // build, which shows no message boxes (cmake/WebStatic.cmake): they
+    // would be 4 MiB of its fixed block for nothing.
+#if !defined(GUI_FORMS_WEB_STATIC)
     detail::prebake_stock_icons(scale());
+#endif
     attach_subtree(owned_root(), {});
     // The theme's backdrop request (stage T5) until the application makes
     // its own. Undeclared, the window is granted `opaque` whatever it asks.
@@ -247,7 +251,9 @@ void Window::set_scale(double scale) {
     if (!set_surface_scale(scale)) {
         return;
     }
+#if !defined(GUI_FORMS_WEB_STATIC)
     detail::prebake_stock_icons(scale);
+#endif
     invalidate_cursor_interaction(CursorError::stale_metrics);
 }
 
