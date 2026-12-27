@@ -158,6 +158,7 @@ c-abi-conformance-kit
 hosts-and-capabilities
 native-hosts
 guest-ui
+web-static
 the-window-manager
 running-in-a-browser
 running-on-a-framebuffer

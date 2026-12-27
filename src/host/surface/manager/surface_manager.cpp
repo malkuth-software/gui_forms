@@ -27,6 +27,8 @@
 #include <functional>
 #include <iostream>
 #include <limits>
+#include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -360,6 +362,29 @@ HostServiceStatus SurfaceHost::open_url(std::string_view url, HostUrlPlacement p
 }
 
 bool SurfaceHost::presents_from_raster() const noexcept { return false; }
+
+bool SurfaceHost::presents_windows() const noexcept { return false; }
+
+std::optional<Rect> SurfaceHost::bind_window(std::string_view stable_id, HostWindowId window) {
+    static_cast<void>(stable_id);
+    static_cast<void>(window);
+    return std::nullopt;
+}
+
+SurfacePresentResult SurfaceHost::present_window(HostWindowId window, const SurfaceView& raster,
+                                                 std::span<const SurfaceDeviceRect> damage, bool blended) {
+    static_cast<void>(window);
+    static_cast<void>(raster);
+    static_cast<void>(damage);
+    static_cast<void>(blended);
+    return SurfacePresentResult::failed;
+}
+
+void SurfaceHost::place_window(HostWindowId window, Rect area, bool shown) {
+    static_cast<void>(window);
+    static_cast<void>(area);
+    static_cast<void>(shown);
+}
 
 SurfacePresentResult SurfaceHost::present_from(const SurfaceView& source, std::span<const SurfaceDeviceRect> damage,
                                                std::span<const SurfaceMove> moves) {
@@ -1906,12 +1931,25 @@ PendingDialog Runtime::wait_for_dialog(std::uint64_t ticket) {
 }
 
 void Runtime::step() {
+    // In turns no turn may begin inside another: a nested loop (a modal
+    // window's, a dialog's) would never return to the host that makes them.
+    if (turns && step_depth_ > 0U) {
+        gui_forms::detail::fail_fast("surface.nested_loop",
+                                     "a modal window or dialog runs a nested loop, which a host that runs the window "
+                                     "manager in turns (the static web build) cannot run");
+    }
+    ++step_depth_;
+    struct DepthEnd final {
+        std::uint32_t& depth;
+        ~DepthEnd() { --depth; }
+    } depth_end{step_depth_};
     bool immediate = false;
     const std::optional<std::chrono::steady_clock::time_point> deadline = next_deadline(immediate);
     std::optional<std::chrono::steady_clock::time_point> wait = deadline;
     // Records an outer turn took and has not handled yet (a nested loop
     // began under one of them) are handled now, so nothing waits for them.
-    if (immediate || !records_.empty()) {
+    // In turns nothing waits: the host makes the next turn when it is owed.
+    if (immediate || !records_.empty() || turns) {
         wait = std::chrono::steady_clock::now();
     }
     static_cast<void>(queue.take(records_, wait));
@@ -1972,6 +2010,24 @@ void Runtime::step() {
         acknowledge_presents();
     }
     place_input();
+}
+
+std::optional<std::chrono::milliseconds> Runtime::turn_wait() {
+    bool immediate = false;
+    const std::optional<std::chrono::steady_clock::time_point> deadline = next_deadline(immediate);
+    if (immediate || !records_.empty()) {
+        return std::chrono::milliseconds{0};
+    }
+    if (!deadline.has_value()) {
+        return std::nullopt;
+    }
+    const std::chrono::steady_clock::duration left = *deadline - std::chrono::steady_clock::now();
+    if (left <= std::chrono::steady_clock::duration::zero()) {
+        return std::chrono::milliseconds{0};
+    }
+    // Rounded up, so the turn never comes before its deadline.
+    const std::chrono::milliseconds wait = std::chrono::ceil<std::chrono::milliseconds>(left);
+    return wait;
 }
 
 void Runtime::acknowledge_presents() {
@@ -2202,6 +2258,10 @@ Runtime::ComposeResult Runtime::compose() {
     // screen, the surface is left alone; the damage waits.
     if (present_pending_ || surface_inactive_) {
         return ComposeResult::kept;
+    }
+    if (host.presents_windows()) {
+        scene_request_.take();
+        return present_windows();
     }
     scrolling_.clear();
     scrolling_damage_.clear();
@@ -2465,6 +2525,103 @@ std::optional<Runtime::ComposeResult> Runtime::present_raster(std::uint32_t widt
     return result;
 }
 
+Runtime::ComposeResult Runtime::present_windows() {
+    ComposeResult result = ComposeResult::nothing;
+    // A window placed with the host and gone since is placed hidden, once.
+    for (std::size_t index = placed_windows_.size(); index > 0U; --index) {
+        const HostWindowId placed = placed_windows_[index - 1U];
+        if (window(placed) == nullptr) {
+            host.place_window(placed, Rect{}, false);
+            placed_windows_.erase(placed_windows_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
+        }
+    }
+    const double slack = 1.0 / scale;
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        NativeWindow& candidate = *windows[index];
+        if (candidate.closed) {
+            continue;
+        }
+        const bool shown = desk.shown(candidate.window_id) && candidate.raster.pixels() != nullptr;
+        if (!candidate.host_placed || candidate.host_shown != shown || candidate.host_area != candidate.content) {
+            if (!candidate.host_placed) {
+                placed_windows_.push_back(candidate.window_id);
+            }
+            candidate.host_placed = true;
+            candidate.host_shown = shown;
+            candidate.host_area = candidate.content;
+            host.place_window(candidate.window_id, candidate.content, shown);
+        }
+        if (!shown) {
+            continue;
+        }
+        // What changed in the window's own raster: painted rectangles and
+        // the clips its scroll copies moved (the raster holds them already),
+        // or all of it after a new size.
+        const Size logical{candidate.content.width, candidate.content.height};
+        DamageRegion shown_damage;
+        if (candidate.raster_resized) {
+            shown_damage.add(Rect{0.0, 0.0, logical.width, logical.height});
+        } else {
+            for (std::size_t rect = 0U; rect < candidate.composed.size(); ++rect) {
+                const Rect local = candidate.composed[rect];
+                shown_damage.add(Rect{local.x - slack, local.y - slack, local.width + 2.0 * slack,
+                                      local.height + 2.0 * slack});
+            }
+            for (std::size_t copy = 0U; copy < candidate.composed_copies.size(); ++copy) {
+                shown_damage.add(candidate.composed_copies[copy].clip);
+            }
+        }
+        candidate.composed.clear();
+        candidate.composed_painted.clear();
+        candidate.composed_copies.clear();
+        candidate.copies_composable = false;
+        candidate.raster_resized = false;
+        if (shown_damage.empty()) {
+            continue;
+        }
+        const render::SkiaRaster& raster = candidate.raster;
+        ComposeRects device{};
+        const std::size_t count = surface_device_rects(shown_damage.rectangles(), scale, raster.pixel_width(),
+                                                       raster.pixel_height(), compose_rects(device));
+        if (count == 0U) {
+            continue;
+        }
+        SurfaceView view{};
+        view.pixels = const_cast<std::uint8_t*>(static_cast<const std::uint8_t*>(raster.pixels()));
+        view.row_bytes = raster.row_bytes();
+        view.width = raster.pixel_width();
+        view.height = raster.pixel_height();
+        const bool blended = candidate.entry.popup.present() || candidate.present_alpha;
+        const SurfacePresentResult outcome = host.present_window(
+            candidate.window_id, view, std::span<const SurfaceDeviceRect>(device.data(), count), blended);
+        if (outcome == SurfacePresentResult::presented) {
+            result = ComposeResult::presented;
+            continue;
+        }
+        // Not shown: shown again from the raster on a later turn.
+        const std::span<const Rect> kept = shown_damage.rectangles();
+        for (std::size_t rect = 0U; rect < kept.size(); ++rect) {
+            candidate.composed.push_back(kept[rect]);
+        }
+        scene_request_.request();
+    }
+    return result;
+}
+
+void Runtime::handle_region(const SurfaceInputRecord& record) {
+    const HostWindowId target{record.request};
+    NativeWindow* found = window(target);
+    if (found == nullptr) {
+        return;
+    }
+    const Rect area{record.position.x, record.position.y, record.extent.width, record.extent.height};
+    const std::optional<Rect> placed = desk.set_content(target, area);
+    if (placed.has_value() && *placed != (*found).content) {
+        (*found).apply_content(*placed);
+    }
+    scene_request_.request();
+}
+
 void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign,
                               presentation::DirectGrant& grant) {
     const presentation::PresentExtent granted = grant.buffer().extent;
@@ -2606,6 +2763,9 @@ void Runtime::handle(SurfaceInputRecord& record) {
     switch (record.kind) {
     case SurfaceInputKind::pointer:
         handle_pointer(record);
+        break;
+    case SurfaceInputKind::region:
+        handle_region(record);
         break;
     case SurfaceInputKind::wheel:
         handle_wheel(record);
@@ -3380,70 +3540,103 @@ CompositorState surface_compositor_state() {
     return state;
 }
 
+// The run's parts, in the order they are made and the reverse of their
+// end: the font set the run holds (windows opened and closed during it
+// share one copy of each face), the Splash baker after the fonts it paints
+// with and before every window, so it outlives each tooltip that reads it,
+// the manager, and the guard that ends the windowing first.
+struct SurfaceTurnRun final : public LibraryAllocated {
+    std::shared_ptr<RunOpenState> open_state{gui_forms::detail::make_library_shared<RunOpenState>()};
+    SurfaceApplicationOptions application{};
+    std::shared_ptr<gui_forms::detail::BundledFontSet> fonts{};
+    std::optional<gui_forms::render::SkiaSplashBakeRun> splash_baking{};
+    std::optional<Runtime> runtime{};
+    std::optional<WindowingEndGuard> end_guard{};
+};
+
+namespace {
+
+// Makes the run's parts and opens its first windows: 0, or 2 when a window
+// could not be opened. Throws what the parts throw.
+std::int32_t begin_surface_run(SurfaceTurnRun& run, SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
+                               bool turns) {
+    // The faces come from the embedded font pack, as on the other hosts,
+    // or in a development build from the host's directory when it holds
+    // them (locate_bundled_fonts); an empty directory is skipped. None only
+    // when the pack does not open either.
+    std::array<gui_forms::detail::BundledFontCandidate, 1> font_candidates{};
+    font_candidates[0].source = gui_forms::BundledFontSource::environment;
+    font_candidates[0].directory = host.fonts_directory();
+    const gui_forms::detail::BundledFontLocation font_location =
+        gui_forms::detail::locate_bundled_fonts(font_candidates);
+    if (font_location.source == gui_forms::BundledFontSource::none) {
+        throw std::runtime_error(gui_forms::bundled_font_refusal());
+    }
+    run.fonts = gui_forms::detail::shared_bundled_font_set(font_location, host.sealed_pages());
+    run.splash_baking.emplace(run.fonts);
+    Runtime& runtime = run.runtime.emplace(host, run.fonts);
+    runtime.turns = turns;
+    runtime.windowing = std::make_unique<SurfaceWindowing>(runtime);
+    run.end_guard.emplace(run.open_state.get(), &run.application, runtime.windowing.get());
+    (*run.open_state).windowing = runtime.windowing.get();
+    if (run.application.windowing_ready) {
+        run.application.windowing_ready(*runtime.windowing, RunOpen{run.open_state});
+    }
+    // Owners first; a cycle or an unknown owner leaves windows unopened.
+    std::vector<bool> opened(windows.size(), false);
+    std::size_t remaining = windows.size();
+    bool progress = true;
+    while (remaining > 0U && progress) {
+        progress = false;
+        for (std::size_t index = 0U; index < windows.size(); ++index) {
+            if (opened[index]) {
+                continue;
+            }
+            if (!windows[index].owner_id.empty() && (*runtime.windowing).find(windows[index].owner_id).absent()) {
+                continue;
+            }
+            const HostWindowAdmission admission = (*runtime.windowing).open(std::move(windows[index]), false);
+            if (!admission.status.accepted()) {
+                return 2;
+            }
+            opened[index] = true;
+            --remaining;
+            progress = true;
+        }
+    }
+    if (remaining > 0U) {
+        return 2;
+    }
+    (*runtime.windowing).mark_started();
+    // The initial windows only: a ready callback may open a runtime
+    // window, which open made ready itself and appended; reaching it
+    // here would make it ready twice (A-gf-host-02-F11).
+    const std::size_t initial_windows = runtime.windows.size();
+    for (std::size_t index = 0U; index < initial_windows; ++index) {
+        (*runtime.windows[index]).ready();
+    }
+    return 0;
+}
+
+// The run made in turns (start_surface_application), static storage: it
+// lives until end_surface_application, past the call that started it.
+std::unique_ptr<SurfaceTurnRun>& turn_run() noexcept {
+    static std::unique_ptr<SurfaceTurnRun> run{};
+    return run;
+}
+
+} // namespace
+
 std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
                             SurfaceApplicationOptions application) {
-    const std::shared_ptr<RunOpenState> open_state = gui_forms::detail::make_library_shared<RunOpenState>();
     try {
-        // The run holds the bundled font set, so windows opened and closed
-        // during it share one copy of each face. The faces come from the
-        // embedded font pack, as on the other hosts, or in a development
-        // build from the host's directory when it holds them
-        // (locate_bundled_fonts); an empty directory is skipped. None only
-        // when the pack does not open either.
-        std::array<gui_forms::detail::BundledFontCandidate, 1> font_candidates{};
-        font_candidates[0].source = gui_forms::BundledFontSource::environment;
-        font_candidates[0].directory = host.fonts_directory();
-        const gui_forms::detail::BundledFontLocation font_location =
-            gui_forms::detail::locate_bundled_fonts(font_candidates);
-        if (font_location.source == gui_forms::BundledFontSource::none) {
-            throw std::runtime_error(gui_forms::bundled_font_refusal());
+        SurfaceTurnRun run{};
+        run.application = std::move(application);
+        const std::int32_t begun = begin_surface_run(run, host, std::move(windows), false);
+        if (begun != 0) {
+            return begun;
         }
-        const std::shared_ptr<gui_forms::detail::BundledFontSet> run_fonts =
-            gui_forms::detail::shared_bundled_font_set(font_location, host.sealed_pages());
-        // The run's Splash baker, after the fonts it paints with and before
-        // every window, so it outlives each tooltip that reads it.
-        const gui_forms::render::SkiaSplashBakeRun splash_baking(run_fonts);
-        Runtime runtime(host, run_fonts);
-        runtime.windowing = std::make_unique<SurfaceWindowing>(runtime);
-        const WindowingEndGuard end_guard{open_state.get(), &application, runtime.windowing.get()};
-        (*open_state).windowing = runtime.windowing.get();
-        if (application.windowing_ready) {
-            application.windowing_ready(*runtime.windowing, RunOpen{open_state});
-        }
-        // Owners first; a cycle or an unknown owner leaves windows unopened.
-        std::vector<bool> opened(windows.size(), false);
-        std::size_t remaining = windows.size();
-        bool progress = true;
-        while (remaining > 0U && progress) {
-            progress = false;
-            for (std::size_t index = 0U; index < windows.size(); ++index) {
-                if (opened[index]) {
-                    continue;
-                }
-                if (!windows[index].owner_id.empty() &&
-                    (*runtime.windowing).find(windows[index].owner_id).absent()) {
-                    continue;
-                }
-                const HostWindowAdmission admission = (*runtime.windowing).open(std::move(windows[index]), false);
-                if (!admission.status.accepted()) {
-                    return 2;
-                }
-                opened[index] = true;
-                --remaining;
-                progress = true;
-            }
-        }
-        if (remaining > 0U) {
-            return 2;
-        }
-        (*runtime.windowing).mark_started();
-        // The initial windows only: a ready callback may open a runtime
-        // window, which open made ready itself and appended; reaching it
-        // here would make it ready twice (A-gf-host-02-F11).
-        const std::size_t initial_windows = runtime.windows.size();
-        for (std::size_t index = 0U; index < initial_windows; ++index) {
-            (*runtime.windows[index]).ready();
-        }
+        Runtime& runtime = *run.runtime;
         while (runtime.primary_open() && !runtime.quitting) {
             runtime.step();
             runtime.reclaim();
@@ -3453,6 +3646,57 @@ std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceAppli
         std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
         return 1;
     }
+}
+
+std::int32_t start_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
+                                       SurfaceApplicationOptions application) {
+    std::unique_ptr<SurfaceTurnRun>& run = turn_run();
+    if (run) {
+        std::cerr << "GUI.Forms surface window manager: a run in turns is already under way\n";
+        return 1;
+    }
+    try {
+        run = std::make_unique<SurfaceTurnRun>();
+        (*run).application = std::move(application);
+        const std::int32_t begun = begin_surface_run(*run, host, std::move(windows), true);
+        if (begun != 0) {
+            run.reset();
+        }
+        return begun;
+    } catch (const std::exception& error) {
+        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        run.reset();
+        return 1;
+    }
+}
+
+bool turn_surface_application(std::optional<std::chrono::milliseconds>& next_turn) {
+    next_turn.reset();
+    std::unique_ptr<SurfaceTurnRun>& run = turn_run();
+    if (!run || !(*run).runtime.has_value()) {
+        return false;
+    }
+    Runtime& runtime = *(*run).runtime;
+    try {
+        if (!runtime.primary_open() || runtime.quitting) {
+            return false;
+        }
+        runtime.step();
+        runtime.reclaim();
+        if (!runtime.primary_open() || runtime.quitting) {
+            return false;
+        }
+        next_turn = runtime.turn_wait();
+        return true;
+    } catch (const std::exception& error) {
+        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        return false;
+    }
+}
+
+void end_surface_application() noexcept {
+    std::unique_ptr<SurfaceTurnRun>& run = turn_run();
+    run.reset();
 }
 
 } // namespace gui_forms::host::surface_detail

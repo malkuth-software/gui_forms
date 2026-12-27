@@ -6,6 +6,14 @@ the host's rules for its maintainers.
 GUI.Forms in a web page, built with Emscripten (owner decisions, 2026-11-15).
 The first program is Plan Paint, at malkuthsoft.com/paint.
 
+There are two builds. This README describes the threaded one: the program
+on a worker, one canvas, memory that grows. The static build
+(`GUI_FORMS_WEB_STATIC`, `docs/user/web-static.md`) runs the program on the
+page's thread with memory fixed at build time, and puts each window in a
+page element of its own (`application/web_region_host.hpp`,
+`src/surface/web/application/web_region_host.cpp`,
+`src/surface/web/page/web_region_host.js`).
+
 ## Shape
 
 - **Threads.** The program runs on a worker. It is linked with
