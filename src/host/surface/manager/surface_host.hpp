@@ -114,8 +114,9 @@ public:
     // pending one) the manager writes none of `source`'s pixels, as for the
     // surface. The host may let its own surface go meanwhile: the manager
     // composes the whole surface again when it next acquires it. Asked only
-    // where presents_from_raster() is true; a host whose surface is the
-    // screen's own buffer (a framebuffer, Haiku's view) keeps presenting it.
+    // where presents_from_raster() is true; a host that presents from a
+    // surface of its own (the framebuffer's shadow pixels, Haiku's BBitmap)
+    // keeps presenting that surface.
     [[nodiscard]] virtual bool presents_from_raster() const noexcept;
     virtual SurfacePresentResult present_from(const SurfaceView& source, std::span<const SurfaceDeviceRect> damage,
                                               std::span<const SurfaceMove> moves);
