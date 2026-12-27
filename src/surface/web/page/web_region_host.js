@@ -214,7 +214,13 @@ addToLibrary({
       return entry;
     },
 
+    // A pointer record, after the boxes of any element that moved: an
+    // element can move without the document or itself changing size (a
+    // section above it laid out again, a font arriving), which no observer
+    // reports, and the program maps the pointer through the box it was last
+    // given. Posted first, so the record lands on the window as it is drawn.
     pointer(action, event) {
+      GFRegion.relayout();
       GFRegion.lastPointer = event.pointerId;
       _gf_web_post_pointer(action, event.pageX, event.pageY, event.button, event.pointerId,
                            GFRegion.modifiers(event), event.timeStamp);
@@ -252,6 +258,7 @@ addToLibrary({
       const wheel = !entry.bound || entry.element.hasAttribute('data-gf-wheel');
       if (wheel) {
         canvas.addEventListener('wheel', (event) => {
+          GFRegion.relayout();
           _gf_web_post_wheel(event.pageX, event.pageY, event.deltaX, event.deltaY, event.deltaMode,
                              GFRegion.modifiers(event));
           event.preventDefault();
