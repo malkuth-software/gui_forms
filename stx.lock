@@ -136,6 +136,7 @@
 # d8e6378 (claude/web-builder-integration) is e49cfd2 with the STXlib math, the NaN pass,
 # fmin and fmax, the pointer-width records, the blend rows as vectors and blend_colour, on
 # STXlib 43538d93 (the wasm32 regions and stacks).
+# 23fa359 is stx's 2026-12-26 fold (stx#40): web-builder-integration (d8e6378) with harness d58704e and STXlib dc45f6f (stxlib#54: a794f4b, the wasm32 regions, libc++'s -std=c++26 under the msvc target); state layout 22.
 [stx]
 repository = "malkuth-software/stx"
-commit = "d8e6378a820682ce9b8c863a8a74552e08ec0516"
+commit = "23fa3592d6f1c3a716a0522d876dd4cf8987f467"
