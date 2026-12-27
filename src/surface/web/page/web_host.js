@@ -854,21 +854,26 @@ addToLibrary({
         return stats;
       };
       // A memory census: the linear memory (which never shrinks, so its size
-      // is the high-water mark), the break, the static data, dlmalloc's
-      // statistics, the threads, and, with `scan`, the 64 KiB pages above the
+      // is the high-water mark), the break, the static data, the heap's
+      // figures (STXlib's allocator's where malloc is STXlib's, v[9] = 1;
+      // dlmalloc's otherwise), the threads, and, with `scan`, the 64 KiB pages above the
       // static data that hold any nonzero byte (an upper bound of what is
       // live: STXlib zeroes what it reserves and decommits), per 64 MiB.
       window.gfMemory = (scan) => {
-        const out = _malloc(9 * 8);
+        const out = _malloc(10 * 8);
         _gf_web_memory_census(out);
-        const v = Array.from(HEAPF64.subarray(out >> 3, (out >> 3) + 9));
+        const v = Array.from(HEAPF64.subarray(out >> 3, (out >> 3) + 10));
         _free(out);
         const mib = (x) => +(x / 1048576).toFixed(1);
-        const census = { heapMiB: mib(v[0]), breakMiB: mib(v[1]), staticMiB: mib(v[2]),
-                         mallocArenaMiB: mib(v[3]), mallocMappedMiB: mib(v[4]), mallocInUseMiB: mib(v[5]),
-                         mallocFreeMiB: mib(v[6]), surfaceMiB: mib(v[7]), threadStackKiB: v[8] / 1024,
+        const heap = v[9] === 1
+          ? { heapOwner: 'stxlib', heldMiB: mib(v[3]), freeListMiB: mib(v[4]), reservedMiB: mib(v[5]),
+              freeRanges: v[6] }
+          : { heapOwner: 'dlmalloc', mallocArenaMiB: mib(v[3]), mallocMappedMiB: mib(v[4]),
+              mallocInUseMiB: mib(v[5]), mallocFreeMiB: mib(v[6]) };
+        const census = Object.assign({ heapMiB: mib(v[0]), breakMiB: mib(v[1]), staticMiB: mib(v[2]) }, heap, {
+                         surfaceMiB: mib(v[7]), threadStackKiB: v[8] / 1024,
                          threads: Object.keys(PThread.pthreads).length, idleWorkers: PThread.unusedWorkers.length,
-                         hardwareConcurrency: navigator.hardwareConcurrency || 0 };
+                         hardwareConcurrency: navigator.hardwareConcurrency || 0 });
         // Each thread's stack: its size, and how deep it has been written
         // (the lowest nonzero word above its low end: an upper bound, since
         // a stack reused from freed memory may start dirty).

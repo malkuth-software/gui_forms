@@ -193,7 +193,7 @@ GF_WEB_EXPORT void gf_web_post_released(void) {
     post(std::move(record));
 }
 
-// A memory census into nine doubles at `out` (web_memory_census; gfMemory).
+// A memory census into ten doubles at `out` (web_memory_census; gfMemory).
 GF_WEB_EXPORT void gf_web_memory_census(double* out) { gui_forms::host::web_detail::web_memory_census(out); }
 
 // The page's animation frame rings the presenter (where the page paces).
