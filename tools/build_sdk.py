@@ -36,6 +36,13 @@ compilers, the theme check, the icon and font tools). --part tools builds
 those for this host and installs them into <prefix>/bin; --host-tools names
 that prefix to the target's build. The tools are made once per host and
 source, the SDK once per target.
+Without --host-tools, --host-runtime (this host's own runtime) has the
+target's build make them first, under --work. Every cross input left out is
+read from the variables its route's toolchain names (sdk_cross.py), so a job
+that ran a route's prepare step (for macOS: STXLIB_SOURCE,
+STXMAC_RUNTIMES_PREFIX, STXMAC_LLVM_BIN and GUI_FORMS_HOST_LLVM_RUNTIME, as
+template_harness's harness/macos_cross.py prepare writes them) runs
+build_sdk.py with --target and --prefix alone.
 """
 from __future__ import annotations
 
@@ -214,6 +221,7 @@ def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "def
     else:
         # The path maps are in the environment's flags (cross_runtime.set_path_maps),
         # which also reach the runtime this prepares.
+        cross = sdk_cross.ensure_host_tools(host_target(), ROOT, work, cross, jobs)
         toolchain = sdk_cross.prepare(target, ROOT, work, cross, jobs)
         if commit:
             only.append("-DGUI_FORMS_SOURCE_REVISION=" + commit)
