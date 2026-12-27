@@ -2693,10 +2693,19 @@ if(GUI_FORMS_ENABLE_WEB_HOST)
         target_link_options(gui_forms_host_web INTERFACE "SHELL:--js-library ${GUI_FORMS_WEB_HOST_LIBRARY}")
         set_property(TARGET gui_forms_host_web APPEND PROPERTY INTERFACE_LINK_DEPENDS ${GUI_FORMS_WEB_HOST_LIBRARY})
         target_link_options(gui_forms_host_web INTERFACE
-            -sENVIRONMENT=web -sFORCE_FILESYSTEM=1 -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2
-            -sALLOW_MEMORY_GROWTH=0 -sABORTING_MALLOC=1
-            -sINITIAL_MEMORY=${GUI_FORMS_WEB_STATIC_LINEAR_BYTES} -sMAXIMUM_MEMORY=${GUI_FORMS_WEB_STATIC_LINEAR_BYTES}
-            -sSTACK_SIZE=${GUI_FORMS_WEB_STATIC_STACK_BYTES}
+            -sENVIRONMENT=web -sFORCE_FILESYSTEM=1 -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2)
+        # The memory, fixed when the program is linked, by the helper every
+        # one-thread web program and STXlib's one-thread tests use (STXlib
+        # cmake/StxlibWebMemory.cmake, installed with stx): an allocation
+        # past it ends the program with Emscripten's diagnostic.
+        if(NOT COMMAND stxlib_web_fixed_memory)
+            message(FATAL_ERROR "GUI_FORMS_WEB_STATIC needs stx with STXlib's stxlib_web_fixed_memory "
+                                "(cmake/StxlibWebMemory.cmake); stx.lock names an older stx")
+        endif()
+        stxlib_web_fixed_memory(gui_forms_host_web INTERFACE
+            LINEAR_BYTES ${GUI_FORMS_WEB_STATIC_LINEAR_BYTES} STACK_BYTES ${GUI_FORMS_WEB_STATIC_STACK_BYTES}
+            EXHAUSTION abort FIXED_REGION_BYTES ${GUI_FORMS_WEB_STATIC_MEMORY_BYTES})
+        target_link_options(gui_forms_host_web INTERFACE
             "SHELL:-sEXPORTED_FUNCTIONS=_main,_malloc,_free"
             "SHELL:-sEXPORTED_RUNTIME_METHODS=FS,UTF8ToString,stringToNewUTF8,HEAPU8,HEAPF64")
     else()
