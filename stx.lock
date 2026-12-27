@@ -140,6 +140,7 @@
 # 5e0a606 (claude/web-static-cp2) is stx main (a031971, stx#40's merge of 5a11f31) with STXlib 41990fe8: checkpoint 2 with STXLIB_EMSCRIPTEN_THREADS and stxlib::fixed_region_usage, which the static web build takes; state layout 22.
 # ee17ce95 (claude/web-memory-helper) is 5e0a6065 with STXlib 60e093fb and its web memory helper (stxlib_web_fixed_memory) installed beside the config.
 # 40022eb (claude/checkpoint-2) is ee17ce95 with STXlib d56f91d2: the web memory fixes and the web programs' malloc and operator new from stx_minmallocpp; state layout 22.
+# 1e6051c (claude/checkpoint-2) is 40022eb with STXlib b0e35e76: the fixed region's free space as a bitmap and abandon() keeping every child; state layout 23.
 [stx]
 repository = "malkuth-software/stx"
-commit = "40022eba02096f74727d25ca69d7737159af3191"
+commit = "1e6051c0d93a3066752ca197b8b5bfbf77d451f8"
