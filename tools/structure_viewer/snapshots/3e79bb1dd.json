@@ -1,0 +1,33 @@
+{
+ "commit": "3e79bb1dd",
+ "pairs": 2999,
+ "against": {
+  "core/control names core/surface_root": 417,
+  "core/theme names core/control": 129,
+  "core/surface_root names core/window": 95,
+  "core/theme names core/resolver": 79,
+  "surface/posix names runtime": 59,
+  "core/commands names controls/commands": 31,
+  "core/application names runtime": 29,
+  "core/capture names render": 24,
+  "core/control names core/resolver": 22,
+  "core/theme names core/surface_root": 21,
+  "core/surface_root names controls/rules": 18,
+  "core/capture names runtime": 12,
+  "core/commands names controls/button_base": 12,
+  "core/control names core/window": 10,
+  "core/theme names core/window": 9,
+  "core/content names surface/posix": 8,
+  "core/application names api/platform": 7,
+  "core/application names surface/macos": 6,
+  "surface/macos names runtime": 6,
+  "api/text_mask names render": 2,
+  "controls/content_surface names surface/posix": 2,
+  "core/application names render": 2,
+  "core/display names core/control": 2,
+  "core/surface_root names core/resolver": 2,
+  "core/threading names core/failure": 2,
+  "render names surface/macos": 2,
+  "render names surface/posix": 2
+ }
+}

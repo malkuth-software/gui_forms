@@ -90,7 +90,7 @@ struct ScrubState final {
     double value{};
 };
 
-// The gesture's counters (AGENTS.md: structured instrumentation).
+// The gesture's counters (docs/dev/contributing.md: structured instrumentation).
 struct ScrubStatistics final {
     std::uint64_t presses{};
     std::uint64_t clicks{};

@@ -365,7 +365,7 @@ private:
     std::size_t length_{};
 };
 
-// The engine's counters, queryable (AGENTS.md: structured instrumentation).
+// The engine's counters, queryable (docs/dev/contributing.md: structured instrumentation).
 //   storage_growths: times a reserved buffer had to grow after the first
 //     planning; zero by construction (the tests' gate).
 //   ends: by DragEnd, indexed by its value.

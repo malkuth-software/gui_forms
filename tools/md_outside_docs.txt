@@ -1,0 +1,43 @@
+# The .md files allowed outside docs/ (tools/check_md_outside_docs.py).
+# The documentation in docs/ is canon; everything else here stays for the
+# reason given. A note that would contradict docs/ belongs in docs/ instead.
+# Format: path -- reason.
+
+AGENTS.md -- the repository's charter for agents, read at the root by agent tools
+CODE_OF_CONDUCT.md -- required at the root by GitHub's community profile
+CONTRIBUTING.md -- required at the root by GitHub's community profile
+README.md -- the repository's front page; its numbers and platform table are written from docs/conf.py by tools/readme_numbers.py
+THIRD_PARTY_NOTICES.md -- licence notices, installed and packaged (CMakeLists.txt, packaging/licenses.json)
+assets/fonts/ATTRIBUTION.md -- the bundled fonts' licence attribution, installed with the program fonts
+assets/icons/heroicons/PROVENANCE.md -- the Heroicons licence provenance, installed
+demo/assets/snapshots/PROVENANCE.md -- the licence statement for the shipped pictures
+demo/themes/gost_paints/SOURCES.md -- the sources for the GOST theme's colours, read by tools/industrial_surfaces/gost_palette.py
+packaging/RELEASE_NOTES.md -- the release notes, included in the docs by docs/release/unreleased.md
+third_party/README.md -- third-party sources' own notes, kept with them
+third_party/SKIA_BUILD_EVIDENCE.md -- third-party build evidence, kept with the sources
+build-notes/WINDOWS_PRESENTATION_SURFACES.md -- a dated study with its results file; adds measurements the docs do not repeat
+code_integrity_checker/README.md -- the checker's own usage, beside it; docs/dev/tools-check.md names the checker
+code_integrity_checker/reports/README.md -- what the reports folder holds, read by check.py's users
+examples/bridge_touch/README.md -- the example's own instructions, beside its sources
+examples/content_boundary/README.md -- the example's own instructions, beside its sources
+examples/frame_programs/README.md -- the example's own instructions, beside its sources
+examples/framebuffer_panel/README.md -- the example's own instructions; agrees with docs/user/running-on-a-framebuffer.md
+examples/link_page/README.md -- installed with the example (CMakeLists.txt install(FILES))
+examples/reference/README.md -- the example's own instructions, beside its sources
+examples/relative_pointer/README.md -- the example's own instructions; docs/user/relative-pointer.md links the folder
+include/gui_forms/platform/README.md -- the platform headers' contract notes, beside them
+src/surface/README.md -- the native hosts' source map, beside them
+tools/compat_capture/README.md -- the tool's own usage, beside it
+tools/d15_rewrite/README.md -- the tool's own usage, beside it
+tools/house_policy_check/README.md -- the tool's own usage; agrees with docs/dev/tools-check.md
+tools/linux_vm/README.md -- the tool's own usage; agrees with docs/dev/tools-measure.md
+tools/one_display/release_exhibit.md -- written by tools/one_display/one_display.py --exhibit
+tools/opt_lint/README.md -- the tool's own usage; docs/dev/tools-check.md links it
+tools/refactor/optional_rewrite/README.md -- the refactor's own notes, beside it
+tools/refactor/optional_rewrite/RUN.md -- the refactor's run log, beside it
+tools/refactor/optional_rewrite/THE_13.md -- the refactor's case list, named by tools/d15_rewrite
+tools/sequence_checks/stream_invariants.md -- the checks' own invariants, beside them
+tools/stxc_passes/README.md -- the passes' own usage; docs/dev/tools-check.md links it
+tools/stxc_passes/fixtures/cond_init/README.md -- the fixture's own notes
+tools/stxc_passes/fixtures/conversions/README.md -- the fixture's own notes
+tools/winforms_catalogue/README.md -- written with the catalogue by generate_catalogue.py

@@ -10,8 +10,8 @@
 
 namespace gui_forms {
 
-// Gradients interpolate in linear light (owner, 2026-11-16;
-// notes:build-notes/BLENDING_RULE.md, section 3). Every gradient GUI.Forms
+// Gradients interpolate in linear light (docs/user/theme-fills.md and
+// docs/user/generation.md, "Blending"). Every gradient GUI.Forms
 // makes, in the theme materials and the material kernel, in Painter's
 // gradient fills and the Skia executor's brushes, in GUI.Drawing's brush
 // blends and in the tritone color table, decodes its two neighboring

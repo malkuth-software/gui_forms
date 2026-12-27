@@ -20,6 +20,8 @@ template_harness, checked out beside this repository at the commit
 
 - [Run measurements and maintain CI](tools-measure.md). Choose a reproducible workload, record the environment and diagnose a CI run.
 
+- [Query the documentation](tools-docs-query.md). Find the sections of the documentation that answer a question, and keep notes in the documentation.
+
 ```{toctree}
 :hidden:
 
@@ -27,4 +29,5 @@ tools-generate
 tools-check
 tools-build
 tools-measure
+tools-docs-query
 ```

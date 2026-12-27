@@ -42,6 +42,7 @@ architecture
 frame-internals
 code-map
 code-map-statistics
+structure-viewer
 parts-walkers
 part-differences
 decisions

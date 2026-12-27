@@ -100,6 +100,41 @@ For each item, the plan computes at the {term}`settle step <settle>`:
 
 Overlap is found through grids of cells, not pairwise.
 
+(blending)=
+## Blending
+
+Every frame GUI.Forms paints is premultiplied BGRA8, 8 bits a channel, in
+sRGB-encoded values: the window raster, part rasters, paint-group scratch
+images, decoded images and live-surface frames. Straight alpha appears only
+at the edges (PNG files, the PNG encoder's input option, the clipboard).
+Every source is tagged sRGB, so nothing is converted at blend time; PNG
+decode converts a file's colour profile to sRGB once.
+
+GUI.Forms composites one rule. Every blend of one layer over another is
+source-over, or a named group composite, in integer arithmetic: the source
+weighted by opacity and clip coverage `w` is rounded once,
+`s' = (s·w + 32640) / 65280`, then `out = s' + (d·(255 − α') + 127) / 255`.
+Text coverage rounds each channel once the same way,
+`(s·a + d·(255 − a) + 127) / 255`. A source the writer has proved opaque (a
+part raster's `opaque()`, a decoded image whose every pixel is opaque, an
+alpha-255 fill), at full weight and full coverage, is copied, and the copy
+produces the bytes the blend would. Opacity is quantized as
+`floor(o·255 + 0.5)`. A raster kernel produces coverage, in 1/256-pixel
+fixed point, and a premultiplied source, and composites through this blend;
+it brings no rounding of its own.
+
+Colour is computed in linear light where a stage says so (lighting, finish
+kernels, gradients: [theme fills](theme-fills.md)) and stored back as sRGB
+bytes before it is composited. GUI.Forms' own engine is the reference.
+Skia's pipeline, whose stages choose float or 16-bit fixed point per draw
+and whose SIMD width follows the CPU, is compared against it and may differ
+by a step on antialiased edges, gradients and filtered images. The
+reference and conformance builds compile without floating-point
+contraction (`GUI_FORMS_REFERENCE_ARITHMETIC=ON`); deployment builds may
+contract. Hosts present the bytes; colour management for the display is the
+host's (macOS tags the frame sRGB for the window server, Windows and X11 show
+the bytes), so tests hash bytes, not screens.
+
 ## Coming from Windows Forms
 
 | Need | Windows Forms | GUI.Forms |

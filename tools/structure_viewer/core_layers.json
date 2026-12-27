@@ -1,0 +1,22 @@
+{
+  "note": "Draft, 2026-12-05. Which of GUI.Forms' seven layers each unranked core area serves. Assigned from each area's own header comment and largest parts; the owner corrects it. Areas marked read were read in code for the documentation pages.",
+  "read": ["layout", "live_surface", "events", "damage", "engine", "scheduler", "content", "dirty", "types"],
+  "layers": [
+    {"title": "Instantiation", "about": "Things come to exist: documents, schemas, components, models a window is made from.",
+     "areas": ["form_language", "control_language", "component", "anatomy", "schema", "binding", "value", "pages", "docking", "document_view", "application", "resources", "image_list", "help"]},
+    {"title": "Interaction", "about": "Things are done to them: events, commands, timers, posted work, calls into application code.",
+     "areas": ["events", "commands", "drag_engine", "timer", "background_worker", "host", "detail", "feedback", "platform"]},
+    {"title": "Evaluation", "about": "What that means is decided: marks, layout, theme rules compiled and planned.",
+     "areas": ["dirty", "layout", "theme_language", "engine", "animation", "scene"]},
+    {"title": "Acquisition", "about": "Information is gathered: fonts, shaped text, decoded images, materials, semantics.",
+     "areas": ["typography", "text_shaping", "text", "prepared_text", "image", "surface_material", "semantics"]},
+    {"title": "Production", "about": "Drawing is yielded as data: paint types, damage geometry, masks.",
+     "areas": ["types", "damage", "text_mask"]},
+    {"title": "Generation", "about": "Pixels are made away from a window: offscreen rasters and captures.",
+     "areas": ["paint_framebuffer", "capture"]},
+    {"title": "Emission", "about": "Pixels reach a screen: live surfaces, display timing, hosted content.",
+     "areas": ["live_surface", "scheduler", "content"]},
+    {"title": "Shared machinery", "about": "Used by every layer: memory, failure, containers, readers, inspection.",
+     "areas": ["allocation", "failure", "borrow", "algorithm", "collections", "json", "xml", "interpolation", "integrity", "build_profile", "thread_records", "diagnostics", "metrics", "model_inspection", "visual_inspection"]}
+  ]
+}
