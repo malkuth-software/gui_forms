@@ -28,6 +28,11 @@ addToLibrary({
     input: null,
     cursor: 'default',
     clipboard: '',
+    // A turn made inside the user's press, release or key (turnNow), and
+    // the text a copy in it hands to the page's copy event.
+    gesture: false,
+    copied: null,
+    copies: 0,
     documentSize: '',
     lastPointer: 0,
     composing: false,
@@ -63,6 +68,23 @@ addToLibrary({
     wake() {
       if (GFRegion.ended || !GFRegion.started || GFRegion.frameRequest) return;
       GFRegion.frameRequest = requestAnimationFrame(GFRegion.frame);
+    },
+
+    // A turn now, inside the event that asked for it: what the program does
+    // for a press, a release or a key, a copy to the clipboard above all,
+    // then happens within the user's gesture, which browsers require for it.
+    turnNow() {
+      if (GFRegion.ended || !GFRegion.started || GFRegion.inTurn) return;
+      if (GFRegion.frameRequest) {
+        cancelAnimationFrame(GFRegion.frameRequest);
+        GFRegion.frameRequest = 0;
+      }
+      GFRegion.gesture = true;
+      try {
+        GFRegion.frame(performance.now());
+      } finally {
+        GFRegion.gesture = false;
+      }
     },
 
     frame(time) {
@@ -214,9 +236,13 @@ addToLibrary({
         }
         GFRegion.pointer(1, event);
         event.preventDefault();
+        GFRegion.turnNow();
       });
       canvas.addEventListener('pointermove', (event) => GFRegion.pointer(0, event));
-      canvas.addEventListener('pointerup', (event) => GFRegion.pointer(2, event));
+      canvas.addEventListener('pointerup', (event) => {
+        GFRegion.pointer(2, event);
+        GFRegion.turnNow();
+      });
       canvas.addEventListener('pointercancel', (event) => GFRegion.pointer(5, event));
       canvas.addEventListener('pointerenter', (event) => GFRegion.pointer(3, event));
       canvas.addEventListener('pointerleave', (event) => GFRegion.pointer(4, event));
@@ -317,7 +343,15 @@ addToLibrary({
           return;
         }
         GFRegion.postKey(true, event);
-        if (!GFRegion.browserKeeps(event)) event.preventDefault();
+        if (!command) {
+          if (!GFRegion.browserKeeps(event)) event.preventDefault();
+          return;
+        }
+        // A command key's turn runs now: a copy it makes is the page's
+        // copy of this key, and the browser's own then has nothing to do.
+        const copies = GFRegion.copies;
+        GFRegion.turnNow();
+        if (GFRegion.copies !== copies || !GFRegion.browserKeeps(event)) event.preventDefault();
       });
       input.addEventListener('keyup', (event) => {
         if (event.isComposing || event.keyCode === 229) return;
@@ -347,6 +381,15 @@ addToLibrary({
         GFRegion.postString((pointer) => _gf_web_post_text(pointer, text === '' ? 1 : 0), text);
       });
       input.addEventListener('copy', (event) => event.preventDefault());
+      // The page's copy made for the program (gf_region_js_write_clipboard),
+      // wherever the focus is.
+      document.addEventListener('copy', (event) => {
+        if (GFRegion.copied === null) return;
+        if (event.clipboardData) event.clipboardData.setData('text/plain', GFRegion.copied);
+        GFRegion.copied = null;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
       input.addEventListener('cut', (event) => event.preventDefault());
       input.addEventListener('paste', (event) => {
         const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
@@ -544,6 +587,28 @@ addToLibrary({
   gf_region_js_write_clipboard: (text) => {
     const value = UTF8ToString(text);
     GFRegion.clipboard = value;
+    GFRegion.copies++;
+    // Inside the user's gesture the page's own copy command, which every
+    // browser allows there; the copy event listener gives it the text. It
+    // copies only from a selection, which the input holds for it.
+    const input = GFRegion.input;
+    if (GFRegion.gesture && input && document.execCommand) {
+      GFRegion.copied = value;
+      if (document.activeElement !== input) input.focus({ preventScroll: true });
+      input.value = value;
+      input.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (error) {
+      }
+      input.value = '';
+      const taken = GFRegion.copied === null;
+      GFRegion.copied = null;
+      if (copied && taken) return;
+    }
+    // Elsewhere, or where the command was refused, the asynchronous
+    // clipboard, which a browser may refuse outside a gesture.
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(value).catch((error) => {
         console.warn('GUI.Forms: the browser refused the clipboard write; the copy stays within the page', error);
