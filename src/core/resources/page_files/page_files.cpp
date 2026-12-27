@@ -15,6 +15,7 @@
 #include <limits>
 #include <list>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <stxlib/clocks.hpp>
@@ -104,6 +105,8 @@ public:
 
     [[nodiscard]] const std::byte* data() const noexcept { return static_cast<const std::byte*>(data_); }
     [[nodiscard]] std::size_t size() const noexcept { return size_; }
+    // The bytes as a length-bearing view; empty when nothing was handed over.
+    [[nodiscard]] std::span<const std::byte> bytes() const noexcept { return {data(), size_}; }
 
 private:
     void* data_{};
@@ -368,7 +371,8 @@ void gui_forms::detail::page_file_arrived(int id, void* data, int size) {
                 // file stays for it, and every window lays out again.
                 if (!requesters.empty()) {
                     try {
-                        shared.assign(held.data(), held.data() + held.size());
+                        const std::span<const std::byte> bytes = held.bytes();
+                        shared.assign(bytes.begin(), bytes.end());
                     } catch (const std::exception&) {
                         usable = false;
                     }
