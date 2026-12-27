@@ -1,5 +1,6 @@
 #include "prepared_window_input.hpp"
 #include "gui_forms/text.hpp"
+#include "gui_forms/threading/process_memory_scope.hpp"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -252,6 +253,7 @@ PreparedTextStatus own_prepared_window(const PreparedWindowView& view, std::shar
         return reserved;
     }
     try {
+        const ProcessMemoryScope process;
         std::unique_ptr<PreparedWindowInputData> next = std::make_unique<PreparedWindowInputData>();
         (*next).key = view.key;
         (*next).display_bytes = view.display.size();
@@ -261,19 +263,21 @@ PreparedTextStatus own_prepared_window(const PreparedWindowView& view, std::shar
         (*next).charged_bytes = bytes;
         (*next).complete_eof = view.complete_eof;
         if (!view.display.empty()) {
-            std::unique_ptr<char[]> display = std::make_unique<char[]>(view.display.size());
+            LibraryArray<char> display = make_process_array<char>(view.display.size());
             std::copy(view.display.begin(), view.display.end(), display.get());
             (*next).display = std::move(display);
         }
         if (!view.mappings.empty()) {
-            std::unique_ptr<DocumentMapSpan[]> mappings = std::make_unique<DocumentMapSpan[]>(view.mappings.size());
+            LibraryArray<DocumentMapSpan> mappings = make_process_array<DocumentMapSpan>(view.mappings.size());
             std::copy(view.mappings.begin(), view.mappings.end(), mappings.get());
             (*next).mappings = std::move(mappings);
         }
-        std::unique_ptr<PreparedSourceEndpoint[]> endpoints = std::make_unique<PreparedSourceEndpoint[]>(view.endpoints.size());
+        LibraryArray<PreparedSourceEndpoint> endpoints =
+            make_process_array<PreparedSourceEndpoint>(view.endpoints.size());
         std::copy(view.endpoints.begin(), view.endpoints.end(), endpoints.get());
         (*next).endpoints = std::move(endpoints);
-        std::unique_ptr<PreparedWindowParagraph[]> paragraphs = std::make_unique<PreparedWindowParagraph[]>(view.paragraphs.size());
+        LibraryArray<PreparedWindowParagraph> paragraphs =
+            make_process_array<PreparedWindowParagraph>(view.paragraphs.size());
         std::copy(view.paragraphs.begin(), view.paragraphs.end(), paragraphs.get());
         (*next).paragraphs = std::move(paragraphs);
         output.reservation_ = std::move(reservation);

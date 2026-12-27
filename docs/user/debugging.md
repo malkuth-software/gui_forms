@@ -285,6 +285,9 @@ replacement of the global `operator new` and `delete` into that program
 (left out under a sanitizer). The opt-in is off by default, and the CMake
 function stops the configure for any target that is not an executable, so
 a shared library or plugin cannot replace `operator new`.
+`std::vector<bool>` cannot name `LibraryAllocator` where the standard
+library is libstdc++, whose `vector<bool>` needs an allocator that converts
+implicitly.
 
 When the C ABI library is unloaded, or the process ends, its static
 destructors never see `std::bad_alloc`. On Windows they run at the DLL's

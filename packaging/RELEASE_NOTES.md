@@ -6,6 +6,15 @@
      series; the generated header carries version, commit and platforms. Earlier
      series' notes are kept in docs/release/ (0.1.md to 0.5.md). -->
 
+## Unreleased: a material's color filter is made by name
+
+### Breaking changes
+
+- **`MaterialColourFilter` is no longer made implicitly from a
+  `MaterialColourMatrix`**, because making one allocates. Write
+  `material.colour_filter = gf::MaterialColourFilter(matrix);` where a
+  program wrote `material.colour_filter = matrix;`.
+
 ## Unreleased: a client's exception goes around the library
 
 ### Breaking changes

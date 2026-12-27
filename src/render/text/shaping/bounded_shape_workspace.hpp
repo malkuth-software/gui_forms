@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../../core/allocation/library_memory/library_arrays.hpp"
 #include "../../../core/text/shaping/shaped_text_geometry.hpp"
 #include "../../../core/text/unicode/unicode_grapheme.hpp"
 #include "../textlayout/text_analysis.hpp"
@@ -49,6 +50,7 @@ struct WorkspaceVisualSegment final {
 
 // Private, serial-executor scratch. Prepare before repeated shaping. No native
 // owners, input borrows, callbacks or retained output aliases are kept here.
+// Its arrays are run scope: they end with their executor.
 // Nonmovable so the executor's scratch identity cannot migrate during a call.
 class BoundedShapeWorkspace final {
 public:
@@ -69,10 +71,10 @@ private:
         std::size_t output_limit, std::size_t workspace_peak) const;
 
     detail::GraphemeWorkspace graphemes_{};
-    std::unique_ptr<char32_t[]> scalars_{};
-    std::unique_ptr<WorkspaceFontSegment[]> segments_{};
-    std::unique_ptr<WorkspaceDirectionRun[]> directions_{};
-    std::unique_ptr<WorkspaceVisualSegment[]> visual_{};
+    detail::LibraryArray<char32_t> scalars_{};
+    detail::LibraryArray<WorkspaceFontSegment> segments_{};
+    detail::LibraryArray<WorkspaceDirectionRun> directions_{};
+    detail::LibraryArray<WorkspaceVisualSegment> visual_{};
     BoundedShapedText staging_{};
     // The shaping scratch and the bidi analysis, kept across calls and lent
     // to each (as ReusableShapeWorkspace's): both grow to the largest text

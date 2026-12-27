@@ -31,12 +31,13 @@ struct PreparedWindowView final {
     std::span<const PreparedWindowParagraph> paragraphs{};
     bool complete_eof{};
 };
+// Process scope: the window session's worker reads it on its own thread.
 struct PreparedWindowInputData final : public LibraryAllocated {
     PreparedWindowKey key{};
-    std::unique_ptr<const char[]> display{};
-    std::unique_ptr<const DocumentMapSpan[]> mappings{};
-    std::unique_ptr<const PreparedSourceEndpoint[]> endpoints{};
-    std::unique_ptr<const PreparedWindowParagraph[]> paragraphs{};
+    LibraryArray<const char> display{};
+    LibraryArray<const DocumentMapSpan> mappings{};
+    LibraryArray<const PreparedSourceEndpoint> endpoints{};
+    LibraryArray<const PreparedWindowParagraph> paragraphs{};
     std::size_t display_bytes{}, mapping_count{}, endpoint_count{}, paragraph_count{};
     std::size_t charged_bytes{};
     bool complete_eof{};

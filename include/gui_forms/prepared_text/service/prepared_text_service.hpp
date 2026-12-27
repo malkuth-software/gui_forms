@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/prepared_text/layout/prepared_text_layout.hpp"
 #include <cstdint>
@@ -17,7 +18,7 @@ public:
     virtual void post_prepared_text_wake() noexcept = 0;
 };
 
-class GUI_FORMS_API PreparedTextSession final {
+class GUI_FORMS_API PreparedTextSession final : public LibraryAllocated {
 public:
     ~PreparedTextSession();
     PreparedTextSession(const PreparedTextSession&) = delete;
