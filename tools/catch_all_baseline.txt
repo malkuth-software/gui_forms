@@ -1,5 +1,6 @@
 # The catch-all gate's baseline (tools/check_exception_edges.py catch-all).
 # <path> <function> <count>. This list may only shrink.
+include/gui_forms/surface_root/surface_root.hpp SurfaceRoot::HostWake::call 1
 src/abi/stable/classes/abi_class_bridge.cpp ClassBridge::enter_class_frame 1
 src/abi/stable/classes/abi_class_bridge.cpp run_class_base_body 1
 src/abi/stable/custom/abi_composite.cpp CompositeEventForwarder::operator() 1
@@ -247,8 +248,6 @@ src/core/surface_root/surface_root_tree.cpp SurfaceRoot::drain_deferred_input 1
 src/core/surface_root/surface_root_tree.cpp SurfaceRoot::flush_layout_in_frame 1
 src/core/surface_root/surface_root_tree.cpp SurfaceRoot::measure_dirty_recursive 1
 src/core/surface_root/surface_root_tree.cpp SurfaceRoot::report_route 1
-src/core/surface_root/surface_root_tree.cpp SurfaceRoot::request_paint_wake 1
-src/core/surface_root/surface_root_tree.cpp SurfaceRoot::request_schedule_wake 1
 src/core/surface_root/surface_root_tree.cpp SurfaceRoot::schedule_deferred_input_drain 1
 src/core/surface_root/surface_root_tree.cpp SurfaceRoot::set_accept_button 1
 src/core/text/text_mask/text_mask_budget.hpp T::allocate 1
