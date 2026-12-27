@@ -1147,7 +1147,19 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                                              hairline_colour(input, width, input.stroke.color))) {
         return true;
     }
-    const SkIRect drawn = drawn_width == 0.0F ? hairline_reach(map, from, to, area) : area;
+    if (drawn_width != 0.0F) {
+        // A line with a width: its stroked outline streamed into the blend
+        // (CoverageStream), no coverage plane over the item's area.
+        const stx_skia::blit::PixelRect pixels{area.left(), area.top(), area.right(), area.bottom()};
+        if (!scratch.stream.begin(target, clip, straight(input.stroke.color), stx_skia::blit::CoverageMode::source_over,
+                                  pixels)) {
+            return false;
+        }
+        const stx_skia::kernels::GeneratorStatus streamed = stx_skia::kernels::line_coverage(
+            map, from, to, drawn_width, SkPaint::kButt_Cap, area, scratch.coverage, &scratch.stream);
+        return generated(streamed) != Generated::refused;
+    }
+    const SkIRect drawn = hairline_reach(map, from, to, area);
     if (drawn.isEmpty()) {
         return true;
     }
@@ -1161,8 +1173,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     if (made == Generated::refused) {
         return false;
     }
-    const Color colour = drawn_width == 0.0F ? hairline_colour(input, width, input.stroke.color) : input.stroke.color;
-    return blend_scratch(target, clip, scratch, colour);
+    return blend_scratch(target, clip, scratch, hairline_colour(input, width, input.stroke.color));
 }
 
 // A hairline path of straight edges (straight_hairline_path): each edge,
