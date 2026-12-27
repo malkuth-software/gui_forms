@@ -437,6 +437,19 @@ struct HeldSince final {
     }
 };
 
+// An input's clip, given back when the call ends however it ends.
+struct ClipGivenBack final {
+    FrameKernelInput& input;
+    Rect clip{};
+
+    explicit ClipGivenBack(FrameKernelInput& held) noexcept : input(held), clip(held.clip) {}
+    ClipGivenBack(const ClipGivenBack&) = delete;
+    ClipGivenBack& operator=(const ClipGivenBack&) = delete;
+    ClipGivenBack(ClipGivenBack&&) = delete;
+    ClipGivenBack& operator=(ClipGivenBack&&) = delete;
+    ~ClipGivenBack() { input.clip = clip; }
+};
+
 } // namespace
 
 bool FrameGenerator::draw_now(FrameKernelInput& input, const FrameTarget& target) {
@@ -453,14 +466,17 @@ bool FrameGenerator::draw_now(FrameKernelInput& input, const FrameTarget& target
         const bool drawn = draw_frame_kernel_input(input, target, 0.0, band_bottom, scratch);
         return drawn;
     }
+    // Each piece is the input under one clip rectangle: its clip set in
+    // place and given back after (the input is 1 KB, and a copy per piece
+    // per draw showed in the immediate path's profile).
+    const ClipGivenBack given_back(input);
     bool first = true;
     for (const Rect rect : target.clip_rects) {
-        FrameKernelInput piece = input;
-        piece.clip = Rect::intersection(input.clip, rect);
-        if (frame_kernel_area(piece, target).empty()) {
+        input.clip = Rect::intersection(given_back.clip, rect);
+        if (frame_kernel_area(input, target).empty()) {
             continue;
         }
-        const bool drawn = draw_frame_kernel_input(piece, target, 0.0, band_bottom, scratch);
+        const bool drawn = draw_frame_kernel_input(input, target, 0.0, band_bottom, scratch);
         if (!drawn && first) {
             return false;
         }
