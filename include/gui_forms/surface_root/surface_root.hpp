@@ -111,6 +111,11 @@ struct FramePlan;
 struct PlanPicture;
 struct PlanGatherCounts;
 GUI_FORMS_API void destroy_frame_plan(FramePlan* plan) noexcept;
+// The PNG decodes a root asked for since its last flush
+// (src/core/image/picture_decode_queue.hpp), made at the first and
+// destroyed through this.
+class PictureDecodeHold;
+GUI_FORMS_API void destroy_picture_decode_hold(PictureDecodeHold* held) noexcept;
 // Drawing sub-plans 9 and 11 (src/core/display/paint_list/): where a
 // finished product is written as an item, and the window's keeper.
 struct DirectPaintTarget;
@@ -3053,6 +3058,11 @@ private:
     std::uint64_t serial_{next_serial()};
     ThreadId root_thread_;
     std::shared_ptr<detail::DispatcherState> dispatcher_state_;
+    // The PNG decodes this root asked for in the current turn, sent to the
+    // decode queue as one batch at the turn's end (load_png_async_for,
+    // drain_posted_work). The root's thread only.
+    std::unique_ptr<detail::PictureDecodeHold, void (*)(detail::PictureDecodeHold*) noexcept> held_decodes_{
+        nullptr, &detail::destroy_picture_decode_hold};
     // Mutable for the resolver's count of fresh resolutions, made from
     // const reads of a control (SurfaceTreeAccess::note_fresh_resolution):
     // a measure, not a fact of the root.

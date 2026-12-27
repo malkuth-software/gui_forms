@@ -12,6 +12,7 @@
 // batch instead of taking its workers), and hands each result to its
 // delivery on that thread. The delivery posts it to the
 // thread that asked (SurfaceRoot's dispatcher), which loads the pixels.
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/resources/types/image_resource_types.hpp"
 #include <cstddef>
 #include <cstdint>
@@ -56,7 +57,29 @@ public:
 // short (truncated_chunk).
 [[nodiscard]] ImageResourceError picture_decode_error(image::PngPixelError error) noexcept;
 
-// Holds a decode of `encoded` for this thread's next flush, moving it and
+// One queued decode; `fitted` says whether `fit` applies.
+struct PictureJob final {
+    std::vector<std::byte> encoded{};
+    ImageRegistryLimits limits{};
+    PictureFitTarget fit{};
+    bool fitted{};
+    std::unique_ptr<PictureDecodeDelivery> delivery{};
+    DecodedPicture picture{};
+};
+
+// The decodes one surface root asked for since its last flush. The root
+// owns it (SurfaceRoot's held decodes, made at the first) and only the
+// root's thread touches it.
+class PictureDecodeHold final : public LibraryAllocated {
+public:
+    PictureDecodeHold() = default;
+    PictureDecodeHold(const PictureDecodeHold&) = delete;
+    PictureDecodeHold& operator=(const PictureDecodeHold&) = delete;
+
+    LibraryVector<PictureJob> jobs{};
+};
+
+// Holds a decode of `encoded` in `held` for its next flush, moving it and
 // `delivery` in. With `fit`, the picture is decoded to it
 // (decode_fitted_picture) instead of at its own size. True when it is the
 // first held since the last flush: the caller then arranges a flush (a
@@ -64,13 +87,14 @@ public:
 // first, SurfaceRoot::drain_posted_work), so every picture asked for in one
 // turn, such as several files that arrived together, goes to the queue
 // together, before that turn's frame, in the order they were asked for.
-[[nodiscard]] bool hold_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
-                                       const PictureFitTarget* fit, std::unique_ptr<PictureDecodeDelivery>& delivery);
-// Queues every decode this thread holds as one batch and returns at once.
+[[nodiscard]] bool hold_picture_decode(PictureDecodeHold& held, std::vector<std::byte>& encoded,
+                                       const ImageRegistryLimits& limits, const PictureFitTarget* fit,
+                                       std::unique_ptr<PictureDecodeDelivery>& delivery);
+// Queues every decode `held` holds as one batch and returns at once.
 // Where the process cannot run the queue's thread (an Emscripten build
 // without threads, a host that refuses one), decodes them here instead,
 // one after another, each handed to its delivery. On the thread that held
 // them.
-void flush_picture_decodes() noexcept;
+void flush_picture_decodes(PictureDecodeHold& held) noexcept;
 
 } // namespace gui_forms::detail

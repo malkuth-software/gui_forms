@@ -1058,9 +1058,11 @@ private:
 
 // The root's held decodes sent to the queue as one batch, at the
 // dispatcher turn after the one that asked for them
-// (detail::flush_picture_decodes).
+// (detail::flush_picture_decodes). The hold is the root's, and the root's
+// dispatcher cancels this work before the root goes.
 struct PictureDecodeFlush final {
-    void operator()() const noexcept { detail::flush_picture_decodes(); }
+    detail::PictureDecodeHold* held{};
+    void operator()() const noexcept { detail::flush_picture_decodes(*held); }
 };
 
 } // namespace
@@ -1095,14 +1097,18 @@ void SurfaceRoot::load_png_async_for(std::weak_ptr<const detail::DispatchOwner> 
         dispatcher_state_, std::move(owner), owned, this, std::move(loaded));
     // Held until the next turn, so the pictures this turn asks for (files
     // that arrived together) decode side by side as one batch.
-    if (!detail::hold_picture_decode(encoded, limits, fit, delivery)) {
+    if (!held_decodes_) {
+        held_decodes_.reset(new detail::PictureDecodeHold());
+    }
+    detail::PictureDecodeHold& held = *held_decodes_;
+    if (!detail::hold_picture_decode(held, encoded, limits, fit, delivery)) {
         return;
     }
     try {
-        static_cast<void>(detail::post_dispatch(dispatcher_state_, {}, false, PictureDecodeFlush{}));
+        static_cast<void>(detail::post_dispatch(dispatcher_state_, {}, false, PictureDecodeFlush{&held}));
     } catch (const std::exception&) {
         // No turn to come (a closed or full dispatcher): sent now.
-        detail::flush_picture_decodes();
+        detail::flush_picture_decodes(held);
     }
 }
 
