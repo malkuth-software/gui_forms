@@ -73,6 +73,10 @@ addToLibrary({
       let wait = -1;
       try {
         wait = _gf_region_turn();
+      } catch (error) {
+        // The program stopped (an abort, a fail-fast): no more turns.
+        GFRegion.ended = true;
+        throw error;
       } finally {
         GFRegion.inTurn = false;
       }
