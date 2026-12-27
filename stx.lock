@@ -137,6 +137,7 @@
 # fmin and fmax, the pointer-width records, the blend rows as vectors and blend_colour, on
 # STXlib 43538d93 (the wasm32 regions and stacks).
 # 5a11f31 is stx's 2026-12-26 fold (stx#40): web-builder-integration (d8e6378) and one-blend-r6 (60a3fc2) with harness d58704e and STXlib dc45f6f (stxlib#54: a794f4b, the wasm32 regions, libc++'s -std=c++26 under the msvc target); state layout 22.
+# 5e0a606 (claude/web-static-cp2) is stx main (a031971, stx#40's merge of 5a11f31) with STXlib 41990fe8: checkpoint 2 with STXLIB_EMSCRIPTEN_THREADS and stxlib::fixed_region_usage, which the static web build takes; state layout 22.
 [stx]
 repository = "malkuth-software/stx"
-commit = "5a11f3105f7af8580025a979d95af2c72785c9c9"
+commit = "5e0a6065546903a6cb38b5e582629074c2aad207"
