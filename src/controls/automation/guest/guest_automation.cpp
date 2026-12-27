@@ -5,6 +5,7 @@
 
 #include "../control/automation_control.hpp"
 #include "../core/automation_core.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 #include "gui_forms/c/gf_abi_guest.h"
 #include "gui_forms/window.hpp"
 
@@ -137,7 +138,7 @@ struct GuestAutomation::State final : public LibraryAllocated {
             return;
         }
         // attach made the room (make_retired_room), so this allocates nothing.
-        retired.push_back(std::move(core));
+        push_within_capacity(retired, std::move(core), "guest_automation.retired");
     }
 
     void detach() noexcept {
@@ -151,10 +152,10 @@ struct GuestAutomation::State final : public LibraryAllocated {
         // Whatever recorded each of these made its room (make_revoked_room),
         // so these allocate nothing.
         for (const Request& entry : requests) {
-            revoked.push_back(entry.request);
+            push_within_capacity(revoked, entry.request, "guest_automation.revoked");
         }
         for (const Undelivered& kept : undelivered) {
-            revoked.push_back(kept.request);
+            push_within_capacity(revoked, kept.request, "guest_automation.revoked");
         }
         requests.clear();
         undelivered.clear();

@@ -68,7 +68,7 @@ bool plainly_relative(std::string_view path) noexcept {
 // another site: no `//`, scheme or `..`.
 bool site_form_path(std::string_view path) noexcept {
     if (!path.empty() && path.front() == '/') {
-        return plainly_relative(path.substr(1U));
+        return plainly_relative(text_slice(path, 1U));
     }
     return plainly_relative(path);
 }

@@ -104,7 +104,7 @@ public:
     // The stable ID of the guest's root, which an empty window name means
     // (the guest's own root, never a fallback); empty while none is
     // attached.
-    void set_root_id(std::string root_id) { root_id_ = std::move(root_id); }
+    void set_root_id(std::string root_id) noexcept { root_id_ = std::move(root_id); }
     [[nodiscard]] const std::string& root_id() const& noexcept { return root_id_; }
     const std::string& root_id() const&& = delete;
 
