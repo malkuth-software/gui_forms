@@ -235,6 +235,22 @@ class FloatEqualityTests(unittest.TestCase):
                 'bool m(const double* p, const double* end) {\n    return *p == *end;\n}\n')
         self.assertEqual(self.check(text), [15])
 
+    def test_a_term_that_is_one_cast_has_the_casts_type(self) -> None:
+        # The class: a floating value inside a cast to an integer type (a
+        # bit pattern, a rounded count) is not a floating compare. The
+        # negative controls: a cast to double, and a plain compare of two
+        # doubles, are still found.
+        text = ('bool f(double value, float narrow, std::uint64_t bits, int n) {\n'
+                '    const bool pattern = std::bit_cast<std::uint64_t>(static_cast<double>(narrow)) == bits;\n'
+                '    const bool word = bits != std::bit_cast<std::uint64_t>(value * 2.0);\n'
+                '    const bool count = static_cast<int>(value * 1.5) == n;\n'
+                '    const bool widened = static_cast<double>(narrow) == value;\n'
+                '    const bool plain = value == static_cast<double>(n) * 0.5;\n'
+                '    return pattern && word && count && widened && plain;\n}\n')
+        self.assertEqual(self.check(text), [5, 6])
+        doubles = 'bool g(double a, double b) {\n    return a == b;\n}\n'
+        self.assertEqual(self.check(doubles), [2])
+
     def test_arithmetic_is_not_a_pointer_declaration(self) -> None:
         text = 'double f(double a, double b) {\n    const double c = a * b;\n    return c == b * 0.5;\n}\n'
         self.assertEqual(self.check(text), [3])

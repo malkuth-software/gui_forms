@@ -447,6 +447,12 @@ ALIAS = re.compile(r'\busing\s+([A-Za-z_]\w*)\s*=\s*([^;{}()]+);')
 TYPEDEF = re.compile(r'\btypedef\s+([^;{}()]+?)\s*\b([A-Za-z_]\w*)\s*;')
 INTEGER_LITERAL = re.compile(r'^(?:0[xX][0-9a-fA-F\']+|\d[\d\']*)[uUlLzZ]*$')
 STD_CAST = re.compile(r'^static_cast\s*<((?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*)>\s*\(')
+# A cast that is a whole term (static_cast or bit_cast, std:: or not), and
+# the integer types its target may name: such a term is that type.
+WHOLE_CAST = re.compile(r'^(?:std::)?(?:static_cast|bit_cast)\s*<((?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*)>\s*\(')
+CAST_HEAD = re.compile(r'(?<![\w:])(?:std::)?(?:static_cast|bit_cast)\s*<(?:[^<>;(){}]|<[^<>;(){}]*>)*>$')
+INTEGER_TYPE = re.compile(r'^(?:const\s+)?(?:std::)?(?:u?int(?:8|16|32|64|ptr|max)_t|size_t|ptrdiff_t|byte|bool|char|'
+                          r'(?:(?:unsigned|signed)\s+)?(?:char|short|int|long(?:\s+long)?)(?:\s+int)?|unsigned|signed)$')
 # stxlib::math functions whose result is not the floating argument's type.
 MATH_NOT_FLOATING = {'isfinite', 'isnan', 'isinf', 'signbit', 'ilogb', 'lround', 'llround', 'sincos', 'sincospi',
                      'sincosd', 'fpclassify', 'isnormal'}
@@ -904,6 +910,14 @@ def context_at(source: Source, index: TypeIndex, start: int) -> tuple[Context, s
 
 
 def term_category(term: str, context: Context, index: TypeIndex) -> str:
+    whole_cast = WHOLE_CAST.match(term)
+    if whole_cast and balanced(term, whole_cast.end() - 1) == len(term):
+        # A term that is one cast to an integer type is an integer, whatever
+        # its argument holds: `std::bit_cast<std::uint64_t>(static_cast<double>(x))`.
+        # A cast to anything else is read below, as before.
+        target = ' '.join(whole_cast.group(1).split())
+        if INTEGER_TYPE.match(target):
+            return OTHER
     if FLOAT_LITERAL.search(term) or FLOAT_CAST.search(term):
         return FLOATING
     if 'chrono::' in term:
@@ -948,6 +962,14 @@ def operand(shown: str, index: int, step: int) -> str:
             depth += 1
         elif depth == 0:
             pair = shown[position:position + 2] if step > 0 else shown[position - 1:position + 1]
+            if step < 0 and char == '>':
+                # A cast's head read leftwards (`static_cast<int>(...)`):
+                # the cast is part of the operand.
+                head = CAST_HEAD.search(shown, max(0, position - 120), position + 1)
+                if head:
+                    position = head.start() - 1
+                    limit -= 1
+                    continue
             if char in ';{},?' or pair in ('&&', '||') or (char in '<>' and pair not in ('->', '<<', '>>')
                                                             and not re.match(r'[\w:]', shown[position - 1] if step > 0 else shown[position + 1])):
                 break
