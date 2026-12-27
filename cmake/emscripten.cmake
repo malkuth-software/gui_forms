@@ -14,7 +14,9 @@
 # The flags every translation unit takes, the stx package's included (it is
 # built with this file and these flags, cmake/Stx.cmake):
 #   -pthread             the application runs on a worker thread
-#                        (PROXY_TO_PTHREAD) and the engine's pools are threads
+#                        (PROXY_TO_PTHREAD) and the engine's pools are threads;
+#                        not in the static build (GUI_FORMS_WEB_STATIC,
+#                        cmake/WebStatic.cmake), which has one thread
 #   -msimd128            WebAssembly's 128-bit SIMD, and the only SIMD flag:
 #                        no target passes -msse*, so no x86 intrinsic path or
 #                        Emscripten's SSE emulation is compiled (stx_skia
@@ -97,7 +99,15 @@ endif()
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
 include("${_gf_emscripten}/cmake/Modules/Platform/Emscripten.cmake")
 
-set(_gf_web_flags "-pthread -msimd128 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm")
+# The static web build (GUI_FORMS_WEB_STATIC, cmake/WebStatic.cmake) has one
+# thread: no -pthread, so no shared memory and no workers. Read from the
+# cache, and passed on to try_compile projects and the stx package.
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES GUI_FORMS_WEB_STATIC)
+if(GUI_FORMS_WEB_STATIC)
+    set(_gf_web_flags "-msimd128 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm")
+else()
+    set(_gf_web_flags "-pthread -msimd128 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm")
+endif()
 set(CMAKE_C_FLAGS_INIT "${_gf_web_flags}")
 set(CMAKE_CXX_FLAGS_INIT "${_gf_web_flags}")
 set(CMAKE_EXE_LINKER_FLAGS_INIT "${_gf_web_flags}")

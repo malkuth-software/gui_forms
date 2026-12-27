@@ -448,6 +448,11 @@ public:
     void poll_first_show(FrameTime now);
     void end_first_show_force();
 
+    // Region hosts (SurfaceHost::presents_windows): the area and shown state
+    // last given to place_window, and whether any was.
+    Rect host_area{};
+    bool host_shown{};
+    bool host_placed{};
 private:
     bool gather_live_frames();
     void compose_live_frames();
@@ -503,6 +508,12 @@ public:
     void step();
     // Releases closed runtime windows.
     void reclaim();
+    // In turns (start_surface_application): how long until the next turn is
+    // owed, zero for at once, none when only the queue's hook will say.
+    [[nodiscard]] std::optional<std::chrono::milliseconds> turn_wait();
+    // The run is made in turns: step never waits, and a nested loop (a
+    // modal window, a dialog) fails fast.
+    bool turns{};
     [[nodiscard]] NativeWindow* window(HostWindowId window_id) noexcept;
     [[nodiscard]] bool primary_open() const noexcept;
     // The window the keyboard goes to: the desk's active window.
@@ -667,6 +678,10 @@ private:
     // with its scroll copies as moves and the damage, writing no surface.
     // Empty when the compose takes the surface as before.
     [[nodiscard]] std::optional<ComposeResult> present_raster(std::uint32_t width, std::uint32_t height);
+    // Region hosts: each window's painted rectangles to the host from its
+    // own raster, and its placement when it changed; nothing is composed.
+    [[nodiscard]] ComposeResult present_windows();
+    void handle_region(const SurfaceInputRecord& record);
     void gather_damage();
     void build_layers();
     [[nodiscard]] Rect cursor_rect() const noexcept;
@@ -674,6 +689,11 @@ private:
     [[nodiscard]] std::optional<std::chrono::steady_clock::time_point> next_deadline(bool& immediate);
 
     std::deque<SurfaceInputRecord> records_;
+    // Region hosts: the windows placed with the host, so that a closed one
+    // is placed hidden once.
+    std::vector<HostWindowId> placed_windows_;
+    // How deep step() is: a nested loop's turn runs inside an outer one.
+    std::uint32_t step_depth_{};
     // The scene and tabs last composed, and this turn's.
     std::vector<SurfaceDeskQuad> quads_;
     std::vector<SurfaceDeskQuad> composed_quads_;

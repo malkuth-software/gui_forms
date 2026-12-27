@@ -112,6 +112,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # The high-integrity configuration settles the options below before they are
 # declared, and refuses a configure that contradicts it (cmake/HighIntegrity.cmake).
 include(cmake/HighIntegrity.cmake)
+# The static web build: one thread, windows in page elements, fixed memory
+# (cmake/WebStatic.cmake).
+include(cmake/WebStatic.cmake)
 # The guest configuration (GUIForms::Guest, docs/user/guest-ui.md) settles its
 # options the same way (cmake/Guest.cmake).
 include(cmake/Guest.cmake)
@@ -2672,6 +2675,23 @@ if(GUI_FORMS_ENABLE_WEB_HOST)
         src/surface/web/page/web_page_exports.cpp
         $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>)
     target_link_libraries(gui_forms_host_web PUBLIC gui_forms_host_surface gui_forms_core gui_forms_controls gui_forms_skia)
+    if(GUI_FORMS_WEB_STATIC)
+        # The static build (cmake/WebStatic.cmake): the page's one thread runs
+        # the program in turns, each window in a page element, and the linear
+        # memory is fixed. Programs add only their file-system settings.
+        target_sources(gui_forms_host_web PRIVATE src/surface/web/application/web_region_host.cpp)
+        target_compile_definitions(gui_forms_host_web PRIVATE GUI_FORMS_WEB_STATIC=1)
+        set(GUI_FORMS_WEB_HOST_LIBRARY ${CMAKE_CURRENT_SOURCE_DIR}/src/surface/web/page/web_region_host.js)
+        target_link_options(gui_forms_host_web INTERFACE "SHELL:--js-library ${GUI_FORMS_WEB_HOST_LIBRARY}")
+        set_property(TARGET gui_forms_host_web APPEND PROPERTY INTERFACE_LINK_DEPENDS ${GUI_FORMS_WEB_HOST_LIBRARY})
+        target_link_options(gui_forms_host_web INTERFACE
+            -sENVIRONMENT=web -sFORCE_FILESYSTEM=1 -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2
+            -sALLOW_MEMORY_GROWTH=0 -sABORTING_MALLOC=1
+            -sINITIAL_MEMORY=${GUI_FORMS_WEB_STATIC_LINEAR_BYTES} -sMAXIMUM_MEMORY=${GUI_FORMS_WEB_STATIC_LINEAR_BYTES}
+            -sSTACK_SIZE=${GUI_FORMS_WEB_STATIC_STACK_BYTES}
+            "SHELL:-sEXPORTED_FUNCTIONS=_main,_malloc,_free"
+            "SHELL:-sEXPORTED_RUNTIME_METHODS=FS,UTF8ToString,stringToNewUTF8,HEAPU8,HEAPF64")
+    else()
     # The page half, linked into every program that links the host.
     set(GUI_FORMS_WEB_HOST_LIBRARY ${CMAKE_CURRENT_SOURCE_DIR}/src/surface/web/page/web_host.js)
     target_link_options(gui_forms_host_web INTERFACE "SHELL:--js-library ${GUI_FORMS_WEB_HOST_LIBRARY}")
@@ -2684,6 +2704,7 @@ if(GUI_FORMS_ENABLE_WEB_HOST)
         -sINVOKE_RUN=0 -lidbfs.js
         "SHELL:-sEXPORTED_FUNCTIONS=_main,_malloc,_free"
         "SHELL:-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,callMain,UTF8ToString,stringToNewUTF8,addRunDependency,removeRunDependency")
+    endif()
     # One static library, as on every platform (one module): the
     # Application library links the engine whole into the program.
     add_library(gui_forms_application STATIC src/runtime/application_bundle.cpp src/runtime/application/application.cpp
@@ -2695,6 +2716,9 @@ if(GUI_FORMS_ENABLE_WEB_HOST)
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
     target_compile_definitions(gui_forms_application PRIVATE
         GUI_FORMS_APPLICATION_WEB=1 GUI_FORMS_APPLICATION_SKIA=1)
+    if(GUI_FORMS_WEB_STATIC)
+        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_WEB_STATIC=1)
+    endif()
     set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
         gui_forms_host_surface gui_forms_touch_rules gui_forms_host_web gui_forms_skia)
     set(_gf_application_libraries)

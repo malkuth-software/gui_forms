@@ -88,6 +88,11 @@ enum class SurfaceInputKind : std::uint8_t {
     // (src/host/touch/touch_contact_rules.hpp) on the window it went down
     // on; a contact that lands on a frame part or a tab steers the pointer.
     touch,
+    // A window bound to an area of the host's (SurfaceHost::bind_window)
+    // has a new area: `request` the window's identity, `position` and
+    // `extent` the area in surface logical units (a page element that moved
+    // or was resized; laid out once, at the next settle).
+    region,
 };
 
 enum class SurfacePointerAction : std::uint8_t {
@@ -174,6 +179,11 @@ public:
     // limit, and a deadline in the past does not wait. Returns whether a
     // record or a wake was taken.
     bool take(std::deque<SurfaceInputRecord>& taken, std::optional<std::chrono::steady_clock::time_point> deadline);
+    // A host whose manager runs in turns it starts itself (no thread waits
+    // in take: a page's single thread) is told after every post and wake,
+    // outside the queue's lock, so that it schedules a turn. Set before the
+    // run; null by default.
+    void set_ready_hook(void (*hook)() noexcept) noexcept { ready_hook_ = hook; }
     // Records dropped because the queue was full.
     [[nodiscard]] std::uint64_t dropped() const;
 
@@ -186,6 +196,7 @@ private:
     std::deque<SurfaceInputRecord> records_;
     bool woken_{};
     std::uint64_t dropped_{};
+    void (*ready_hook_)() noexcept {};
 };
 
 // The double-click rule where the host states none: Windows' defaults, a 4

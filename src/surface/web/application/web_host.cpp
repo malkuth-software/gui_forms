@@ -4,10 +4,15 @@
 #include "gui_forms/detail/environment.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "../../../host/web/application/web_surface_host.hpp"
+#include "../../../host/web/application/web_region_host.hpp"
 #include "../../../host/web/fonts/sealed_pages_web.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
 #include "gui_forms/platform/web_host.hpp"
 #include "../../../platform/library_files.hpp"
+
+#if defined(GUI_FORMS_WEB_STATIC)
+#include <stxlib/fixed_region.hpp>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -50,18 +55,18 @@ namespace {
 // the run and the page may read it until the document goes away.
 WebPresentFrame present_record{};
 
-WebPresentVariant record_variant() noexcept {
+[[maybe_unused]] WebPresentVariant record_variant() noexcept {
     const WebPresentVariant variant = static_cast<WebPresentVariant>(present_record.variant.load());
     return variant;
 }
 
-bool presenter_variant(WebPresentVariant variant) noexcept {
+[[maybe_unused]] bool presenter_variant(WebPresentVariant variant) noexcept {
     const bool presenter = variant == WebPresentVariant::presenter ||
                            variant == WebPresentVariant::presenter_page_paced || variant == WebPresentVariant::bitmap;
     return presenter;
 }
 
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) && !defined(GUI_FORMS_WEB_STATIC)
 // On the presenter's thread: a ring delivered as a proxied call.
 void presenter_doorbell(void* unused) {
     static_cast<void>(unused);
@@ -102,7 +107,7 @@ bool start_presenter() {
 } // namespace
 
 void ring_presenter() noexcept {
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) && !defined(GUI_FORMS_WEB_STATIC)
     present_record.doorbell.fetch_add(1U);
     // Read after the ring: a presenter that sets its wake mode later reads
     // the record when it starts, so it sees this ring as well.
@@ -141,6 +146,15 @@ void web_memory_census(double* out) noexcept {
     out[6] = static_cast<double>(static_cast<unsigned int>(info.fordblks));
     out[7] = static_cast<double>(present_record.width) * static_cast<double>(present_record.height) * 4.0;
     out[8] = static_cast<double>(stack);
+#if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+    // The static build's census (out has 13 doubles there): STXlib's fixed
+    // block, its span, what is committed now and the most ever committed.
+    const stxlib::FixedRegionUsage usage = stxlib::fixed_region_usage();
+    out[9] = static_cast<double>(usage.budget);
+    out[10] = static_cast<double>(usage.span);
+    out[11] = static_cast<double>(usage.committed);
+    out[12] = static_cast<double>(usage.committed_peak);
+#endif
 #else
     static_cast<void>(out);
 #endif
@@ -199,6 +213,9 @@ std::filesystem::path web_fonts_directory() {
     return directory;
 }
 
+#if !defined(GUI_FORMS_WEB_STATIC)
+// The threaded page's host. The static build's is WebRegionHost
+// (web_region_host.cpp).
 HostCapabilities WebSurfaceHost::capabilities() const {
     const HostCapabilities offered = web_capabilities();
     return offered;
@@ -506,6 +523,7 @@ HostServiceStatus WebSurfaceHost::start_dialog(const HostDialogRequest& request,
     }
     return {HostServiceError::unsupported};
 }
+#endif
 
 } // namespace gui_forms::host::web_detail
 
@@ -641,6 +659,13 @@ HostCapabilities web_capabilities() {
 }
 
 int run_web_application(std::vector<WebApplicationWindow> windows, WebApplicationOptions application) {
+#if defined(GUI_FORMS_WEB_STATIC)
+    // The static build has one thread, the page's: the run is started here
+    // and made in turns the page schedules (web_region_host.cpp), and this
+    // returns once its windows are open.
+    const int code = web_detail::start_region_application(std::move(windows), std::move(application));
+    return code;
+#else
 #if defined(__EMSCRIPTEN__)
     if (emscripten_is_main_browser_thread()) {
         return 3;
@@ -649,6 +674,7 @@ int run_web_application(std::vector<WebApplicationWindow> windows, WebApplicatio
     web_detail::WebSurfaceHost host;
     const int code = surface_detail::run_surface_application(host, std::move(windows), std::move(application));
     return code;
+#endif
 }
 
 int run_web(std::unique_ptr<Window> window, WebHostOptions options) {

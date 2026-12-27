@@ -55,7 +55,12 @@ HostWindowAdmission SurfaceWindowing::open(SurfaceApplicationWindow entry, bool 
     // is taken).
     const Size extent = runtime_.desk.extent();
     Rect content{};
-    if (kind == HostWindowKind::primary && !runtime_.desk.primary_framed()) {
+    // A window the host binds to an area of its own (a page element) sits
+    // there, unframed, whatever its kind; a popup never is.
+    const std::optional<Rect> bound = popup.present() ? std::nullopt : runtime_.host.bind_window(entry.stable_id, id);
+    if (bound.has_value()) {
+        content = *bound;
+    } else if (kind == HostWindowKind::primary && !runtime_.desk.primary_framed()) {
         content = Rect{0.0, 0.0, extent.width, extent.height};
     } else if (popup.present()) {
         content = Rect{((*popup.value())).origin.x, ((*popup.value())).origin.y, entry.options.initial_size.width,
@@ -81,6 +86,7 @@ HostWindowAdmission SurfaceWindowing::open(SurfaceApplicationWindow entry, bool 
     layer.resizable = popup.absent();
     layer.minimizable = popup.absent() && entry.options.minimizable;
     layer.outside_modality = entry.outside_modality;
+    layer.bound = bound.has_value();
     if (!runtime_.desk.add(layer)) {
         retire(id);
         admission.status.error = HostServiceError::too_large;
@@ -146,8 +152,9 @@ HostServiceStatus SurfaceWindowing::request_frame_impl(HostWindowId window, Rect
     if (found == nullptr) {
         return {HostServiceError::after_shutdown};
     }
-    // The primary window is the surface: the host decides its size.
-    if (primary() == window) {
+    // The primary window is the surface, and a bound window the host's
+    // area: the host decides their size.
+    if (primary() == window || runtime_.desk.bound(window)) {
         return {HostServiceError::unsupported};
     }
     const std::optional<Rect> placed = runtime_.desk.set_content(window, content);

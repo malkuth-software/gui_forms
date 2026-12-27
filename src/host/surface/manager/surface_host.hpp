@@ -23,9 +23,11 @@
 #include "gui_forms/host.hpp"
 #include "gui_forms/platform/surface_host.hpp"
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -119,6 +121,30 @@ public:
     [[nodiscard]] virtual bool presents_from_raster() const noexcept;
     virtual SurfacePresentResult present_from(const SurfaceView& source, std::span<const SurfaceDeviceRect> damage,
                                               std::span<const SurfaceMove> moves);
+    // Region hosts (a web page whose windows sit in its elements; the
+    // static web host): every window is a surface of its own, placed by the
+    // host, and the manager composes nothing. Each window presents its own
+    // raster (present_window), with no frame, cursor or tab drawn over it;
+    // the desk is the host's area (a document), in which bound windows sit
+    // where the host says (bind_window) and their popups where the program
+    // puts them, and input arrives in its coordinates. Off by default.
+    [[nodiscard]] virtual bool presents_windows() const noexcept;
+    // Asked once as a window opens, before its first layout: the area the
+    // host binds it to (surface logical units), or none, when the window is
+    // placed as on any single-surface host. A bound window has no frame;
+    // the host reports each new area with a SurfaceInputKind::region record.
+    [[nodiscard]] virtual std::optional<Rect> bind_window(std::string_view stable_id, HostWindowId window);
+    // Where presents_windows(): shows `damage` (device pixels of the raster,
+    // at least one rectangle, all within it) of window `window`'s raster
+    // `raster`. `blended` says the raster has transparent pixels (a popup's
+    // rounded corners). The manager writes none of the raster's pixels until
+    // the call returns; only presented and failed are answered.
+    virtual SurfacePresentResult present_window(HostWindowId window, const SurfaceView& raster,
+                                                std::span<const SurfaceDeviceRect> damage, bool blended);
+    // Where presents_windows(): window `window` is at `area` (surface logical
+    // units) and shown or not. Made before its first present, and again
+    // whenever either changes; a closed window is placed hidden, once.
+    virtual void place_window(HostWindowId window, Rect area, bool shown);
     // Whether the host should post SurfaceInputKind::frame on each display
     // frame (a live surface animates).
     virtual void want_frames(bool wanted) = 0;
@@ -171,5 +197,22 @@ public:
 // window could not be opened.
 std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
                             SurfaceApplicationOptions application);
+
+// The same run in turns a host makes itself, for a host whose only thread
+// must return to its caller between events (a page with no worker: the
+// static web host). start_surface_application opens the windows and
+// returns without waiting; each turn_surface_application handles what has
+// arrived, updates and presents, never waits, and returns how long until
+// the next turn is owed (zero: at once; none: only when the queue's ready
+// hook says). A modal window's or a dialog's nested loop cannot run in
+// turns: it fails fast with a diagnostic. end_surface_application closes
+// the windows and ends the run. start returns 0, or as
+// run_surface_application does (1 failed, 2 a window could not be opened);
+// turn returns false once the primary window has closed.
+struct SurfaceTurnRun;
+std::int32_t start_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
+                                       SurfaceApplicationOptions application);
+[[nodiscard]] bool turn_surface_application(std::optional<std::chrono::milliseconds>& next_turn);
+void end_surface_application() noexcept;
 
 } // namespace gui_forms::host::surface_detail
