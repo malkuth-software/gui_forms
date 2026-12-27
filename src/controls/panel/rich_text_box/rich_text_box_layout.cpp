@@ -2,6 +2,7 @@
 #include "gui_forms/controls/rich_text_box.hpp"
 
 #include "../text_editing/text_editing_engine.hpp"
+#include "../text_editing/caret_clip.hpp"
 #include "gui_forms/detail/algorithm/binary_search.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -916,18 +917,22 @@ Rect RichTextBox::paint_rows(Painter& painter) {
         const double x = inks.origin.x + boundary_x(row, (*editing_).selection().caret);
         const double y = inks.origin.y + row.y;
         caret = {x - 0.5, y, 1.0, row.height};
-        if (caret_visible_) {
-            PartPaint caret_part;
-            caret_part.family = ControlVisualRole::editor;
-            caret_part.role = PartRole::caret;
-            caret_part.bounds = declared.caret.drawn_bounds();
-            caret_part.states = declared.caret.drawn_state_set();
-            caret_part.key.set(PartKey{"caret", {}, {}});
-            caret_part.authored_foreground = inks.authored_text;
-            paint_part(painter, *this, caret_part);
-        }
     }
     painter.restore();
+    if (focused_ && !rows_.empty() && caret_visible_) {
+        // Under the viewport widened for a whole mark (caret_clip.hpp).
+        PartPaint caret_part;
+        caret_part.family = ControlVisualRole::editor;
+        caret_part.role = PartRole::caret;
+        caret_part.bounds = declared.caret.drawn_bounds();
+        caret_part.states = declared.caret.drawn_state_set();
+        caret_part.key.set(PartKey{"caret", {}, {}});
+        caret_part.authored_foreground = inks.authored_text;
+        painter.save();
+        painter.clip_rect(detail::caret_clip(viewport));
+        paint_part(painter, *this, caret_part);
+        painter.restore();
+    }
     const Rect visible = Rect::intersection(caret, viewport);
     return visible;
 }

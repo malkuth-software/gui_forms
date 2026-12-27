@@ -7,6 +7,7 @@
 
 #include "text_box_auto_complete_session.hpp"
 #include "../text_editing/caret_blink.hpp"
+#include "../text_editing/caret_clip.hpp"
 #include "../text_editing/text_editing_engine.hpp"
 
 #include "../input_control_utilities.hpp"
@@ -1105,15 +1106,20 @@ Rect TextBox::paint_multiline(Painter& painter) {
         const double x = text_left_ - offset.x + multiline_boundary_x(row, (*editing_).selection().caret);
         const double y = 4.0 + static_cast<double>(row) * line_height_ - offset.y;
         caret_bounds = {x, y, 0.0, line_height_};
-        // The declared caret, drawn uncut (none is declared while there
-        // are no rows: the stroke then stays the one computed here).
-        const Rect caret = declared.caret.drawn.present() ? declared.caret.drawn_bounds()
-                                                          : Rect{x - 0.5, y, 1.0, line_height_};
-        if (caret_visible_) {
-            paint_caret(painter, caret, declared.caret.drawn_state_set());
-        }
     }
     painter.restore();
+    if (focused_ && caret_visible_) {
+        // The declared caret, drawn uncut (none is declared while there
+        // are no rows: the stroke then stays the one computed here), under
+        // the text's clip widened for a whole mark (caret_clip.hpp).
+        const Rect caret = declared.caret.drawn.present() ? declared.caret.drawn_bounds()
+                                                          : Rect{caret_bounds.x - 0.5, caret_bounds.y, 1.0,
+                                                                 line_height_};
+        painter.save();
+        painter.clip_rect(detail::caret_clip({text_left_, 4.0, width, height}));
+        paint_caret(painter, caret, declared.caret.drawn_state_set());
+        painter.restore();
+    }
     return caret_bounds;
 }
 
@@ -1354,10 +1360,14 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
             paint_text_part_at(painter, *this, cue, {text_left_, baseline}, viewport);
         }
     }
-    if (focused_ && caret_visible_ && (*editing_).selection().empty()) {
-        paint_caret(painter, declared.caret.drawn_bounds(), declared.caret.drawn_state_set());
-    }
     painter.restore();
+    if (focused_ && caret_visible_ && (*editing_).selection().empty()) {
+        // Under the text's clip widened for a whole mark (caret_clip.hpp).
+        painter.save();
+        painter.clip_rect(detail::caret_clip({text_left_, 2.0, viewport, std::max(0.0, bounds.height - 4.0)}));
+        paint_caret(painter, declared.caret.drawn_bounds(), declared.caret.drawn_state_set());
+        painter.restore();
+    }
     if (focused_) {
         PartPaint ring;
         ring.family = ControlVisualRole::editor;
@@ -1735,12 +1745,15 @@ void TextBox::retain_caret_damage(const Rect line_bounds, const Rect clip) {
         return;
     }
     // Half of the one-DIP stroke plus one device pixel for antialiasing,
-    // including both endpoint caps. The same text clip constrains actual ink.
+    // including both endpoint caps. The clip the caret is drawn under (the
+    // text's, widened for a whole mark: caret_clip.hpp) constrains the
+    // damage as it does the ink, so a blink repaints all of a caret at the
+    // text's first boundary.
     const double padding = 0.5 + 1.0 / scale;
     const Rect padded{line_bounds.x - padding, line_bounds.y - padding,
                       line_bounds.width + 2.0 * padding,
                       line_bounds.height + 2.0 * padding};
-    const Rect clipped = Rect::intersection(padded, clip);
+    const Rect clipped = Rect::intersection(padded, detail::caret_clip(clip));
     // Empty when the caret is outside the view: kept, so a blink there
     // damages nothing.
     const Rect damage = Rect::intersection(clipped, client_rectangle());
