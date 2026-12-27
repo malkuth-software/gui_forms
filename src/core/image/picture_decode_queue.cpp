@@ -1,6 +1,7 @@
 #include "picture_decode_queue.hpp"
 #include "picture_fit.hpp"
 #include "png_pixels.hpp"
+#include "../failure/proven_calls.hpp"
 #include "../threading/start_thread.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/threading.hpp"
@@ -10,6 +11,7 @@
 #include <exception>
 #include <memory>
 #include <new>
+#include <stdexcept>
 #include <span>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -47,8 +49,9 @@ void decode_job(void* const context) noexcept {
     PictureJob& job = *static_cast<PictureJob*>(context);
     job.picture = job.fitted ? decode_fitted_picture(job.encoded, job.limits, job.fit)
                              : decode_picture(job.encoded, job.limits);
-    // The file is done with; its bytes go before the delivery posts.
-    job.encoded = {};
+    // The file is done with; its bytes go before the delivery posts (a
+    // move from an empty vector: nothing allocates).
+    job.encoded = std::vector<std::byte>();
 }
 
 // The process's queue. The mutex guards `waiting`, `started` and
@@ -61,7 +64,7 @@ public:
 
     // Moves every job of `jobs` in and returns true, or leaves them as
     // they were.
-    bool push(LibraryVector<PictureJob>& jobs) {
+    bool push(LibraryVector<PictureJob>& jobs) noexcept {
         {
             const stxlib::ScopedLock lock(mutex_);
             if (refused_) {
@@ -83,7 +86,7 @@ public:
                 return false;
             }
             for (PictureJob& job : jobs) {
-                waiting_.push_back(std::move(job));
+                push_within_capacity(waiting_, std::move(job), "picture_decode_queue.waiting");
             }
             jobs.clear();
         }
@@ -144,7 +147,7 @@ private:
     stxlib::Thread thread_{};
 };
 
-PictureQueue& picture_queue() {
+PictureQueue& picture_queue() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
     static ProcessStatic<PictureQueue> queue{};
     return queue.get();
@@ -176,9 +179,12 @@ DecodedPicture decode_picture(const std::span<const std::byte> encoded, const Im
         }
     } catch (const std::bad_alloc&) {
         result.error = ImageResourceError::allocation_failed;
+    } catch (const std::length_error&) {
+        // Rows past what a vector can hold: no limit admits them.
+        result.error = ImageResourceError::dimension_limit_exceeded;
     }
     if (result.error != ImageResourceError::none) {
-        result.pixels = {};
+        result.pixels = std::vector<std::byte>();
         return result;
     }
     result.width = width;

@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <new>
+#include <stdexcept>
 #include <span>
 #include <utility>
 #include <vector>
@@ -283,9 +284,12 @@ DecodedPicture decode_fitted_picture(const std::span<const std::byte> encoded, c
         }
     } catch (const std::bad_alloc&) {
         result.error = ImageResourceError::allocation_failed;
+    } catch (const std::length_error&) {
+        // Rows past what a vector can hold: no limit admits them.
+        result.error = ImageResourceError::dimension_limit_exceeded;
     }
     if (result.error != ImageResourceError::none) {
-        result.pixels = {};
+        result.pixels = std::vector<std::byte>();
         return result;
     }
     result.width = plan.width;
