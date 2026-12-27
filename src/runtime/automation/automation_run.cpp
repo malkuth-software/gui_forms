@@ -1174,7 +1174,8 @@ std::string console_reply(const ToolReply& reply) {
                 text += '\n';
             }
             text += "[image: " + image.mime_type + ", " + std::to_string(image.bytes.size()) +
-                    " bytes; images come through MCP, or capture with points=[[x,y],...] for pixels]";
+                    " bytes; capture path=<file.png> saves it to a file, points=[[x,y],...] reads pixels, and "
+                    "MCP carries the image]";
         }
         return text;
     }
