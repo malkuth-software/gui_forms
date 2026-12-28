@@ -129,16 +129,24 @@ void ring_presenter() noexcept {
 #endif
 }
 
+#if defined(__EMSCRIPTEN__)
+// The census's length in doubles, in every web build: the caller's buffer
+// (gfMemory in web_host.js) holds exactly this many.
+constexpr std::size_t web_memory_census_doubles = 14U;
+#endif
+
 void web_memory_census(double* out) noexcept {
 #if defined(__EMSCRIPTEN__)
     // Linear memory and its break; the heap's figures; the surface; the
-    // stack a thread gets by default; and which heap the figures are.
+    // stack a thread gets by default; which heap the figures are; and the
+    // fixed region's figures, or zeros where there is none.
     // Where malloc is STXlib's (STXLIB_WEB_OWN_MALLOC: every allocation,
     // C code and Emscripten's runtime included, is its allocator's, and
     // only it moves the break) they are its census (stxlib/web_memory.hpp):
     // held, its free list's bytes, what it has reserved in all, and the
     // free list's ranges. Otherwise dlmalloc's (mallinfo): arena, mapped,
     // in use and free.
+    std::fill_n(out, web_memory_census_doubles, 0.0);
     pthread_attr_t attributes;
     std::size_t stack = 0U;
     if (pthread_attr_init(&attributes) == 0) {
@@ -166,13 +174,13 @@ void web_memory_census(double* out) noexcept {
     out[7] = static_cast<double>(present_record.width) * static_cast<double>(present_record.height) * 4.0;
     out[8] = static_cast<double>(stack);
 #if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
-    // The static build's census (out has 13 doubles there): STXlib's fixed
-    // block, its span, what is committed now and the most ever committed.
+    // out[10..13]: STXlib's fixed block, its span, what is committed now
+    // and the most ever committed.
     const stxlib::FixedRegionUsage region = stxlib::fixed_region_usage();
-    out[9] = static_cast<double>(region.budget);
-    out[10] = static_cast<double>(region.span);
-    out[11] = static_cast<double>(region.committed);
-    out[12] = static_cast<double>(region.committed_peak);
+    out[10] = static_cast<double>(region.budget);
+    out[11] = static_cast<double>(region.span);
+    out[12] = static_cast<double>(region.committed);
+    out[13] = static_cast<double>(region.committed_peak);
 #endif
 #else
     static_cast<void>(out);
