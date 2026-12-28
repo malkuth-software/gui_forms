@@ -117,7 +117,7 @@ is a fixed length in logical pixels, set by GUI.Forms and not by a theme.
 | `region` | major regions | 32px |
 
 - A name reads the same length wherever it is admitted: a layout style
-  (`column-gap: group`, `padding: related part`,
+  (`column-gap: group`, `row-gap: related`,
   `width: calc(100% - region)`), a geometry length, and a form's insets
   and size attributes (`padding="related"`, `margin="part group"`).
 - Names follow the display scale like every logical length. They do not
@@ -263,10 +263,10 @@ place. It keeps its place in the semantic tree and paints nothing of its
 own; hit testing passes through it to its children.
 
 Grid track lists name their lines: `grid-template-columns: [side] 10rem
-[main-start] 1fr [main-end]`. An item style admits no placement lines:
-`area="main"` on a child takes the lines `main-start` and `main-end`
-where the template names them, `cell="row column"` places it at a cell,
-and a `span` block fuses cells from its anchor.
+[main-start] 1fr [main-end]`. An item style admits no placement lines: a
+child is placed by `area`, which names a `span` of the grid (E814
+otherwise), or by `cell="row column"`, and a `span` fuses cells from its
+anchor.
 
 `FlexPanel`
 : CSS Flexbox, as in Flexbox section 9.
@@ -284,7 +284,7 @@ and a `span` block fuses cells from its anchor.
 
 `GridPanel`
 : CSS Grid.
-  - Container properties: template columns, rows and areas; automatic
+  - Container properties: template columns and rows; automatic
     columns and rows; `auto_flow` (row or column, sparse or dense);
     `justify_items`, `align_items`, `justify_content`, `align_content` and
     the two gaps.
@@ -337,7 +337,9 @@ Each CSS container provides three inspection calls:
   was refused;
 - `item_positioning(child)` reads a child's positioning.
 
-Each panel's reference page lists every property, with examples.
+Each panel admits its own declarations in `style`, and its children's
+`item-style` admits its own; a declaration it does not admit refuses the
+style.
 
 A form chooses the container. Its `style` attribute and the children's
 `item-style` attributes set layout, and a theme stylesheet can give the
@@ -359,7 +361,8 @@ flex-panel.actions {
 }
 ```
 
-Spacing is the form's. A gap is written in `px`, `em` or `rem`; a theme
+Spacing is the form's. A gap is a layout length (`px`, `em`, `rem`, `ch`,
+`dpx`) or a spacing name; a theme
 sets no lengths, so density follows the theme's root font size through
 `rem`. A theme rule that defines `--row-gap` or `--column-gap` is dropped
 with W107, and a `var()` in a gap is refused with E405.
@@ -500,8 +503,8 @@ as `<pair>` and `<run>` (see [Forms](forms.md)).
 A `GridPanel` owns its **spans**: regions that fuse cells, each a
 `GridSpan` ({src}`include/gui_forms/layout/grid_span/grid_span.hpp`) with an optional
 name, an anchor cell (row first, zero-based) and its rows and columns. A
-named span is a named area; `grid-template-areas` is another spelling of the
-named spans. Each child's **placement** is one of three forms: automatic,
+named span is a named area. A grid's `style` admits no
+`grid-template-areas`: named areas are `span` elements. Each child's **placement** is one of three forms: automatic,
 into a span by name, or at a cell. Two child properties write it, and
 writing either replaces the other:
 

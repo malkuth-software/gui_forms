@@ -48,7 +48,7 @@ config.theme.packages.push_back(my_app::my_app_theme());   // compiled once, in 
 - `:is()`, `:where()`, `:not()`, and `:family(<name>)` for a control visual
   family (`window`, `panel`, `card`, `button`, `accent-button`,
   `command-button`, `choice`, `editor`, `menu-item`, `selection`,
-  `progress`, `tool-tip`, `link`, `visited-link`);
+  `progress`, `tool-tip`, `link`, `visited-link`, `notice`, `badge`, `popup`);
 - the surfaces `window` and `popup`: both take `backdrop`, and `window`
   also takes the window outer band's look (`band-width`, `band-color`,
   `band-lit-color`, `band-effect`).
@@ -59,7 +59,7 @@ beats the user agent's.
 
 ## Backdrop
 
-A window, and only a window, may carry a backdrop chain: `blur(<length>)`
+A window or a popup may carry a backdrop chain: `blur(<length>)`
 (at most one, up to 32px), `saturate()` and `tint()`, at most eight
 operations. The window system supplies the blur; GUI.Forms paints only the
 tint and never reads other windows' pixels. Under reduced transparency or

@@ -53,5 +53,5 @@ gui_forms_add_form(my_app forms/settings.form CLASS SettingsWindow NAMESPACE my_
   edit of one property changes only its bytes.
 
 Every defect is reported at build time with its code, file, line and column
-(E801 to E823, E999). Full page, with the refusal table:
+(E801 to E830, E999). Full page, with the refusal table:
 [Forms](https://gui-forms.readthedocs.io/user/forms.html).

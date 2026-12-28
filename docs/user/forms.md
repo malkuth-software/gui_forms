@@ -69,16 +69,19 @@ keeps the `.form` extension.
 - **The namespace.** The root element declares
   `xmlns="urn:gui-forms:form:1"`, and no other element declares one. The
   version is in the name: an incompatible vocabulary takes a new number
-  (`:2`). An XML
-  editor that knows the namespace's schema offers completion and checks
-  the document as you type.
+  (`:2`). No XSD or other XML schema ships: the build checks a document
+  ([Refusals](#refusals)), and `gui_forms_add_form_schema` writes the form
+  schema as JSON.
+
 - **Objects.** Each object is an element named by its registered type in
   kebab case (`check-box`, `numeric-up-down`), and `form` is a window. The
   `id` attribute holds the object's stable ID and is required. Child
   elements are the object's children, in z-order and tab-traversal order
   as written. An object holds no text: only whitespace and comments
-  between its children. Two element names are reserved and are no
-  objects: `bind` (a binding, below) and `span` (a grid's region).
+  between its children. Ten element names are reserved and are no
+  objects: `bind` (a binding, below), `span` (a grid's region), `pair` and
+  `run` (below), the geometry `well`, `seam`, `fold`, `shelf` and `relief`
+  ([Layout](layout.md#geometry)), and `style`, which is refused (E810).
 - **Properties.** Each other attribute is a property: its schema name in
   kebab case, its value in the attribute (`tab-index="2"`,
   `anchor="top right"`, `padding="4 8"`). The property's type decides how
@@ -111,9 +114,10 @@ keeps the `.form` extension.
   layout declarations, in `px`, `em`, `rem`, `ch`, percentages and the
   spacing names (`related`, `group`, ...; see
   [Spacing names](layout.md#spacing-names)); a theme sets no lengths.
-  `padding` and `margin` attributes take the names too. A flex panel can decorate its gaps with solid
-  rules using the panel's text colour (a draft CSS feature: see
-  [Draft CSS](layout.md#draft-css)).
+  `padding` and `margin` attributes take the names too. Each panel admits
+  its own set of declarations, and they are read when the control is made,
+  not when the document compiles: a declaration the panel does not admit
+  refuses the document at load (E811).
   See [Layout](layout.md). A grid's named spans are `span`
   elements directly inside it, before or between its children:
   `<span name="head" anchor="0 0" columns="2"/>`, placed with
@@ -121,8 +125,9 @@ keeps the `.form` extension.
 - **Placement.** A CSS layout panel places its children, so a child of
   one writes no `bounds` (E822): a size it must have is its `item-style`
   `width` and `height`, and without one it takes its content's size. A
-  panel, a group box, their scaled kinds, a tab page and a user control
-  place their children by `bounds`, with `dock` and `anchor`, as Windows
+  panel, a group box, their scaled kinds, a material panel, a splitter
+  panel, a tab page, a wizard page and a user control place their children
+  by `bounds`, with `dock` and `anchor`, as Windows
   Forms does. The container states it with the reserved attribute
   `placement="absolute"`, which changes nothing at run time; the docs, the
   examples and the templates write it wherever they place by coordinates,
@@ -157,7 +162,7 @@ A refused document generates nothing.
 
 | Code | Refused |
 |---|---|
-| E801 `form_root_invalid` | a root that is not an object, or an object without an `id` |
+| E801 `form_root_invalid` | a root that is not an object, an object without an `id`, a `form` element below the root, or a `form` root that does not hold exactly one control |
 | E802 `form_type_unknown` | a type the form schema does not list |
 | E803 `form_identity_repeated` | one stable ID on two objects |
 | E804 `form_property_unknown` | a property the type does not list, set or named by a `bind` |
@@ -184,7 +189,7 @@ A refused document generates nothing.
 | E828 `form_operator_placement` | a pair outside a `grid-panel` or a `flex-panel`, or a run outside a `flex-panel`: a container that places absolutely has no tracks |
 | E829 `form_operator_nesting` | a pair or a run inside a pair, or a run inside a run; a run of pairs is admitted |
 | E830 `form_operator_reference` | an operator attribute that names an object of the document: an operator names no control |
-| E999 `not_yet_built` | a reserved form, such as a binding's `converter` |
+| E999 `not_yet_built` | a reserved form: a binding's `converter`, or a value for an image, object or other collection property, which a document cannot write |
 
 Loading a document at run time adds two:
 
@@ -219,9 +224,10 @@ columns as the form compiler reports it.
 ## The window is the form
 
 A document whose root is `form` describes a window. Its root properties are
-the window's own attributes: `text` (the title), `client-size` or `size`,
-and the `accept-button` and `cancel-button`, each naming a button's stable
-ID. The form's single child element is the window's root control.
+the window's own attributes, and it takes exactly four: `text` (the
+title), `client-size`, and the `accept-button` and `cancel-button`, each
+naming a button's stable ID in the document (E807 otherwise). None of them
+can be bound (E817). The form's single child element is the window's root control.
 
 `gui_forms_add_form` with `MODEL` generates a class that is the window. It
 is a `gui_forms::Window` subclass whose controls are typed members, made in
