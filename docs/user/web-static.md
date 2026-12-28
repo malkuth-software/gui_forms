@@ -48,6 +48,44 @@ when it calls `gui_forms_use_library_allocator(<target>)`.
 The module needs no `SharedArrayBuffer`, so its page needs no cross-origin
 isolation headers.
 
+## Starting the program
+
+The module is a factory: the build links it with `MODULARIZE`, so its
+script defines `GUIFormsStaticProgram`. The page loads the script once and
+starts an instance with a `Module` object of its own:
+
+```js
+function start() {
+  const Module = {
+    locateFile: (path) => new URL(path, programFolder).href,
+    // A new device pixel ratio: this instance has stopped; start another.
+    gfRegionRestart: start,
+  };
+  GUIFormsStaticProgram(Module);
+}
+```
+
+- **Scale.** Each window draws at the device pixel ratio, up to 2. Above 2
+  its canvas keeps 2 device pixels to the CSS pixel, and the browser
+  enlarges it (bilinear). A zoom or a denser screen never needs more memory
+  than 2x does.
+- **Restart.** When the device pixel ratio changes, through a zoom or by
+  moving the window to a screen of another density, the program restarts.
+  The page half watches the ratio with a `(resolution: <ratio>dppx)` media
+  query, re-armed at each change. Once the changes of one gesture have
+  stopped (400 ms after the last), the instance stops:
+  - no more turns;
+  - its page and window listeners are removed;
+  - its text input is removed;
+  - its windows' canvases are removed, except that a window in an element
+    keeps its last frame there until the new instance's window has drawn.
+
+  It then calls the page's `Module.gfRegionRestart()`, which starts a fresh
+  instance with fresh memory at the new scale. The elements and the rest of
+  the page stay as they are. What a window held, such as a field's typed
+  text, starts afresh. A page without `gfRegionRestart` keeps its instance,
+  which lays out again at the new scale.
+
 ## Binding windows to elements
 
 A program opens its windows as on any host, one `ApplicationWindow` each,

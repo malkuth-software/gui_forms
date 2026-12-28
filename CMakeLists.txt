@@ -2686,14 +2686,19 @@ if(GUI_FORMS_ENABLE_WEB_HOST)
     if(GUI_FORMS_WEB_STATIC)
         # The static build (cmake/WebStatic.cmake): the page's one thread runs
         # the program in turns, each window in a page element, and the linear
-        # memory is fixed. Programs add only their file-system settings.
+        # memory is fixed. Programs add only their file-system settings. The
+        # module is a factory (MODULARIZE, GUIFormsStaticProgram(Module)), so
+        # a page can start a fresh instance in place of a stopped one: the
+        # page half restarts the program when the device pixel ratio changes
+        # (web_region_host.js).
         target_sources(gui_forms_host_web PRIVATE src/surface/web/application/web_region_host.cpp)
         target_compile_definitions(gui_forms_host_web PRIVATE GUI_FORMS_WEB_STATIC=1)
         set(GUI_FORMS_WEB_HOST_LIBRARY ${CMAKE_CURRENT_SOURCE_DIR}/src/surface/web/page/web_region_host.js)
         target_link_options(gui_forms_host_web INTERFACE "SHELL:--js-library ${GUI_FORMS_WEB_HOST_LIBRARY}")
         set_property(TARGET gui_forms_host_web APPEND PROPERTY INTERFACE_LINK_DEPENDS ${GUI_FORMS_WEB_HOST_LIBRARY})
         target_link_options(gui_forms_host_web INTERFACE
-            -sENVIRONMENT=web -sFORCE_FILESYSTEM=1 -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2)
+            -sENVIRONMENT=web -sFORCE_FILESYSTEM=1 -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2
+            -sMODULARIZE=1 -sEXPORT_NAME=GUIFormsStaticProgram)
         # The memory, fixed when the program is linked, by the helper every
         # one-thread web program and STXlib's one-thread tests use (STXlib
         # cmake/StxlibWebMemory.cmake, installed with stx): an allocation
