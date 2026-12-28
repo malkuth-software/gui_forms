@@ -12,7 +12,10 @@ on a worker, one canvas, memory that grows. The static build
 page's thread with memory fixed at build time, and puts each window in a
 page element of its own (`application/web_region_host.hpp`,
 `src/surface/web/application/web_region_host.cpp`,
-`src/surface/web/page/web_region_host.js`).
+`src/surface/web/page/web_region_host.js`). It is linked `MODULARIZE`
+(`GUIFormsStaticProgram`). It draws at the device pixel ratio up to 2. When
+the ratio changes it stops and asks the page for a fresh instance
+(`Module.gfRegionRestart`).
 
 ## Shape
 

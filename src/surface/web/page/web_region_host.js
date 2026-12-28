@@ -13,6 +13,18 @@
 // shared and never grows, so the view is the heap itself), and the canvas
 // is drawn once after the turn. The window manager's desk is the document:
 // a pointer's pageX and pageY are its coordinates.
+//
+// The drawing scale is the device pixel ratio up to 2 (maximumScale); above
+// it each canvas keeps 2 device pixels a CSS pixel and the browser enlarges
+// it (bilinear), so a zoom or a denser screen never asks for a larger
+// raster than 2x does in the memory that cannot grow. A change of the ratio
+// (a zoom, the window moved to a screen of another density) restarts the
+// program: the instance stops (stop: no more turns, its listeners and its
+// windows' canvases gone, each bound one left in its element until the new
+// instance's window there has drawn) and the page's starter makes a fresh
+// one, with fresh memory, at the new scale (Module.gfRegionRestart; the
+// module is built MODULARIZE, so each instance is a module of its own). One
+// gesture's changes restart once (restartDelay after the last).
 
 addToLibrary({
   $GFRegion__deps: ['$stringToNewUTF8', '$UTF8ToString'],
@@ -38,6 +50,25 @@ addToLibrary({
     composing: false,
     skipInput: false,
     pendingPaste: null,
+    // The page and window listeners, removed together when the instance
+    // stops; the scale's watch and the restart it debounces.
+    listening: null,
+    scaleQuery: null,
+    restartTimer: 0,
+    maximumScale: 2,
+    restartDelay: 400,
+
+    // The drawing scale: the device pixel ratio, at most maximumScale.
+    scale() {
+      const ratio = window.devicePixelRatio || 1;
+      return Math.min(ratio, GFRegion.maximumScale);
+    },
+
+    // The options of a page or window listener: the instance's signal, so
+    // that stop removes it.
+    listenerOptions(options) {
+      return Object.assign({}, options || {}, { signal: GFRegion.listening.signal });
+    },
 
     modifiers(event) {
       return (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 2 : 0) | (event.altKey ? 4 : 0) | (event.metaKey ? 8 : 0);
@@ -278,10 +309,10 @@ addToLibrary({
 
     postDocument(force) {
       const size = GFRegion.documentBox();
-      const key = size.join(',') + ',' + (window.devicePixelRatio || 1);
+      const key = size.join(',') + ',' + GFRegion.scale();
       if (!force && key === GFRegion.documentSize) return;
       GFRegion.documentSize = key;
-      _gf_web_post_resize(size[0], size[1], window.devicePixelRatio || 1);
+      _gf_web_post_resize(size[0], size[1], GFRegion.scale());
     },
 
     // Layout moved: the document's size, then every bound window's box.
@@ -290,9 +321,91 @@ addToLibrary({
       for (const entry of GFRegion.windows.values()) GFRegion.postArea(entry, false);
     },
 
+    // Watches the device pixel ratio at its present value, again after each
+    // change (a query matches one ratio). A change restarts the program once
+    // the gesture's changes stop; a page whose starter cannot restart it
+    // (no Module.gfRegionRestart) has the instance lay out again at the new
+    // scale instead.
     watchScale() {
+      if (GFRegion.ended) return;
       const query = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
-      query.addEventListener('change', () => { GFRegion.relayout(); GFRegion.watchScale(); }, { once: true });
+      GFRegion.scaleQuery = query;
+      query.addEventListener('change', () => {
+        if (GFRegion.scaleQuery !== query) return;
+        GFRegion.watchScale();
+        clearTimeout(GFRegion.restartTimer);
+        GFRegion.restartTimer = setTimeout(GFRegion.scaleChanged, GFRegion.restartDelay);
+      }, GFRegion.listenerOptions({ once: true }));
+    },
+
+    scaleChanged() {
+      GFRegion.restartTimer = 0;
+      if (GFRegion.ended) return;
+      if (GFRegion.inTurn) {
+        GFRegion.restartTimer = setTimeout(GFRegion.scaleChanged, 0);
+        return;
+      }
+      const restart = Module['gfRegionRestart'];
+      if (typeof restart !== 'function') {
+        GFRegion.relayout();
+        return;
+      }
+      GFRegion.stop();
+      restart();
+    },
+
+    // Ends this instance: no more turns, no listener of the page's or the
+    // window's, the input element gone, and each window's canvas gone too,
+    // except a bound window's, which stays in its element, as drawn, until
+    // the next instance's window there has drawn (reveal) or staleLimit
+    // passes. Nothing of the program runs after it.
+    stop() {
+      GFRegion.ended = true;
+      if (GFRegion.frameRequest) cancelAnimationFrame(GFRegion.frameRequest);
+      GFRegion.frameRequest = 0;
+      clearTimeout(GFRegion.timer);
+      GFRegion.timer = 0;
+      clearTimeout(GFRegion.restartTimer);
+      GFRegion.restartTimer = 0;
+      if (GFRegion.pendingPaste) clearTimeout(GFRegion.pendingPaste.timer);
+      GFRegion.pendingPaste = null;
+      GFRegion.scaleQuery = null;
+      if (GFRegion.listening) GFRegion.listening.abort();
+      if (GFRegion.observer) GFRegion.observer.disconnect();
+      if (GFRegion.input) {
+        GFRegion.input.remove();
+        GFRegion.input = null;
+      }
+      for (const entry of GFRegion.windows.values()) {
+        if (entry.bound && entry.live && entry.canvas.style.display !== 'none') {
+          entry.canvas.classList.add('gf-stale');
+          const element = entry.element;
+          const canvas = entry.canvas;
+          setTimeout(() => {
+            if (!canvas.isConnected) return;
+            GFRegion.dropCanvas(canvas);
+            // No new window drew here: the element's fallback shows again.
+            if (!element.querySelector('canvas.gf-window:not(.gf-stale)')) {
+              element.classList.remove('gf-live');
+              for (const child of element.children) child.style.visibility = '';
+            }
+          }, GFRegion.staleLimit);
+        } else {
+          GFRegion.dropCanvas(entry.canvas);
+        }
+      }
+      GFRegion.windows.clear();
+    },
+
+    staleLimit: 10000,
+
+    // A canvas out of the page, its context released at once (a page has
+    // only so many WebGL contexts).
+    dropCanvas(canvas) {
+      const gl = canvas.getContext('webgl2');
+      const lose = gl ? gl.getExtension('WEBGL_lose_context') : null;
+      if (lose) lose.loseContext();
+      canvas.remove();
     },
 
     focusInput() {
@@ -396,7 +509,7 @@ addToLibrary({
         GFRegion.copied = null;
         event.preventDefault();
         event.stopImmediatePropagation();
-      }, true);
+      }, GFRegion.listenerOptions({ capture: true }));
       input.addEventListener('cut', (event) => event.preventDefault());
       input.addEventListener('paste', (event) => {
         const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
@@ -428,6 +541,8 @@ addToLibrary({
       if (entry.element && entry.element.hasAttribute('data-gf-hold')) return;
       if (entry.shown) entry.canvas.style.display = 'block';
       if (entry.element) {
+        // The last instance's canvas, kept here until this one drew.
+        for (const stale of entry.element.querySelectorAll('canvas.gf-stale')) GFRegion.dropCanvas(stale);
         entry.element.classList.add('gf-live');
         for (const child of entry.element.children) {
           if (child !== entry.canvas) child.style.visibility = 'hidden';
@@ -466,25 +581,26 @@ addToLibrary({
 
   gf_region_js_start__deps: ['$GFRegion'],
   gf_region_js_start: (width, height, scale) => {
+    GFRegion.listening = new AbortController();
     GFRegion.makeInput();
     // The program's release of a held element (data-gf-hold).
     Module['gfRegionRelease'] = (stableId) => GFRegion.release(stableId);
     const size = GFRegion.documentBox();
-    GFRegion.documentSize = size.join(',') + ',' + (window.devicePixelRatio || 1);
+    GFRegion.documentSize = size.join(',') + ',' + GFRegion.scale();
     HEAPF64[width >> 3] = size[0];
     HEAPF64[height >> 3] = size[1];
-    HEAPF64[scale >> 3] = window.devicePixelRatio || 1;
+    HEAPF64[scale >> 3] = GFRegion.scale();
     if (typeof ResizeObserver !== 'undefined') {
       GFRegion.observer = new ResizeObserver(() => GFRegion.relayout());
       GFRegion.observer.observe(document.documentElement);
     }
-    window.addEventListener('resize', () => GFRegion.relayout());
+    window.addEventListener('resize', () => GFRegion.relayout(), GFRegion.listenerOptions());
     GFRegion.watchScale();
     document.addEventListener('visibilitychange', () => {
       _gf_web_post_visibility(document.hidden ? 1 : 0);
       if (!document.hidden) GFRegion.wake();
-    });
-    window.addEventListener('languagechange', () => _gf_web_post_locale());
+    }, GFRegion.listenerOptions());
+    window.addEventListener('languagechange', () => _gf_web_post_locale(), GFRegion.listenerOptions());
   },
 
   gf_region_js_bind__deps: ['$GFRegion', '$UTF8ToString'],
