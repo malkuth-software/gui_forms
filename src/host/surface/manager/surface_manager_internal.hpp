@@ -442,6 +442,10 @@ public:
     // lost, the window closed): the receipt is forgotten, and a later
     // draw's receipt stands for it.
     void drop_present() noexcept;
+    // The memory for a frame was refused (std::bad_alloc in the draw or
+    // the compose): the frame is dropped, its partial draw forgotten, and
+    // the whole window is damaged, so the next draw paints all of it.
+    void drop_refused_frame() noexcept;
     // The first show's ceiling, each turn before the draw: past it the
     // whole window is damaged for the draw, and a window that still has no
     // frame after that draw is shown without one.
@@ -546,6 +550,19 @@ public:
     // A layer was moved, shown, hidden, restacked or changed state: the
     // next turn composes the difference.
     void scene_changed() noexcept { scene_request_.request(); }
+    // Degrade on refusal: a frame whose memory was refused (`what`, the
+    // std::bad_alloc's text) is dropped in every window, each window is
+    // damaged whole, and a draw is owed at refusal_retry_ (next_deadline),
+    // so the run draws again on the next change or at that wake, whichever
+    // comes first. The wait doubles while frames keep being refused (from
+    // refusal_first_wait to refusal_longest_wait) and the first refusal of
+    // a run of them is said once on the standard error. A frame that is
+    // composed ends the run of refusals (note_frame_drawn).
+    void drop_refused_frames(const char* what) noexcept;
+    void note_frame_drawn() noexcept;
+    // Frames dropped for refused memory since the run began (a test and a
+    // census read it).
+    [[nodiscard]] std::uint64_t refused_frames() const noexcept { return refused_frames_; }
     // Begins a nested modal loop for `modal`: the desk blocks every window
     // it does not own, and a press held on a window now blocked no longer
     // keeps the pointer, so the modal window takes the release and later
@@ -694,6 +711,11 @@ private:
     std::vector<HostWindowId> placed_windows_;
     // How deep step() is: a nested loop's turn runs inside an outer one.
     std::uint32_t step_depth_{};
+    // Degrade on refusal (drop_refused_frames): the frames dropped, the
+    // owed draw's time while a run of refusals lasts, and its wait.
+    std::uint64_t refused_frames_{};
+    std::optional<std::chrono::steady_clock::time_point> refusal_retry_{};
+    std::chrono::milliseconds refusal_wait_{};
     // The scene and tabs last composed, and this turn's.
     std::vector<SurfaceDeskQuad> quads_;
     std::vector<SurfaceDeskQuad> composed_quads_;

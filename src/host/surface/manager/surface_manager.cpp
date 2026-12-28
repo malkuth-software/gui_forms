@@ -28,6 +28,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <new>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -1262,7 +1263,42 @@ void NativeWindow::update() {
         live_frames.clear();
         return;
     }
-    paint(screen, regions_taken);
+    // A draw whose memory is refused is dropped, not the run (degrade on
+    // refusal): the window paints whole at the next draw.
+    try {
+        paint(screen, regions_taken);
+    } catch (const std::bad_alloc& error) {
+        drop_refused_frame();
+        runtime.drop_refused_frames(error.what());
+    }
+}
+
+void NativeWindow::drop_refused_frame() noexcept {
+    // The raster's frame, if one was begun, is ended (its canvas state
+    // restored; the next begin_frame resets it whole in any case).
+    try {
+        raster.end_frame();
+    } catch (...) {
+    }
+    live_frames.clear();
+    pending_copies.clear();
+    applied_copies.clear();
+    applied_copy_clips.clear();
+    copies_composable = false;
+    // Nothing of the dropped frame is composed: the whole window is drawn
+    // again first (so a refused compose does not retry at every frame).
+    composed.clear();
+    composed_painted.clear();
+    composed_copies.clear();
+    live_region_lost = true;
+    // The whole window owed; a damage region that cannot grow now (memory
+    // refused again) keeps what it holds, and the next draw that has memory
+    // paints at least that.
+    try {
+        damage.add(Rect{0.0, 0.0, content.width, content.height});
+    } catch (...) {
+    }
+    drop_present();
 }
 
 void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
@@ -1873,6 +1909,10 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool
     if (hold.has_value() && (!deadline.has_value() || *hold < *deadline)) {
         deadline = hold;
     }
+    // A draw owed after a refused frame (drop_refused_frames).
+    if (refusal_retry_.has_value() && (!deadline.has_value() || *refusal_retry_ < *deadline)) {
+        deadline = refusal_retry_;
+    }
     // The capsule's animation, only while it runs.
     if (capsule.animating()) {
         const std::chrono::steady_clock::time_point frame = std::chrono::steady_clock::now() + capsule_frame_interval;
@@ -2005,11 +2045,51 @@ void Runtime::step() {
     // at once (or a compose that handed it nothing) shows the drawn frames
     // now; a pending present waits for the presented record; a kept frame
     // waits for a later present.
-    const ComposeResult composed = compose();
-    if (composed == ComposeResult::presented || composed == ComposeResult::nothing) {
+    // A compose whose memory is refused drops the frame in every window
+    // (degrade on refusal); the run goes on and draws again.
+    ComposeResult composed = ComposeResult::nothing;
+    bool refused = false;
+    try {
+        composed = compose();
+    } catch (const std::bad_alloc& error) {
+        refused = true;
+        drop_refused_frames(error.what());
+    }
+    if (!refused && (composed == ComposeResult::presented || composed == ComposeResult::nothing)) {
         acknowledge_presents();
     }
+    // A frame handed to the host ends a run of refusals.
+    if (!refused && (composed == ComposeResult::presented || composed == ComposeResult::pending)) {
+        note_frame_drawn();
+    }
     place_input();
+}
+
+void Runtime::drop_refused_frames(const char* const what) noexcept {
+    constexpr std::chrono::milliseconds refusal_first_wait{100};
+    constexpr std::chrono::milliseconds refusal_longest_wait{3200};
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        (*windows[index]).drop_refused_frame();
+    }
+    scene_request_.request();
+    ++refused_frames_;
+    const bool first = !refusal_retry_.has_value();
+    if (first) {
+        refusal_wait_ = refusal_first_wait;
+        try {
+            std::cerr << "GUI.Forms surface window manager: a frame was dropped, its memory refused (" << what
+                      << "); the windows draw again at the next change\n";
+        } catch (...) {
+        }
+    } else if (refusal_wait_ < refusal_longest_wait) {
+        refusal_wait_ = refusal_wait_ * 2;
+    }
+    refusal_retry_ = std::chrono::steady_clock::now() + refusal_wait_;
+}
+
+void Runtime::note_frame_drawn() noexcept {
+    refusal_retry_.reset();
+    refusal_wait_ = std::chrono::milliseconds{0};
 }
 
 std::optional<std::chrono::milliseconds> Runtime::turn_wait() {
