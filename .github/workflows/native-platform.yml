@@ -545,8 +545,6 @@ jobs:
       # build after its pin moves. Read only; nothing of theirs is built.
       - name: Check the pinning projects' forms
         if: steps.build.outcome == 'success' && inputs.platform == 'linux-x64'
-        env:
-          GUI_FORMS_DOWNSTREAM_TOKEN: ${{ secrets.GUI_FORMS_DOWNSTREAM_TOKEN }}
         run: |
           python gui_forms/tools/check_downstream_forms.py fetch --into "$RUNNER_TEMP/downstream"
           python gui_forms/tools/check_downstream_forms.py check \

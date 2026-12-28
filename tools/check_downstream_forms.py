@@ -24,8 +24,8 @@ Usage:
   python3 -B tools/check_downstream_forms.py check --compiler PATH --root DIR --scratch DIR
 
 fetch clones each project of PINNING_PROJECTS into DIR/<name>, shallow, at its default
-branch. GUI_FORMS_DOWNSTREAM_TOKEN, when set, is the token for private repositories. A
-project that cannot be fetched is reported and skipped, never failed (census rule).
+branch and without credentials: they are public. A project that cannot be fetched is
+reported and skipped, never failed (census rule).
 check compiles every *.form under DIR's projects. It prints one line per finding and
 exits 1 when there is any, or when the negative control is not found.
 """
@@ -41,15 +41,16 @@ from typing import NamedTuple
 
 CHECKOUT: Path = Path(__file__).resolve().parents[1]
 
-# The projects that pin GUI.Forms and hold form documents, as (name, repository).
-# Their default branch is the head that pins this tree.
+# The public projects that pin GUI.Forms, as (name, repository). The head of each
+# one's default branch is the commit that pins this tree. Pocket Reference is the
+# devkit's pocket_reference/, so the devkit covers it; the standalone repository is
+# being retired. The site (malkuth-software/malkuthsoft.com) and Pocket Bible
+# (falseywinchnet/pocket-bible) are private, so no anonymous clone reaches them, and
+# they are not checked here.
 PINNING_PROJECTS: tuple[tuple[str, str], ...] = (
     ('gui_forms_devkit', 'malkuth-software/gui_forms_devkit'),
     ('plan-paint', 'malkuth-software/plan-paint'),
     ('swiftedit', 'malkuth-software/swiftedit'),
-    ('pocket_reference', 'malkuth-software/pocket_reference'),
-    ('malkuthsoft.com', 'malkuth-software/malkuthsoft.com'),
-    ('pocket-bible', 'falseywinchnet/pocket-bible'),
 )
 
 # Refusals that only a project's own build options settle (see the module text).
@@ -146,7 +147,8 @@ def check(compiler: Path, root: Path, scratch: Path) -> int:
     for name, repository in PINNING_PROJECTS:
         project: Path = root / name
         if not project.is_dir():
-            print(f'check_downstream_forms.py: {name} ({repository}) is not fetched; not checked', flush=True)
+            print(f'::notice::check_downstream_forms.py: {name} ({repository}) is not fetched; not checked',
+                  flush=True)
             continue
         form: Path
         for form in project_forms(project):
@@ -162,22 +164,20 @@ def check(compiler: Path, root: Path, scratch: Path) -> int:
 
 def fetch(into: Path) -> int:
     into.mkdir(parents=True, exist_ok=True)
-    token: str = os.environ.get('GUI_FORMS_DOWNSTREAM_TOKEN', '')
     name: str
     repository: str
     for name, repository in PINNING_PROJECTS:
         target: Path = into / name
         if target.exists():
             continue
-        credentials: str = f'x-access-token:{token}@' if token else ''
-        url: str = f'https://{credentials}github.com/{repository}.git'
+        url: str = f'https://github.com/{repository}.git'
         environment: dict[str, str] = dict(os.environ, GIT_TERMINAL_PROMPT='0')
         completed: subprocess.CompletedProcess[str] = subprocess.run(
             ['git', 'clone', '--quiet', '--depth', '1', url, str(target)],
             capture_output=True, text=True, check=False, env=environment)
         if completed.returncode != 0:
-            print(f'check_downstream_forms.py: {repository} could not be fetched; reported, not checked',
-                  flush=True)
+            print(f'::notice::check_downstream_forms.py: {repository} could not be fetched; reported, '
+                  'not checked', flush=True)
             continue
         head: subprocess.CompletedProcess[str] = subprocess.run(
             ['git', '-C', str(target), 'rev-parse', 'HEAD'], capture_output=True, text=True, check=False)
