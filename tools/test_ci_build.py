@@ -377,6 +377,122 @@ class InstallOnlyTests(unittest.TestCase):
                     ci_build.main()
 
 
+# The cross builds ci_build.py makes, as (host, platform label, environment): the build host compiles
+# programs for another system and cannot run them, its build-time tools (the form compiler first)
+# included.
+CROSS_BUILDS: tuple[tuple[str, str, dict[str, str]], ...] = (
+    ('macos', 'macos-arm64', {'GUI_FORMS_MACOS_TARGET': 'arm64'}),
+    ('windows', 'windows-arm64', {}),
+    ('freebsd', 'freebsd-x64', {'GUI_FORMS_FREEBSD_TARGET': 'x64'}),
+)
+CROSS_HOST_TOOLS: str = '/native/tools;/native/stx-tools'
+CROSS_TOOLCHAIN: list[str] = ['-DCMAKE_TOOLCHAIN_FILE=/cross/toolchain.cmake']
+
+
+def is_configure(command: list[str]) -> bool:
+    """Whether a recorded command configures a CMake project (cmake -S <source> ...)."""
+    return len(command) > 2 and Path(command[0]).name in ('cmake', 'cmake.exe') and '-S' in command
+
+
+def configures_without_host_tools(commands: list[list[str]], host_tools: str) -> list[str]:
+    """The source directory of each configure among commands that does not name host_tools as
+    GUI_FORMS_HOST_TOOLS_DIR."""
+    wanted: str = '-DGUI_FORMS_HOST_TOOLS_DIR=' + host_tools
+    missing: list[str] = []
+    command: list[str]
+    for command in commands:
+        if is_configure(command) and wanted not in command:
+            missing.append(command[command.index('-S') + 1])
+    return missing
+
+
+def fixed_cross_toolchain(source: Path) -> list[str]:
+    """A stand-in for toolchain_options: the cross toolchain's file, whatever machine runs the test."""
+    return list(CROSS_TOOLCHAIN)
+
+
+def mac_path_as_is(path: Path) -> str:
+    """A stand-in for ci_build.on_mac: the test's paths are not under the workspace."""
+    return str(path)
+
+
+class CrossBuildHostToolsTests(unittest.TestCase):
+    """Every CMake project a cross build configures, the toolkit's tree and each project built after
+    it (the installed examples, the subdirectory consumer), generates its forms and other build-time
+    files with the native tools GUI_FORMS_HOST_TOOLS_DIR names. A configure without them takes the
+    cross build's own tools, programs of the target, and the build stops where the first form is
+    generated. One test over every configure of every cross mode, so a project added to a cross path
+    is held to it without a test of its own."""
+
+    def commands_of(self, host: str, platform_label: str, environment: dict[str, str]) -> list[list[str]]:
+        commands: list[list[str]] = []
+
+        def record(*arguments: object, **keywords: object) -> None:
+            commands.append([str(argument) for argument in arguments])
+
+        def configure(toolkit: Path, command: list[str]) -> None:
+            commands.append([str(argument) for argument in command])
+
+        import toolkit_configure
+        fixed_root: Path = Path('/fixed-root')
+        macos_cross: mock.MagicMock = mock.MagicMock(PYTHON_LINK=fixed_root / 'python3', ROOT_LINK=fixed_root)
+        cleared: dict[str, str] = {'GUI_FORMS_MACOS_TARGET': '', 'GUI_FORMS_FREEBSD_TARGET': ''}
+        cleared.update(environment)
+        with tempfile.TemporaryDirectory() as scratch:
+            build: Path = Path(scratch)
+            with mock.patch.dict(ci_build.os.environ, cleared), \
+                    mock.patch.dict(sys.modules, {'macos_cross': macos_cross}), \
+                    mock.patch.object(toolkit_configure, 'toolchain_options', side_effect=fixed_cross_toolchain), \
+                    mock.patch.object(ci_build, 'toolchain_options', side_effect=fixed_cross_toolchain), \
+                    mock.patch.object(ci_build, 'on_mac', side_effect=mac_path_as_is), \
+                    mock.patch.object(ci_build, 'run', side_effect=record), \
+                    mock.patch.object(ci_build, 'build_logged', side_effect=recorder_of_builds(commands)), \
+                    mock.patch.object(ci_build, 'configure_tree', side_effect=configure), \
+                    mock.patch.object(ci_build, 'prepare_host'), \
+                    mock.patch.object(ci_build, 'check_allocator_probes'), \
+                    mock.patch.object(ci_build, 'check_installed_notices'), \
+                    mock.patch.object(ci_build, 'check_windows_sdk_imports'):
+                ci_build.build_toolkit(host, build, build / 'sdk', 2, platform_label=platform_label,
+                                       test_cache=None, compile_only=True, host_tools=CROSS_HOST_TOOLS)
+        return commands
+
+    def test_every_configure_of_a_cross_build_takes_the_host_tools(self) -> None:
+        host: str
+        platform_label: str
+        environment: dict[str, str]
+        for host, platform_label, environment in CROSS_BUILDS:
+            with self.subTest(platform=platform_label):
+                commands: list[list[str]] = self.commands_of(host, platform_label, environment)
+                configures: list[list[str]] = [command for command in commands if is_configure(command)]
+                self.assertTrue(configures, 'the cross build configures the toolkit at least')
+                self.assertEqual(configures_without_host_tools(commands, CROSS_HOST_TOOLS), [])
+
+    def test_the_macos_cross_build_configures_the_projects_after_the_toolkit(self) -> None:
+        """The coverage guard: the macOS cross path configures more than the toolkit's tree, so the
+        test above reads the projects built against the installed SDK too."""
+        commands: list[list[str]] = self.commands_of(*CROSS_BUILDS[0])
+        sources: list[str] = [command[command.index('-S') + 1] for command in commands if is_configure(command)]
+        self.assertTrue(any(source.endswith('examples/reference') for source in sources), sources)
+        self.assertTrue(any(source.endswith('subdirectory_consumer') for source in sources), sources)
+
+    def test_a_configure_without_the_host_tools_is_found(self) -> None:
+        """The negative control: the macOS cross build's commands with the option taken out of one
+        configure (the installed examples', as before c81a51079) are refused, by that project's name."""
+        commands: list[list[str]] = self.commands_of(*CROSS_BUILDS[0])
+        wanted: str = '-DGUI_FORMS_HOST_TOOLS_DIR=' + CROSS_HOST_TOOLS
+        broken: list[list[str]] = []
+        command: list[str]
+        for command in commands:
+            source: str = command[command.index('-S') + 1] if is_configure(command) else ''
+            if source.endswith('examples/reference'):
+                broken.append([word for word in command if word != wanted])
+            else:
+                broken.append(command)
+        missing: list[str] = configures_without_host_tools(broken, CROSS_HOST_TOOLS)
+        self.assertEqual(len(missing), 1, missing)
+        self.assertTrue(missing[0].endswith('examples/reference'), missing)
+
+
 class KeepGoingBuildTests(unittest.TestCase):
     """A build keeps going past a failed command (ninja -k 0) and a failed
     one ends with its distinct error lines, so one CI run reports every
