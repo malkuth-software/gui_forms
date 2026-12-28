@@ -1171,7 +1171,7 @@ e821b.form:4:3: error: E821 form_xml_invalid: b: an object holds no text
 
 **`e822.form`**
 
-```xml
+```text
 <?xml version="1.0" encoding="UTF-8"?>
 <flex-panel xmlns="urn:gui-forms:form:1" id="f">
   <button id="ok" text="OK" bounds="0 0 90 28"/>
@@ -1318,7 +1318,7 @@ e826.form:3:3: error: E826 form_run_invalid: f run: a run holds two or more memb
 
 **`e827.form`**
 
-```xml
+```text
 <?xml version="1.0" encoding="UTF-8"?>
 <flex-panel xmlns="urn:gui-forms:form:1" id="f">
   <run>
