@@ -2807,7 +2807,7 @@ void NativeWindow::update() {
   }
   // The copy reached the window. A receipt for the revision already
   // presented is refused as not newer, but the frame is on screen, so the
-  // damage is done (as the prepared-text path checks).
+  // damage is done.
   const PaintLeaseSnapshot lease = (*entry.model).paint_lease_snapshot();
   const bool shown = acknowledged ||
       (lease.surface_epoch == (*receipt.value()).surface_epoch &&

@@ -111,8 +111,6 @@ public:
     // recorded as its text and shaped again on replay).
     void draw_rotated_text_utf8(Point anchor, std::string_view text, FontSpec font, Color color,
                                 double degrees) override;
-    [[nodiscard]] PreparedTextPaintResult draw_prepared_text(const PreparedTextLayout& layout,
-        const LayoutAuthority expected, const Point baseline, const Color color) override;
     [[nodiscard]] Size measure_text_utf8(std::string_view text,
                                          FontSpec font) override;
     // Every measurement goes to the text metrics provider when there is one, so the
@@ -332,9 +330,6 @@ public:
     [[nodiscard]] bool inside_clips(Rect rect) const noexcept;
     void set_deferring_materials(bool deferring) noexcept { state_.deferring_materials = deferring; }
     [[nodiscard]] std::size_t deferred_materials() const noexcept { return state_.deferred_materials; }
-    // Throws what finish would for a prepared text that failed to draw,
-    // for a specification run whose recording is not finished.
-    void require_prepared_text() const;
 
 private:
     // The cache the command `recorded` may take from the previous chunk
@@ -431,18 +426,16 @@ private:
         ImageId first_stale_image{};
         ClipState clip{};
         TextMetricsProvider* text_metrics{};
-        std::optional<PreparedTextStatus> prepared_failure{};
         // The specifying mode's materials kept as calls
         // (set_deferring_materials).
         bool deferring_materials{};
         std::size_t deferred_materials{};
         // Counted as the calls are recorded, for the chunk (DisplayChunk::
-        // state_commands, draws_live_surface, draws_prepared_text): the
-        // state calls (save, restore, translate, the clips), and whether a
-        // live surface or a prepared text was drawn.
+        // state_commands, draws_live_surface): the state calls (save,
+        // restore, translate, the clips), and whether a live surface was
+        // drawn.
         std::size_t state_commands{};
         bool live_surface_drawn{};
-        bool prepared_text_drawn{};
         // set_paint_keeper.
         PaintKeeper* keeper{};
         // set_material_references.

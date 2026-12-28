@@ -115,14 +115,12 @@ DisplayChunk::DisplayChunk(std::uint64_t generation,
                            bool opaque_cover_seamed,
                            std::optional<Rect> extent,
                            std::size_t state_commands,
-                           bool draws_live_surface,
-                           bool draws_prepared_text)
+                           bool draws_live_surface)
     : generation_(generation), plane_(plane), logical_bounds_(logical_bounds),
       commands_(std::move(commands)), opaque_cover_(opaque_cover),
       opaque_cover_seamed_(opaque_cover && opaque_cover_seamed),
       live_surface_placement_(draws_live_surface ? find_live_surface_placement(commands_) : std::nullopt),
-      extent_(extent), state_commands_(state_commands), draws_live_surface_(draws_live_surface),
-      draws_prepared_text_(draws_prepared_text) {}
+      extent_(extent), state_commands_(state_commands), draws_live_surface_(draws_live_surface) {}
 
 // Recurses once: an overlay holds no overlay (DisplayChunk::overlay).
 // recursion-bound: 2; stack 64 bytes per level

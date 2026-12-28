@@ -179,7 +179,6 @@ constexpr std::size_t scope_none = std::numeric_limits<std::size_t>::max();
 std::uint64_t draw_default(Painter& painter, const FrameBatch& batch, const std::size_t begin, const std::size_t end) {
     FrameBatch part = batch;
     part.items = batch.items.subspan(begin, end - begin);
-    part.stale = batch.stale.size() >= end ? batch.stale.subspan(begin, end - begin) : std::span<std::uint8_t>{};
     return painter.Painter::draw_frame(part);
 }
 
@@ -860,19 +859,9 @@ std::uint64_t FrameGenerator::draw_scoped(Painter& painter, const FrameBatch& ba
             scoped_items_.push_back(batch.items[closing]);
         }
     }
-    scoped_stale_.assign(scoped_items_.size(), 0U);
     FrameBatch part = batch;
     part.items = std::span<const FrameBatchItem>(scoped_items_.data(), scoped_items_.size());
-    part.stale = std::span<std::uint8_t>(scoped_stale_.data(), scoped_stale_.size());
-    const std::uint64_t replayed = painter.Painter::draw_frame(part);
-    // The drawn items' stale flags, back to the batch's.
-    for (std::size_t index = first; index < last; ++index) {
-        const std::uint8_t stale = scoped_stale_[open_clips_.size() + (index - first)];
-        if (stale != 0U && index < batch.stale.size()) {
-            batch.stale[index] = 1U;
-        }
-    }
-    return replayed;
+    return painter.Painter::draw_frame(part);
 }
 
 std::uint64_t FrameGenerator::capture_item(const FrameBatch& batch, const std::size_t index, const FrameTarget& target,

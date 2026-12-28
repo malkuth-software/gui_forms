@@ -24,9 +24,6 @@ struct PaintGroupEffect;
 class LiveSurface;
 class PaintFramebuffer;
 class PartRaster;
-class PreparedTextLayout;
-struct LayoutAuthority;
-struct PreparedTextPaintResult;
 struct SurfaceMaterial;
 
 // A live-surface frame a painter drew from a control's paint
@@ -412,17 +409,14 @@ struct GUI_FORMS_API FrameGenerateCounts final {
 
 // A whole frame's drawing (Painter::draw_frame): the items in drawing order,
 // the group effects they name by index, the rectangles the frame paints and
-// the device scale, all borrowed for the call. `stale` (one byte per item,
-// zero on entry) is written by the call: 1 where a chunk item's prepared
-// text was stale and drew nothing (the window then owes its control a
-// description). Plain, owning nothing; the window that builds it owns every
-// array and every chunk it names until the call returns.
+// the device scale, all borrowed for the call. Plain, owning nothing; the
+// window that builds it owns every array and every chunk it names until the
+// call returns.
 struct GUI_FORMS_API FrameBatch final {
     std::span<const FrameBatchItem> items{};
     std::span<const std::shared_ptr<const PaintGroupEffect>> effects{};
     std::span<const Rect> rectangles{};
     double scale{1.0};
-    std::span<std::uint8_t> stale{};
     // Borrowed for the call; null counts nothing.
     FrameGenerateCounts* generated{};
 };
@@ -491,10 +485,6 @@ public:
     // Recording/headless painters explicitly report this facility unavailable.
     [[nodiscard]] virtual std::unique_ptr<PaintFramebuffer> create_framebuffer(
         Size logical_size, double scale);
-    // Development surface: recording retains immutable storage; a compatible
-    // backend stages pixels. Only the host's successful frame commit presents.
-    [[nodiscard]] virtual PreparedTextPaintResult draw_prepared_text(
-        const PreparedTextLayout& layout, const LayoutAuthority expected, const Point baseline, const Color color);
 
     virtual void save() = 0;
     virtual void restore() = 0;

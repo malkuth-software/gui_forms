@@ -19,9 +19,6 @@ namespace gui_forms {
 std::unique_ptr<PaintFramebuffer> Painter::create_framebuffer(Size, double) {
     return {};
 }
-PreparedTextPaintResult Painter::draw_prepared_text(const PreparedTextLayout&, const LayoutAuthority, const Point, const Color) {
-    return {};
-}
 namespace {
 
 double clamped_radius(Rect rect, double radius) noexcept {

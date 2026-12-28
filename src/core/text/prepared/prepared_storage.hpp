@@ -195,23 +195,7 @@ struct PreparedTextAccess final {
     static std::shared_ptr<const PreparedFontBank>& fonts(EncodedFontLease& value) noexcept { return value.storage_; }
     static const std::shared_ptr<const PreparedFontBank>& fonts(const EncodedFontLease& value) noexcept { return value.storage_; }
     static std::unique_ptr<PreparedInputStorage>& input(PrepareInput& value) noexcept { return value.storage_; }
-    static std::shared_ptr<const PreparedTextStorage>& layout(PreparedTextLayout& value) noexcept { return value.storage_; }
-    static const std::shared_ptr<const PreparedTextStorage>& layout(const PreparedTextLayout& value) noexcept { return value.storage_; }
     static std::unique_ptr<PreparedMaskStorage>& mask(GrayTextMask& value) noexcept { return value.storage_; }
-    static PreparedTextLayout retained_layout(std::shared_ptr<const PreparedTextStorage> storage) {
-        PreparedTextLayout layout{};
-        layout.storage_ = std::move(storage);
-        return layout;
-    }
-};
-
-class PreparedTextPaintFailure final : public std::exception {
-public:
-    explicit PreparedTextPaintFailure(const PreparedTextStatus status) noexcept : status_(status) {}
-    [[nodiscard]] PreparedTextStatus status() const noexcept { return status_; }
-    [[nodiscard]] const char* what() const noexcept override { return "Prepared text paint refused"; }
-private:
-    PreparedTextStatus status_{};
 };
 
 [[nodiscard]] PreparedTextStatus validate_prepared_key(const PreparedTextKey& key) noexcept;

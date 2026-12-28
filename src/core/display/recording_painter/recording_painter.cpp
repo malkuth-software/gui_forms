@@ -159,36 +159,6 @@ void RecordingPainter::give_cache(DisplayCommand& command, const std::vector<std
     }
 }
 
-PreparedTextPaintResult RecordingPainter::draw_prepared_text(const PreparedTextLayout& layout,
-    const LayoutAuthority expected, const Point baseline, const Color color) {
-    PreparedTextPaintResult result{};
-    const std::shared_ptr<const PreparedTextStorage>& storage = PreparedTextAccess::layout(layout);
-    if (!storage || !std::isfinite(baseline.x) || !std::isfinite(baseline.y)) {
-        result.status = PreparedTextStatus::invalid_input;
-    } else if (!prepared_authority_current(*storage, expected)) {
-        result.status = PreparedTextStatus::stale;
-    } else {
-        try {
-            DisplayCommand command{};
-            command.operation = DisplayOperation::draw_prepared_text;
-            command.first = baseline;
-            command.color = color;
-            command.prepared_text = storage;
-            command.prepared_authority = expected;
-            commands_.push_back(std::move(command));
-            state_.prepared_text_drawn = true;
-            result.disposition = PreparedTextPaintDisposition::recorded;
-            result.status = PreparedTextStatus::success;
-            return result;
-        } catch (const std::bad_alloc&) { result.status = PreparedTextStatus::resource_failure; }
-    }
-    // A caller ignoring refusal cannot publish an incomplete candidate chunk.
-    if (!state_.prepared_failure) {
-        state_.prepared_failure = result.status;
-    }
-    return result;
-}
-
 void RecordingPainter::save() {
     buffers_.saved_origins.reserve(buffers_.saved_origins.size() + 1U);
     buffers_.saved_clips.reserve(buffers_.saved_clips.size() + 1U);
@@ -973,12 +943,6 @@ void RecordingPainter::adopt_commands(DisplayCommandList& storage) noexcept {
     commands_.swap(storage);
 }
 
-void RecordingPainter::require_prepared_text() const {
-    if (state_.prepared_failure) {
-        throw PreparedTextPaintFailure(*state_.prepared_failure);
-    }
-}
-
 void RecordingPainter::release_commands(DisplayCommandList& storage) noexcept {
     storage.swap(commands_);
     commands_.clear();
@@ -1388,9 +1352,6 @@ void RecordingPainter::draw_retained_baked_surface_material(const Rect bounds,
 
 std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     std::uint64_t generation, PaintPlane plane, Rect logical_bounds, std::shared_ptr<const DisplayChunk> overlay) {
-    if (state_.prepared_failure) {
-        throw PreparedTextPaintFailure(*state_.prepared_failure);
-    }
     if (state_.save_depth != 0U) {
         throw std::logic_error("GUI.Forms display chunk has an unbalanced painter save");
     }
@@ -1429,7 +1390,7 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     }
     std::shared_ptr<DisplayChunk> chunk = gui_forms::detail::make_library_shared<DisplayChunk>(
         generation, plane, logical_bounds, std::move(commands_), cover, seamed, extent, state_.state_commands,
-        state_.live_surface_drawn, state_.prepared_text_drawn);
+        state_.live_surface_drawn);
     // Its paint list (drawing plan, sub-plan 2), written before it is
     // shared and read-only after.
     const PaintList* const side = spliced ? &side_list_ : nullptr;

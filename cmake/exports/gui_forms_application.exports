@@ -1161,7 +1161,6 @@ __ZGVZN9gui_forms18PartRasterInterior*
 __ZGVZN9gui_forms18PieSliceActivation*
 __ZGVZN9gui_forms18PlotAnnotationItem*
 __ZGVZN9gui_forms18PreparedFontSource*
-__ZGVZN9gui_forms18PreparedTextLayout*
 __ZGVZN9gui_forms18PreparedTextLimits*
 __ZGVZN9gui_forms18PrimitiveSlicePlan*
 __ZGVZN9gui_forms18ProgressStripeView*
@@ -3207,7 +3206,6 @@ __ZGVZNK9gui_forms18PartRasterInterior*
 __ZGVZNK9gui_forms18PieSliceActivation*
 __ZGVZNK9gui_forms18PlotAnnotationItem*
 __ZGVZNK9gui_forms18PreparedFontSource*
-__ZGVZNK9gui_forms18PreparedTextLayout*
 __ZGVZNK9gui_forms18PreparedTextLimits*
 __ZGVZNK9gui_forms18PrimitiveSlicePlan*
 __ZGVZNK9gui_forms18ProgressStripeView*
@@ -5917,7 +5915,6 @@ __ZN9gui_forms18PartRasterInterior*
 __ZN9gui_forms18PieSliceActivation*
 __ZN9gui_forms18PlotAnnotationItem*
 __ZN9gui_forms18PreparedFontSource*
-__ZN9gui_forms18PreparedTextLayout*
 __ZN9gui_forms18PreparedTextLimits*
 __ZN9gui_forms18PrimitiveSlicePlan*
 __ZN9gui_forms18ProgressStripeView*
@@ -7101,8 +7098,6 @@ __ZN9gui_forms23raster_cache_budget_forB*
 __ZN9gui_forms23raster_cache_budget_forE*
 __ZN9gui_forms23raster_view_defect_nameB*
 __ZN9gui_forms23raster_view_defect_nameE*
-__ZN9gui_forms23rasterize_prepared_textB*
-__ZN9gui_forms23rasterize_prepared_textE*
 __ZN9gui_forms23read_program_theme_bakeB*
 __ZN9gui_forms23read_program_theme_bakeE*
 __ZN9gui_forms23read_theme_command_lineB*
@@ -9613,7 +9608,6 @@ __ZNK[RO]9gui_forms18PartRasterInterior*
 __ZNK[RO]9gui_forms18PieSliceActivation*
 __ZNK[RO]9gui_forms18PlotAnnotationItem*
 __ZNK[RO]9gui_forms18PreparedFontSource*
-__ZNK[RO]9gui_forms18PreparedTextLayout*
 __ZNK[RO]9gui_forms18PreparedTextLimits*
 __ZNK[RO]9gui_forms18PrimitiveSlicePlan*
 __ZNK[RO]9gui_forms18ProgressStripeView*
@@ -11659,7 +11653,6 @@ __ZN[KRO]9gui_forms18PartRasterInterior*
 __ZN[KRO]9gui_forms18PieSliceActivation*
 __ZN[KRO]9gui_forms18PlotAnnotationItem*
 __ZN[KRO]9gui_forms18PreparedFontSource*
-__ZN[KRO]9gui_forms18PreparedTextLayout*
 __ZN[KRO]9gui_forms18PreparedTextLimits*
 __ZN[KRO]9gui_forms18PrimitiveSlicePlan*
 __ZN[KRO]9gui_forms18ProgressStripeView*
@@ -13705,7 +13698,6 @@ __ZT[VIST]N9gui_forms18PartRasterInterior*E
 __ZT[VIST]N9gui_forms18PieSliceActivation*E
 __ZT[VIST]N9gui_forms18PlotAnnotationItem*E
 __ZT[VIST]N9gui_forms18PreparedFontSource*E
-__ZT[VIST]N9gui_forms18PreparedTextLayout*E
 __ZT[VIST]N9gui_forms18PreparedTextLimits*E
 __ZT[VIST]N9gui_forms18PrimitiveSlicePlan*E
 __ZT[VIST]N9gui_forms18ProgressStripeView*E
@@ -15751,7 +15743,6 @@ __ZT[hvc]*9gui_forms18PartRasterInterior*
 __ZT[hvc]*9gui_forms18PieSliceActivation*
 __ZT[hvc]*9gui_forms18PlotAnnotationItem*
 __ZT[hvc]*9gui_forms18PreparedFontSource*
-__ZT[hvc]*9gui_forms18PreparedTextLayout*
 __ZT[hvc]*9gui_forms18PreparedTextLimits*
 __ZT[hvc]*9gui_forms18PrimitiveSlicePlan*
 __ZT[hvc]*9gui_forms18ProgressStripeView*
@@ -17797,7 +17788,6 @@ __ZZN9gui_forms18PartRasterInterior*
 __ZZN9gui_forms18PieSliceActivation*
 __ZZN9gui_forms18PlotAnnotationItem*
 __ZZN9gui_forms18PreparedFontSource*
-__ZZN9gui_forms18PreparedTextLayout*
 __ZZN9gui_forms18PreparedTextLimits*
 __ZZN9gui_forms18PrimitiveSlicePlan*
 __ZZN9gui_forms18ProgressStripeView*
@@ -19843,7 +19833,6 @@ __ZZNK9gui_forms18PartRasterInterior*
 __ZZNK9gui_forms18PieSliceActivation*
 __ZZNK9gui_forms18PlotAnnotationItem*
 __ZZNK9gui_forms18PreparedFontSource*
-__ZZNK9gui_forms18PreparedTextLayout*
 __ZZNK9gui_forms18PreparedTextLimits*
 __ZZNK9gui_forms18PrimitiveSlicePlan*
 __ZZNK9gui_forms18ProgressStripeView*

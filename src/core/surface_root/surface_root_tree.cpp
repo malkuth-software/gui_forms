@@ -9140,7 +9140,7 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
         // Nothing described, or nothing drawn here: nothing to show. Else
         // its chunk, in the frame batch, under its frame and the damage.
         if (shown_chunk != nullptr && !drawn_intersection.empty()) {
-            batch_chunk(held, local_frame, drawn_intersection, local_damage, control.get());
+            batch_chunk(held, local_frame, drawn_intersection, local_damage);
         }
         if (!transient && shown_chunk != nullptr) {
             detail::ControlTreeAccess::root_last_painted_visual_outsets(*control) = current_outsets;
@@ -9211,7 +9211,7 @@ void SurfaceRoot::paint_overlay_of(const Control::Ptr& control, Control* const r
     if (drawn.empty()) {
         return;
     }
-    batch_chunk(overlay, local_frame, drawn, frame_to_inner(local_frame, drawn), control.get());
+    batch_chunk(overlay, local_frame, drawn, frame_to_inner(local_frame, drawn));
 }
 
 std::uint64_t SurfaceRoot::display_cache_entries(const Control::Ptr& control) const noexcept {
@@ -9560,17 +9560,6 @@ void SurfaceRoot::refresh_frame_scale(Control& top) noexcept {
         note_describe_owed(*current);
         mark_draw_geometry_stale(*current);
     }
-}
-
-void SurfaceRoot::note_stale_prepared_text(Control& control) {
-    // Its description is owed again (describe_next while the engines run,
-    // describe_owed otherwise), its bounds damaged for the next frame.
-    note_describe_owed(control);
-    const Rect bounds = paint_damage_bounds_of(control);
-    if (!bounds.empty()) {
-        add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
-    }
-    touch_paint();
 }
 
 void SurfaceRoot::check_frame_hole(const Control& control, const double frame_scale, const Rect logical_bounds,
@@ -10293,7 +10282,7 @@ void SurfaceRoot::draw_entry(const detail::DrawEntry& entry, Control& control, c
     if (drawn.empty()) {
         return;
     }
-    batch_chunk(chunk, entry.frame, drawn, frame_to_inner(entry.frame, drawn), &control);
+    batch_chunk(chunk, entry.frame, drawn, frame_to_inner(entry.frame, drawn));
 }
 
 namespace {
@@ -10861,7 +10850,7 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
         if (!scope && Rect::intersection(item.box, device).empty()) {
             continue;
         }
-        batch_paint_item(chunk, entry.frame, drawn, local, &control, item.paint_index, item.level);
+        batch_paint_item(chunk, entry.frame, drawn, local, item.paint_index, item.level);
         frame_.pass.gathered_item(static_cast<std::size_t>(item.kind), static_cast<std::uint64_t>(item.level));
     }
 }

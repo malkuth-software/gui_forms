@@ -230,7 +230,6 @@ bool SurfaceRoot::frame_takes_transaction() const noexcept {
 void SurfaceRoot::begin_frame_batch() noexcept {
     frame_.frame_items.clear();
     frame_.frame_chunks.clear();
-    frame_.frame_item_slots.clear();
     frame_.frame_effects.clear();
     frame_.frame_open_groups.clear();
     frame_.frame_flushed = 0U;
@@ -243,14 +242,13 @@ void SurfaceRoot::end_frame_batch() noexcept {
     // The items' chunks are released here, not kept to the next frame.
     frame_.frame_items.clear();
     frame_.frame_chunks.clear();
-    frame_.frame_item_slots.clear();
     frame_.frame_effects.clear();
     frame_.frame_open_groups.clear();
     frame_.frame_flushed = 0U;
 }
 
 void SurfaceRoot::batch_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk, const ScaleFrame& frame,
-                              const Rect clip, const Rect local_clip, const Control* const owner) {
+                              const Rect clip, const Rect local_clip) {
     FrameBatchItem item{};
     item.kind = FrameBatchItemKind::chunk;
     item.chunk = chunk.get();
@@ -259,12 +257,10 @@ void SurfaceRoot::batch_chunk(const std::shared_ptr<const detail::DisplayChunk>&
     item.local_clip = local_clip;
     frame_.frame_items.push_back(item);
     frame_.frame_chunks.push_back(chunk);
-    const bool indexed = owner != nullptr && detail::ControlTreeAccess::indexed_by(*owner, segment_);
-    frame_.frame_item_slots.push_back(indexed ? detail::ControlTreeAccess::link_slot(*owner) : detail::tracker::Slot{});
 }
 
 void SurfaceRoot::batch_paint_item(const std::shared_ptr<const detail::DisplayChunk>& chunk, const ScaleFrame& frame,
-                                   const Rect clip, const Rect local_clip, const Control* const owner,
+                                   const Rect clip, const Rect local_clip,
                                    const std::uint32_t paint_index, const std::uint32_t level) {
     FrameBatchItem item{};
     item.kind = FrameBatchItemKind::paint_item;
@@ -276,8 +272,6 @@ void SurfaceRoot::batch_paint_item(const std::shared_ptr<const detail::DisplayCh
     item.level = level;
     frame_.frame_items.push_back(item);
     frame_.frame_chunks.push_back(chunk);
-    const bool indexed = owner != nullptr && detail::ControlTreeAccess::indexed_by(*owner, segment_);
-    frame_.frame_item_slots.push_back(indexed ? detail::ControlTreeAccess::link_slot(*owner) : detail::tracker::Slot{});
 }
 
 void SurfaceRoot::batch_window_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk) {
@@ -291,7 +285,6 @@ void SurfaceRoot::batch_window_chunk(const std::shared_ptr<const detail::Display
     item.chunk = chunk.get();
     frame_.frame_items.push_back(item);
     frame_.frame_chunks.push_back(chunk);
-    frame_.frame_item_slots.push_back(detail::tracker::Slot{});
 }
 
 void SurfaceRoot::batch_group_begin(const Rect clip, const PaintGroup& group, const bool clipped) {
@@ -309,7 +302,6 @@ void SurfaceRoot::batch_group_begin(const Rect clip, const PaintGroup& group, co
     frame_.frame_open_groups.push_back(static_cast<std::uint32_t>(frame_.frame_items.size()));
     frame_.frame_items.push_back(item);
     frame_.frame_chunks.push_back(std::shared_ptr<const detail::DisplayChunk>{});
-    frame_.frame_item_slots.push_back(detail::tracker::Slot{});
 }
 
 void SurfaceRoot::batch_group_end() {
@@ -326,7 +318,6 @@ void SurfaceRoot::batch_group_end() {
     item.skip = static_cast<std::uint32_t>(frame_.frame_items.size() + 1U);
     frame_.frame_items.push_back(item);
     frame_.frame_chunks.push_back(std::shared_ptr<const detail::DisplayChunk>{});
-    frame_.frame_item_slots.push_back(detail::tracker::Slot{});
 }
 
 void SurfaceRoot::flush_frame_batch(Painter& painter) {
@@ -335,13 +326,11 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
     if (begin >= end) {
         return;
     }
-    frame_.frame_stale.assign(end - begin, 0U);
     FrameBatch batch{};
     batch.items = std::span<const FrameBatchItem>(frame_.frame_items).subspan(begin, end - begin);
     batch.effects = std::span<const std::shared_ptr<const PaintGroupEffect>>(frame_.frame_effects);
     batch.rectangles = std::span<const Rect>(frame_.painted_rectangles);
     batch.scale = frame_.transient_recording_scale > 0.0 ? frame_.transient_recording_scale : scale_;
-    batch.stale = std::span<std::uint8_t>(frame_.frame_stale);
     batch.generated = frame_.pass.lend_generated();
     frame_.frame_flushed = end;
     // K-2: each chunk's products made for where it is drawn, before the
@@ -395,17 +384,6 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
             if (opens) {
                 frame_.pass.state_called(4U);
             }
-        }
-    }
-    // A stale prepared text drew nothing: its control is owed a
-    // description (after the call: the painter runs no control code).
-    for (std::size_t offset = 0U; offset < frame_.frame_stale.size(); ++offset) {
-        if (frame_.frame_stale[offset] == 0U) {
-            continue;
-        }
-        detail::tracker::Record* const record = segment_.record_at(frame_.frame_item_slots[begin + offset]);
-        if (record != nullptr) {
-            note_stale_prepared_text(detail::ControlTreeAccess::control_of(*record));
         }
     }
 }

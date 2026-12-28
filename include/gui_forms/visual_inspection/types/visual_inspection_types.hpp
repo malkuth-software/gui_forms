@@ -47,7 +47,6 @@ enum class VisualPaintOperation : std::uint8_t {
     // A paint group: `rect` its bounds, `scalar` its opacity.
     begin_group,
     end_group,
-    draw_prepared_text,
     // Batched marks and patterns (Painter::stroke_polyline and after).
     // `element_count` gives the batch's length; the elements themselves are
     // not copied into the snapshot.

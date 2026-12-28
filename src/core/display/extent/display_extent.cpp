@@ -221,14 +221,14 @@ Rect display_command_reach(const DisplayCommand& command, Painter& measurer, boo
         const Rect reach = marks_reach(command, known);
         return is_nothing(reach) ? Rect{} : reach;
     }
-    // State calls and prepared text have no reach of their own; they are answered after the switch.
+    // State calls have no reach of their own; they are answered after the switch.
     default:
         break;
     }
     if (state_operation(command.operation)) {
         return Rect{};
     }
-    // Prepared text and any operation not named above.
+    // Any operation not named above.
     known = false;
     return Rect{};
 }
@@ -397,10 +397,10 @@ enum class RasterCompare : std::uint8_t { digest, bytes };
 
 // The shared payloads compared by what they draw, never by identity alone:
 // a description recorded again makes new ones (a part raster composited
-// again, a material or an effect resolved again, a prepared text laid out
-// again, the marks copied again), and a check by identity would read every
-// such command as changed. Each is first compared by address (the same
-// payload draws the same) and then by value.
+// again, a material or an effect resolved again, the marks copied again),
+// and a check by identity would read every such command as changed. Each is
+// first compared by address (the same payload draws the same) and then by
+// value.
 
 // The same pixels: extent, scale and row stride, then the content digests
 // or every byte (`compare`).
@@ -483,27 +483,6 @@ bool same_marks(const std::shared_ptr<const DisplayMarks>& first,
     return same;
 }
 
-// The same laid text: the same key (document, range, fonts, scale, wrap
-// width and the generations a layout depends on) and the same bytes, under
-// the same authority. Its geometry is a function of those.
-bool same_prepared_text(const std::shared_ptr<const PreparedTextStorage>& first,
-                        const std::shared_ptr<const PreparedTextStorage>& second) noexcept {
-    if (first == second) {
-        return true;
-    }
-    if (!first || !second || !(*first).input || !(*second).input) {
-        return false;
-    }
-    const PreparedInputStorage& a = *(*first).input;
-    const PreparedInputStorage& b = *(*second).input;
-    if (!same_layout_authority((*first).authority, (*second).authority) || !same_prepared_text_key(a.key, b.key) ||
-        a.text_bytes != b.text_bytes) {
-        return false;
-    }
-    const bool same = std::equal(a.text.get(), a.text.get() + a.text_bytes, b.text.get());
-    return same;
-}
-
 // The same prepared ramp: one owner's same spans (a ramp is immutable while
 // its owner lives), or none on either.
 bool same_ramp(const DisplayCommand& first, const DisplayCommand& second) noexcept {
@@ -529,10 +508,7 @@ bool same_command(const DisplayCommand& first, const DisplayCommand& second, con
                       first.text_orientation == second.text_orientation && first.text_degrees == second.text_degrees &&
                       same_raster(first.part_raster, second.part_raster, compare) &&
                       same_material(first.surface_material, second.surface_material) &&
-                      same_prepared_text(first.prepared_text, second.prepared_text) &&
-                      same_effect(first.group_effect, second.group_effect) && same_marks(first.marks, second.marks) &&
-                      first.prepared_authority.session == second.prepared_authority.session &&
-                      first.prepared_authority.epoch == second.prepared_authority.epoch;
+                      same_effect(first.group_effect, second.group_effect) && same_marks(first.marks, second.marks);
     return same;
 }
 
@@ -717,30 +693,11 @@ std::string_view display_command_difference(const DisplayCommand& first, const D
     if (!same_material(first.surface_material, second.surface_material)) {
         return "surface material";
     }
-    if (!same_prepared_text(first.prepared_text, second.prepared_text)) {
-        if (!first.prepared_text || !second.prepared_text) {
-            return "prepared text presence";
-        }
-        if (!same_layout_authority((*first.prepared_text).authority, (*second.prepared_text).authority)) {
-            return "prepared text authority";
-        }
-        if (!(*first.prepared_text).input || !(*second.prepared_text).input) {
-            return "prepared text input";
-        }
-        if (!same_prepared_text_key((*(*first.prepared_text).input).key, (*(*second.prepared_text).input).key)) {
-            return "prepared text key";
-        }
-        return "prepared text bytes";
-    }
     if (!same_effect(first.group_effect, second.group_effect)) {
         return "group effect";
     }
     if (!same_marks(first.marks, second.marks)) {
         return "marks";
-    }
-    if (first.prepared_authority.session != second.prepared_authority.session ||
-        first.prepared_authority.epoch != second.prepared_authority.epoch) {
-        return "prepared authority";
     }
     return "";
 }

@@ -44,7 +44,7 @@ public:
                  Rect logical_bounds, DisplayCommandList commands,
                  std::optional<Rect> opaque_cover = std::nullopt, bool opaque_cover_seamed = false,
                  std::optional<Rect> extent = std::nullopt, std::size_t state_commands = 0U,
-                 bool draws_live_surface = false, bool draws_prepared_text = false);
+                 bool draws_live_surface = false);
     // A chunk is shared, never copied or moved.
     DisplayChunk(const DisplayChunk&) = delete;
     DisplayChunk& operator=(const DisplayChunk&) = delete;
@@ -117,10 +117,8 @@ public:
     [[nodiscard]] std::size_t state_commands() const noexcept { return state_commands_; }
     // Whether it draws a live surface (its frames are drawn from the newest
     // one where the batch reaches it, and its items stay commands: a
-    // whole picture in the plan), and whether it draws a prepared text
-    // (whose authority is checked when it is described).
+    // whole picture in the plan).
     [[nodiscard]] bool draws_live_surface() const noexcept { return draws_live_surface_; }
-    [[nodiscard]] bool draws_prepared_text() const noexcept { return draws_prepared_text_; }
     // Its list of items (drawing plan, sub-plan 1), beside its commands:
     // written by the chunk's maker before the chunk is shared
     // (writable_paint_list), read-only after.
@@ -150,7 +148,6 @@ private:
     std::optional<Rect> extent_;
     std::size_t state_commands_{};
     bool draws_live_surface_{};
-    bool draws_prepared_text_{};
     PaintList paint_list_;
     std::shared_ptr<const DisplayChunk> overlay_;
     // Where it was last prepared (prepared_for); mutable: the chunk is
