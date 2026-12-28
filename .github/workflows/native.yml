@@ -1109,7 +1109,7 @@ jobs:
       # request's and main's objects. Its own family, so no build job's
       # restore key takes a shard's part for the whole.
       - uses: actions/cache/save@v4
-        if: ${{ always() }}
+        if: ${{ always() && github.event_name == 'pull_request' }}
         with:
           path: .ccache
           key: gui-shard-objects-v1-linux-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-shard${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -1937,7 +1937,7 @@ jobs:
       # request's and main's objects. Its own family, so no build job's
       # restore key takes a shard's part for the whole.
       - uses: actions/cache/save@v4
-        if: ${{ always() && steps.cold.outputs.cold == 'true' }}
+        if: ${{ always() && github.event_name == 'pull_request' && steps.cold.outputs.cold == 'true' }}
         with:
           path: .ccache
           key: gui-deployment-shard-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-shard${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -2121,7 +2121,7 @@ jobs:
       # request's and main's objects. Its own family, so no build job's
       # restore key takes a shard's part for the whole.
       - uses: actions/cache/save@v4
-        if: ${{ always() && steps.cold.outputs.cold == 'true' }}
+        if: ${{ always() && github.event_name == 'pull_request' && steps.cold.outputs.cold == 'true' }}
         with:
           path: .ccache
           key: gui-deployment-shard-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-shard${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
