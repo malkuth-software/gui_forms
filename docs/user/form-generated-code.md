@@ -237,8 +237,8 @@ settings.form:2:1: error: E812 form_generation_refused: settings.window: the for
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <user-control xmlns="urn:gui-forms:form:1" id="card" padding="group">
-  <label id="card.title" text="Volume" bounds="0 0 120 20"/>
-  <track-bar id="card.level" bounds="0 24 120 28">
+  <label id="card.title" text="Volume"/>
+  <track-bar id="card.level">
     <bind property="value" to="level"/>
   </track-bar>
 </user-control>
@@ -284,8 +284,6 @@ public:
         (*this).add_child(card_level);
         (*this).padding = gui_forms::assigned_property_value<decltype((*this).padding)>(gui_forms::BindingValue{gui_forms::Insets{.left = 12.0, .top = 12.0, .right = 12.0, .bottom = 12.0}});
         (*card_title).text = gui_forms::assigned_property_value<decltype((*card_title).text)>(gui_forms::BindingValue{std::string("Volume")});
-        (*card_title).set_property_value("bounds", gui_forms::BindingValue{gui_forms::Rect{.x = 0.0, .y = 0.0, .width = 120.0, .height = 20.0}});
-        (*card_level).set_property_value("bounds", gui_forms::BindingValue{gui_forms::Rect{.x = 0.0, .y = 24.0, .width = 120.0, .height = 28.0}});
         gui_forms::bind_form_value<gui_forms::BindingValueKind::number>(*card_level, "value", model_.level, gui_forms::PropertyBindingDirection::two_way);
     }
 
