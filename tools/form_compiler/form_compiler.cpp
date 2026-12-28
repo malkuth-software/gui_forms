@@ -28,6 +28,9 @@
 // With --control the document is a composite control (cp34): it is read,
 // checked and compiled as load_composite_definition does, and the header
 // holds a CompositeControl class embedding it (control_generator.hpp).
+// A lock beside the document (<document.control>.lock, control_lock.hpp)
+// is checked against its model first: a renamed or removed name, or a
+// changed kind, within the locked major version is E923.
 //
 // Each --type adds an application type the document may name:
 // "<name>,<C++ class>,<registry base type>,<header>" (add_application_type
@@ -56,6 +59,7 @@
 
 #include "../../src/core/control_language/composite_definition/composite_definition.hpp"
 #include "../../src/core/control_language/control_generator/control_generator.hpp"
+#include "../../src/core/control_language/control_lock/control_lock.hpp"
 #include "../../src/core/control_language/control_model/control_model.hpp"
 #include "../../src/core/form_language/form_generator/form_generator.hpp"
 #include "../../src/core/form_language/form_model/form_model.hpp"
@@ -340,6 +344,18 @@ bool generate_control(const Arguments& arguments, const ThemeSource& source, For
     if (read != gui_forms::control_language::ControlModelOutcome::model_built) {
         print_diagnostics(diagnostics);
         return false;
+    }
+    // The type's lock, committed beside the document (`<name>.control.lock`,
+    // control_lock.hpp): a model that breaks its contract is refused (E923).
+    const std::string lock_path = arguments.input + ".lock";
+    const std::optional<std::string> lock = read_file(lock_path);
+    if (lock) {
+        const gui_forms::control_language::ControlLockOutcome locked =
+            gui_forms::control_language::check_control_lock(model, *lock, lock_path, diagnostics);
+        if (locked == gui_forms::control_language::ControlLockOutcome::violated) {
+            print_diagnostics(diagnostics);
+            return false;
+        }
     }
     const std::shared_ptr<const gui_forms::CompositeDefinition> definition =
         gui_forms::control_language::compile_composite_definition(source, syntax, model, std::move(schema),

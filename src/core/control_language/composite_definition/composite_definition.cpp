@@ -193,6 +193,31 @@ BindingValueKind binding_kind_of(const ControlPropertyKind kind) noexcept {
     }
 }
 
+// The kind a property of `kind` takes, for an alias: the kind of its
+// target. A target whose kind no document writes (an object or a
+// collection) is reached as text, as before.
+ControlPropertyKind control_kind_of(const BindingValueKind kind) noexcept {
+    switch (kind) {
+    case BindingValueKind::boolean: return ControlPropertyKind::boolean;
+    case BindingValueKind::number: return ControlPropertyKind::number;
+    case BindingValueKind::signed_integer: return ControlPropertyKind::signed_integer;
+    case BindingValueKind::unsigned_integer: return ControlPropertyKind::unsigned_integer;
+    case BindingValueKind::enumeration: return ControlPropertyKind::enumeration;
+    case BindingValueKind::color: return ControlPropertyKind::color;
+    case BindingValueKind::font: return ControlPropertyKind::font;
+    case BindingValueKind::image: return ControlPropertyKind::image;
+    case BindingValueKind::size: return ControlPropertyKind::size;
+    case BindingValueKind::point: return ControlPropertyKind::point;
+    case BindingValueKind::rectangle: return ControlPropertyKind::rectangle;
+    case BindingValueKind::insets: return ControlPropertyKind::insets;
+    case BindingValueKind::text:
+    case BindingValueKind::null:
+    case BindingValueKind::object:
+    case BindingValueKind::collection:
+    default: return ControlPropertyKind::text;
+    }
+}
+
 // A hex digit's value, or 16 when character is not one.
 std::uint32_t hex_nibble(const char character) noexcept {
     if (character >= '0' && character <= '9') {
@@ -379,6 +404,11 @@ private:
 
     void parse(const std::string& text, CompositeExpression& expression, const ControlSource& where,
                const std::string& rule);
+    // The calls of a command's `run` or a drag's `preview`: a set, toggle
+    // or step of a property the composite does not declare (a base type's,
+    // or none) would do nothing at run time, so it is refused, as the
+    // action element's is (E999).
+    void check_calls(const CompositeExpression& calls, const ControlSource& where, const std::string& rule);
     [[nodiscard]] std::optional<std::size_t> property_index(std::string_view name) const noexcept;
     [[nodiscard]] std::optional<std::size_t> command_index(std::string_view name) const noexcept;
     [[nodiscard]] std::optional<std::size_t> event_index(std::string_view name) const noexcept;
@@ -481,7 +511,10 @@ void DefinitionCompiler::compile_properties() {
             descriptor.kind = (*aliased).kind;
             descriptor.enumeration = (*aliased).enumeration;
             descriptor.default_value = (*aliased).default_value;
-            made.kind = ControlPropertyKind::text;
+            // The alias reads and writes its target, so it has the target's
+            // kind: a generated accessor and a rule's set convert as the
+            // target does (a bool target's read_ is a bool, not "").
+            made.kind = control_kind_of((*aliased).kind);
             made.descriptor = std::move(descriptor);
             continue;
         }
@@ -534,6 +567,7 @@ void DefinitionCompiler::compile_events_and_commands() {
         made.semantic_action = written.semantic_action;
         parse(written.enabled, made.enabled, written.source, written.name);
         parse(written.run, made.run, written.source, written.name);
+        check_calls(made.run, written.source, written.name);
         definition_.commands.push_back(std::move(made));
     }
 }
@@ -630,6 +664,7 @@ void DefinitionCompiler::compile_parts() {
         made_drag.maps_to = *target;
         parse(drag.range, made_drag.range, drag.source, written.name);
         parse(drag.preview, made_drag.preview, drag.source, written.name);
+        check_calls(made_drag.preview, drag.source, written.name);
         if (!drag.keyboard.empty()) {
             const std::optional<CompositeKeyGesture> gesture = composite_key_gesture(drag.keyboard);
             if (gesture) {
@@ -936,14 +971,15 @@ void DefinitionCompiler::compile_focus_and_semantics() {
         const ControlFocus& written = *model_.focus;
         definition_.focus.target = written.target;
         definition_.focus.child = written.child;
-        definition_.focus.tab_stop = written.tab_stop || written.target == ControlFocusTarget::self;
+        // The model already defaults a self target's tab stop to yes; a
+        // written `tab-stop="no"` is kept.
+        definition_.focus.tab_stop = written.tab_stop;
         if (!written.visible_cue.empty()) {
             definition_.focus.visible_cue = part_index(written.visible_cue);
         }
-        if (written.mnemonic.starts_with("property(") && written.mnemonic.ends_with(")")) {
-            const std::string_view inside =
-                std::string_view(written.mnemonic).substr(9U, written.mnemonic.size() - 10U);
-            definition_.focus.mnemonic = property_index(inside);
+        // The model keeps the property's name, without `property(...)`.
+        if (!written.mnemonic.empty()) {
+            definition_.focus.mnemonic = property_index(written.mnemonic);
         }
     }
     if (!model_.semantics) {
@@ -1151,6 +1187,27 @@ void DefinitionCompiler::parse(const std::string& text, CompositeExpression& exp
     // mismatch, reported rather than run.
     expression.parsed.clear();
     refuse(where, rule, "the expression '" + text + "' does not parse: " + result.detail);
+}
+
+void DefinitionCompiler::check_calls(const CompositeExpression& calls, const ControlSource& where,
+                                     const std::string& rule) {
+    for (const ExpressionNodeIndex term : calls.parsed.terms) {
+        const ExpressionNode& node = calls.parsed.nodes[term.value];
+        if (node.kind != ExpressionNodeKind::call || node.argument_count == 0U) {
+            continue;
+        }
+        const bool writes = node.text == "set" || node.text == "toggle" || node.text == "step";
+        if (!writes) {
+            continue;
+        }
+        const ExpressionNode& named = calls.parsed.nodes[calls.parsed.arguments[node.first_argument].value];
+        const bool self = named.kind == ExpressionNodeKind::self_reference;
+        const std::string_view target = self ? std::string_view(named.member) : std::string_view(named.text);
+        if (!property_index(target)) {
+            refuse(where, rule, node.text + "(" + std::string(target) +
+                                    "): the call's property is not one the composite declares");
+        }
+    }
 }
 
 std::optional<std::size_t> DefinitionCompiler::property_index(const std::string_view name) const noexcept {
