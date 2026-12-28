@@ -3130,6 +3130,190 @@ def web_startup():
     s.out('web-startup.svg', 'The page start: build-time work, the parallel start of the page, and the program\'s first frame')
 
 
+
+# ================================================================ the languages (form-language.md, theme-reference/)
+@figure
+def language_pipeline():
+    s = Svg()
+    y = s.header('Where each document is checked',
+                 'The build reports every defect together, with file, line and column; a few are known only when the control is made.')
+    y += 10
+    y = s.begin_band(y, 'YOU WRITE', col=INK)
+    w3 = (R - L - 24 - 2 * 12) / 3
+    docs = [s.node(L + 12 + i * (w3 + 12), y, w3, t, sub, col, None, mono=False) for i, (t, sub, col) in enumerate([
+        ('settings.form', ['urn:gui-forms:form:1: objects, properties, bindings, layout declarations'], ACC),
+        ('stepper.control', ['urn:gui-forms:control:1: a composite control and its behavior'], PUR),
+        ('a theme package', ['CSS-family sheets: palette, rules, motion'], GRN)])]
+    hb = max(d.b for d in docs)
+    b1 = s.end_band(hb + 12)
+    y = b1 + 46
+    y = s.begin_band(y, 'THE BUILD CHECKS', col=INK, at_bottom=True)
+    chk = [s.node(L + 12 + i * (w3 + 12), y, w3, t, sub, col, None) for i, (t, sub, col) in enumerate([
+        ('form compiler', ['grammar, names, values, bindings: E801 to E830, E999', 'writes <stem>_form.hpp'], ACC),
+        ('form compiler --control', ['declarations, expressions, cross-checks: E900 to E925, W950', 'writes the composite class'], PUR),
+        ('theme check', ['lexical, structure, selectors, values: E101 to E701, E999, W codes', 'compiles or bakes the package'], GRN)])]
+    for d, c, col in zip(docs, chk, (ACC, PUR, GRN)):
+        s.writes([(d.cx, d.b), (d.cx, c.y)], col)
+    b2 = s.end_band(max(c.b for c in chk) + 12)
+    y = b2 + 46
+    y = s.begin_band(y, 'WHEN THE CONTROL IS MADE', col=INK, at_bottom=True)
+    run = s.node(L + 12, y, R - L - 24, 'initialize_component, or the generated window\'s constructor',
+                 ['makes each object, sets its properties in document order, reads style and item-style (refused: E811), '
+                  'binds the sources (refused: E819)'], ACC)
+    s.writes([(chk[0].r - 24, chk[0].b), (chk[0].r - 24, run.y)], ACC)
+    s.writes([(chk[1].r - 24, chk[1].b), (chk[1].r - 24, run.y)], PUR)
+    b3 = s.end_band(run.b + 12)
+    y = b3 + 22
+    y = s.para(L, y, 'A theme reaches the controls through the application\'s theme, not through the form: a form names '
+               'each object\'s role with classes, and the theme selects them.') + 6
+    s.h = y - 6
+    s.out('language-pipeline.svg', 'Form, control and theme documents: what the build checks and what is checked when the control is made')
+
+
+@figure
+def theme_declaration_classes():
+    s = Svg()
+    y = s.header('How the theme compiler reads a declaration\'s name',
+                 'Asked in order, first match wins. Green: compiled. Amber: dropped with a warning, the sheet survives. '
+                 'Red: an error, the theme is refused.')
+    y += 12
+    qw = 330
+    ow = R - L - qw - 40
+    ox = L + qw + 40
+    steps = [
+        ('starts with --', 'a custom property', GRN),
+        ('primitive, opacity, scale, translate, mix-blend-mode, isolation', 'an engine property', GRN),
+        ('font, effect, effect-primary, effect-secondary', 'a text role or an effect', GRN),
+        ('backdrop, backdrop-filter, band-*', 'a surface property (window, popup)', GRN),
+        ('in the material table', 'a material or recipe property', GRN),
+        ('a transition or animation property', 'motion', GRN),
+        ('another background-, border-, mask-, outline- or transition- name', 'E999: the theme is refused', RED),
+        ('a CSS name the language leaves out (width, padding, grid-*, transform-origin...)', 'W107: the declaration is dropped', AMB),
+        ('a parameter of the primitive this rule selects', 'a primitive parameter', GRN),
+        ('anything else', 'W101: the declaration is dropped', AMB),
+    ]
+    prev = None
+    for q, o, col in steps:
+        qb = s.node(L, y, qw, '', [q], INK, 40, subcol=INK)
+        ob = s.node(ox, qb.y, ow, o, [], col, qb.h)
+        s.writes([(qb.r, qb.cy), (ob.x, qb.cy)], col)
+        if prev is not None:
+            s.writes([(L + 24, prev), (L + 24, qb.y)], MUTED)
+        prev = qb.b
+        y = qb.b + 14
+    y += 8
+    y = s.para(L, y, 'A left-out CSS name is still a parameter when the rule\'s primitive has a parameter of that name '
+               '(width, margin-x). A name a step admits can still be refused for its value (E4xx), its place (W107 in :root '
+               'or on a surface) or its primitive (E402).') + 6
+    s.h = y - 6
+    s.out('theme-declaration-classes.svg', 'The order in which the theme compiler classifies a declaration name, and what happens to each class')
+
+
+@figure
+def theme_cascade():
+    s = Svg()
+    y = s.header('The theme cascade, lowest first',
+                 'A higher level wins whatever the specificity; within one level the more specific selector wins, then the later rule.')
+    y += 10
+    levels = [
+        ('built_in', 'the built-in recipe: no rule writes it', LINE),
+        ('base_sheet', 'the GUI.Forms base sheet', ACC),
+        ('user_theme', 'the user\'s theme', TEAL),
+        ('theme_sheet', 'every rule of the program\'s package', GRN),
+        ('class_rule', 'rules written as C++ data', PUR),
+        ('stable_id_rule', 'rules written as C++ data', PUR),
+        ('inline_style', 'a control\'s own style', ORG),
+        ('important_base_sheet', '!important in the base sheet', ACC),
+        ('important_user_theme', '!important in the user\'s theme', TEAL),
+        ('important_theme_sheet', '!important in the package', GRN),
+        ('forced_high_contrast', 'the engine\'s high-contrast pass', RED),
+        ('important_inline_style', '!important in a control\'s own style', ORG),
+    ]
+    bw = 230
+    rows = []
+    for name, what, col in reversed(levels):
+        b = s.node(L, y, bw, name, [], col, 34, mono=True)
+        s.text(L + bw + 16, b.cy + 5, what, SZ, INK)
+        rows.append(b)
+        y = b.b + 6
+    s.poly([(L + bw + 6, rows[-1].b), (L + bw + 6, rows[0].y)], INK, 1.6)
+    y += 16
+    y = s.para(L, y, 'While forced high contrast is on, every color is the pass\'s: only important inline declarations '
+               'that are not colors stand above it.') + 6
+    y = s.para(L, y, 'Nothing inherits by default: each part resolves from its own matching rules over its built-in recipe. '
+               'color: inherit and font: inherit are the two ways to take a parent\'s value.') + 6
+    s.h = y - 6
+    s.out('theme-cascade.svg', 'The twelve cascade levels of a GUI.Forms theme, lowest first, with what writes each')
+
+
+@figure
+def theme_selector_anatomy():
+    s = Svg()
+    y = s.header('A theme selector, piece by piece',
+                 'Every rule names one part of one kind of control. Specificity counts ids, then classes and states, then types and parts.')
+    y += 20
+    parts = [('#settings\\.root', 'an ancestor: id', ACC, 'ids 1'),
+             ('>', 'child', MUTED, ''),
+             ('button', 'the control type', GRN, 'types 1'),
+             ('.primary', 'a class', PUR, 'classes 1'),
+             ('::part(face)', 'the part', GRN, 'types 1'),
+             (':hover', 'a state', PUR, 'classes 1')]
+    size = 17
+    full = ''.join(t for t, *_ in parts).replace('>', ' > ')
+    total = tw(full, size, mono=True)
+    x0 = (L + R - total) / 2
+    base = y + 20
+    s.text(x0, base, full, size, INK, 'start', True, True)
+    x = x0
+    k = 0
+    for t, lab, col, spec in parts:
+        piece = ' > ' if t == '>' else t
+        w = tw(piece, size, mono=True)
+        if col != MUTED:
+            s.poly([(x + 2, base + 10), (x + w - 2, base + 10)], col, 2.4, arrow=False, check=False)
+            ly = base + 32 + (k % 2) * 44
+            s.labels(x + w / 2, ly, [lab, spec], col, 'middle')
+            k += 1
+        x += w
+    y = base + 120
+    y = s.para(L, y, 'Specificity (1, 2, 2). :where() counts nothing; :is() and :not() count as their most specific '
+               'argument. At most 8 ancestors; an ancestor holds a type, an id, classes or *.') + 6
+    s.h = y - 6
+    s.out('theme-selector-anatomy.svg', 'A theme selector broken into ancestor, combinator, type, class, part and state, with its specificity')
+
+
+@figure
+def theme_filter_stages():
+    s = Svg()
+    y = s.header('The order a material draws its filter',
+                 'The material draws a filter in these stages, left to right. Most orders are admitted; the filter entry lists the refused ones.')
+    y += 14
+    w4 = (R - L - 3 * 24) / 4
+    stages = [('color stages', ['brightness, contrast, grayscale, hue-rotate, invert, opacity, saturate, sepia, fill'], ACC),
+              ('color table', ['duotone, tritone or an @filter; one only'], PUR),
+              ('drop shadow', ['drawn beneath the part; one only'], GRN),
+              ('blur', ['blur()'], TEAL)]
+    hh = max(len(wrap(t, w4 - 18, SZ, True)) * 18 + sum(len(wrap(x_, w4 - 18)) for x_ in sub) * LH + 12 for t, sub, _ in stages)
+    bs = [s.node(L + i * (w4 + 24), y, w4, t, sub, col, hh) for i, (t, sub, col) in enumerate(stages)]
+    for a_, b_ in zip(bs, bs[1:]):
+        s.writes([(a_.r, a_.cy), (b_.x, b_.cy)], INK)
+    y = max(b.b for b in bs) + 30
+    y = s.para(L, y, 'Refused, E405 (the filter entry lists every case):',
+               R - L, SZ, RED, True) + 8
+    w2 = (R - L - 12) / 2
+    refused = ['drop-shadow() after blur()', 'opacity() after drop-shadow()',
+               'saturate() after duotone()', 'a second drop-shadow()']
+    for k, t in enumerate(refused):
+        b = s.node(L + (k % 2) * (w2 + 12), y, w2, '', [t], RED, 36, subcol=INK, dash='5 4', sw=1.2)
+        if k % 2:
+            y = b.b + 10
+    y += 8
+    y += 6
+    y = s.para(L, y, 'filter: saturate(0.6) drop-shadow(0 1px 2px #00000060) brightness(1.1) is admitted: a per-channel color '
+               'stage after the shadow (brightness, contrast, invert) recolors the shadow too.') + 6
+    s.h = y - 6
+    s.out('theme-filter-stages.svg', 'The four stages a material draws its filter in, and the orders the compiler refuses')
+
 if __name__ == '__main__':
     import sys
     for name, fn in FIGS.items():

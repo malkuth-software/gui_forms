@@ -62,8 +62,8 @@ area, which the program declares with `Window::declare_band`. It takes its look 
 | Property | Values | Default |
 |---|---|---|
 | `band-width` | one length, 0 to 32px; the window's own width wins, and the band is snapped to whole device pixels | |
-| `band-color` | the rest color | transparent, so a resting band shows the window's base |
-| `band-lit-color` | the lit color | the window's focus-ring color |
+| `band-color` | the rest color, a color literal or a `role()`; a named color keyword (`red`, `transparent`) is refused (E402) | transparent, so a resting band shows the window's base |
+| `band-lit-color` | the lit color, in the same forms as `band-color` | the window's focus-ring color |
 | `band-effect` | `none`, or `flash`: a lit band flashes, at most twice a second | |
 
 Each property comes from the last matching rule that sets it. A CSS-wide keyword is an

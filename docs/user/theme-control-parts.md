@@ -3,7 +3,8 @@
 
 Some GUI.Forms controls read theme properties no other control reads: dials, progress
 stripes, the node canvas's parts, and stock hooks such as an indicator lamp's lens. Each
-is set on a control or one of its named parts, never on a role. The general properties
+is set on a control or one of its named parts, never on a role; `ring-style` is set on a
+control or a family only. The general properties
 are in [Theme properties](theme-properties.md).
 
 ## Dials and overlays
@@ -87,7 +88,7 @@ and full, steady under reduced motion. A theme lights a danger key with a glow p
 over its face:
 
 ```css
-button::part(face):state(danger) { glow: #e2412c 5px; glow-placement: over }
+button::part(face):state(danger) { glow: #e2412c 3px 2px; glow-placement: over }
 ```
 
 ## The node canvas

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 286" width="680" height="286" font-family="Portsmouth, sans-serif" role="img" aria-label="A theme selector broken into ancestor, combinator, type, class, part and state, with its specificity"><defs></defs><rect width="680" height="286" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">A theme selector, piece by piece</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Every rule names one part of one kind of control. Specificity counts ids, then classes</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">and states, then types and parts.</text>
+<text x="95.6" y="130.0" font-family="Portsmouth Mono, monospace" font-size="17" fill="#1f2328" font-weight="700">#settings\.root &gt; button.primary::part(face):hover</text>
+<polyline points="97.6,140.0 240.2,140.0" fill="none" stroke="#0b57d0" stroke-width="2.4"/>
+<rect x="110.9" y="150.0" width="116.0" height="17" fill="#ffffff"/>
+<text x="168.9" y="162.0" font-size="14" fill="#0b57d0" text-anchor="middle">an ancestor: id</text>
+<rect x="148.0" y="168.0" width="41.9" height="17" fill="#ffffff"/>
+<text x="168.9" y="180.0" font-size="14" fill="#0b57d0" text-anchor="middle">ids 1</text>
+<polyline points="273.6,140.0 328.2,140.0" fill="none" stroke="#1a7f37" stroke-width="2.4"/>
+<rect x="239.3" y="194.0" width="123.2" height="17" fill="#ffffff"/>
+<text x="300.9" y="206.0" font-size="14" fill="#1a7f37" text-anchor="middle">the control type</text>
+<rect x="271.9" y="212.0" width="58.0" height="17" fill="#ffffff"/>
+<text x="300.9" y="224.0" font-size="14" fill="#1a7f37" text-anchor="middle">types 1</text>
+<polyline points="332.2,140.0 406.4,140.0" fill="none" stroke="#8250df" stroke-width="2.4"/>
+<rect x="340.7" y="150.0" width="57.3" height="17" fill="#ffffff"/>
+<text x="369.3" y="162.0" font-size="14" fill="#8250df" text-anchor="middle">a class</text>
+<rect x="333.2" y="168.0" width="72.3" height="17" fill="#ffffff"/>
+<text x="369.3" y="180.0" font-size="14" fill="#8250df" text-anchor="middle">classes 1</text>
+<polyline points="410.4,140.0 523.7,140.0" fill="none" stroke="#1a7f37" stroke-width="2.4"/>
+<rect x="435.3" y="194.0" width="63.5" height="17" fill="#ffffff"/>
+<text x="467.1" y="206.0" font-size="14" fill="#1a7f37" text-anchor="middle">the part</text>
+<rect x="438.1" y="212.0" width="58.0" height="17" fill="#ffffff"/>
+<text x="467.1" y="224.0" font-size="14" fill="#1a7f37" text-anchor="middle">types 1</text>
+<polyline points="527.7,140.0 582.4,140.0" fill="none" stroke="#8250df" stroke-width="2.4"/>
+<rect x="526.7" y="150.0" width="56.6" height="17" fill="#ffffff"/>
+<text x="555.0" y="162.0" font-size="14" fill="#8250df" text-anchor="middle">a state</text>
+<rect x="518.9" y="168.0" width="72.3" height="17" fill="#ffffff"/>
+<text x="555.0" y="180.0" font-size="14" fill="#8250df" text-anchor="middle">classes 1</text>
+<text x="20.0" y="250.0" font-size="14" fill="#57606a">Specificity (1, 2, 2). :where() counts nothing; :is() and :not() count as their most</text>
+<text x="20.0" y="268.0" font-size="14" fill="#57606a">specific argument. At most 8 ancestors; an ancestor holds a type, an id, classes or *.</text>
+</svg>
