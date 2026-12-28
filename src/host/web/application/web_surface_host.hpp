@@ -9,6 +9,7 @@
 #include "../../surface/manager/surface_host.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <span>
@@ -90,14 +91,20 @@ namespace gui_forms::host::web_detail {
 // nothing while the presenter has not started (it reads the record then).
 void ring_presenter() noexcept;
 
-// A memory census for a test (gfMemory), 14 doubles (web_host.cpp's
-// web_memory_census_doubles): out[0..9] are the linear memory's size, the
+// The census's length in doubles, in every web build, defined here only:
+// the caller's buffer (gfMemory in web_host.js, the site's embeds.js) holds
+// this many, which the page reads through gf_web_memory_census_length.
+inline constexpr std::size_t web_memory_census_doubles = 16U;
+
+// A memory census for a test (gfMemory), web_memory_census_doubles
+// doubles: out[0..9] are the linear memory's size, the
 // break, the static data's end, four heap figures, the surface's bytes, a
 // thread's default stack, and 1 when the heap figures are STXlib's
 // allocator's (held, free-listed and reserved bytes, free ranges) or 0 when
 // they are dlmalloc's (arena, mapped, in use and free bytes); out[10..13]
 // are the fixed region's budget, span, committed and peak committed bytes,
-// or zeros where the build has no fixed region.
+// and out[14..15] its bytes in use now and at most (committed less the
+// allocator's idle units), or zeros where the build has no fixed region.
 void web_memory_census(double* out) noexcept;
 
 // Notes that the page posted an input record (the frame-record ring's

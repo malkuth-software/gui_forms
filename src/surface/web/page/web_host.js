@@ -857,15 +857,17 @@ addToLibrary({
       // is the high-water mark), the break, the static data, the heap's
       // figures (STXlib's allocator's where malloc is STXlib's, v[9] = 1;
       // dlmalloc's otherwise), the fixed region where the build has one
-      // (v[10..13]: budget, span, committed, peak committed; v[10] = 0
-      // otherwise), the threads, and, with `scan`, the 64 KiB pages above the
-      // static data that hold any nonzero byte (an upper bound of what is
-      // live: STXlib zeroes what it reserves and decommits), per 64 MiB.
-      // The census is 14 doubles (web_host.cpp's web_memory_census_doubles).
+      // (v[10..15]: budget, span, committed, peak committed, in use, peak in
+      // use; v[10] = 0 otherwise), the threads, and, with `scan`, the 64 KiB
+      // pages above the static data that hold any nonzero byte (an upper
+      // bound of what is live: STXlib zeroes what it reserves and
+      // decommits), per 64 MiB. The census's length is the program's
+      // (gf_web_memory_census_length; web_surface_host.hpp).
       window.gfMemory = (scan) => {
-        const out = _malloc(14 * 8);
+        const length = _gf_web_memory_census_length();
+        const out = _malloc(length * 8);
         _gf_web_memory_census(out);
-        const v = Array.from(HEAPF64.subarray(out >> 3, (out >> 3) + 14));
+        const v = Array.from(HEAPF64.subarray(out >> 3, (out >> 3) + length));
         _free(out);
         const mib = (x) => +(x / 1048576).toFixed(1);
         const heap = v[9] === 1
@@ -879,7 +881,7 @@ addToLibrary({
                          hardwareConcurrency: navigator.hardwareConcurrency || 0 });
         if (v[10] > 0) {
           census.fixedRegion = { budgetMiB: mib(v[10]), spanMiB: mib(v[11]), committedMiB: mib(v[12]),
-                                 peakMiB: mib(v[13]) };
+                                 peakMiB: mib(v[13]), inUseMiB: mib(v[14]), peakInUseMiB: mib(v[15]) };
         }
         // Each thread's stack: its size, and how deep it has been written
         // (the lowest nonzero word above its low end: an upper bound, since

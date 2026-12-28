@@ -129,12 +129,6 @@ void ring_presenter() noexcept {
 #endif
 }
 
-#if defined(__EMSCRIPTEN__)
-// The census's length in doubles, in every web build: the caller's buffer
-// (gfMemory in web_host.js) holds exactly this many.
-constexpr std::size_t web_memory_census_doubles = 14U;
-#endif
-
 void web_memory_census(double* out) noexcept {
 #if defined(__EMSCRIPTEN__)
     // Linear memory and its break; the heap's figures; the surface; the
@@ -174,13 +168,16 @@ void web_memory_census(double* out) noexcept {
     out[7] = static_cast<double>(present_record.width) * static_cast<double>(present_record.height) * 4.0;
     out[8] = static_cast<double>(stack);
 #if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
-    // out[10..13]: STXlib's fixed block, its span, what is committed now
-    // and the most ever committed.
+    // out[10..15]: STXlib's fixed block, its span, what is committed now
+    // and the most ever committed, and what is in use now and at most
+    // (committed less the allocator's idle units, fixed_region.hpp).
     const stxlib::FixedRegionUsage region = stxlib::fixed_region_usage();
     out[10] = static_cast<double>(region.budget);
     out[11] = static_cast<double>(region.span);
     out[12] = static_cast<double>(region.committed);
     out[13] = static_cast<double>(region.committed_peak);
+    out[14] = static_cast<double>(region.in_use);
+    out[15] = static_cast<double>(region.in_use_peak);
 #endif
 #else
     static_cast<void>(out);
