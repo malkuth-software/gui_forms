@@ -227,8 +227,4 @@ void flush_picture_decodes(PictureDecodeHold& held) noexcept {
     jobs.clear();
 }
 
-void destroy_picture_decode_hold(PictureDecodeHold* const held) noexcept {
-    delete held;
-}
-
 } // namespace gui_forms::detail

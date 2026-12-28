@@ -10467,6 +10467,15 @@ void destroy_frame_plan(FramePlan* const plan) noexcept {
     delete plan;
 }
 
+// Beside the root that makes the hold (request_picture_decode) and under
+// the declaration surface_root.hpp gives, so the definition is that
+// declaration's symbol on every ABI (MSVC's mangles a pointer parameter's
+// top-level const, so a definition that sees no declaration may name
+// another).
+void destroy_picture_decode_hold(PictureDecodeHold* held) noexcept {
+    delete held;
+}
+
 } // namespace detail
 
 namespace {
