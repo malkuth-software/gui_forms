@@ -271,8 +271,9 @@ bool well_formed_utf8(std::string_view text) noexcept {
         if (rest.size() < count) {
             return false;
         }
-        for (const char continuation : rest.substr(1U, count - 1U)) {
-            const unsigned char next = static_cast<unsigned char>(continuation);
+        // rest.size() >= count was checked above, so each index is in range.
+        for (std::size_t at = 1U; at < count; ++at) {
+            const unsigned char next = static_cast<unsigned char>(rest[at]);
             if ((next & 0xc0U) != 0x80U) {
                 return false;
             }
