@@ -18,6 +18,10 @@ styles. The rest of the language:
 - [Perceptual depth checks](theme-depth-checks.md);
 - [User themes](user-themes.md).
 
+The [theme reference](theme-reference/index.md) is the exact catalog: one entry for each
+at-rule, selector, value form, palette role, property, primitive and diagnostic, with
+compiled examples.
+
 The conformance corpus, `tests/theme_language/conformance/` in the
 `malkuth-software/gui_forms_tests` repository, holds compiled examples of these pages' forms with their expected results; its coverage
 table, `COVERAGE.tsv`, lists each form it covers and its example.

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 762" width="680" height="762" font-family="Portsmouth, sans-serif" role="img" aria-label="The order in which the theme compiler classifies a declaration name, and what happens to each class"><defs><marker id="a1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="a57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="acf222e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/></marker><marker id="a9a6700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6700"/></marker></defs><rect width="680" height="762" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">How the theme compiler reads a declaration&#x27;s name</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Asked in order, first match wins. Green: compiled. Amber: dropped with a warning, the</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">sheet survives. Red: an error, the theme is refused.</text>
+<rect x="20.0" y="102.0" width="330.0" height="40.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="127.0" font-size="14" fill="#1f2328" text-anchor="middle">starts with --</text>
+<rect x="390.0" y="102.0" width="270.0" height="40.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="525.0" y="127.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">a custom property</text>
+<polyline points="350.0,122.0 390.0,122.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<rect x="20.0" y="156.0" width="330.0" height="48.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="176.0" font-size="14" fill="#1f2328" text-anchor="middle">primitive, opacity, scale, translate,</text>
+<text x="185.0" y="194.0" font-size="14" fill="#1f2328" text-anchor="middle">mix-blend-mode, isolation</text>
+<rect x="390.0" y="156.0" width="270.0" height="48.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="525.0" y="185.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">an engine property</text>
+<polyline points="350.0,180.0 390.0,180.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<polyline points="44.0,142.0 44.0,156.0" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a57606a)"/>
+<rect x="20.0" y="218.0" width="330.0" height="48.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="238.0" font-size="14" fill="#1f2328" text-anchor="middle">font, effect, effect-primary,</text>
+<text x="185.0" y="256.0" font-size="14" fill="#1f2328" text-anchor="middle">effect-secondary</text>
+<rect x="390.0" y="218.0" width="270.0" height="48.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="525.0" y="247.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">a text role or an effect</text>
+<polyline points="350.0,242.0 390.0,242.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<polyline points="44.0,204.0 44.0,218.0" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a57606a)"/>
+<rect x="20.0" y="280.0" width="330.0" height="40.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="305.0" font-size="14" fill="#1f2328" text-anchor="middle">backdrop, backdrop-filter, band-*</text>
+<rect x="390.0" y="280.0" width="270.0" height="48.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="525.0" y="300.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">a surface property (window,</text>
+<text x="525.0" y="318.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">popup)</text>
+<polyline points="350.0,300.0 390.0,300.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<polyline points="44.0,266.0 44.0,280.0" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a57606a)"/>
+<rect x="20.0" y="334.0" width="330.0" height="40.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="359.0" font-size="14" fill="#1f2328" text-anchor="middle">in the material table</text>
+<rect x="390.0" y="334.0" width="270.0" height="40.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="525.0" y="359.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">a material or recipe property</text>
+<polyline points="350.0,354.0 390.0,354.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<polyline points="44.0,320.0 44.0,334.0" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a57606a)"/>
+<rect x="20.0" y="388.0" width="330.0" height="40.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="413.0" font-size="14" fill="#1f2328" text-anchor="middle">a transition or animation property</text>
+<rect x="390.0" y="388.0" width="270.0" height="40.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="525.0" y="413.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">motion</text>
+<polyline points="350.0,408.0 390.0,408.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<polyline points="44.0,374.0 44.0,388.0" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a57606a)"/>
+<rect x="20.0" y="442.0" width="330.0" height="48.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="462.0" font-size="14" fill="#1f2328" text-anchor="middle">another background-, border-, mask-,</text>
+<text x="185.0" y="480.0" font-size="14" fill="#1f2328" text-anchor="middle">outline- or transition- name</text>
+<rect x="390.0" y="442.0" width="270.0" height="48.0" rx="6" fill="#ffffff" stroke="#cf222e" stroke-width="1.6"/>
+<text x="525.0" y="471.0" font-size="14" fill="#cf222e" text-anchor="middle" font-weight="700">E999: the theme is refused</text>
+<polyline points="350.0,466.0 390.0,466.0" fill="none" stroke="#cf222e" stroke-width="1.6" marker-end="url(#acf222e)"/>
+<polyline points="44.0,428.0 44.0,442.0" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a57606a)"/>
+<rect x="20.0" y="504.0" width="330.0" height="66.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="524.0" font-size="14" fill="#1f2328" text-anchor="middle">a CSS name the language leaves out</text>
+<text x="185.0" y="542.0" font-size="14" fill="#1f2328" text-anchor="middle">(width, padding, grid-*,</text>
+<text x="185.0" y="560.0" font-size="14" fill="#1f2328" text-anchor="middle">transform-origin...)</text>
+<rect x="390.0" y="504.0" width="270.0" height="66.0" rx="6" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="525.0" y="533.0" font-size="14" fill="#9a6700" text-anchor="middle" font-weight="700">W107: the declaration is</text>
+<text x="525.0" y="551.0" font-size="14" fill="#9a6700" text-anchor="middle" font-weight="700">dropped</text>
+<polyline points="350.0,537.0 390.0,537.0" fill="none" stroke="#9a6700" stroke-width="1.6" marker-end="url(#a9a6700)"/>
+<polyline points="44.0,490.0 44.0,504.0" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a57606a)"/>
+<rect x="20.0" y="584.0" width="330.0" height="48.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="604.0" font-size="14" fill="#1f2328" text-anchor="middle">a parameter of the primitive this rule</text>
+<text x="185.0" y="622.0" font-size="14" fill="#1f2328" text-anchor="middle">selects</text>
+<rect x="390.0" y="584.0" width="270.0" height="48.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="525.0" y="613.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">a primitive parameter</text>
+<polyline points="350.0,608.0 390.0,608.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<polyline points="44.0,570.0 44.0,584.0" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a57606a)"/>
+<rect x="20.0" y="646.0" width="330.0" height="40.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="185.0" y="671.0" font-size="14" fill="#1f2328" text-anchor="middle">anything else</text>
+<rect x="390.0" y="646.0" width="270.0" height="48.0" rx="6" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="525.0" y="666.0" font-size="14" fill="#9a6700" text-anchor="middle" font-weight="700">W101: the declaration is</text>
+<text x="525.0" y="684.0" font-size="14" fill="#9a6700" text-anchor="middle" font-weight="700">dropped</text>
+<polyline points="350.0,666.0 390.0,666.0" fill="none" stroke="#9a6700" stroke-width="1.6" marker-end="url(#a9a6700)"/>
+<polyline points="44.0,632.0 44.0,646.0" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a57606a)"/>
+<text x="20.0" y="708.0" font-size="14" fill="#57606a">A left-out CSS name is still a parameter when the rule&#x27;s primitive has a parameter of</text>
+<text x="20.0" y="726.0" font-size="14" fill="#57606a">that name (width, margin-x). A name a step admits can still be refused for its value</text>
+<text x="20.0" y="744.0" font-size="14" fill="#57606a">(E4xx), its place (W107 in :root or on a surface) or its primitive (E402).</text>
+</svg>

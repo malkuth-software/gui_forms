@@ -100,6 +100,7 @@ budget, and a part past it is drawn by the built-in recipe. Glossy keys with lit
 
 ```css
 :family(button) { background: linear-gradient(to bottom, #fbfbff, #e4e2f0); border-radius: 4px; surface-finish: 0.55; }
+@media (prefers-color-scheme: dark) { :family(button) { background: linear-gradient(to bottom, #3a3a48, #2a2a36); } }
 button:family(button)::part(face) { primitive: light-map; bake: bezel; over-material: 1; lamp-colour: #48aa32; lamp-power: 0.35; }
 button:family(button):hover::part(face) { primitive: light-map; lamp-power: 0.9; }
 ```

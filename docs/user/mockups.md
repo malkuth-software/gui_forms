@@ -141,6 +141,90 @@ data and nothing else:
 </fixture>
 ```
 
+An empty file, or one holding only white space, is an empty fixture.
+
+### Elements and attributes
+
+| Element | Where | Attributes | Required | Holds |
+|---|---|---|---|---|
+| `fixture` | the root | `xmlns="urn:gui-forms:fixture:1"`, nothing else | `xmlns` | `value`, `records`, `tree`, in any order |
+| `value` | in `fixture` | `name`, `value` | both | nothing it reads |
+| `records` | in `fixture` | `name`, `columns`, `shown-in` | `name`, `columns` | `row` |
+| `row` | in `records` | `id`, `values` | none | nothing it reads |
+| `tree` | in `fixture` | `shown-in` | `shown-in` | `item` |
+| `item` | in `tree` or `item` | `id`, `text`, `expanded` | `text` | `item` |
+
+- An attribute an element does not take is E804. A required one missing is E807.
+- An element other than those listed, where the table lists the parent's
+  children, is E802: under the root, in `records`, in `tree` and in `item`
+  (an element inside an `item` that is not an `item` is skipped with its
+  content and reported).
+- A `value` and a `row` do not read their children: an element inside one is
+  neither reported nor used.
+- No element holds text (E821).
+
+### Names and IDs
+
+- **A source's name** (`value@name`, `records@name`) is one C++ identifier:
+  ASCII letters, digits and `_`, not beginning with a digit (E807 otherwise).
+  Only the characters are checked, so a C++ keyword such as `class` is admitted.
+  It is used once across all the values and record sets (E803). A binding's
+  `to` names it.
+- **A row's `id`** is the row's stable ID. Without one it is `row-<n>`, its
+  position among the record set's rows counting from 1. It is unique within its
+  record set (E803), so two record sets may each have a `row-1`; an `id`
+  written `row-2` on the first row collides with the second row's default.
+- **An item's `id`** is the item's stable ID. Without one it is `item-<n>`,
+  counting every item of the fixture in document order from 1, across all
+  trees. It is unique across the whole fixture (E803).
+
+### Columns
+
+`columns` is a list, written as a form's list is: items separated by white
+space, an item that holds white space quoted. Each item is a column:
+
+```text
+column = name [ ":" kind ]
+kind   = "text" | "boolean" | "integer" | "number"
+```
+
+A column without a kind is `text`. A column name is any non-empty text
+before the first `:`; it is not held to the identifier rule, but a binding's
+`field` names it, so write an identifier. Two columns whose names differ only
+in ASCII letter case are one name written twice. An empty name, an unknown
+kind, and a repeated name are E807
+(`a column is name or name:text, name:boolean, name:integer or name:number, once`).
+
+### Cells
+
+`row@values` is a list in the same form, read in column order. A row with
+fewer values than columns leaves the rest empty; more values than columns is
+E807. Each cell is read as its column's kind:
+
+| Kind | Accepted | Refused (E807) |
+|---|---|---|
+| `text` | any item | |
+| `boolean` | `true` or `false` in any letter case (`TRUE`, `False`), or `1` or `0` | `yes`, `no`, `on` |
+| `integer` | an optional `-` and decimal digits, within 64-bit signed range | `+5`, `5.0`, `1e3` |
+| `number` | a finite decimal number in the C locale: `120.50`, `-3`, `.5`, `1e3`, `+2` | anything with a space inside it: `'1 200'` (quoted, so it is one item) is refused |
+
+A quoted item takes the escapes of form strings ([Forms](forms.md)); another
+escape is E815. A quote that does not close, or a closing quote not followed by
+white space, is E807.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<fixture xmlns="urn:gui-forms:fixture:1">
+  <records name="claims" columns="claim amount:number">
+    <row values="C-1043 '1 200'"/>
+  </records>
+</fixture>
+```
+
+refuses the row with E807, `column amount cannot take 1 200`.
+
+### Sources and what shows them
+
 - **`value`** is one scalar source, as a model's `Value` member would be:
   `<bind property="checked" to="autosave"/>` reads it. A `bind` without
   `field` binds only a boolean, integer or number property (a text
@@ -149,35 +233,47 @@ data and nothing else:
   the kind cannot take is refused (E819).
 - **`records`** is a record set, as a `BindingSource` would be.
   `<bind property="text" to="claims" field="claim"/>` reads the field of
-  the current record, which is the first row. `columns` lists the fields,
-  each written `name` (text) or `name:boolean`, `name:integer`,
-  `name:number`. Each `row` gives its cells in column order in `values`,
-  written as a form's list is: whitespace between items, an item that
-  holds whitespace quoted, with the escapes of [Forms](forms) inside the
-  quotes. A row with fewer values than columns leaves the rest empty. A
-  row's `id` is its stable ID, `row-1`, `row-2` and so on by default.
+  the current record, which is the first row.
 - **`shown-in`** names objects of the form by stable ID, separated by
-  whitespace, that show the rows. A data grid shows them as its data
+  white space, that show the rows. A data grid shows them as its data
   source. A list view shows them as its items: the first column is each
   item's text, the others its sub-items. A list box, a combo box or any
-  control with a text `items` collection shows the first column.
+  control with a text `items` collection shows the first column. A
+  `shown-in` that names nothing that can show it is E819.
 - **`tree`** holds the items of the tree views its `shown-in` names,
-  nested as written. An item's `id` is its stable ID (`item-1` and so on
-  by default), and `expanded="true"` opens it.
+  nested as written. `expanded` is `true` or `false`, in lowercase (E807
+  otherwise), and `true` opens the item.
 
-A name is one C++ identifier and is used once across the values and
-record sets. Every element sits directly where the example shows it, and
-no element holds text. Record sets and trees need the mockup's host to be
-in a window.
+Record sets and trees need the mockup's host to be in a window.
+
+### Handler attributes in a mockup document
+
+A mockup's form document may write `on-<interaction>` attributes, which the
+form compiler refuses (E816):
+
+- `on-<x>` is a handler only when neither the object's type nor its parent's
+  type has a property of that name: a `toggle-switch`'s `on-text` is its `on_text` property, never a
+  handler.
+- The handler's name is the attribute's value; an empty value
+  (`on-click=""`) makes it the attribute's name, `on-click`.
+- The interaction is `<x>` in snake case: `on-checked-changed` is
+  `checked_changed`. A handler is never refused. It is observed, and records
+  events, only when the object's type declares that interaction and the mockup
+  can subscribe to it (the interactions listed under [Handlers and
+  events](#handlers-and-events)); otherwise it is listed with `observed` false.
+- A handler written on a `form` root is never observed: the `form` element
+  makes no object of its own.
+
+### Refusals
 
 | Code | Refused |
 |---|---|
 | E821 | XML outside the reader's subset, a missing or wrong `xmlns`, or text inside an element |
 | E801 | a root other than `fixture` |
-| E802 | an element the format does not have |
-| E804 | an attribute the element does not have |
-| E803 | a name, or a row's or item's `id`, used twice |
-| E807 | a missing attribute, a name that is not an identifier, a column kind the format does not have, a value its column cannot take, or more values than columns |
+| E802 | an element the format does not have where it reads children |
+| E804 | an attribute the element does not have, an attribute on the root other than `xmlns` |
+| E803 | a source's name used twice, a row's `id` used twice in its record set, an item's `id` used twice in the fixture |
+| E807 | a missing attribute, a name that is not an identifier, a column the format does not have, a value its column cannot take, more values than columns, an unclosed quote, an `expanded` other than `true` or `false` |
 | E815 | an escape the form strings do not admit |
 | E819 | a value of the wrong kind for the property bound to it, or a `shown-in` that names nothing that can show it |
 

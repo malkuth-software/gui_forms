@@ -410,7 +410,7 @@ A point is `top-start`, `top`, `top-end`, `end`, `bottom-end`, `bottom`,
 panel's direction. An id names a direct child; `around` and a fold's end may
 also name an earlier well. `width` (a seam's thickness, a shelf's ledge,
 a fold's stroke), `depth` (a relief or well's seat) and `outset` are form
-lengths in `px`, `em`, `rem` or `%`. A seam between gaps is centred in each
+lengths in `px`, `em`, `rem`, `dpx`, `%`, a spacing name or a unitless `0`. A seam between gaps is centred in each
 gap and clipped to it: in a flex row, a column seam stops at its own line,
 and a row seam runs between lines. `classes` and `name` select the object
 in a theme:

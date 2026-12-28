@@ -5,6 +5,13 @@ exist, their stable IDs, where they sit, their property values and their
 bindings. It holds nothing else. The build turns each document into a C++
 class, and your program attaches the behavior.
 
+This page is the guide. The exact catalog is the [form language
+reference](form-language.md): every element, attribute, value form
+([Form values](form-values.md)) and diagnostic, with complete documents;
+the [generated code](form-generated-code.md) shows what the build makes of
+one, and the [control language reference](control-language.md) covers
+`.control` composites.
+
 A form has no theme and no handlers (a [mockup](mockups) may declare
 handlers that only record themselves):
 
@@ -111,7 +118,7 @@ keeps the `.form` extension.
   `grid-panel`, `block-panel`) take their container declarations as their
   `style` property, and each child its `item-style`:
   `style="grid-template-columns: 1fr 2fr; column-gap: 6px"`. These are
-  layout declarations, in `px`, `em`, `rem`, `ch`, percentages and the
+  layout declarations, in `px`, `em`, `rem`, `ch`, `dpx`, percentages and the
   spacing names (`related`, `group`, ...; see
   [Spacing names](layout.md#spacing-names)); a theme sets no lengths.
   `padding` and `margin` attributes take the names too. Each panel admits
@@ -162,7 +169,7 @@ A refused document generates nothing.
 
 | Code | Refused |
 |---|---|
-| E801 `form_root_invalid` | a root that is not an object, an object without an `id`, a `form` element below the root, or a `form` root that does not hold exactly one control |
+| E801 `form_root_invalid` | an object without an `id`, a `form` element below the root, or a `form` root that does not hold exactly one control (a root of an unknown name is E802) |
 | E802 `form_type_unknown` | a type the form schema does not list |
 | E803 `form_identity_repeated` | one stable ID on two objects |
 | E804 `form_property_unknown` | a property the type does not list, set or named by a `bind` |
@@ -171,12 +178,12 @@ A refused document generates nothing.
 | E807 `form_value_invalid` | a value the property's kind does not admit, or that the property refuses |
 | E809 `form_children_not_admitted` | a child element inside a type that holds no children, or anything inside a `bind` |
 | E810 `form_style_block` | an element named `style`: the look belongs to the theme, reached by `classes` |
-| E812 `form_generation_refused` | something the C++ generator cannot spell: a type without a C++ name, a stable ID that is no member name or clashes with another, a reserved source spelling, or a binding without `MODEL` |
+| E812 `form_generation_refused` | something the C++ generator cannot spell: a type without a C++ name, a stable ID that is no member name or clashes with another, a root that is not a control, a binding source spelled with a leading `_`, a `__` or a C++ keyword, or a binding without `MODEL`. A stable ID that spells one of the generated class's own members is not refused here: the generated header fails to compile ([Generated form code](form-generated-code.md)) |
 | E813 `form_presentation_property` | a color or font property: it belongs in the theme |
 | E814 `form_span_conflict` | grid spans that overlap, a span past the grid's limit or over a placed child, an `area` naming no span, a `cell` inside a span |
 | E815 `form_escape_invalid` | an escape the language does not admit, in a quoted list item |
 | E816 `form_handler_removed` | an `on-<interaction>` handler attribute: attach behavior from program code |
-| E817 `form_binding_invalid` | a `bind` without `property` or `to`, a `to` that is not one C++ identifier, an empty `field`, a `field` or `mode` on a Command, or a binding on a property that is not bindable |
+| E817 `form_binding_invalid` | a `bind` without `property` or `to`, a `to` that is not one C++ identifier, an empty `field`, a `field` or `mode` on a Command, a binding on a property that is not bindable, on a property the parent provides, or on a `form` root's property, or a `bind` without `field` on a property no `Value` carries (anything but a boolean, signed integer or number) |
 | E818 `form_binding_option_invalid` | an unknown `bind` attribute, or a misplaced one, such as `mode="two-way"` on a one-way property |
 | E820 `form_property_renamed` | a property the language spells another way: `layout-direction` is written `right-to-left` (left-to-right is `no`, right-to-left is `yes`, inherit is `inherit`) |
 | E821 `form_xml_invalid` | a document that is not well-formed XML in the reader's subset (the detail names what the reader found), text inside an object, or a missing, wrong or extra `xmlns` |

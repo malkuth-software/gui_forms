@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 692" width="680" height="692" font-family="Portsmouth, sans-serif" role="img" aria-label="The twelve cascade levels of a GUI.Forms theme, lowest first, with what writes each"><defs><marker id="a1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs><rect width="680" height="692" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">The theme cascade, lowest first</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">A higher level wins whatever the specificity; within one level the more specific</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">selector wins, then the later rule.</text>
+<rect x="20.0" y="100.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.6"/>
+<text x="135.0" y="122.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#bc4c00" text-anchor="middle" font-weight="700">important_inline_style</text>
+<text x="266.0" y="122.0" font-size="14" fill="#1f2328">!important in a control&#x27;s own style</text>
+<rect x="20.0" y="140.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#cf222e" stroke-width="1.6"/>
+<text x="135.0" y="162.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#cf222e" text-anchor="middle" font-weight="700">forced_high_contrast</text>
+<text x="266.0" y="162.0" font-size="14" fill="#1f2328">the engine&#x27;s high-contrast pass</text>
+<rect x="20.0" y="180.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="135.0" y="202.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">important_theme_sheet</text>
+<text x="266.0" y="202.0" font-size="14" fill="#1f2328">!important in the package</text>
+<rect x="20.0" y="220.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#1b7c83" stroke-width="1.6"/>
+<text x="135.0" y="242.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#1b7c83" text-anchor="middle" font-weight="700">important_user_theme</text>
+<text x="266.0" y="242.0" font-size="14" fill="#1f2328">!important in the user&#x27;s theme</text>
+<rect x="20.0" y="260.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="135.0" y="282.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" text-anchor="middle" font-weight="700">important_base_sheet</text>
+<text x="266.0" y="282.0" font-size="14" fill="#1f2328">!important in the base sheet</text>
+<rect x="20.0" y="300.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.6"/>
+<text x="135.0" y="322.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#bc4c00" text-anchor="middle" font-weight="700">inline_style</text>
+<text x="266.0" y="322.0" font-size="14" fill="#1f2328">a control&#x27;s own style</text>
+<rect x="20.0" y="340.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="135.0" y="362.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">stable_id_rule</text>
+<text x="266.0" y="362.0" font-size="14" fill="#1f2328">rules written as C++ data</text>
+<rect x="20.0" y="380.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="135.0" y="402.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">class_rule</text>
+<text x="266.0" y="402.0" font-size="14" fill="#1f2328">rules written as C++ data</text>
+<rect x="20.0" y="420.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="135.0" y="442.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">theme_sheet</text>
+<text x="266.0" y="442.0" font-size="14" fill="#1f2328">every rule of the program&#x27;s package</text>
+<rect x="20.0" y="460.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#1b7c83" stroke-width="1.6"/>
+<text x="135.0" y="482.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#1b7c83" text-anchor="middle" font-weight="700">user_theme</text>
+<text x="266.0" y="482.0" font-size="14" fill="#1f2328">the user&#x27;s theme</text>
+<rect x="20.0" y="500.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="135.0" y="522.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" text-anchor="middle" font-weight="700">base_sheet</text>
+<text x="266.0" y="522.0" font-size="14" fill="#1f2328">the GUI.Forms base sheet</text>
+<rect x="20.0" y="540.0" width="230.0" height="34.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="135.0" y="562.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#8c959f" text-anchor="middle" font-weight="700">built_in</text>
+<text x="266.0" y="562.0" font-size="14" fill="#1f2328">the built-in recipe: no rule writes it</text>
+<polyline points="256.0,574.0 256.0,100.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<text x="20.0" y="596.0" font-size="14" fill="#57606a">While forced high contrast is on, every color is the pass&#x27;s: only important inline</text>
+<text x="20.0" y="614.0" font-size="14" fill="#57606a">declarations that are not colors stand above it.</text>
+<text x="20.0" y="638.0" font-size="14" fill="#57606a">Nothing inherits by default: each part resolves from its own matching rules over its</text>
+<text x="20.0" y="656.0" font-size="14" fill="#57606a">built-in recipe. color: inherit and font: inherit are the two ways to take a parent&#x27;s</text>
+<text x="20.0" y="674.0" font-size="14" fill="#57606a">value.</text>
+</svg>

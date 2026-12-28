@@ -141,8 +141,8 @@ button::part(face) {
 
 ## Content effects
 
-On a rule that names no part, role or item, `filter` and `mask-*` are the control's
-content effect: the control and everything drawn inside it, its children included, are
+On a rule that names no part, role or item (a `:family()` rule included), `filter` and
+`mask-*` are the control's content effect: the control and everything drawn inside it, its children included, are
 drawn into one group, and the group's image passes the filter's color stages, then its
 blur, then the mask, before it is shown. `button { filter: grayscale(1) blur(1px); mask-image: linear-gradient(black, transparent) }`
 grays, softens and fades a button with its label and glyph together, where
