@@ -59,6 +59,12 @@ addToLibrary({
     composing: false,
     skipInput: false,
     pendingPaste: null,
+    // The page's listeners of the program's records, removed together when
+    // the program stops (silence), the canvas's resize watch, and whether
+    // it stopped.
+    listening: null,
+    observer: null,
+    ended: false,
     clipboard: '',
     cursor: 'default',
     cursorHidden: false,
@@ -1105,8 +1111,27 @@ addToLibrary({
     },
 
     watchScale() {
+      if (GFWeb.ended) return;
       const query = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
-      query.addEventListener('change', () => { GFWeb.postResize(); GFWeb.watchScale(); }, { once: true });
+      query.addEventListener('change', () => { GFWeb.postResize(); GFWeb.watchScale(); },
+                             GFWeb.listenerOptions({ once: true }));
+    },
+
+    // The options of every listener that posts to the program: the
+    // listening signal, so that silence removes them all.
+    listenerOptions(options) {
+      return Object.assign({}, options || {}, { signal: GFWeb.listening.signal });
+    },
+
+    // Ends what reaches the program: no listener of its records or resize
+    // watch runs again, and a key waiting for its paste is dropped. The
+    // canvas keeps its last frame, and persistence (persistSoon) goes on.
+    silence() {
+      GFWeb.ended = true;
+      if (GFWeb.listening) GFWeb.listening.abort();
+      if (GFWeb.observer) GFWeb.observer.disconnect();
+      if (GFWeb.pendingPaste) clearTimeout(GFWeb.pendingPaste.timer);
+      GFWeb.pendingPaste = null;
     },
 
     pointer(action, event) {
@@ -1145,6 +1170,15 @@ addToLibrary({
 
     listen() {
       const canvas = GFWeb.canvas;
+      GFWeb.listening = new AbortController();
+      // A program that stopped (an abort, a fail-fast) takes no more
+      // records: its listeners end with it. The page's own work (a flush of
+      // the persisted files) goes on.
+      const aborted = Module['onAbort'];
+      Module['onAbort'] = (what) => {
+        GFWeb.silence();
+        if (typeof aborted === 'function') aborted(what);
+      };
       const input = document.createElement('textarea');
       input.className = 'gui-forms-input';
       input.setAttribute('autocomplete', 'off');
@@ -1168,19 +1202,19 @@ addToLibrary({
         canvas.setPointerCapture(event.pointerId);
         GFWeb.pointer(1, event);
         event.preventDefault();
-      });
-      canvas.addEventListener('pointermove', (event) => GFWeb.pointer(0, event));
-      canvas.addEventListener('pointerup', (event) => GFWeb.pointer(2, event));
-      canvas.addEventListener('pointercancel', (event) => GFWeb.pointer(5, event));
-      canvas.addEventListener('pointerenter', (event) => GFWeb.pointer(3, event));
-      canvas.addEventListener('pointerleave', (event) => GFWeb.pointer(4, event));
-      canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+      }, GFWeb.listenerOptions());
+      canvas.addEventListener('pointermove', (event) => GFWeb.pointer(0, event), GFWeb.listenerOptions());
+      canvas.addEventListener('pointerup', (event) => GFWeb.pointer(2, event), GFWeb.listenerOptions());
+      canvas.addEventListener('pointercancel', (event) => GFWeb.pointer(5, event), GFWeb.listenerOptions());
+      canvas.addEventListener('pointerenter', (event) => GFWeb.pointer(3, event), GFWeb.listenerOptions());
+      canvas.addEventListener('pointerleave', (event) => GFWeb.pointer(4, event), GFWeb.listenerOptions());
+      canvas.addEventListener('contextmenu', (event) => event.preventDefault(), GFWeb.listenerOptions());
       canvas.addEventListener('wheel', (event) => {
         const position = GFWeb.position(event);
         _gf_web_post_wheel(position[0], position[1], event.deltaX, event.deltaY, event.deltaMode,
                            GFWeb.modifiers(event));
         event.preventDefault();
-      }, { passive: false });
+      }, GFWeb.listenerOptions({ passive: false }));
       input.addEventListener('keydown', (event) => {
         if (event.isComposing || event.keyCode === 229) return;
         GFWeb.skipInput = false;
@@ -1194,13 +1228,13 @@ addToLibrary({
         }
         GFWeb.postKey(true, event);
         if (!GFWeb.browserKeeps(event)) event.preventDefault();
-      });
+      }, GFWeb.listenerOptions());
       input.addEventListener('keyup', (event) => {
         if (event.isComposing || event.keyCode === 229) return;
         GFWeb.flushPaste();
         GFWeb.postKey(false, event);
         if (!GFWeb.browserKeeps(event)) event.preventDefault();
-      });
+      }, GFWeb.listenerOptions());
       input.addEventListener('input', (event) => {
         if (event.isComposing || GFWeb.composing) return;
         const text = input.value;
@@ -1210,11 +1244,11 @@ addToLibrary({
           return;
         }
         if (text !== '') GFWeb.postString((pointer) => _gf_web_post_text(pointer, 0), text);
-      });
-      input.addEventListener('compositionstart', () => { GFWeb.composing = true; });
+      }, GFWeb.listenerOptions());
+      input.addEventListener('compositionstart', () => { GFWeb.composing = true; }, GFWeb.listenerOptions());
       input.addEventListener('compositionupdate', (event) => {
         GFWeb.postString((pointer) => _gf_web_post_text(pointer, 1), event.data || '');
-      });
+      }, GFWeb.listenerOptions());
       input.addEventListener('compositionend', (event) => {
         GFWeb.composing = false;
         GFWeb.skipInput = true;
@@ -1225,27 +1259,27 @@ addToLibrary({
         } else {
           GFWeb.postString((pointer) => _gf_web_post_text(pointer, 0), text);
         }
-      });
+      }, GFWeb.listenerOptions());
       // The program writes the clipboard itself (navigator.clipboard), once
       // it has handled the key.
-      input.addEventListener('copy', (event) => event.preventDefault());
-      input.addEventListener('cut', (event) => event.preventDefault());
+      input.addEventListener('copy', (event) => event.preventDefault(), GFWeb.listenerOptions());
+      input.addEventListener('cut', (event) => event.preventDefault(), GFWeb.listenerOptions());
       input.addEventListener('paste', (event) => {
         const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
         GFWeb.clipboard = text;
         GFWeb.postString(_gf_web_post_clipboard, text);
         GFWeb.flushPaste();
         event.preventDefault();
-      });
-      input.addEventListener('focus', () => _gf_web_post_focus(1));
-      input.addEventListener('blur', () => _gf_web_post_focus(0));
+      }, GFWeb.listenerOptions());
+      input.addEventListener('focus', () => _gf_web_post_focus(1), GFWeb.listenerOptions());
+      input.addEventListener('blur', () => _gf_web_post_focus(0), GFWeb.listenerOptions());
       // A high-integrity build exports no drop entry (web_page_exports.cpp),
       // so the page takes no drops.
       if (typeof _gf_web_post_drop === 'function') {
       canvas.addEventListener('dragover', (event) => {
         event.preventDefault();
         if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-      });
+      }, GFWeb.listenerOptions());
       canvas.addEventListener('drop', async (event) => {
         event.preventDefault();
         if (!event.dataTransfer || event.dataTransfer.files.length === 0) return;
@@ -1265,20 +1299,21 @@ addToLibrary({
         } finally {
           _free(joined);
         }
-      });
+      }, GFWeb.listenerOptions());
       }
       if (typeof ResizeObserver !== 'undefined') {
-        new ResizeObserver(() => GFWeb.postResize()).observe(canvas);
+        GFWeb.observer = new ResizeObserver(() => GFWeb.postResize());
+        GFWeb.observer.observe(canvas);
       } else {
-        window.addEventListener('resize', () => GFWeb.postResize());
+        window.addEventListener('resize', () => GFWeb.postResize(), GFWeb.listenerOptions());
       }
       // What the browser shows of the canvas changes with the visual
       // viewport (zoom, keyboard, toolbars) and with page scrolling.
       if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', () => GFWeb.postSafeInsets());
-        window.visualViewport.addEventListener('scroll', () => GFWeb.postSafeInsets());
+        window.visualViewport.addEventListener('resize', () => GFWeb.postSafeInsets(), GFWeb.listenerOptions());
+        window.visualViewport.addEventListener('scroll', () => GFWeb.postSafeInsets(), GFWeb.listenerOptions());
       }
-      window.addEventListener('scroll', () => GFWeb.postSafeInsets(), { passive: true });
+      window.addEventListener('scroll', () => GFWeb.postSafeInsets(), GFWeb.listenerOptions({ passive: true }));
       GFWeb.watchScale();
       document.addEventListener('visibilitychange', () => {
         _gf_web_post_visibility(document.hidden ? 1 : 0);
@@ -1294,11 +1329,11 @@ addToLibrary({
         } else {
           GFWeb.schedule();
         }
-      });
-      window.addEventListener('pagehide', () => _gf_web_post_close_page());
+      }, GFWeb.listenerOptions());
+      window.addEventListener('pagehide', () => _gf_web_post_close_page(), GFWeb.listenerOptions());
       // The user changed the browser's languages: the program reads them
       // again (gf_web_js_locale) and its windows hear of the change.
-      window.addEventListener('languagechange', () => _gf_web_post_locale());
+      window.addEventListener('languagechange', () => _gf_web_post_locale(), GFWeb.listenerOptions());
       GFWeb.hookClose();
     },
   },

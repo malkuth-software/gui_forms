@@ -24,6 +24,8 @@
 //    among them) calls nothing of the program and schedules nothing.
 // 6. A program that stopped (a turn that throws, or the end of the run)
 //    takes no turn and no record after it.
+// 7. The threaded host (web_host.js): a program that stopped (Module.onAbort)
+//    takes no record from any listener, and its resize watch ends.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
@@ -215,7 +217,7 @@ for (const path of pageHalves) {
 
 function plainEvent() {
   return {
-    pageX: 150, pageY: 260, button: 0, pointerId: 1, timeStamp: 0, deltaX: 0, deltaY: 30, deltaMode: 0,
+    pageX: 150, pageY: 260, clientX: 150, clientY: 260, button: 0, pointerId: 1, timeStamp: 0, deltaX: 0, deltaY: 30, deltaMode: 0,
     shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, code: 'KeyA', key: 'a', repeat: false,
     isComposing: false, keyCode: 65, data: 'a', clipboardData: null,
     preventDefault() {}, stopImmediatePropagation() {},
@@ -331,14 +333,19 @@ class FakeElement extends FakeTarget {
     siblings.splice(siblings.indexOf(this), 1);
     this.parent = null;
   }
+  get parentElement() {
+    return this.parent;
+  }
   get isConnected() {
     let node = this;
     while (node.parent) node = node.parent;
     return node === this.page.document.documentElement;
   }
   getBoundingClientRect() {
-    return { left: this.box[0] - this.page.window.scrollX, top: this.box[1] - this.page.window.scrollY,
-             width: this.box[2], height: this.box[3] };
+    const left = this.box[0] - this.page.window.scrollX;
+    const top = this.box[1] - this.page.window.scrollY;
+    return { left, top, width: this.box[2], height: this.box[3], right: left + this.box[2],
+             bottom: top + this.box[3] };
   }
   descendants() {
     const found = [];
@@ -397,6 +404,8 @@ function makePage(ratio) {
   };
   page.window = Object.assign(new FakeTarget(), {
     devicePixelRatio: ratio,
+    innerWidth: 1200,
+    innerHeight: 800,
     scrollX: 0,
     scrollY: 0,
     location: { assign() {} },
@@ -409,6 +418,8 @@ function makePage(ratio) {
   });
   page.document = Object.assign(new FakeTarget(), {
     hidden: false,
+    title: 'GUI.Forms',
+    hasFocus() { return false; },
     activeElement: null,
     execCommand() { return false; },
     createElement(tag) { return new FakeElement(page, tag); },
@@ -460,6 +471,12 @@ function makePage(ratio) {
 // Loads one instance of the region page half into its own context over
 // `page`, with the program's exports as recorders.
 function loadRegionHost(source, page) {
+  return loadPageHalf(source, page, '$GFRegion', 'GFRegion');
+}
+
+// Loads a page half (its library entry `entry`, the global `global` its
+// functions name) into its own context over `page`.
+function loadPageHalf(source, page, entry, global) {
   const sandbox = {
     window: page.window,
     document: page.document,
@@ -470,6 +487,7 @@ function loadRegionHost(source, page) {
     AbortController,
     HEAPF64: new Float64Array(16),
     HEAP32: new Int32Array(64),
+    HEAPU32: new Uint32Array(64),
     HEAPU8: new Uint8Array(256),
     performance: { now: () => page.now },
     setTimeout: page.setTimeout,
@@ -499,9 +517,11 @@ function loadRegionHost(source, page) {
   let library = null;
   sandbox.addToLibrary = (entries) => { library = entries; };
   vm.createContext(sandbox);
-  vm.runInContext(source.replace(/\{\{\{[^}]*\}\}\}/g, '0'), sandbox, { filename: 'web_region_host.js' });
-  sandbox.GFRegion = library.$GFRegion;
-  return { library, region: library.$GFRegion, sandbox };
+  // The threaded host's file system, which hookClose wraps.
+  sandbox.FS = { close() {}, rename() {}, unlink() {}, rmdir() {}, syncfs(populate, done) { done(null); } };
+  vm.runInContext(source.replace(/\{\{\{[^}]*\}\}\}/g, '0'), sandbox, { filename: global + '.js' });
+  sandbox[global] = library[entry];
+  return { library, region: library[entry], sandbox };
 }
 
 // A started instance with one bound window (in an element that takes the
@@ -714,6 +734,43 @@ function endedProgramTakesNothing(source) {
   return findings;
 }
 
+// --- 7. The threaded host: a program that stopped takes nothing -----------
+
+// The threaded host (web_host.js) has no restart: its program runs on its own
+// thread for the page's life. When that program stops (Emscripten's
+// Module.onAbort: an abort, a fail-fast), every listener that posts to it
+// ends, and the canvas's resize watch with it.
+function threadedStopTakesNothing(source) {
+  const findings = [];
+  const page = makePage(1);
+  const host = loadPageHalf(source, page, '$GFWeb', 'GFWeb');
+  const canvas = page.document.createElement('canvas');
+  canvas.box = [0, 0, 640, 480];
+  page.document.body.append(canvas);
+  host.region.canvas = canvas;
+  host.region.listen();
+  // The coverage guard: a press reaches the program before it stops.
+  const before = page.log.length;
+  canvas.dispatch('pointerdown', {});
+  if (!page.calls(before).some((call) => call.name === 'gf_web_post_pointer')) {
+    findings.push('a press posts no pointer record (the coverage guard)');
+  }
+  const aborted = host.sandbox.Module.onAbort;
+  if (typeof aborted !== 'function') return findings.concat(['the page sets no Module.onAbort']);
+  aborted('abort');
+  const start = page.log.length;
+  if (deliverEverything(page) === 0) findings.push('nothing to deliver (the coverage guard)');
+  page.runFrames();
+  page.advance(1000);
+  for (const call of page.calls(start)) {
+    findings.push('after the program stopped the page called ' + call.name + '(' + call.values.join(', ') + ')');
+  }
+  if (page.observers.some((observer) => !observer.disconnected)) {
+    findings.push('after the program stopped the canvas\'s resize watch still runs');
+  }
+  return findings;
+}
+
 // --- Running them --------------------------------------------------------
 
 function expectClean(label, check, source) {
@@ -758,6 +815,15 @@ if (existsSync(regionPath)) {
                      'an abort only ends the turns'));
 } else {
   console.log('test_web_page_halves: no web_region_host.js here; its page checks are not run');
+}
+
+const threadedPath = join(pageDirectory, 'web_host.js');
+if (existsSync(threadedPath)) {
+  const threaded = read(threadedPath);
+  expectClean('the threaded host\'s stopped program takes nothing', threadedStopTakesNothing, threaded);
+  expectFound('the threaded host\'s stopped program takes nothing (listeners outlive the stop)',
+              threadedStopTakesNothing,
+              broken(threaded, '{ signal: GFWeb.listening.signal }', '{}', 'listeners outlive the stop'));
 }
 
 if (failures > 0) {
