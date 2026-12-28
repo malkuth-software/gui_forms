@@ -168,11 +168,11 @@ void web_memory_census(double* out) noexcept {
 #if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
     // The static build's census (out has 13 doubles there): STXlib's fixed
     // block, its span, what is committed now and the most ever committed.
-    const stxlib::FixedRegionUsage usage = stxlib::fixed_region_usage();
-    out[9] = static_cast<double>(usage.budget);
-    out[10] = static_cast<double>(usage.span);
-    out[11] = static_cast<double>(usage.committed);
-    out[12] = static_cast<double>(usage.committed_peak);
+    const stxlib::FixedRegionUsage region = stxlib::fixed_region_usage();
+    out[9] = static_cast<double>(region.budget);
+    out[10] = static_cast<double>(region.span);
+    out[11] = static_cast<double>(region.committed);
+    out[12] = static_cast<double>(region.committed_peak);
 #endif
 #else
     static_cast<void>(out);
