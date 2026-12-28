@@ -34,6 +34,9 @@ public:
     // value is refused, changing nothing.
     [[nodiscard]] static BindingValue read(const CompositeControl& control, std::size_t index);
     static void write(CompositeControl& control, std::size_t index, const BindingValue& value);
+    // A wheel event's movement in notches: lines are notches, and a pixel
+    // delta counts one notch per event.
+    [[nodiscard]] static double wheel_notches(const MouseEventArgs& arguments) noexcept;
     // One step of a held part's repetition.
     static void repeat(CompositeControl& control);
     // A child's property changed: two-way binding `binding` writes back,

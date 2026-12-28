@@ -437,7 +437,7 @@ CompositeValue CompositeEvaluator::evaluate_call(const CompositeExpression& expr
         return word_value(argument_name(expression, node, 0U));
     }
     if (name == "start-of" || name == "end-of") {
-        const Rect box = subject_box(argument_name(expression, node, 0U));
+        const Rect box = argument_box(expression, node, 0U);
         return number_value(name == "start-of" ? box.x : box.right());
     }
     // Geometry outside a box and the action calls read as no value; the
@@ -470,12 +470,32 @@ Rect CompositeEvaluator::part_box(const std::string_view name) const {
     return geometry.logical[*part];
 }
 
-// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 144 bytes per level
-Rect CompositeEvaluator::subject_box(const std::string_view name) const {
-    if (!name.starts_with("@")) {
-        return part_box(name);
+bool CompositeEvaluator::argument_names_child(const CompositeExpression& expression, const ExpressionNode& node,
+                                              const std::uint32_t index) const {
+    if (index >= node.argument_count) {
+        return false;
     }
-    const Control::Ptr child = control_.child(name.substr(1U));
+    const ExpressionNode& argument =
+        expression.parsed.nodes[expression.parsed.arguments[node.first_argument + index].value];
+    if (argument.kind == ExpressionNodeKind::local_reference) {
+        return true;
+    }
+    const bool wrapped = argument.kind == ExpressionNodeKind::call && argument.argument_count == 1U;
+    return wrapped && argument.text == "child";
+}
+
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 144 bytes per level
+Rect CompositeEvaluator::argument_box(const CompositeExpression& expression, const ExpressionNode& node,
+                                      const std::uint32_t index) const {
+    const std::string_view name = argument_name(expression, node, index);
+    if (argument_names_child(expression, node, index)) {
+        return child_box(name);
+    }
+    return part_box(name);
+}
+
+Rect CompositeEvaluator::child_box(const std::string_view local_id) const {
+    const Control::Ptr child = control_.child(local_id);
     if (!child) {
         return Rect{};
     }
@@ -578,7 +598,7 @@ Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect
         }
         const std::string& name = node.text;
         if (name == "inset") {
-            const Rect base = subject_box(argument_name(box, node, 0U));
+            const Rect base = argument_box(box, node, 0U);
             const std::uint32_t values = node.argument_count - 1U;
             const double a = number_of(argument(box, node, 1U));
             const double b = values >= 2U ? number_of(argument(box, node, 2U)) : a;
@@ -592,7 +612,7 @@ Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect
             current = inset;
             reference = inset;
         } else if (name == "inset-inline" || name == "inset-block") {
-            const Rect base = subject_box(argument_name(box, node, 0U));
+            const Rect base = argument_box(box, node, 0U);
             const double amount = number_of(argument(box, node, 1U));
             if (name == "inset-inline") {
                 current.x = base.x + amount;
@@ -622,7 +642,7 @@ Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect
                 current.y = placed(block_position, reference.y, reference.height, current.height);
             }
         } else if (name == "split") {
-            const Rect base = subject_box(argument_name(box, node, 0U));
+            const Rect base = argument_box(box, node, 0U);
             const bool block = argument_name(box, node, 1U) == "block";
             const double share = std::clamp(number_of(argument(box, node, 2U)), 0.0, 1.0);
             first_half = base;
@@ -639,18 +659,18 @@ Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect
             current = first_half;
             reference = first_half;
         } else if (name == "after-inline") {
-            const Rect base = subject_box(argument_name(box, node, 0U));
+            const Rect base = argument_box(box, node, 0U);
             const double gap = number_of(argument(box, node, 1U));
             current.x = base.right() + gap;
             current.width = std::max(reference.right() - current.x, 0.0);
         } else if (name == "below") {
-            const Rect base = subject_box(argument_name(box, node, 0U));
+            const Rect base = argument_box(box, node, 0U);
             const double gap = number_of(argument(box, node, 1U));
             current.y = base.bottom() + gap;
             current.height = std::max(reference.bottom() - current.y, 0.0);
         } else if (name == "union") {
-            const Rect left = subject_box(argument_name(box, node, 0U));
-            const Rect right = subject_box(argument_name(box, node, 1U));
+            const Rect left = argument_box(box, node, 0U);
+            const Rect right = argument_box(box, node, 1U);
             Rect joined = left.empty() ? right : left;
             if (!left.empty() && !right.empty()) {
                 joined = Rect::united(left, right);

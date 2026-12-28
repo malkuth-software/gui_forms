@@ -204,6 +204,8 @@ CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const Com
     register_properties();
     if ((*definition_).focus.target == control_language::ControlFocusTarget::self) {
         focusable = true;
+        // `tab-stop="no"`: focusable by pointer and mnemonic, skipped by Tab.
+        tab_stop = (*definition_).focus.tab_stop;
     }
     if (!(*definition_).drags.empty()) {
         drag_ = std::make_unique<DragTracker>(*this);
@@ -393,7 +395,10 @@ BindingValue CompositeControl::presentational_value(const std::string_view name)
 void CompositeControl::bind_command(const std::string_view name, Command* command) {
     for (std::size_t index = 0U; index < (*definition_).properties.size(); ++index) {
         const CompositePropertyDefinition& property = (*definition_).properties[index];
-        if (property.name != name) {
+        // As the document writes it (`action-command`), or as a form's
+        // binding names it, registered (`action_command`).
+        const bool named = property.name == name || property.descriptor.name == name;
+        if (!named) {
             continue;
         }
         if (!property.command) {
@@ -1200,6 +1205,12 @@ void CompositeControl::on_mouse_click(MouseEventArgs& arguments) {
     if (!is_alive()) {
         return;
     }
+    // The composite's own activation (`activated(self)`) is its click, as
+    // a child's that is no button (composite_children.cpp).
+    CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::activated, {}, std::nullopt, 0.0);
+    if (!is_alive()) {
+        return;
+    }
     UserControl::on_mouse_click(arguments);
 }
 
@@ -1211,12 +1222,16 @@ void CompositeControl::on_mouse_leave() {
     UserControl::on_mouse_leave();
 }
 
-void CompositeControl::on_mouse_wheel(MouseEventArgs& arguments) {
-    // Lines are notches; a pixel delta counts one notch per event.
+double CompositeInstanceAccess::wheel_notches(const MouseEventArgs& arguments) noexcept {
     double notches = arguments.wheel_delta.y;
     if (arguments.wheel_unit == WheelDeltaUnit::pixels && notches != 0.0) {
         notches = notches > 0.0 ? 1.0 : -1.0;
     }
+    return notches;
+}
+
+void CompositeControl::on_mouse_wheel(MouseEventArgs& arguments) {
+    const double notches = CompositeInstanceAccess::wheel_notches(arguments);
     const std::uint64_t before = statistics_.rule_firings;
     CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::mouse_wheel, {}, std::nullopt, notches);
     if (!is_alive()) {
@@ -1329,6 +1344,31 @@ void CompositeControl::on_detaching_from_window(SurfaceRoot& former_root) noexce
     pressed_part_.reset();
     hot_part_.reset();
     UserControl::on_detaching_from_window(former_root);
+}
+
+// The mnemonic is the one marked in the text of the property `<focus
+// mnemonic="property(...)">` names, as a button's is in its text.
+bool CompositeControl::mnemonic_matches(const char32_t character) const noexcept {
+    const std::optional<std::size_t> index = (*definition_).focus.mnemonic;
+    if (!index || *index >= (*definition_).properties.size()) {
+        return false;
+    }
+    const BindingValue value = read_property(*index);
+    const std::string* const text = std::get_if<std::string>(&value);
+    return text != nullptr && is_mnemonic(character, *text);
+}
+
+// The mnemonic gives the focus to the composite's focus target.
+bool CompositeControl::process_mnemonic_self(const char32_t character) {
+    if (!mnemonic_matches(character)) {
+        return false;
+    }
+    const Control::Ptr target = focus_target();
+    SurfaceRoot* const root = attached_surface_root();
+    if (target && root != nullptr) {
+        static_cast<void>((*root).request_focus(target));
+    }
+    return true;
 }
 
 Control::Ptr CompositeControl::focus_target() const {

@@ -17,7 +17,20 @@
 // The negative control is the same script over the same scene with one
 // control added that invalidates its layout from its pointer and key
 // handlers: the check must count passes for each kind of event.
+//
+// Gate class 2: a composite's rules hear every event they name, on itself
+// and on its children. A `.control` rule's trigger names `self` or a
+// `@child`; the checker admits every pointer and focus trigger on both,
+// and `activated` on both. Each must fire: before the fix, a pointer or
+// focus trigger on a child, and `activated(self)`, compiled and never
+// fired, and a geometry function given a child read an empty box. The
+// probe counts each trigger on itself and on child `go` in a property of
+// its own, then presses, turns the wheel over and focuses each in turn.
+// Its negative controls: child `idle` hears nothing and its counters stay
+// 0, and a part boxed on the region is not the part boxed on `go`. The
+// probe is also `tab-stop="no"`, which a self focus target once lost.
 
+#include <gui_forms/composites/composite_control/composite_control.hpp>
 #include <gui_forms/controls/button.hpp>
 #include <gui_forms/controls/check_box.hpp>
 #include <gui_forms/controls/label.hpp>
@@ -26,14 +39,18 @@
 #include <gui_forms/dirty.hpp>
 #include <gui_forms/window.hpp>
 
+#include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace {
@@ -281,6 +298,140 @@ void test_the_check_finds_a_relayout_per_event() {
     require(laid_something_out(keys), "the check missed a control that lays out per key");
 }
 
+// --- Gate class 2: a composite's triggers ----------------------------------
+
+// The triggers a rule may name, each counted on `self` and on `@go` (and
+// on `@idle`, which no event reaches) in a property `<trigger><subject>`.
+constexpr std::array<std::string_view, 7> probe_triggers{
+    "click", "mouse-down", "mouse-up", "mouse-wheel", "activated", "focus-gained", "focus-lost",
+};
+constexpr std::array<std::string_view, 3> probe_subjects{"self", "go", "idle"};
+
+// A property name for one trigger on one subject: letters only, so its
+// registered spelling is the same.
+std::string counter_name(const std::string_view trigger, const std::string_view subject) {
+    std::string name{};
+    for (const char character : trigger) {
+        if (character != '-') {
+            name.push_back(character);
+        }
+    }
+    name.append(subject);
+    return name;
+}
+
+std::string probe_document() {
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                       "<control xmlns=\"urn:gui-forms:control:1\" name=\"trigger-probe\" version=\"1.0\" "
+                       "base=\"user-control\" family=\"panel\">\n";
+    for (const std::string_view trigger : probe_triggers) {
+        for (const std::string_view subject : probe_subjects) {
+            text += "  <property name=\"" + counter_name(trigger, subject) + "\" kind=\"number\" default=\"0\"/>\n";
+        }
+    }
+    text += "  <part name=\"over-go\" role=\"label\" box=\"inset(@go, 0)\"/>\n"
+            "  <part name=\"whole\" role=\"label\" box=\"inset(region, 0)\"/>\n"
+            "  <children>\n"
+            "    <button id=\"@go\" text=\"Go\" bounds=\"100 10 80 30\"/>\n"
+            "    <button id=\"@idle\" text=\"Idle\" bounds=\"100 50 80 30\"/>\n"
+            "  </children>\n"
+            "  <focus target=\"self\" tab-stop=\"no\"/>\n";
+    for (const std::string_view trigger : probe_triggers) {
+        for (const std::string_view subject : probe_subjects) {
+            const std::string target = subject == "self" ? std::string("self") : "@" + std::string(subject);
+            text += "  <on trigger=\"" + std::string(trigger) + "(" + target + ")\"><step property=\"" +
+                    counter_name(trigger, subject) + "\" by=\"1\"/></on>\n";
+        }
+    }
+    text += "</control>\n";
+    return text;
+}
+
+double counter(const CompositeControl& probe, const std::string& name) {
+    const std::optional<BindingValue> value = probe.property_value(name);
+    if (!value) {
+        throw std::runtime_error("the probe has no property " + name);
+    }
+    const double* const held = std::get_if<double>(&*value);
+    if (held == nullptr) {
+        throw std::runtime_error("the probe's property " + name + " is not a number");
+    }
+    return *held;
+}
+
+void press(Window& window, const Point position) {
+    PointerEvent down{};
+    down.action = PointerAction::down;
+    down.button = PointerButton::primary;
+    down.position = position;
+    down.pointer_id = 1U;
+    static_cast<void>(window.dispatch_pointer(down));
+    PointerEvent up = down;
+    up.action = PointerAction::up;
+    static_cast<void>(window.dispatch_pointer(up));
+    settle(window);
+}
+
+void test_composite_triggers_fire_on_self_and_children() {
+    constexpr std::array<CompositeChildType, 1> child_types{composite_child_type<Button>("button")};
+    const std::string document = probe_document();
+    const CompositeLoadResult loaded = load_composite_definition("trigger-probe.control", document, child_types);
+    std::string refusals{};
+    for (const std::string& line : loaded.diagnostics) {
+        refusals += "\n  " + line;
+    }
+    require(static_cast<bool>(loaded), "the trigger probe loads" + refusals);
+    const std::shared_ptr<CompositeControl> probe =
+        make_control<CompositeControl>(StableId("gate.trigger-probe"), loaded.definition);
+    (*probe).set_requested_bounds(Rect{0.0, 0.0, 200.0, 100.0});
+    Window window(probe, Size{200.0, 100.0});
+    settle(window);
+    const Control::Ptr go = (*probe).child("go");
+    require(go != nullptr, "the probe has its child go");
+    // `tab-stop="no"` on a self focus target: focusable, skipped by Tab.
+    require((*probe).focusable.read() && !(*probe).tab_stop.read(), "the probe is focusable and no tab stop");
+
+    const Point on_self{20.0, 20.0};
+    const Point on_go = centre_of(*go);
+    press(window, on_self);
+    press(window, on_go);
+    send_pointer(window, PointerAction::wheel, on_self);
+    send_pointer(window, PointerAction::wheel, on_go);
+    static_cast<void>(window.request_focus(probe));
+    settle(window);
+    static_cast<void>(window.request_focus(go));
+    settle(window);
+    static_cast<void>(window.request_focus(probe));
+    settle(window);
+
+    std::string silent{};
+    std::string heard_idle{};
+    for (const std::string_view trigger : probe_triggers) {
+        for (const std::string_view subject : probe_subjects) {
+            const std::string name = counter_name(trigger, subject);
+            const double count = counter(*probe, name);
+            const bool idle = subject == "idle";
+            if (!idle && count < 1.0) {
+                silent += " " + std::string(trigger) + "(" + std::string(subject) + ")";
+            }
+            if (idle && count != 0.0) {
+                heard_idle += " " + std::string(trigger) + "(@idle)";
+            }
+        }
+    }
+    require(silent.empty(), "rules that never fired:" + silent);
+    // Negative control: the counters count only what happened.
+    require(heard_idle.empty(), "rules fired for a child no event reached:" + heard_idle);
+
+    // A geometry function over a child reads the child's box, in the
+    // composite's coordinates.
+    const Rect over_go = (*probe).part_bounds("over-go");
+    const Rect go_box = (*go).arranged_bounds();
+    require(over_go.width > 0.0 && over_go == go_box, "a part boxed on @go has go's box");
+    // Negative control: a part boxed on the region is another box.
+    require(!((*probe).part_bounds("whole") == go_box), "the part check tells the region from the child");
+}
+
 } // namespace
 
 int main() {
@@ -288,6 +439,7 @@ int main() {
         test_events_lay_nothing_out();
         test_a_change_lays_out_once();
         test_the_check_finds_a_relayout_per_event();
+        test_composite_triggers_fire_on_self_and_children();
     } catch (const std::exception& error) {
         std::cerr << "layout_events_gate: " << error.what() << '\n';
         return EXIT_FAILURE;

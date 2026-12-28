@@ -179,7 +179,7 @@ gui_forms::CompositeEvaluator::evaluate_box @ src/controls/composite_control/com
 gui_forms::CompositeEvaluator::evaluate_geometry @ src/controls/composite_control/composite_evaluator.cpp
 gui_forms::CompositeControl::ensure_geometry @ src/controls/composite_control/composite_control.cpp
 gui_forms::CompositeEvaluator::part_box @ src/controls/composite_control/composite_evaluator.cpp
-gui_forms::CompositeEvaluator::subject_box @ src/controls/composite_control/composite_evaluator.cpp
+gui_forms::CompositeEvaluator::argument_box @ src/controls/composite_control/composite_evaluator.cpp
 gui_forms::CompositeEvaluator::evaluate_call @ src/controls/composite_control/composite_evaluator.cpp
 gui_forms::CompositeEvaluator::evaluate @ src/controls/composite_control/composite_evaluator.cpp
 
