@@ -17,7 +17,7 @@ project(GUIFormsGate LANGUAGES CXX)
 find_package(GUIForms 1.0 CONFIG REQUIRED COMPONENTS Controls)
 
 enable_testing()
-foreach(gate_name IN ITEMS thin_marks_gate collection_state_gate)
+foreach(gate_name IN ITEMS thin_marks_gate collection_state_gate layout_events_gate)
     add_executable(${gate_name} ${gate_name}.cpp)
     target_compile_features(${gate_name} PRIVATE cxx_std_20)
     target_link_libraries(${gate_name} PRIVATE GUIForms::Controls)
