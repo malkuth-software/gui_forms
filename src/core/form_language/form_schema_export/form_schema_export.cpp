@@ -116,8 +116,17 @@ void append_properties(std::string& out, const std::span<const PropertyDescripto
         append_string(out, property.category);
         out += ", \"writable\": ";
         append_bool(out, property.writable);
+        out += ", \"readable\": ";
+        append_bool(out, property.readable);
         out += ", \"bindable\": ";
         append_bool(out, property.bindable);
+        // A binding's default direction, and whether an enumeration is a
+        // set of flags (several choices at once, `a | b`).
+        out += ", \"binding\": ";
+        const bool two_way = property.binding_direction == PropertyBindingDirection::two_way;
+        append_string(out, two_way ? "two_way" : "one_way");
+        out += ", \"flags\": ";
+        append_bool(out, property.enumeration != nullptr && (*property.enumeration).flags);
         out += ", \"choices\": [";
         if (property.enumeration != nullptr) {
             const std::vector<PropertyEnumChoice>& choices = (*property.enumeration).choices;

@@ -12,7 +12,7 @@
 //     <records name="claims" columns="claim date amount:number paid:boolean"
 //         shown-in="claims.grid">
 //       <row values="C-1041 2026-11-02 120.50 false"/>
-//       <row id="late" values="C-1042 2026-11-03 '1 200' true"/>
+//       <row id="late" values="'C-1042 (late)' 2026-11-03 1200 true"/>
 //     </records>
 //     <tree shown-in="files.tree">
 //       <item text="Documents" expanded="true">

@@ -1452,7 +1452,7 @@ constexpr PropertySpec flex_panel_style_spec{
     .name = "style",
     .kind = BindingValueKind::text,
     .category = "Layout",
-    .description = "CSS inline layout with flex direction, wrapping, alignment, gaps and solid row and column rules.",
+    .description = "CSS inline layout with flex direction, wrapping, alignment and gaps; lines between rows and columns are seams.",
     .default_value = PropertyDefault::text(""),
     .effects = invalidation::bounds,
     .bindable = false,

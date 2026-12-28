@@ -4,6 +4,7 @@
 
 #include "../../core/control_language/composite_definition/composite_definition.hpp"
 
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -21,6 +22,14 @@ Component::Ptr create_composite_form_object(const std::shared_ptr<const Composit
                                             StableId stable_id) {
     const std::shared_ptr<CompositeControl> made = make_control<CompositeControl>(std::move(stable_id), definition);
     return made;
+}
+
+void bind_composite_form_command(Component& owner, const std::string_view property, Command& command) {
+    CompositeControl* const composite = dynamic_cast<CompositeControl*>(&owner);
+    if (composite == nullptr) {
+        throw std::invalid_argument("a named command binds a composite control");
+    }
+    (*composite).bind_command(property, &command);
 }
 
 Control::Ptr find_composite_slot(Control& owner) {
@@ -44,6 +53,14 @@ form_language::FormSchemaType composite_form_type(const std::shared_ptr<const Co
     type.child_placement =
         slotted ? form_language::FormChildPlacement::slot : form_language::FormChildPlacement::refused;
     type.find_slot = &find_composite_slot;
+    // The command properties, which the prototype does not register: a
+    // form binds each to a Command, as a button's `command`.
+    for (const control_language::CompositePropertyDefinition& property : (*definition).properties) {
+        if (property.command) {
+            form_language::add_form_command_property(type, property.descriptor.name);
+        }
+    }
+    type.bind_named_command = &bind_composite_form_command;
     return type;
 }
 
