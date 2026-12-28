@@ -914,15 +914,15 @@ Types
 
       From a dispatch table the client negotiated.
 
-   .. cpp:function:: template <typename Body> GF_GUARD_MODULE_LOCAL void run(Body&& body) const
+   .. cpp:function:: template <typename Body> void run(Body&& body) const
 
       Runs a callback's body: ``body()``. An exception it lets out is parked and the callback returns; the callback must do nothing after run. With no library call to return it (or an older library, or no memory to park it) the exception goes on, which ends the process with a report.
 
-   .. cpp:function:: template <typename Result, typename Body> GF_GUARD_MODULE_LOCAL Result answer(Result failed, Body&& body) const
+   .. cpp:function:: template <typename Result, typename Body> Result answer(Result failed, Body&& body) const
 
       As run, for a callback with a result: the body's, or ``failed`` when the body threw. The library does not use the result of a failed callback.
 
-   .. cpp:function:: GF_GUARD_MODULE_LOCAL gf_status settle(const gf_status status, const Uncaught uncaught = Uncaught::leave_alone) const
+   .. cpp:function:: gf_status settle(const gf_status status, const Uncaught uncaught = Uncaught::leave_alone) const
 
       Takes a library call's status, before any other library call on the thread. Rethrows the exception this module parked in a callback the call ran, whether the call succeeded otherwise (GF_STATUS_CALLBACK_FAILED) or failed for its own reason, which runtime.error_detail still tells. Otherwise returns ``status``: GF_STATUS_CALLBACK_FAILED when the callback was another module's.
 
@@ -10758,11 +10758,11 @@ Types
 
    .. rubric:: Methods
 
-   .. cpp:function:: GF_GUARD_MODULE_LOCAL static gf_callback make(const CallbackGuard& guard, Handler handler)
+   .. cpp:function:: static gf_callback make(const CallbackGuard& guard, Handler handler)
 
       The callback owns ``handler``: the library releases it once it has taken the callback, and discard does when the library refused it. Throws std::bad_alloc.
 
-   .. cpp:function:: GF_GUARD_MODULE_LOCAL static void discard(const gf_callback& callback)
+   .. cpp:function:: static void discard(const gf_callback& callback)
 
       Ends a callback the library refused, which it never releases. GF_STATUS_CALLBACK_FAILED is no refusal.
 
