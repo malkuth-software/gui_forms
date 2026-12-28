@@ -39,7 +39,7 @@ if (mockup.load(gui_forms::FormDocumentSchema::registry(), form, data) ==
 same diagnostics, at the same lines and columns ([Forms](forms)). Three
 things make it a mockup:
 
-- **Its bindings read the fixture.** Each `<bind to="x"/>` takes the
+- **Its bindings read the fixture.** Each `<bind property="..." to="x"/>` takes the
   fixture's value or record set named `x`. A source the fixture lacks
   gets a stand-in: the property's default, or a record set with no rows.
   A command binding (`<bind property="command" to="submit"/>`) gets a
@@ -131,7 +131,7 @@ data and nothing else:
   <records name="claims" columns="claim date amount:number paid:boolean"
       shown-in="claims.grid">
     <row values="C-1041 2026-11-02 120.50 false"/>
-    <row id="late" values="C-1042 2026-11-03 '1 200' true"/>
+    <row id="late" values="C-1042 2026-11-03 1200 true"/>
   </records>
   <tree shown-in="files.tree">
     <item text="Documents" expanded="true">
@@ -142,9 +142,11 @@ data and nothing else:
 ```
 
 - **`value`** is one scalar source, as a model's `Value` member would be:
-  `<bind property="checked" to="autosave"/>` reads it. Its text is read
-  as the bound property's kind (text, boolean, integer or number) when the
-  mockup binds it; a text the kind cannot take is refused (E819).
+  `<bind property="checked" to="autosave"/>` reads it. A `bind` without
+  `field` binds only a boolean, integer or number property (a text
+  property is bound to a record set's field instead, E817 otherwise), and
+  the value's text is read as that kind when the mockup binds it; a text
+  the kind cannot take is refused (E819).
 - **`records`** is a record set, as a `BindingSource` would be.
   `<bind property="text" to="claims" field="claim"/>` reads the field of
   the current record, which is the first row. `columns` lists the fields,

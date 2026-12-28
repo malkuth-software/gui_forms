@@ -19,9 +19,8 @@ styles. The rest of the language:
 - [User themes](user-themes.md).
 
 The conformance corpus, `tests/theme_language/conformance/` in the
-`malkuth-software/gui_forms_tests` repository, holds one compiled example of every form
-on these pages with its expected result; its coverage table, `COVERAGE.tsv`, lists each
-form and its example.
+`malkuth-software/gui_forms_tests` repository, holds compiled examples of these pages' forms with their expected results; its coverage
+table, `COVERAGE.tsv`, lists each form it covers and its example.
 
 ## Sheets
 

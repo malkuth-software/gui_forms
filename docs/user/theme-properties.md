@@ -15,7 +15,7 @@ the properties by area and covers text and fonts; the detail pages cover the res
 |---|---|---|
 | fills | `background-color`, `background-image`, `background` (up to 8 layers), `background-blend-mode`, `background-size`, `background-repeat` (`repeat`, `no-repeat`, and the GUI.Forms additions `mirror` and `extend`), `background-position`, `gradient-dither`, `gradient-stucco`, `overlay-image` | [Theme fills and gradients](theme-fills.md) |
 | images in fills | linear, radial and conic gradients and their `repeating-` and `reflecting-` forms, images, `pattern()`, `finish()` | [Theme fills and gradients](theme-fills.md) |
-| borders | `border`, `border-<edge>`, `border-width`, `border-color`, `border-style` (`solid`, `dashed`, `dotted`, `double`, `groove`, `ridge`), `border-radius` (1 to 4 values), `border-image`, `outline`, `outline-style` (`auto`, `solid`, `dotted`, `none`), `outline-offset`, `default-outline`, `keylines`, `shape` | below |
+| borders | `border`, `border-<edge>`, `border-width`, `border-color`, `border-style` (`solid`, `dashed`, `dotted`, `double`, `groove`, `ridge`), `border-radius` (1 to 4 values), `border-image`, `outline`, `outline-style` (`auto`, `solid`, `dotted`, `none`), `outline-offset`, `default-outline`, `keylines`, `shape` (`rounded-rectangle`, `pill`, `circle`, `cap-start`, `cap-end`) | |
 | shadows and light | `box-shadow` (up to 4, `inset` admitted), `seat`, `text-shadow` (optional `spread()` on a control or named part), `glow`, `glow-placement`, `surface-finish`, `reflection` | [Seats](theme-fills.md#seats), [Text shadows](theme-fills.md#text-shadows), [Reflections](theme-filters-and-masks.md#reflections) |
 | filters and blending | `filter`, `mix-blend-mode`, `isolation`, `mask-image` (up to 4 layers), `mask-mode`, `mask-composite`, `mask-size`, `mask-position`, `mask-repeat` | [Theme filters, masks and shapes](theme-filters-and-masks.md) |
 | presentation | `opacity`, `scale`, `translate` | animated by `transition` ([Motion](theme-language.md#motion)) |
@@ -26,9 +26,13 @@ the properties by area and covers text and fonts; the detail pages cover the res
 | dials, overlays, progress stripes, node canvas | `stroke-width`, `needle-shape`, `scrim-color`, `ring-style`, the `stripe-` properties, the node canvas's part fields | [Control-specific theme properties](theme-control-parts.md) |
 | windows and popups | `backdrop`, `backdrop-filter`, `band-width`, `band-color`, `band-lit-color`, `band-effect` | [Theme rules for windows and popups](theme-surfaces.md) |
 
-These are warnings that drop the declaration: `rotate`, `transform-origin` and the other
-`transform-` longhands, text decoration and spacing, and layout properties (`width`,
-`margin` and the rest).
+A part's recipe also takes `height`, `min-width`, `min-height`, `padding-inline`, `gap`,
+`margin-top` and `margin-bottom`. These are warnings that drop the declaration: `rotate`,
+`transform-origin` and the other `transform-` longhands, text decoration and spacing, and
+the other layout properties (`width`, `margin`, `padding` and the rest). A `background-`,
+`border-`, `mask-`, `outline-` or `transition-` property the table does not list
+(`background-clip`, `border-inline`, `mask-type`) is an error, E999, that refuses the
+theme.
 
 ## Borders and keylines
 
