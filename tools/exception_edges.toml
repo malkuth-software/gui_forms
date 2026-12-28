@@ -249,16 +249,6 @@ function = "TextMaskSessionState::run"
 kind = "thread"
 
 [[edge]]
-path = "src/render/text/prepared_service.cpp"
-function = "PreparedSessionState::run"
-kind = "thread"
-
-[[edge]]
-path = "src/render/text/prepared_window_session.cpp"
-function = "PreparedWindowSession::run"
-kind = "thread"
-
-[[edge]]
 path = "src/core/threading/worker.cpp"
 function = "Worker::run|State::run"
 kind = "thread"

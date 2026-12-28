@@ -11,8 +11,6 @@ src/core/failure/fail_fast.cpp classify_fail_fast_exception 2
 src/core/failure/failure_snapshot.cpp record_failure_snapshot 2
 src/core/surface_root/sub_surface/sub_surface.cpp SubSurfaceLoop::run 1
 src/core/text/text_mask/text_mask_queue.cpp TextMaskSessionState::run 2
-src/render/text/prepared_service.cpp PreparedSessionState::run 3
-src/render/text/prepared_window_session.cpp PreparedWindowSession::run 2
 src/runtime/automation/attach_server.cpp connection_thread_main 2
 src/runtime/automation/attach_server.cpp door_thread_main 2
 src/runtime/automation/automation_script.cpp script_thread_main 1

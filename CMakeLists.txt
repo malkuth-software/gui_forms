@@ -239,7 +239,6 @@ option(GUI_FORMS_BUILD_FORM_COMPILER "Build and install the form compiler" ${GUI
 # the automation's forms tools (export, validate, apply, revert). Off: a
 # program carries no form document.
 option(GUI_FORMS_FORM_EXPORT "Generated forms register their documents for the automation's forms tools" OFF)
-option(GUI_FORMS_BUILD_PREPARED_TEXT "Build the development prepared-text service" OFF)
 option(GUI_FORMS_BUILD_TEXT_MASKS "Build the development logical text-mask service" OFF)
 option(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS "Instrument private text shaping phases" OFF)
 option(GUI_FORMS_TEXT_LAYOUT_GEOMETRY_TRACE "Record private run directions for geometry comparison" OFF)
@@ -1351,27 +1350,6 @@ set_target_properties(gui_forms_text_engine PROPERTIES
     POSITION_INDEPENDENT_CODE ON)
 
 
-if(GUI_FORMS_BUILD_PREPARED_TEXT)
-    target_sources(gui_forms_core PRIVATE
-        src/core/text/prepared_window/prepared_window_input.cpp
-        src/core/text/prepared_window/prepared_window_batch.cpp)
-    find_package(Threads REQUIRED)
-    # Core and Controls compile the same with or without this option: Painter
-    # always declares draw_prepared_text, and the retained display list always
-    # carries the prepared command, so toggling it adds sources but never
-    # recompiles them. Only the renderer and the hosts see a definition.
-    add_library(gui_forms_prepared_text_impl STATIC
-        src/render/text/prepared_service.cpp
-        src/render/text/prepared_window_shape.cpp
-        src/render/text/prepared_window_session.cpp
-        src/render/text/prepared_raster.cpp)
-    target_link_libraries(gui_forms_prepared_text_impl
-        PUBLIC gui_forms_core
-        PRIVATE gui_forms_text_engine stxlib::algorithms Threads::Threads)
-    target_compile_features(gui_forms_prepared_text_impl PUBLIC cxx_std_20)
-    set_target_properties(gui_forms_prepared_text_impl PROPERTIES POSITION_INDEPENDENT_CODE ON)
-endif()
-
 if(GUI_FORMS_BUILD_TEXT_MASKS)
     find_package(Threads REQUIRED)
     add_library(gui_forms_text_masks_impl STATIC
@@ -2071,9 +2049,6 @@ set_target_properties(gui_forms_plot_primitives PROPERTIES EXPORT_NAME PlotPrimi
 set_target_properties(gui_forms_controls PROPERTIES EXPORT_NAME Controls)
 set_target_properties(gui_drawing_core PROPERTIES EXPORT_NAME Drawing)
 
-if(GUI_FORMS_BUILD_PREPARED_TEXT)
-    install(CODE "message(FATAL_ERROR \"The development prepared-text interface is not admitted for SDK installation\")")
-endif()
 # The audio loop transport and the text masks install as the AudioLoopTransport
 # and TextMasks components (cmake/Audio.cmake, cmake/ApplicationText.cmake),
 # with their headers; the main header install below leaves them to those files.
@@ -2157,15 +2132,6 @@ if(GUI_FORMS_ENABLE_SKIA)
     # ADR-004: the Skia painter draws text only through the shared text
     # engine; Skia itself has no font backend.
     target_link_libraries(gui_forms_skia PRIVATE gui_forms_text_engine)
-    if(TARGET gui_forms_prepared_text_impl)
-        target_sources(gui_forms_skia PRIVATE
-            src/render/skia/raster/prepared_skia_frame.cpp)
-        target_link_libraries(gui_forms_skia PRIVATE gui_forms_prepared_text_impl)
-        # Public so that every includer of skia_raster.hpp (the hosts,
-        # Application, the raster tests) sees the same SkiaRaster class.
-        target_compile_definitions(gui_forms_skia PUBLIC
-            $<BUILD_INTERFACE:GUI_FORMS_PREPARED_TEXT>)
-    endif()
     if(APPLE)
         find_library(GUI_FORMS_COREFOUNDATION CoreFoundation REQUIRED)
         find_library(GUI_FORMS_COREGRAPHICS CoreGraphics REQUIRED)
@@ -2708,7 +2674,7 @@ endif()
 
 if(GUI_FORMS_ENABLE_WINDOWS_HOST)
     # Everything of the host but windows_host.cpp, which alone reads the
-    # host's build switches (the DIB store, prepared text, the tests' hooks):
+    # host's build switches (the DIB store, the tests' hooks):
     # compiled once for the host and the DIB lifecycle test.
     add_library(gui_forms_windows_host_objects OBJECT
         src/surface/windows/accessibility/windows_accessibility.cpp
@@ -2750,12 +2716,6 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
             $<TARGET_OBJECTS:gui_forms_dib_frame_store_objects>)
         target_compile_definitions(gui_forms_host_windows PRIVATE
             GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB=1)
-        # With prepared text the window's Skia raster runs its own prepared
-        # frames, published into the DIB store after they commit.
-        if(TARGET gui_forms_prepared_text_impl)
-            target_compile_definitions(gui_forms_host_windows PRIVATE
-                GUI_FORMS_WINDOWS_PREPARED_TEXT=1)
-        endif()
     endif()
     # Stage SK3: the Win32 host draws with the Skia CPU raster.
     if(NOT TARGET gui_forms_skia)
@@ -2935,8 +2895,8 @@ endif()
 # each host's block).
 foreach(_gf_archive IN ITEMS
         gui_forms_core gui_drawing_core gui_forms_controls gui_forms_plot_primitives
-        gui_forms_host_headless gui_forms_text_engine gui_forms_prepared_text_impl
-        gui_forms_text_masks_impl gui_forms_sealed_pages_objects gui_forms_dib_frame_store_objects
+        gui_forms_host_headless gui_forms_text_engine gui_forms_text_masks_impl
+        gui_forms_sealed_pages_objects gui_forms_dib_frame_store_objects
         gui_forms_skia gui_drawing_skia gui_forms_host_macos gui_forms_host_linux
         gui_forms_windows_host_objects gui_forms_host_windows gui_forms_host_surface gui_forms_host_web
         gui_forms_touch_rules gui_forms_host_framebuffer gui_forms_automation)

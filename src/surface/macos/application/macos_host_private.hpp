@@ -19,9 +19,6 @@
 
 #include "macos_host.hpp"
 #include "../../../core/failure/fail_fast.hpp"
-#if defined(GUI_FORMS_PREPARED_TEXT)
-#include "../../../core/text/prepared/prepared_storage.hpp"
-#endif
 #include "application_menu.hpp"
 #include "../../../host/macos/application/front_reuse.hpp"
 #include "../../../host/macos/application/live_surface_damage.hpp"

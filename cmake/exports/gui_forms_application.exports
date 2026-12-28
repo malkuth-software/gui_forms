@@ -1291,8 +1291,6 @@ __ZGVZN9gui_forms19PartRasterSliceAxis*
 __ZGVZN9gui_forms19PlotHistogramSeries*
 __ZGVZN9gui_forms19PngValidationResult*
 __ZGVZN9gui_forms19PreparedTextMetrics*
-__ZGVZN9gui_forms19PreparedTextService*
-__ZGVZN9gui_forms19PreparedTextSession*
 __ZGVZN9gui_forms19PrimitiveDescriptor*
 __ZGVZN9gui_forms19PropertyGroupChange*
 __ZGVZN9gui_forms19PropertyMadeDefault*
@@ -3339,8 +3337,6 @@ __ZGVZNK9gui_forms19PartRasterSliceAxis*
 __ZGVZNK9gui_forms19PlotHistogramSeries*
 __ZGVZNK9gui_forms19PngValidationResult*
 __ZGVZNK9gui_forms19PreparedTextMetrics*
-__ZGVZNK9gui_forms19PreparedTextService*
-__ZGVZNK9gui_forms19PreparedTextSession*
 __ZGVZNK9gui_forms19PrimitiveDescriptor*
 __ZGVZNK9gui_forms19PropertyGroupChange*
 __ZGVZNK9gui_forms19PropertyMadeDefault*
@@ -6181,8 +6177,6 @@ __ZN9gui_forms19PartRasterSliceAxis*
 __ZN9gui_forms19PlotHistogramSeries*
 __ZN9gui_forms19PngValidationResult*
 __ZN9gui_forms19PreparedTextMetrics*
-__ZN9gui_forms19PreparedTextService*
-__ZN9gui_forms19PreparedTextSession*
 __ZN9gui_forms19PrimitiveDescriptor*
 __ZN9gui_forms19PropertyGroupChange*
 __ZN9gui_forms19PropertyMadeDefault*
@@ -9749,8 +9743,6 @@ __ZNK[RO]9gui_forms19PartRasterSliceAxis*
 __ZNK[RO]9gui_forms19PlotHistogramSeries*
 __ZNK[RO]9gui_forms19PngValidationResult*
 __ZNK[RO]9gui_forms19PreparedTextMetrics*
-__ZNK[RO]9gui_forms19PreparedTextService*
-__ZNK[RO]9gui_forms19PreparedTextSession*
 __ZNK[RO]9gui_forms19PrimitiveDescriptor*
 __ZNK[RO]9gui_forms19PropertyGroupChange*
 __ZNK[RO]9gui_forms19PropertyMadeDefault*
@@ -11797,8 +11789,6 @@ __ZN[KRO]9gui_forms19PartRasterSliceAxis*
 __ZN[KRO]9gui_forms19PlotHistogramSeries*
 __ZN[KRO]9gui_forms19PngValidationResult*
 __ZN[KRO]9gui_forms19PreparedTextMetrics*
-__ZN[KRO]9gui_forms19PreparedTextService*
-__ZN[KRO]9gui_forms19PreparedTextSession*
 __ZN[KRO]9gui_forms19PrimitiveDescriptor*
 __ZN[KRO]9gui_forms19PropertyGroupChange*
 __ZN[KRO]9gui_forms19PropertyMadeDefault*
@@ -13845,8 +13835,6 @@ __ZT[VIST]N9gui_forms19PartRasterSliceAxis*E
 __ZT[VIST]N9gui_forms19PlotHistogramSeries*E
 __ZT[VIST]N9gui_forms19PngValidationResult*E
 __ZT[VIST]N9gui_forms19PreparedTextMetrics*E
-__ZT[VIST]N9gui_forms19PreparedTextService*E
-__ZT[VIST]N9gui_forms19PreparedTextSession*E
 __ZT[VIST]N9gui_forms19PrimitiveDescriptor*E
 __ZT[VIST]N9gui_forms19PropertyGroupChange*E
 __ZT[VIST]N9gui_forms19PropertyMadeDefault*E
@@ -15893,8 +15881,6 @@ __ZT[hvc]*9gui_forms19PartRasterSliceAxis*
 __ZT[hvc]*9gui_forms19PlotHistogramSeries*
 __ZT[hvc]*9gui_forms19PngValidationResult*
 __ZT[hvc]*9gui_forms19PreparedTextMetrics*
-__ZT[hvc]*9gui_forms19PreparedTextService*
-__ZT[hvc]*9gui_forms19PreparedTextSession*
 __ZT[hvc]*9gui_forms19PrimitiveDescriptor*
 __ZT[hvc]*9gui_forms19PropertyGroupChange*
 __ZT[hvc]*9gui_forms19PropertyMadeDefault*
@@ -17941,8 +17927,6 @@ __ZZN9gui_forms19PartRasterSliceAxis*
 __ZZN9gui_forms19PlotHistogramSeries*
 __ZZN9gui_forms19PngValidationResult*
 __ZZN9gui_forms19PreparedTextMetrics*
-__ZZN9gui_forms19PreparedTextService*
-__ZZN9gui_forms19PreparedTextSession*
 __ZZN9gui_forms19PrimitiveDescriptor*
 __ZZN9gui_forms19PropertyGroupChange*
 __ZZN9gui_forms19PropertyMadeDefault*
@@ -19989,8 +19973,6 @@ __ZZNK9gui_forms19PartRasterSliceAxis*
 __ZZNK9gui_forms19PlotHistogramSeries*
 __ZZNK9gui_forms19PngValidationResult*
 __ZZNK9gui_forms19PreparedTextMetrics*
-__ZZNK9gui_forms19PreparedTextService*
-__ZZNK9gui_forms19PreparedTextSession*
 __ZZNK9gui_forms19PrimitiveDescriptor*
 __ZZNK9gui_forms19PropertyGroupChange*
 __ZZNK9gui_forms19PropertyMadeDefault*

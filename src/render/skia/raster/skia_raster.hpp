@@ -4,11 +4,6 @@
 #include "gui_forms/resources.hpp"
 #include "gui_forms/live_surface/frame/live_surface_frame.hpp"
 #include "gui_forms/types/extent/extent.hpp"
-#if defined(GUI_FORMS_PREPARED_TEXT)
-#include "gui_forms/prepared_text.hpp"
-#include "gui_forms/control.hpp"
-#include "gui_forms/presentation/presentation_types.hpp"
-#endif
 
 #include "../../../core/resources/fonts/bundled_font_set.hpp"
 
@@ -68,29 +63,10 @@ public:
     // Applies a scroll copy (ScrollCopy) to the frame begun: moves the pixels
     // inside `clip` by `offset`, both logical and whole device pixels; pixels
     // that would come from outside the clip are left as they were. Call after
-    // begin_frame or begin_prepared_frame and before painting the frame's
-    // damage. False, changing nothing, when no frame surface is addressable
-    // or the copy is not device-aligned; the caller then repaints the clip.
+    // begin_frame and before painting the frame's damage. False, changing
+    // nothing, when no frame surface is addressable or the copy is not
+    // device-aligned; the caller then repaints the clip.
     [[nodiscard]] bool scroll_copy(Rect clip, Point offset);
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    // Guarded host transaction. begin expands damage when a full repaint is
-    // required; caller paints that updated region. Null receipts and exceptions
-    // must abort. end_frame only restores canvas state, never publishes pixels.
-    [[nodiscard]] PreparedTextStatus begin_prepared_frame(const Size logical_size,
-        const double scale, DamageRegion& damage);
-    // As begin_prepared_frame(Size, double), at `extent`'s device pixels
-    // exactly (resize(const RasterExtent&)'s word): a host holding its
-    // client area in device pixels (Win32, the X server) begins through it.
-    [[nodiscard]] PreparedTextStatus begin_prepared_frame(const detail::RasterExtent& extent, DamageRegion& damage);
-    [[nodiscard]] PreparedTextStatus commit_prepared_frame(const PaintReceipt receipt);
-    void abort_prepared_frame() noexcept;
-    [[nodiscard]] PaintReceipt prepared_front_receipt() const noexcept;
-    [[nodiscard]] double prepared_front_scale() const noexcept;
-    [[nodiscard]] bool prepared_front_matches(const Size logical_size, const double scale) const noexcept;
-    [[nodiscard]] bool prepared_front_matches(const detail::RasterExtent& extent) const noexcept;
-    [[nodiscard]] PreparedTextPaintResult draw_prepared_text(const PreparedTextLayout& layout,
-        const LayoutAuthority expected, const Point baseline, const Color color) override;
-#endif
 
     [[nodiscard]] bool register_typeface(FontRole role,
                                          std::uint16_t weight,
@@ -440,12 +416,6 @@ private:
     void decode_ahead(const ImageRegistry& registry, const std::vector<ImageId>& ids,
                       const std::vector<ImageId>& bundled);
     bool replace_surface(std::int32_t width, std::int32_t height, Size logical_size, double scale);
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    // The prepared frame admitted (`status`): the route selected and the
-    // frame begun at `logical_size` and `scale`.
-    [[nodiscard]] PreparedTextStatus enter_prepared_frame(PreparedTextStatus status, Size logical_size, double scale,
-                                                          DamageRegion& damage);
-#endif
     friend struct SkiaLiveSurfaceTestAccess;
     friend struct SkiaCanvasTestAccess;
     struct Impl;

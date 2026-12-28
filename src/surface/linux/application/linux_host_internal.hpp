@@ -486,8 +486,8 @@ public:
   // The frame sequence (stage DP decision 2), gather: takes each live
   // surface's new frame once and the region of each fragment to draw; returns
   // true when a presentation region was taken from a surface. A frame that is
-  // not opaque (or any frame, on the prepared-text raster) is composed by
-  // retained painting instead: its region is added to `damage`.
+  // not opaque is composed by retained painting instead: its region is added
+  // to `damage`.
   bool gather_live_frames();
   // Compose: draws each gathered frame into the raster under its region. A
   // fragment that fails to draw falls back to retained painting.

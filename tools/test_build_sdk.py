@@ -131,7 +131,6 @@ class ConfigureOptionTests(unittest.TestCase):
         self.assertEqual(every[:len(default)], default)
         self.assertEqual(definitions(every[len(default):]), {
             "GUI_FORMS_BUILD_TEXT_MASKS": "ON", "GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT": "ON"})
-        self.assertNotIn("-DGUI_FORMS_BUILD_PREPARED_TEXT=ON", every)
 
     def test_every_published_build_links_plain_machine_code(self) -> None:
         # The SDK and the CI tree (the build-<sha> caches) carry no LLVM

@@ -35,10 +35,6 @@
 #include <stxlib/threads.hpp>
 #include <utility>
 
-#if defined(GUI_FORMS_PREPARED_TEXT)
-#error "The surface window manager composes the Skia raster; the prepared-text raster is not supported here."
-#endif
-
 namespace gui_forms::host::surface_detail {
 namespace {
 

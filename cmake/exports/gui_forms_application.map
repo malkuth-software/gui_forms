@@ -1293,8 +1293,6 @@
     _ZGVZN9gui_forms19PlotHistogramSeries*;
     _ZGVZN9gui_forms19PngValidationResult*;
     _ZGVZN9gui_forms19PreparedTextMetrics*;
-    _ZGVZN9gui_forms19PreparedTextService*;
-    _ZGVZN9gui_forms19PreparedTextSession*;
     _ZGVZN9gui_forms19PrimitiveDescriptor*;
     _ZGVZN9gui_forms19PropertyGroupChange*;
     _ZGVZN9gui_forms19PropertyMadeDefault*;
@@ -3341,8 +3339,6 @@
     _ZGVZNK9gui_forms19PlotHistogramSeries*;
     _ZGVZNK9gui_forms19PngValidationResult*;
     _ZGVZNK9gui_forms19PreparedTextMetrics*;
-    _ZGVZNK9gui_forms19PreparedTextService*;
-    _ZGVZNK9gui_forms19PreparedTextSession*;
     _ZGVZNK9gui_forms19PrimitiveDescriptor*;
     _ZGVZNK9gui_forms19PropertyGroupChange*;
     _ZGVZNK9gui_forms19PropertyMadeDefault*;
@@ -6183,8 +6179,6 @@
     _ZN9gui_forms19PlotHistogramSeries*;
     _ZN9gui_forms19PngValidationResult*;
     _ZN9gui_forms19PreparedTextMetrics*;
-    _ZN9gui_forms19PreparedTextService*;
-    _ZN9gui_forms19PreparedTextSession*;
     _ZN9gui_forms19PrimitiveDescriptor*;
     _ZN9gui_forms19PropertyGroupChange*;
     _ZN9gui_forms19PropertyMadeDefault*;
@@ -9751,8 +9745,6 @@
     _ZNK[RO]9gui_forms19PlotHistogramSeries*;
     _ZNK[RO]9gui_forms19PngValidationResult*;
     _ZNK[RO]9gui_forms19PreparedTextMetrics*;
-    _ZNK[RO]9gui_forms19PreparedTextService*;
-    _ZNK[RO]9gui_forms19PreparedTextSession*;
     _ZNK[RO]9gui_forms19PrimitiveDescriptor*;
     _ZNK[RO]9gui_forms19PropertyGroupChange*;
     _ZNK[RO]9gui_forms19PropertyMadeDefault*;
@@ -11799,8 +11791,6 @@
     _ZN[KRO]9gui_forms19PlotHistogramSeries*;
     _ZN[KRO]9gui_forms19PngValidationResult*;
     _ZN[KRO]9gui_forms19PreparedTextMetrics*;
-    _ZN[KRO]9gui_forms19PreparedTextService*;
-    _ZN[KRO]9gui_forms19PreparedTextSession*;
     _ZN[KRO]9gui_forms19PrimitiveDescriptor*;
     _ZN[KRO]9gui_forms19PropertyGroupChange*;
     _ZN[KRO]9gui_forms19PropertyMadeDefault*;
@@ -13847,8 +13837,6 @@
     _ZT[VIST]N9gui_forms19PlotHistogramSeries*E;
     _ZT[VIST]N9gui_forms19PngValidationResult*E;
     _ZT[VIST]N9gui_forms19PreparedTextMetrics*E;
-    _ZT[VIST]N9gui_forms19PreparedTextService*E;
-    _ZT[VIST]N9gui_forms19PreparedTextSession*E;
     _ZT[VIST]N9gui_forms19PrimitiveDescriptor*E;
     _ZT[VIST]N9gui_forms19PropertyGroupChange*E;
     _ZT[VIST]N9gui_forms19PropertyMadeDefault*E;
@@ -15895,8 +15883,6 @@
     _ZT[hvc]*9gui_forms19PlotHistogramSeries*;
     _ZT[hvc]*9gui_forms19PngValidationResult*;
     _ZT[hvc]*9gui_forms19PreparedTextMetrics*;
-    _ZT[hvc]*9gui_forms19PreparedTextService*;
-    _ZT[hvc]*9gui_forms19PreparedTextSession*;
     _ZT[hvc]*9gui_forms19PrimitiveDescriptor*;
     _ZT[hvc]*9gui_forms19PropertyGroupChange*;
     _ZT[hvc]*9gui_forms19PropertyMadeDefault*;
@@ -17943,8 +17929,6 @@
     _ZZN9gui_forms19PlotHistogramSeries*;
     _ZZN9gui_forms19PngValidationResult*;
     _ZZN9gui_forms19PreparedTextMetrics*;
-    _ZZN9gui_forms19PreparedTextService*;
-    _ZZN9gui_forms19PreparedTextSession*;
     _ZZN9gui_forms19PrimitiveDescriptor*;
     _ZZN9gui_forms19PropertyGroupChange*;
     _ZZN9gui_forms19PropertyMadeDefault*;
@@ -19991,8 +19975,6 @@
     _ZZNK9gui_forms19PlotHistogramSeries*;
     _ZZNK9gui_forms19PngValidationResult*;
     _ZZNK9gui_forms19PreparedTextMetrics*;
-    _ZZNK9gui_forms19PreparedTextService*;
-    _ZZNK9gui_forms19PreparedTextSession*;
     _ZZNK9gui_forms19PrimitiveDescriptor*;
     _ZZNK9gui_forms19PropertyGroupChange*;
     _ZZNK9gui_forms19PropertyMadeDefault*;

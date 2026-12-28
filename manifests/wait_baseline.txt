@@ -8,8 +8,6 @@ src/core/text/text_mask/text_mask_queue.cpp join 1 join stop then join: the clos
 src/core/text/text_mask/text_mask_service.cpp join 3 join stop then join: the close flag under the lock, then notify; the job in hand is bounded compute
 src/core/threading/start_thread.hpp join 2 join stop then join: callers set the close flag under the lock and notify first; a job is bounded compute
 src/core/threading/worker.cpp join 1 join stop then join: the CancellationFlag is cooperative (sweep row C/T)
-src/render/text/prepared_service.cpp join 3 join stop then join: the close flag under the lock, then notify; the job in hand is bounded compute
-src/render/text/prepared_window_session.cpp join 1 join stop then join: the close flag under the lock, then notify; the job in hand is bounded compute
 src/runtime/automation/automation_script.cpp join 1 join stop then join: the stop flag, and CallStop in each step
 src/surface/linux/accessibility/linux_accessibility.cpp x-round-trip 1 host-unbounded an Xlib round trip (Xlib has no deadline)
 src/surface/linux/application/linux_host.cpp posix-io 4 host-idle the run loop's wake pipe and descriptors, non-blocking
