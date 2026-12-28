@@ -26,11 +26,12 @@ ImageResourceError picture_decode_error(const image::PngPixelError error) noexce
     case image::PngPixelError::invalid_color_metadata: return ImageResourceError::invalid_color_metadata;
     case image::PngPixelError::allocation_failed: return ImageResourceError::allocation_failed;
     case image::PngPixelError::insufficient_storage: return ImageResourceError::allocation_failed;
-    case image::PngPixelError::invalid_argument:
-    case image::PngPixelError::decode_failed: break;
-    }
     // The chunks validated, so the image data itself does not inflate to
     // its rows: as a file cut short reads.
+    case image::PngPixelError::invalid_argument:
+    case image::PngPixelError::decode_failed: return ImageResourceError::truncated_chunk;
+    }
+    // A value outside the enumeration: read as a decode that failed.
     return ImageResourceError::truncated_chunk;
 }
 

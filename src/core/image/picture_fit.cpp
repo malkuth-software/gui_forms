@@ -234,6 +234,13 @@ ImageResourceError decode_whole(std::span<const std::byte> encoded, const std::u
     return error;
 }
 
+// `plan` (the whole source, uncropped) drawn to the box's own size.
+PictureFitPlan stretched(PictureFitPlan plan, const PictureFitTarget& target) noexcept {
+    plan.width = target.width;
+    plan.height = target.height;
+    return plan;
+}
+
 } // namespace
 
 PictureFitPlan plan_picture_fit(const std::uint32_t source_width, const std::uint32_t source_height,
@@ -266,12 +273,10 @@ PictureFitPlan plan_picture_fit(const std::uint32_t source_width, const std::uin
         return plan;
     }
     case PictureFit::stretch:
-        break;
+        return stretched(plan, target);
     }
-    // stretch, and the fallback for a value outside the enumeration.
-    plan.width = target.width;
-    plan.height = target.height;
-    return plan;
+    // A value outside the enumeration: stretched, as stretch is.
+    return stretched(plan, target);
 }
 
 bool usable_fit_target(const PictureFitTarget& target, const ImageRegistryLimits& limits) noexcept {
