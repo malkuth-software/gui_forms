@@ -175,8 +175,10 @@ class InstallOnlyTests(unittest.TestCase):
         for command in commands:
             if command[:1] == ['ctest']:
                 ctests.append(command)
-        self.assertEqual(len(ctests), 1)
+        # The installed examples, then the gate tier (gate/), both against the installed SDK.
+        self.assertEqual(len(ctests), 2)
         self.assertTrue(ctests[0][2].endswith('installed-reference-examples'))
+        self.assertTrue(ctests[1][2].endswith('installed-gate'))
 
     def test_the_cert_tidy_gate_runs_on_the_plain_linux_x64_tree_in_ci(self) -> None:
         with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'push'}):
@@ -474,6 +476,7 @@ class CrossBuildHostToolsTests(unittest.TestCase):
         sources: list[str] = [command[command.index('-S') + 1] for command in commands if is_configure(command)]
         self.assertTrue(any(source.endswith('examples/reference') for source in sources), sources)
         self.assertTrue(any(source.endswith('subdirectory_consumer') for source in sources), sources)
+        self.assertTrue(any(source.endswith('gate') for source in sources), sources)
 
     def test_a_configure_without_the_host_tools_is_found(self) -> None:
         """The negative control: the macOS cross build's commands with the option taken out of one

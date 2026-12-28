@@ -137,7 +137,7 @@ class MacJobTests(unittest.TestCase):
             job: Path = workspace / '.ci/mac-job'
             with mock.patch.object(ci_build, 'ROOT', workspace), \
                     mock.patch.dict(os.environ, {'GUI_FORMS_MACOS_TARGET': 'arm64'}):
-                ci_build.write_mac_job(job, build, toolkit, sdk, examples, probe)
+                ci_build.write_mac_job(job, build, toolkit, sdk, examples, probe, build / 'installed-gate')
             steps: list[dict[str, object]] = json.loads((job / 'job.json').read_text(encoding='utf-8'))['steps']
             root: str = macos_cross.ROOT_LINK.as_posix()
             for step in steps:
@@ -148,6 +148,8 @@ class MacJobTests(unittest.TestCase):
                             self.assertTrue(text.startswith(root + '/'), text)
             packed: list[str] = (job / 'pack.txt').read_text(encoding='utf-8').split()
             self.assertIn('.build/native-macos-arm64/gui-forms/demo/Demo.app', packed)
+            self.assertIn('.build/native-macos-arm64/installed-gate', packed)
+            self.assertIn('gate tier', [step['name'] for step in steps])
             self.assertTrue(all(not entry.startswith('/') for entry in packed))
 
 

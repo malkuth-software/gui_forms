@@ -101,12 +101,19 @@ void TreeView::set_items(std::vector<TreeViewItem> items) {
     // indexing the old items.
     std::string kept_selection = identities.contains(selected_id_) ? selected_id_ : std::string{};
     std::string kept_active = identities.contains(active_id_) ? active_id_ : std::string{};
+    // A selection the new items drop is announced, as ObjectView and
+    // TreeListView announce theirs: a program that mirrors the selection
+    // then never holds an ID the tree no longer has.
+    TreeSelectionChange dropped{selected_id_, kept_selection};
     visible_.reserve(items.size());
     items_ = std::move(items);
     selected_id_ = std::move(kept_selection);
     active_id_ = std::move(kept_active);
     rebuild_visible();
     invalidate(Dirty::measure | Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    if (dropped.previous_id != dropped.current_id) {
+        publish_change(selection_changed_, dropped);
+    }
 }
 
 stxlib::Optional<std::size_t> TreeView::item_index(std::string_view id) const noexcept {
