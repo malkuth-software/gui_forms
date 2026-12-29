@@ -250,6 +250,19 @@ def toolchain_options(source: Path) -> list[str]:
     return options
 
 
+# The optional components the published SDK carries on top of toolkit_options,
+# each installed as a CMake package component a product may request:
+#   GUI_FORMS_BUILD_TEXT_MASKS            GUIForms::TextMasks (inside Application)
+#   GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT  GUIForms::AudioLoopTransport (inside Audio)
+# CI's tree, which native.yml publishes as the build-<sha> SDK on every
+# platform, configures with them (tools/ci_build.py), and so does
+# tools/build_sdk.py --features all: there is one tapeout, and it serves
+# every application, so a consumer never finds a component missing from it
+# (tools/sdk_components.py checks the installed SDK). Neither is portable
+# code that one host lacks: both build wherever the audio service does.
+FEATURE_OPTIONS: tuple[str, ...] = ('-DGUI_FORMS_BUILD_TEXT_MASKS=ON', '-DGUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT=ON')
+
+
 def toolkit_options(source: Path, prefix: Path, tests: bool, toolchain: list[str] | None = None) -> list[str]:
     """The configure options every toolkit build shares, ahead of host_options.
 

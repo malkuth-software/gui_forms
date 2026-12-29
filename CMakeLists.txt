@@ -2001,6 +2001,17 @@ endif()
 # SDK consumers.
 include(cmake/GUIFormsForms.cmake)
 install(FILES cmake/GUIFormsForms.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+# The tools an application runs at build time or in its CI, at
+# share/GUIForms/tools (GUIForms_TOOLS_DIR), so it needs no GUI.Forms
+# checkout: the component check (tools/sdk_components.py, which a consumer's
+# CI runs to see that the SDK installs every component and tool it names),
+# the message-pack catalogue check (tools/message_packs.py) and the
+# allocator start-up check (tools/check_allocator_startup.py). Each is one
+# standard-library file that reads nothing of the source tree;
+# sdk_components.APP_TOOLS lists them and tools/test_sdk_components.py checks
+# the list against this rule.
+install(FILES tools/sdk_components.py tools/message_packs.py tools/check_allocator_startup.py
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/tools)
 # The host-tool mechanism, for consumers (GUIFormsConfig.cmake includes it):
 # a cross-compiled SDK's form compiler and theme check are target programs.
 install(FILES cmake/HostTools.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms RENAME GUIFormsHostTools.cmake)

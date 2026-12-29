@@ -65,12 +65,11 @@ TARGETS: tuple[str, ...] = ("macos-arm64", "windows-x64", "windows-arm64", "linu
 TARGET_HOSTS: dict[str, str] = {"macos-arm64": "macos", "windows-x64": "windows", "windows-arm64": "windows",
                                 "linux-x64": "linux", "linux-arm64": "linux"}
 MANIFEST_NAME: str = "SDK_MANIFEST.json"
-# Configure options added to the default (CI's) set, by --features value.
-# "all" turns on each optional component a product can link that the default
-# leaves out; each installs as a CMake package component:
-#   GUI_FORMS_BUILD_TEXT_MASKS            GUIForms::TextMasks (inside Application)
-#   GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT  GUIForms::AudioLoopTransport (inside Audio)
-# The default already builds Audio with the stx Vorbis decoder, the
+# Configure options added to the default set, by --features value. "all"
+# turns on each optional component a product can link that the default
+# leaves out (toolkit_configure.FEATURE_OPTIONS: the text masks and the
+# audio loop transport), which makes it the published SDK: CI's tree
+# configures with the same options. The default already builds Audio with the stx Vorbis decoder, the
 # text engine (STXlib), the host's Application and the Gallery model
 # (GUIForms::GalleryControls and GUIForms::GalleryGraphics with
 # GUIForms::Lab, GUIForms::DemoControls and
@@ -83,7 +82,7 @@ MANIFEST_NAME: str = "SDK_MANIFEST.json"
 RELEASE_FLAGS: str = "-O3 -DNDEBUG"
 FEATURE_SETS: dict[str, tuple[str, ...]] = {
     "default": (),
-    "all": ("-DGUI_FORMS_BUILD_TEXT_MASKS=ON", "-DGUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT=ON"),
+    "all": toolkit_configure.FEATURE_OPTIONS,
 }
 
 

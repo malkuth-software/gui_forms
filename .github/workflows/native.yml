@@ -118,6 +118,7 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_verify_install.py
           python3 -B -m unittest discover -s tools -p test_sdk_consumer_link.py
           python3 -B -m unittest discover -s tools -p test_sdk_manifest.py
+          python3 -B -m unittest discover -s tools -p test_sdk_components.py
           python3 -B -m unittest discover -s tools -p test_drawing_bridge.py
           python3 -B -m unittest discover -s tools -p test_factory_bundle_sizes.py
           python3 -B tools/opt_lint/test_opt_lint.py

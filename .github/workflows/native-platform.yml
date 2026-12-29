@@ -746,6 +746,18 @@ jobs:
         with:
           path: .ccache
           key: gui-objects-v2-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ steps.inputs.outputs.tree }}
+      # One tapeout serves every application: the installed SDK, which the
+      # next step publishes, must carry every component its config knows
+      # (tools/sdk_components.py --complete; the options are
+      # toolkit_configure.FEATURE_OPTIONS on every platform) and every one the
+      # examples here request. gui_forms_devkit runs the SDK's installed copy
+      # of the check over its own programs.
+      - name: Check the SDK installs every component
+        if: steps.promotion.outputs.reused != 'true'
+        run: |
+          if [ -n "$(find .build/native-${{ inputs.platform }}/gui-forms-sdk -name GUIFormsConfig.cmake 2>/dev/null)" ]; then
+            python -B gui_forms/tools/sdk_components.py check --sdk .build/native-${{ inputs.platform }}/gui-forms-sdk --complete gui_forms/examples
+          fi
       - name: Archive consumer cache seed
         if: steps.promotion.outputs.reused != 'true'
         run: |
