@@ -33,6 +33,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -44,14 +45,20 @@ class Theme;
 namespace gui_forms::detail {
 
 struct KeptResolutions;
+struct WindowLifetime;
 
 // Stale places between a control and its nearest current ancestor, at
 // most; past it the control has no place.
 inline constexpr std::size_t maximum_place_depth = 64U;
 
 struct StylePlace final {
-    // What the place was made under.
+    // What the place was made under: the root (read only while the place
+    // is current) and its lifetime record, which is what names it. A root
+    // made at a freed root's address has another record, so a subtree
+    // moved there never keeps the old root's places (audit 2026-12-20
+    // Q22-002).
     const SurfaceRoot* root{};
+    std::weak_ptr<WindowLifetime> root_lifetime{};
     std::uint64_t generation{};
     std::uint64_t revision{};
     std::uint64_t theme_serial{};

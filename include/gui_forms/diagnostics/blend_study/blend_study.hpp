@@ -47,6 +47,7 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 
 #include <array>

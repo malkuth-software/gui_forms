@@ -275,6 +275,10 @@ std::size_t VirtualRowsView::row_count() const noexcept {
 }
 
 void VirtualRowsView::insert_rows(VirtualRowIndex at, std::size_t count) {
+    // Held for the call: the measure targets it runs are application code
+    // that may drop the last reference to the view, and the walk goes on
+    // with its height index (audit 2026-12-20 Q36-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     require_outside_callback();
     require_mutable();
     const std::size_t rows = row_count();
@@ -370,6 +374,10 @@ void VirtualRowsView::erase_rows(VirtualRowIndex at, std::size_t count) {
 }
 
 void VirtualRowsView::refresh_rows(VirtualRowIndex first, std::size_t count) {
+    // Held for the call: the measure targets it runs are application code
+    // that may drop the last reference to the view, and the walk goes on
+    // with its height index (audit 2026-12-20 Q36-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     require_outside_callback();
     require_mutable();
     const std::size_t rows = row_count();
@@ -387,6 +395,10 @@ void VirtualRowsView::refresh_rows(VirtualRowIndex first, std::size_t count) {
 }
 
 void VirtualRowsView::invalidate_rows(VirtualRowIndex first, std::size_t count) {
+    // Held for the call: the measure targets it runs are application code
+    // that may drop the last reference to the view, and the walk goes on
+    // with its height index (audit 2026-12-20 Q36-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     require_outside_callback();
     require_mutable();
     const std::size_t rows = row_count();
@@ -431,6 +443,10 @@ void VirtualRowsView::invalidate_rows(VirtualRowIndex first, std::size_t count) 
 }
 
 void VirtualRowsView::set_measured_row_budget(stxlib::Optional<std::size_t> rows) {
+    // Held for the call: the measure targets it runs are application code
+    // that may drop the last reference to the view, and the walk goes on
+    // with its height index (audit 2026-12-20 Q36-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     require_outside_callback();
     require_mutable();
     measured_budget_ = rows;
@@ -439,6 +455,10 @@ void VirtualRowsView::set_measured_row_budget(stxlib::Optional<std::size_t> rows
 }
 
 void VirtualRowsView::set_estimated_row_height(double height) {
+    // Held for the call: the measure targets it runs are application code
+    // that may drop the last reference to the view, and the walk goes on
+    // with its height index (audit 2026-12-20 Q36-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     require_outside_callback();
     require_mutable();
     if (!std::isfinite(height) || height < minimum_row_height || height > maximum_row_height) {
@@ -610,6 +630,9 @@ std::size_t VirtualRowsView::measure_band(double top, double bottom, std::size_t
 }
 
 bool VirtualRowsView::settle() {
+    // Held while the walk measures: its targets are application code that
+    // may drop the last reference to the view (audit 2026-12-20 Q36-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     const double width = viewport_.width;
     const double height = viewport_.height;
     const std::size_t count = row_count();
@@ -793,6 +816,10 @@ void VirtualRowsView::compose_announcement() {
 }
 
 void VirtualRowsView::scroll_to_offset(double offset) {
+    // Held for the call: the measure targets it runs are application code
+    // that may drop the last reference to the view, and the walk goes on
+    // with its height index (audit 2026-12-20 Q36-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     require_outside_callback();
     if (!std::isfinite(offset)) {
         throw std::invalid_argument("VirtualRowsView scroll offset must be finite");
@@ -804,6 +831,10 @@ void VirtualRowsView::scroll_to_offset(double offset) {
 }
 
 void VirtualRowsView::scroll_to_row(VirtualRowIndex row, VirtualRowAlignment alignment) {
+    // Held for the call: the measure targets it runs are application code
+    // that may drop the last reference to the view, and the walk goes on
+    // with its height index (audit 2026-12-20 Q36-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     require_outside_callback();
     if (row.value >= row_count()) {
         throw std::out_of_range("VirtualRowsView row past the end");
@@ -1221,6 +1252,10 @@ void VirtualRowsView::place_parts(Rect client) {
 }
 
 void VirtualRowsView::arrange(Rect final_bounds) {
+    // Held for the call: the measure targets it runs are application code
+    // that may drop the last reference to the view, and the walk goes on
+    // with its height index (audit 2026-12-20 Q36-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     arrange_self(final_bounds);
     place_parts({0.0, 0.0, final_bounds.width, final_bounds.height});
     static_cast<void>(settle());
@@ -1330,6 +1365,12 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
                     if (!gui_forms::detail::call_out_to(gui_forms::detail::CallOutCaller::of(*this), callbacks_.paint,
                                                         request)) {
                         callback_scope.abandon();
+                        // The painter is the frame's, not the view's: both
+                        // saves are given back, so no control painted after
+                        // stays clipped to this row (audit 2026-12-20
+                        // Q36-001).
+                        painter.restore();
+                        painter.restore();
                         return;
                     }
                 }

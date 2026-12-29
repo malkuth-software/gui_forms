@@ -216,13 +216,24 @@ void CheckedComboBox::apply_check(std::size_t item, bool checked) {
         return;
     }
     items_[item].checked = checked;
+    // The change is made before the inner list's events run: a handler on
+    // them may replace the items, leaving `item` past their end, or drop
+    // the field (audit 2026-12-20 Q28-003).
+    const CheckedComboItemChange change{items_[item].stable_id, checked};
+    const detail::Survival<CheckedComboBox> self = detail::survival_of(*this);
     if (state.list_ && item < (*state.list_).items.read().size()) {
         syncing_ = true;
         (*state.list_).set_item_checked(item, checked);
-        syncing_ = false;
+        CheckedComboBox* const reached = self.reach();
+        if (reached == nullptr) {
+            return;
+        }
+        (*reached).syncing_ = false;
+    }
+    if (!is_alive()) {
+        return;
     }
     invalidate(Dirty::paint | Dirty::semantics);
-    const CheckedComboItemChange change{items_[item].stable_id, checked};
     publish_change(item_check_changed_, change);
 }
 

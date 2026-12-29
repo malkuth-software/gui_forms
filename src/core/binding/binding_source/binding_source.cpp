@@ -442,12 +442,20 @@ const BindingSource::CachedRow& BindingSource::cached_row(std::size_t row) const
     if (row_cache_.size() != cache_capacity_) {
         row_cache_.assign(cache_capacity_, CachedRow{});
     }
-    CachedRow& entry = row_cache_[row % cache_capacity_];
-    if (entry.row == row && entry.generation == generation_) {
-        return entry;
+    const CachedRow& cached = row_cache_[row % cache_capacity_];
+    if (cached.row == row && cached.generation == generation_) {
+        return cached;
     }
+    // The row is filled in a local and stored after the last provider
+    // call: a provider is program code that may re-enter this source and
+    // clear or reassign the cache, so nothing of the cache is held across
+    // it (audit 2026-12-20 Q26-003). A generation moved meanwhile leaves
+    // the stored row stale, so it is read again next time.
+    const std::uint64_t generation = generation_;
     const std::size_t width = schema_.size();
     const std::size_t provider = view_ ? (*view_).row_of(row) : row;
+    CachedRow filled{};
+    CachedRow& entry = filled;
     entry.row = binding_whole_row;
     entry.values.resize(width);
     entry.valid.assign(width, 0U);
@@ -508,8 +516,13 @@ const BindingSource::CachedRow& BindingSource::cached_row(std::size_t row) const
         }
     }
     entry.row = row;
-    entry.generation = generation_;
-    return entry;
+    entry.generation = generation;
+    if (row_cache_.size() != cache_capacity_) {
+        row_cache_.assign(cache_capacity_, CachedRow{});
+    }
+    CachedRow& stored = row_cache_[row % cache_capacity_];
+    stored = std::move(filled);
+    return stored;
 }
 
 // ---------------------------------------------------------------------------

@@ -153,6 +153,10 @@ bool TokenBox::remove_token(TokenId id) {
 }
 
 void TokenBox::remove_at(std::size_t index) {
+    // The control as its handlers' caller (audit 2026-12-20 Q21-004):
+    // a handler may drop the last reference to it, so survival is the
+    // token's to say before is_alive() (disposed) is read.
+    const detail::Survival<TokenBox> self = detail::survival_of(*this);
     const Token removed = tokens_[index];
     tokens_.erase(tokens_.begin() + static_cast<std::ptrdiff_t>(index));
     if (holds_token(hot_, removed.id)) {
@@ -164,7 +168,7 @@ void TokenBox::remove_at(std::size_t index) {
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     if (holds_token(selected_, removed.id)) {
         set_selected(stxlib::Optional<TokenId>::none());
-        if (!is_alive()) {
+        if (!self.survived() || !is_alive()) {
             return;
         }
     }
@@ -173,7 +177,11 @@ void TokenBox::remove_at(std::size_t index) {
 
 void TokenBox::clear_tokens() {
     require_mutable();
-    while (!tokens_.empty() && is_alive()) {
+    // The control as its handlers' caller (audit 2026-12-20 Q21-004):
+    // a handler may drop the last reference to it, so survival is the
+    // token's to say before is_alive() (disposed) is read.
+    const detail::Survival<TokenBox> self = detail::survival_of(*this);
+    while (!tokens_.empty() && self.survived() && is_alive()) {
         remove_at(tokens_.size() - 1U);
     }
 }
@@ -260,6 +268,10 @@ void TokenBox::accept_entry(std::string_view entry) {
 }
 
 void TokenBox::split_delimited(const std::string& text) {
+    // The control as its handlers' caller (audit 2026-12-20 Q21-004):
+    // a handler may drop the last reference to it, so survival is the
+    // token's to say before is_alive() (disposed) is read.
+    const detail::Survival<TokenBox> self = detail::survival_of(*this);
     // Every delimited piece but the last becomes a token; the last stays in
     // the editor, still being typed.
     const std::string& ends = delimiters.read();
@@ -282,7 +294,7 @@ void TokenBox::split_delimited(const std::string& text) {
             continue;
         }
         static_cast<void>(add_token(std::string(kept)));
-        if (!is_alive()) {
+        if (!self.survived() || !is_alive()) {
             return;
         }
     }
@@ -297,6 +309,10 @@ void TokenBox::editor_completion_accepted(const std::string& text) {
 }
 
 void TokenBox::editor_text_changed(const std::string& text) {
+    // The control as its handlers' caller (audit 2026-12-20 Q21-004):
+    // a handler may drop the last reference to it, so survival is the
+    // token's to say before is_alive() (disposed) is read.
+    const detail::Survival<TokenBox> self = detail::survival_of(*this);
     // An entry of only spaces would make no token: Enter passes on then too.
     const bool entry = !trimmed(text).empty();
     if ((*editor_).accepts_enter.read() != entry) {
@@ -308,7 +324,7 @@ void TokenBox::editor_text_changed(const std::string& text) {
     // Typing goes back to the editor from a selected token.
     if (selected_.present()) {
         set_selected(stxlib::Optional<TokenId>::none());
-        if (!is_alive()) {
+        if (!self.survived() || !is_alive()) {
             return;
         }
     }
@@ -550,14 +566,24 @@ void TokenBox::handle_pointer(PointerEvent& event) {
         return;
     }
     if (event.action == PointerAction::up && pressed_close_.present()) {
+        // The release over the close glyph is judged before the capture is
+        // released: the release raises capture-changed handlers, which may
+        // edit the tokens or drop the box (audit 2026-12-20 Q33-001); after
+        // it the token is an identity, reached through the token.
         const TokenId pressed = *pressed_close_.value();
+        const bool over_close = hit.index.present() && hit.close && tokens_[*hit.index.value()].id == pressed;
         pressed_close_.reset();
+        const detail::Survival<TokenBox> self = detail::survival_of(*this);
         set_pointer_capture(false);
-        invalidate(Dirty::paint);
-        if (hit.index.present() && hit.close && tokens_[*hit.index.value()].id == pressed) {
-            static_cast<void>(remove_token(pressed));
-        }
         event.handled = true;
+        TokenBox* const reached = self.reach();
+        if (reached == nullptr || !(*reached).is_alive()) {
+            return;
+        }
+        (*reached).invalidate(Dirty::paint);
+        if (over_close) {
+            static_cast<void>((*reached).remove_token(pressed));
+        }
     }
 }
 

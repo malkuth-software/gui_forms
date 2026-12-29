@@ -4582,6 +4582,7 @@ void SkiaRaster::Impl::prepare_text(const SkMatrix& matrix, const Point origin, 
         (*replacement).font = font;
         (*replacement).text_bytes = text.size();
         (*replacement).text_hash = text_hash;
+        (*replacement).text = std::string(text);
         (*replacement).shaped = shaped_text(text, font);
         memo = replacement.get();
         cache.memo = std::move(replacement);
@@ -5021,6 +5022,7 @@ void SkiaRaster::Impl::prepare_oriented_text(const SkMatrix& matrix, const Point
         (*replacement).font = font;
         (*replacement).text_bytes = text.size();
         (*replacement).text_hash = text_hash;
+        (*replacement).text = std::string(text);
         (*replacement).orientation = orientation;
         (*replacement).degrees = degrees;
         (*replacement).shaped = shaped_text(text, font);
@@ -5547,6 +5549,16 @@ Painter& SkiaRaster::retained_preparer(const double device_scale) {
 
 std::uint64_t SkiaRaster::retained_memo_misses() const noexcept {
     return (*impl_).retained_misses;
+}
+
+std::uint64_t SkiaRaster::clip_masks_built() const noexcept {
+    const frame::FrameGenerator* const generator = (*impl_).frame_generator.get();
+    return generator == nullptr ? 0U : (*generator).clip_masks_built();
+}
+
+std::uint64_t SkiaRaster::clip_masks_reused() const noexcept {
+    const frame::FrameGenerator* const generator = (*impl_).frame_generator.get();
+    return generator == nullptr ? 0U : (*generator).clip_masks_reused();
 }
 
 SkiaRaster::Impl::PartImagePlan SkiaRaster::Impl::part_image_plan(const SkMatrix& matrix, const PartRaster& raster,

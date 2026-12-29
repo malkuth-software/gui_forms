@@ -1717,6 +1717,11 @@ NativeWindow::~NativeWindow() {
   if (session) {
         (*session).shutdown();
     }
+  // The services before the window they name is destroyed (audit
+  // 2026-12-20 L06-001): ~Services, a member, runs after this body.
+  if (services) {
+        (*services).shutdown();
+    }
   // After the shutdown, which ends the dispatcher and cancels every waiting
   // Invoke, so the removal cannot meet one (audit R-147; the Windows and
   // macOS order).
@@ -2077,6 +2082,12 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
   (*entry.model).set_paint_wake_handler({});
   (*entry.model).set_schedule_wake_handler({});
   (*session).shutdown();
+  // The services next, while the window they name exists: a relative
+  // pointer still held gives back its confine window and the cursor here
+  // (audit 2026-12-20 L06-001), the order the Windows host uses.
+  if (services) {
+        (*services).shutdown();
+    }
   (*entry.model).set_dispatch_wake_handler({});
   XUnmapWindow(runtime.display, xid);
   if (entry.options.print_metrics_on_close) {

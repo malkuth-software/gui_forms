@@ -206,7 +206,7 @@ constexpr UINT live_surface_wake_message = WM_APP + 0x44U;
 // collects damage and arms its wake for the new deadline.
 constexpr UINT schedule_wake_message = WM_APP + 0x45U;
 // Posted by the program's close request (ApplicationWindowHandle::
-// request_close, post_close): the window is asked to close as WM_CLOSE asks
+// request_close, host_ready's close, a PostToWindow): the window is asked to close as WM_CLOSE asks
 // it, with reason application instead of user, since WM_CLOSE also comes
 // from the user (the close box, Alt+F4, the window menu).
 constexpr UINT program_close_message = WM_APP + 0x46U;
@@ -2207,6 +2207,34 @@ struct TitleCallbackState final {
     const DWORD thread{GetCurrentThreadId()};
     HWND window{};
 };
+// The window the program's posting functions reach (host_ready's managed
+// dispatch and close), from any thread. The functions observe it and
+// outlive the host state: WM_DESTROY and the state's destructor clear the
+// window under the lock, and a post runs under it, so a post never reaches
+// a window that is gone or a handle reused by another (audit 2026-12-20
+// L04-001).
+struct PostCallbackState final {
+    stxlib::Mutex mutex{};
+    HWND window{};
+    void bind(HWND bound) noexcept {
+        const stxlib::ScopedLock guard(mutex);
+        window = bound;
+    }
+};
+struct PostToWindow final {
+    std::weak_ptr<PostCallbackState> owner{};
+    UINT message{};
+    void operator()() const noexcept {
+        const std::shared_ptr<PostCallbackState> state = owner.lock();
+        if (!state) {
+            return;
+        }
+        const stxlib::ScopedLock guard((*state).mutex);
+        if ((*state).window != nullptr) {
+            static_cast<void>(PostMessageW((*state).window, message, 0, 0));
+        }
+    }
+};
 struct RequestWindowTitle final {
     std::weak_ptr<TitleCallbackState> owner{};
     HostServiceStatus operator()(const std::string_view title) const {
@@ -2380,6 +2408,7 @@ public:
     }
 
     ~WindowsHostState() {
+        (*post_state_).bind(nullptr);
         (*title_state_).window = nullptr;
         (*size_state_).host = nullptr;
         accessibility_.detach();
@@ -2431,6 +2460,7 @@ public:
             return;
         }
         hwnd_ = window;
+        (*post_state_).bind(window);
         (*title_state_).window = window;
         (*size_state_).host = this;
         services_.bind_owner(window, *model_);
@@ -2502,10 +2532,8 @@ public:
         sync_manipulation();
         // The accessibility attach, the touch and pen feedback and the drop
         // target wait for the first frame (finish_start_up).
-        (*model_).set_dispatch_wake_handler(
-            gui_forms::detail::BoundMemberFunction<
-                void (WindowsHostState::*)() noexcept>(
-                    *this, &WindowsHostState::post_managed_dispatch));
+        // From any thread: through the window the wakes observe.
+        (*model_).set_dispatch_wake_handler(PostToWindow{post_state_, managed_dispatch_message});
         (*model_).set_paint_wake_handler(
             gui_forms::detail::BoundMemberFunction<
                 void (WindowsHostState::*)() noexcept>(
@@ -2539,12 +2567,8 @@ public:
 #endif
         if (options_.host_ready) {
             options_.host_ready(
-                gui_forms::detail::BoundMemberFunction<
-                    void (WindowsHostState::*)() noexcept>(
-                        *this, &WindowsHostState::post_managed_dispatch),
-                gui_forms::detail::BoundMemberFunction<
-                    void (WindowsHostState::*)() noexcept>(
-                        *this, &WindowsHostState::post_close),
+                PostToWindow{post_state_, managed_dispatch_message},
+                PostToWindow{post_state_, program_close_message},
                 gui_forms::detail::BoundMemberFunction<
                     HostDialogResult (HostServices::*)(
                         const HostDialogRequest&)>(
@@ -3380,6 +3404,7 @@ public:
             assistive_timer_armed_ = false;
             stop_manipulation();
             stop_touch();
+            (*post_state_).bind(nullptr);
             (*title_state_).window = nullptr;
             (*size_state_).host = nullptr;
             services_.revoke_cursor_interaction(CursorError::closing);
@@ -3709,18 +3734,6 @@ public:
     }
 
 private:
-    void post_managed_dispatch() noexcept {
-        if (hwnd_ != nullptr) {
-            PostMessageW(hwnd_, managed_dispatch_message, 0, 0);
-        }
-    }
-
-    void post_close() noexcept {
-        if (hwnd_ != nullptr) {
-            PostMessageW(hwnd_, program_close_message, 0, 0);
-        }
-    }
-
     void show_window() noexcept {
         show_with(SW_SHOW);
     }
@@ -6251,7 +6264,18 @@ private:
         request.hide_on_accept = options_.hide_on_close;
         // WM_CLOSE closes the window when allowed: a request, never a query.
         request.query_only = false;
+        // A closing handler may destroy this very window (destroy_for_
+        // application, inside the request): WM_DESTROY then ran the whole
+        // close, and the phase it left (closed, then shutdown) is final; a
+        // close that wrote `closing` over it left the slot never reclaimed
+        // (audit 2026-12-20 L04-003).
+        if (closed() || hwnd_ == nullptr) {
+            return 0;
+        }
         const HostDispatchResult result = dispatch(request);
+        if (closed() || hwnd_ == nullptr) {
+            return 0;
+        }
         if (result.accepted() && result.close_allowed) {
             if (options_.hide_on_close) {
                 hide_window();
@@ -6564,6 +6588,7 @@ private:
     // A paint or live presentation is running (host::DrawReentryGuard).
     bool drawing_{};
     std::shared_ptr<TitleCallbackState> title_state_{gui_forms::detail::make_library_shared<TitleCallbackState>()};
+    std::shared_ptr<PostCallbackState> post_state_{gui_forms::detail::make_library_shared<PostCallbackState>()};
     std::shared_ptr<ClientSizeCallbackState> size_state_{gui_forms::detail::make_library_shared<ClientSizeCallbackState>()};
     bool frame_capture_completed_{};
     bool frame_capture_saved_{};

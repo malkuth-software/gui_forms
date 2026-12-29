@@ -34,6 +34,10 @@ void Window::set_framebuffer_painter(Painter* const painter) {
     // The backplane replay's framebuffer belongs to the previous renderer.
     Access::backplane_framebuffer(*this).reset();
     Access::backplane_framebuffer_scale(*this) = 0.0;
+    // Chunks prepared for the previous painter are stale for this one, even
+    // one made again at the freed one's address (audit 2026-12-20 Q17-005 a):
+    // the next preparation takes a new epoch.
+    Access::frame(*this).preparation.painter_replaced();
     // A sub-surface configured before the painter came (a macOS view attaches
     // and its fonts load after the tree is laid out) got no framebuffer;
     // its host sends the configuration again on this notice, not on a resize.

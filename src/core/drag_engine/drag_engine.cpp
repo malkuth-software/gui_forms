@@ -668,8 +668,19 @@ bool DragEngine::keyboard_reachable(std::size_t index) const noexcept {
     return reachable;
 }
 
+// The session's client is `client` when the address and the live cell are
+// both its own: a client destroyed meanwhile has an expired cell, and a new
+// one at the same address has another (audit 2026-12-20 Q26-004).
+bool DragEngine::holds_client(const DragClient& client) const noexcept {
+    if (client_ != &client || client_life_.expired()) {
+        return false;
+    }
+    const bool same = !client_life_.owner_before(client.life_) && !client.life_.owner_before(client_life_);
+    return same;
+}
+
 bool DragEngine::runs(const DragClient& client) const noexcept {
-    const bool running = phase_ != DragPhase::idle && client_ == &client;
+    const bool running = phase_ != DragPhase::idle && holds_client(client);
     return running;
 }
 
@@ -1084,7 +1095,7 @@ DragNodeIndex DragEngine::find_operator(DragOperatorKind kind) const noexcept {
 // -- the engine: sessions ------------------------------------------------------------
 
 bool DragEngine::client_alive() const noexcept {
-    if (client_ == nullptr) {
+    if (client_ == nullptr || client_life_.expired()) {
         return false;
     }
     const Control::Ptr owner = owner_.lock();
@@ -1099,6 +1110,7 @@ bool DragEngine::still(std::uint64_t serial) const noexcept {
 
 void DragEngine::reset_session() noexcept {
     client_ = nullptr;
+    client_life_.reset();
     owner_.reset();
     subject_.reset();
     for (Control::WeakPtr& container : containers_) {
@@ -1119,6 +1131,7 @@ bool DragEngine::start_session(DragClient& client, Control& owner, Control& subj
     ++serial_;
     ++statistics_.sessions;
     client_ = &client;
+    client_life_ = client.life_;
     owner_ = owner.weak_from_this();
     subject_ = subject.weak_from_this();
     key_ = key;
@@ -1933,7 +1946,7 @@ void DragEngine::cancel(DragEnd ending) {
 }
 
 bool DragEngine::replan(const DragClient& client, Point moved) {
-    if (phase_ != DragPhase::dragging || mode_ != DragInputMode::pointer || client_ != &client) {
+    if (phase_ != DragPhase::dragging || mode_ != DragInputMode::pointer || !holds_client(client)) {
         return false;
     }
     if (client_calls_ != 0U) {
@@ -1976,7 +1989,7 @@ bool DragEngine::replan(const DragClient& client, Point moved) {
 }
 
 bool DragEngine::withdraw_keyboard_stop(const DragClient& client, DragCandidateToken token) noexcept {
-    if (phase_ != DragPhase::dragging || mode_ != DragInputMode::keyboard || client_ != &client) {
+    if (phase_ != DragPhase::dragging || mode_ != DragInputMode::keyboard || !holds_client(client)) {
         return false;
     }
     bool removed = false;
@@ -1992,7 +2005,7 @@ bool DragEngine::withdraw_keyboard_stop(const DragClient& client, DragCandidateT
 }
 
 bool DragEngine::set_announcement(const DragClient& client, std::string_view text) {
-    if (phase_ == DragPhase::idle || client_ != &client) {
+    if (phase_ == DragPhase::idle || !holds_client(client)) {
         return false;
     }
     const DragAnnouncement before = announcement_;
@@ -2026,7 +2039,7 @@ void DragEngine::note_capture_lost(const Control& control) {
 }
 
 void DragEngine::client_gone(const DragClient& client) noexcept {
-    if (phase_ == DragPhase::idle || client_ != &client) {
+    if (phase_ == DragPhase::idle || !holds_client(client)) {
         return;
     }
     ending_ = true;
@@ -2034,6 +2047,11 @@ void DragEngine::client_gone(const DragClient& client) noexcept {
     const std::size_t end_index = static_cast<std::size_t>(DragEnd::subject_gone);
     ++statistics_.ends[end_index];
     client_ = nullptr;
+    client_life_.reset();
+    // The session ends here: every `serial == serial_` guard of a call
+    // under way (end's end_drag after rewrite_drag_outcome) sees it
+    // (audit 2026-12-20 Q26-004).
+    ++serial_;
     // A capture release may raise events; a dying client is not called.
     try {
         release_capture();

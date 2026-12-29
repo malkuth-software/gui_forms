@@ -491,6 +491,18 @@ double TreeView::top_row_offset() const noexcept {
     return offset;
 }
 
+stxlib::Optional<std::size_t> TreeView::visible_row_of(std::string_view id) const {
+    const stxlib::Optional<std::size_t> index = item_index(id);
+    if (index.absent()) {
+        return stxlib::Optional<std::size_t>{};
+    }
+    const std::vector<std::size_t>::const_iterator found = std::find(visible_.begin(), visible_.end(), *index.value());
+    if (found == visible_.end()) {
+        return stxlib::Optional<std::size_t>{};
+    }
+    return stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(std::distance(visible_.begin(), found)));
+}
+
 std::size_t TreeView::visible_row_count() const noexcept {
     double height = local_bounds().height;
     if (height <= 4.0) {
@@ -896,7 +908,22 @@ void TreeView::handle_key(KeyEvent& event) {
     } else if (event.physical_key == inward) {
         TreeViewItem& item = items_[visible_[row]];
         if (item.expandable && !item.expanded) {
-            set_expanded(item.stable_id, true);
+            // The expansion's handlers may change the rows or drop the
+            // view (audit 2026-12-20 Q33-002): the node is an identity,
+            // whose row is found again through the token.
+            const std::string node_id = item.stable_id;
+            const detail::Survival<TreeView> self = detail::survival_of(*this);
+            set_expanded(node_id, true);
+            TreeView* const reached = self.reach();
+            if (reached == nullptr || !(*reached).is_alive()) {
+                return;
+            }
+            const stxlib::Optional<std::size_t> node_row = (*reached).visible_row_of(node_id);
+            if (node_row.absent()) {
+                event.handled = true;
+                return;
+            }
+            row = *node_row.value();
         } else if (row + 1U < visible_.size() &&
                  items_[visible_[row + 1U]].depth > item.depth) {
             ++row;
@@ -904,7 +931,22 @@ void TreeView::handle_key(KeyEvent& event) {
     } else if (event.physical_key == outward) {
         TreeViewItem& item = items_[visible_[row]];
         if (item.expandable && item.expanded) {
-            set_expanded(item.stable_id, false);
+            // The expansion's handlers may change the rows or drop the
+            // view (audit 2026-12-20 Q33-002): the node is an identity,
+            // whose row is found again through the token.
+            const std::string node_id = item.stable_id;
+            const detail::Survival<TreeView> self = detail::survival_of(*this);
+            set_expanded(node_id, false);
+            TreeView* const reached = self.reach();
+            if (reached == nullptr || !(*reached).is_alive()) {
+                return;
+            }
+            const stxlib::Optional<std::size_t> node_row = (*reached).visible_row_of(node_id);
+            if (node_row.absent()) {
+                event.handled = true;
+                return;
+            }
+            row = *node_row.value();
         } else if (item.depth > 0U) {
             while (row > 0U && items_[visible_[row]].depth >= item.depth) {
                 --row;

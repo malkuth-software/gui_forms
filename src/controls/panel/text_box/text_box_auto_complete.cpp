@@ -427,14 +427,21 @@ void TextBox::restore_auto_complete_typed_text() {
 }
 
 void TextBox::accept_auto_complete(std::string accepted) {
+    // The text change's handlers may drop the last reference to this box
+    // (audit 2026-12-20 Q33-002): the session, a part of it, is written
+    // only while the token says it survived.
+    const detail::Survival<TextBox> self = detail::survival_of(*this);
     detail::TextBoxAutoCompleteSession& session = auto_complete_session();
     const Utf8Offset end(accepted.size());
     show_completion_text(accepted, TextSelection{.anchor = end, .caret = end});
+    if (!self.survived() || !is_alive()) {
+        return;
+    }
     session.shown = false;
     session.appended = false;
     session.highlighted.reset();
     close_auto_complete_list();
-    if (!is_alive()) {
+    if (!self.survived() || !is_alive()) {
         return;
     }
     publish_change(auto_complete_accepted_, accepted);

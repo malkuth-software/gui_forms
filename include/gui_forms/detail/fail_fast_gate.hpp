@@ -67,6 +67,12 @@ GUI_FORMS_API void ensure_fail_fast_reporter() noexcept;
 // gates fail it. Never returns.
 [[noreturn]] GUI_FORMS_API void fail_fast_at_gate(GateSite site) noexcept;
 
+// An emission that would nest past maximum_nested_event_emissions on its
+// thread (event.hpp): a failed turn, which ends the program with the
+// reason (owner, 2026-12-29: a failed turn ends the program). Never
+// returns.
+[[noreturn]] GUI_FORMS_API void fail_fast_nested_emissions() noexcept;
+
 // Calls a callable object the caller holds (a std::function a component
 // keeps, a named function object) behind the fail-fast gate and returns its
 // result; an exception ends the process. For a noexcept path that calls out

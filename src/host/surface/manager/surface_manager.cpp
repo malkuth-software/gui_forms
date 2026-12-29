@@ -80,7 +80,7 @@ std::uint64_t now_ns() {
 // handler is installed only where the model has it. Remove the test after
 // the rebase.
 template <typename Model>
-void install_schedule_wake(Model& model, SurfaceInputQueue* queue) {
+void install_schedule_wake(Model& model, const std::shared_ptr<WakeLine>& queue) {
     if constexpr (requires(Model& candidate) { candidate.set_schedule_wake_handler(std::function<void()>{}); }) {
         if (queue != nullptr) {
             model.set_schedule_wake_handler(Wake{queue});
@@ -464,9 +464,21 @@ void SurfaceHostDirectPath::release() noexcept {
 
 void SurfaceHostDirectPath::add_move(SurfaceMove move) { moves_.push_back(move); }
 
-void Wake::operator()() const noexcept {
+void WakeLine::wake() noexcept {
+    const stxlib::ScopedLock guard(mutex);
     if (queue != nullptr) {
         (*queue).wake();
+    }
+}
+
+void WakeLine::revoke() noexcept {
+    const stxlib::ScopedLock guard(mutex);
+    queue = nullptr;
+}
+
+void Wake::operator()() const noexcept {
+    if (line != nullptr) {
+        (*line).wake();
     }
 }
 
@@ -475,7 +487,7 @@ void ActionQueue::post(Action action) {
         const stxlib::ScopedLock guard(mutex);
         pending.push_back(std::move(action));
     }
-    (*input).wake();
+    (*line).wake();
 }
 
 void register_fonts(render::SkiaRaster& raster, const std::shared_ptr<gui_forms::detail::BundledFontSet>& fonts) {
@@ -767,7 +779,7 @@ HostDispatchResult NativeWindow::dispatch(HostEventPayload payload) {
 }
 
 void NativeWindow::attach() {
-    SurfaceInputQueue* queue = &runtime.queue;
+    const std::shared_ptr<WakeLine>& queue = runtime.wake_line;
     (*entry.model).set_dispatch_wake_handler(Wake{queue});
     (*entry.model).set_paint_wake_handler(Wake{queue});
     (*entry.model).set_live_surface_idle_wake_handler(Wake{queue});
@@ -821,7 +833,7 @@ void NativeWindow::ready() {
     // reaches the caller as before (relayed through the gate). The native
     // window is held by the runtime across them (held).
     if (entry.options.host_ready) {
-        Wake wake{&runtime.queue};
+        Wake wake{runtime.wake_line};
         Dialog dialog{weak_from_this()};
         ReadText read_text{weak_from_this()};
         WriteText write_text{weak_from_this()};
@@ -883,12 +895,20 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
     if (closed) {
         return;
     }
+    // A closing handler may destroy this very window (destroy_window_impl
+    // closes it, forced, inside the request): that close ran whole, so
+    // this one tests `closed` again after the request and ends (audit
+    // 2026-12-20 L03-002: the closed event, the session's shutdown and the
+    // program's closed callback ran twice).
     if (force && reason == HostCloseReason::session_end) {
         static_cast<void>(dispatch(HostCloseRequest{reason, false, false}));
+        if (closed) {
+            return;
+        }
     }
     if (!force) {
         const HostDispatchResult result = dispatch(HostCloseRequest{reason, false, entry.options.hide_on_close});
-        if (!result.accepted() || !result.close_allowed) {
+        if (closed || !result.accepted() || !result.close_allowed) {
             return;
         }
         if (entry.options.hide_on_close) {
@@ -1789,7 +1809,8 @@ void NativeWindow::drop_present() noexcept {
 
 Runtime::Runtime(SurfaceHost& surface_host, std::shared_ptr<gui_forms::detail::BundledFontSet> run_fonts)
     : host(surface_host), queue(surface_host.input()), fonts(std::move(run_fonts)),
-      actions(gui_forms::detail::make_library_shared<ActionQueue>(surface_host.input())) {
+      wake_line(gui_forms::detail::make_library_shared<WakeLine>(surface_host.input())),
+      actions(gui_forms::detail::make_library_shared<ActionQueue>(wake_line)) {
     const SurfaceHostStart start = host.start();
     extent = Size{std::max(1.0, start.extent.width), std::max(1.0, start.extent.height)};
     scale = std::isfinite(start.scale) && start.scale > 0.0 ? start.scale : 1.0;
@@ -1841,6 +1862,8 @@ Runtime::~Runtime() {
     // The host's surface is its own, so nothing it may still read goes with
     // the windows.
     windows.clear();
+    // Every wake handed out ends here, before the host's queue can go.
+    (*wake_line).revoke();
 }
 
 void Runtime::close_windows() {

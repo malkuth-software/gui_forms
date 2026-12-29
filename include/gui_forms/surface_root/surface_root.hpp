@@ -1044,6 +1044,9 @@ public:
     }
     // A capture made its framebuffer: its painter is new.
     void capture_framebuffer_made() noexcept { capture_made_ = true; }
+    // The host set another painter (Window::set_framebuffer_painter): new
+    // too, wherever it was allocated.
+    void painter_replaced() noexcept { capture_made_ = true; }
     // Preparation begins with `painter` at `epoch` (next_preparation_epoch).
     void begin(const Painter& painter, const std::uint64_t epoch) noexcept {
         painter_ = &painter;
@@ -2974,6 +2977,10 @@ protected:
     // Whether the layout flush is running, for the derived roots' teardown
     // checks.
     [[nodiscard]] bool layout_flush_running() const noexcept { return laying_out(); }
+    // Whether the frame's paint is running: the engines describing, or the
+    // frame presenting. Its frames, from the host's paint call down to a
+    // paint routine, hold the window as the layout pass's do.
+    [[nodiscard]] bool frame_paint_running() const noexcept { return describing_now() || presenting_now(); }
 
 private:
     // Authority over the root's private state (B10). No party is the root's
@@ -3070,6 +3077,16 @@ private:
     [[nodiscard]] FrameRequestToken schedule_resting_ui_timer(
         Component& owner, FrameInterval interval, FrameTime first_deadline,
         std::function<void(FrameTime)> callback);
+    // What a UI timer's request carries from its construction: its marks
+    // are written before it is admitted, never through the newest request
+    // after the host's schedule wake has run (audit 2026-12-20 Q17-005 d).
+    struct UiTimerMarks final {
+        bool paced_to_display{};
+        FrameInterval requested_interval{};
+        bool rests_while_occluded{};
+    };
+    [[nodiscard]] FrameRequestToken admit_ui_timer(Component& owner, FrameInterval interval, FrameTime first_deadline,
+                                                   std::function<void(FrameTime)> callback, UiTimerMarks marks);
     // Called by the motion clock: its single frame request, first due at
     // `first_deadline` and then every motion_frame_interval; with paced
     // display timing, first due at the first refresh after one period before

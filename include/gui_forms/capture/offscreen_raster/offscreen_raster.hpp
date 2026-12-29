@@ -62,6 +62,15 @@ struct GUI_FORMS_API OffscreenRasterOptions final {
 
 class OffscreenRaster;
 
+// What the raster's kept clip mask did, counted from its creation: masks
+// built for a shaped clip's outline, and items drawn through the mask kept
+// from an earlier item under the same clip. Read-only, for tests and
+// diagnostics (OffscreenRaster::kept_clip_masks).
+struct GUI_FORMS_API KeptClipMaskCounts final {
+    std::uint64_t built{};
+    std::uint64_t reused{};
+};
+
 // OffscreenRaster::create's outcome: the raster, or why there is none.
 // Made only through `created` and `refused`.
 class GUI_FORMS_API OffscreenRasterCreateResult final {
@@ -119,6 +128,8 @@ public:
     [[nodiscard]] const FilePath& font_directory() const noexcept;
     // How many attachments to it are alive.
     [[nodiscard]] std::size_t attachments() const noexcept { return attachments_; }
+    // Its kept clip masks so far (KeptClipMaskCounts). Between captures.
+    [[nodiscard]] KeptClipMaskCounts kept_clip_masks() const noexcept;
 
     // The renderer's private state, defined by the library.
     struct Parts;

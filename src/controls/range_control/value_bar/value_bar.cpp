@@ -343,6 +343,9 @@ bool ValueBar::commit_edit() {
 }
 
 bool ValueBar::commit_editor_text(bool restore_focus) {
+    // Held for the call: a focus or validation handler the step runs may
+    // drop the last reference to this control (audit 2026-12-20 Q34-001).
+    const Control::Ptr lifetime = shared_from_this();
     if (!editing_ || !editor_) {
         return false;
     }

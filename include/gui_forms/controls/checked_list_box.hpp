@@ -97,6 +97,10 @@ private:
     // the box and its mark as drawn facts.
     [[nodiscard]] ItemParts checked_item_parts(std::size_t item) const;
     std::vector<CheckState> check_states_;
+    // The state add_item's insertion gives its item, taken by
+    // on_items_changed before the collection's handlers run, so add_item
+    // writes nothing after them (audit 2026-12-20 Q32-003).
+    CheckState inserting_state_{CheckState::unchecked};
     Event<ItemCheckEvent&> item_checking_;
     Event<std::size_t, CheckState> item_check_state_changed_;
     // property_codemod begin CheckedListBox (tools/property_families/checked_list_box.json; generated, do not edit)

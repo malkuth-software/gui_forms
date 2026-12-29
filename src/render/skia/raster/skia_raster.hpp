@@ -418,6 +418,11 @@ public:
     // Retained draws that found their command's product absent or made for
     // another scale or phase, and drew as they would without it.
     [[nodiscard]] std::uint64_t retained_memo_misses() const noexcept;
+    // The frame generator's kept clip masks: built, and reused by a later
+    // item under the same clip (FrameGenerator::clip_masks_built); zero
+    // before the generator is made.
+    [[nodiscard]] std::uint64_t clip_masks_built() const noexcept;
+    [[nodiscard]] std::uint64_t clip_masks_reused() const noexcept;
 
 private:
     // fill_focal_radial_gradient and the prepared focal fill, with its

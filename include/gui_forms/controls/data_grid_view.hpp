@@ -2226,7 +2226,10 @@ private:
     double resize_start_width_{};
     // A row header edge drag: the row, by position (rows do not move while
     // the pointer is captured), where the press was and the height then.
-    stxlib::Optional<std::size_t> resizing_row_{};
+    // The row a row-divider drag resizes, by ID: rows that change during the
+    // drag do not hand it to another row (audit 2026-12-20 Q29-003); a row
+    // gone ends it.
+    stxlib::Optional<DataGridViewRowId> resizing_row_{};
     double resize_start_y_{};
     double resize_start_height_{};
     // A drag of the column header band's bottom edge; it shares the start
@@ -2256,6 +2259,8 @@ private:
     // declaration, cell_layout, reads them for the drawn states), and the
     // rows' overlay parts (reused likewise).
     std::vector<DataGridViewRowPrePaintEvent> row_paints_{};
+    // The structure_revision_ the answers were asked under.
+    std::uint64_t row_paints_revision_{};
     std::vector<DataGridViewRowOverlayPart> row_overlays_{};
     Event<const DataGridViewCellMouseEvent&> cell_mouse_enter_{};
     Event<const DataGridViewCellMouseEvent&> cell_mouse_leave_{};

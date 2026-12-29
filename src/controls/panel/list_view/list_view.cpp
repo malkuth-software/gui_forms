@@ -2236,9 +2236,11 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
             return false;
         }
     }
-    if (default_content && !parts.icon.drawn_bounds().empty() && !item.image_key.empty()) {
-        const std::shared_ptr<ImageList>& images =
-            view.read() == ListViewView::large_icon || view.read() == ListViewView::tile ? large_image_list.read() : small_image_list.read();
+    // The image list is read after the owner-draw raise, whose handler may
+    // have cleared it (audit 2026-12-20 Q32-002): a list gone draws no icon.
+    const std::shared_ptr<ImageList> images =
+        view.read() == ListViewView::large_icon || view.read() == ListViewView::tile ? large_image_list.read() : small_image_list.read();
+    if (default_content && images && !parts.icon.drawn_bounds().empty() && !item.image_key.empty()) {
         const double density = surface_scale();
         const ImageListResolution resolved = (*images).resolve(item.image_key, image_state(states), density);
         if (resolved) {

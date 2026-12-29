@@ -118,6 +118,9 @@ std::optional<std::size_t> CorrespondenceView::item_index(
 }
 
 void CorrespondenceView::set_items(std::vector<CorrespondenceItem> items) {
+    // Held for the call: its publications run application handlers that
+    // may drop the last reference to the view (audit 2026-12-20 Q42-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     require_mutable();
     std::unordered_set<std::string> identities;
     for (const CorrespondenceItem& item : items) {
@@ -247,6 +250,9 @@ std::string CorrespondenceView::read_view(const decltype(pinned_id)&) const {
 }
 
 void CorrespondenceView::write_view(const decltype(pinned_id)&, std::string incoming) {
+    // Held for the call: its publications run application handlers that
+    // may drop the last reference to the view (audit 2026-12-20 Q42-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     require_mutable();
     const std::optional<std::size_t> next_index = incoming.empty() ? std::optional<std::size_t>{}
                                                : item_index(incoming);
@@ -580,6 +586,9 @@ void CorrespondenceView::ensure_visible(std::size_t index) {
 
 void CorrespondenceView::focus_index(
     std::size_t index, CorrespondenceExpansionReason reason) {
+    // Held for the call: its publications run application handlers that
+    // may drop the last reference to the view (audit 2026-12-20 Q42-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     if (index >= items_.size() || !items_[index].enabled) {
         return;
     }
@@ -637,6 +646,9 @@ void CorrespondenceView::apply_hover_expansion(std::string stable_id) {
 }
 
 void CorrespondenceView::clear_hover_intent(bool clear_expansion) {
+    // Held for the call: its publications run application handlers that
+    // may drop the last reference to the view (audit 2026-12-20 Q42-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     hover_timer_.disconnect();
     pending_hover_id_.clear();
     if (!clear_expansion || hover_expanded_id_.empty()) {
@@ -1205,6 +1217,9 @@ void CorrespondenceView::on_key_down(KeyEventArgs& arguments) {
 // selection and asks with no target. A keyboard request asks for the
 // focused item's menu, as the semantic Show Menu action does.
 void CorrespondenceView::on_context_menu_requested(ContextMenuRequest& request) {
+    // Held for the call: its publications run application handlers that
+    // may drop the last reference to the view (audit 2026-12-20 Q42-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     if (request.origin == ContextRequestOrigin::keyboard) {
         // A copy: the action may replace the focused identity.
         const std::string focused = focused_id_;
@@ -1440,6 +1455,9 @@ void CorrespondenceView::emit_item_activated(const std::string& stable_id) {
 
 bool CorrespondenceView::on_semantic_child_action(
     std::string_view stable_id, SemanticAction action, std::string_view) {
+    // Held for the call: its publications run application handlers that
+    // may drop the last reference to the view (audit 2026-12-20 Q42-001).
+    const Control::Ptr lifetime = weak_from_this().lock();
     constexpr std::string_view activate_suffix = ".activate";
     if (stable_id.ends_with(activate_suffix) &&
         action == SemanticAction::press) {
