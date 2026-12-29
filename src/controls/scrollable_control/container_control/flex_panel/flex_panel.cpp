@@ -488,6 +488,7 @@ void FlexPanel::set_item_layout(const Control& child, const FlexItemLayout& layo
     if (!admitted_item_layout(layout)) {
         throw std::invalid_argument("FlexPanel item layout holds a value flex items do not admit");
     }
+    layout_style_property::require_item_held(layout, "FlexPanel item layout");
     if (layout.contents && !out_of_flow::contents_capable(child)) {
         throw std::invalid_argument("FlexPanel display: contents is for a FlexPanel, GridPanel or BlockPanel child");
     }
@@ -1598,6 +1599,7 @@ void FlexPanel::prepare_write(const decltype(row_gap)&, LengthPercentage& incomi
     if (!admitted_gap(incoming)) {
         throw std::invalid_argument("FlexPanel row gap must be finite and nonnegative");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "FlexPanel row gap");
 }
 
 void FlexPanel::written(const decltype(row_gap)&) {
@@ -1609,6 +1611,7 @@ void FlexPanel::prepare_write(const decltype(column_gap)&, LengthPercentage& inc
     if (!admitted_gap(incoming)) {
         throw std::invalid_argument("FlexPanel column gap must be finite and nonnegative");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "FlexPanel column gap");
 }
 
 void FlexPanel::written(const decltype(column_gap)&) {

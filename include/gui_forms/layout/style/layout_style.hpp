@@ -89,12 +89,16 @@ struct GUI_FORMS_API FontUnitUse final {
 //   handed out of its holder (share_length). The table is bounded
 //   (65,536 distinct expressions) and never gives an entry back.
 //
-// An owned handle means its holder's expression only. `check` is the
-// expression's own hash (its low 32 bits), which a set compares with the
-// entry at the position before it answers it: a bounded value copied into
-// another holder finds no expression there and resolves its linear part,
-// until it is shared or read again; it is never read as another
-// expression that happens to sit at the same position. The hash is of the
+// An owned handle means its holder's expression only, so a bounded value
+// moves to another holder together with its expression: adopt_length
+// copies it into the destination's set, share_length into the process
+// table. Every holder write (an item layout's set_item_layout, a panel's
+// typed gap and track properties) refuses a value whose expression the
+// holder does not hold, so a value moved without it is an error at the
+// write, never a wrong layout. `check` is the expression's own hash (its
+// low 32 bits), which a set compares with the entry at the position before
+// it answers it, so a value is never read as another expression that
+// happens to sit at the same position. The hash is of the
 // expression's content, so two reads of the same text make equal handles.
 // The field sits in what was LengthPercentage's tail padding: the struct
 // keeps its size.
@@ -204,6 +208,10 @@ public:
     [[nodiscard]] const LengthExpression* find(LengthExpressionHandle handle) const noexcept;
     [[nodiscard]] std::size_t count() const noexcept;
     [[nodiscard]] bool empty() const noexcept { return count() == 0U; }
+    // Whether `value` resolves exactly against this set: a linear value, a
+    // shared one the process table holds, or an owned one this set holds.
+    // A holder refuses a write of a value for which this is false.
+    [[nodiscard]] bool holds(const LengthPercentage& value) const noexcept;
 
     friend GUI_FORMS_API bool operator==(const LengthExpressions& left, const LengthExpressions& right) noexcept;
 
@@ -257,6 +265,18 @@ GUI_FORMS_API void add_font_units(FontUnitUse& use, const LengthPercentage& valu
 // written again and again. False, `value` unchanged, when the table is full
 // or the allocator refuses; true at once for a linear or shared value.
 [[nodiscard]] GUI_FORMS_API bool share_length(LengthPercentage& value, const LengthExpressions& owner) noexcept;
+// `value`, held by `source`, moved into the holder whose set is
+// `destination`: its expression is copied into `destination` (a new set,
+// the earlier values keeping their positions; an equal expression already
+// there is reused) and its handle made the one there. This is the typed
+// transfer between holders: copy an item layout's bounded value into
+// another item layout with it, the destination layout's `expressions` as
+// `destination`. False, both unchanged, when `source` does not hold the
+// value, the set is full (maximum_owned_length_expressions) or the
+// allocator refuses; true at once for a linear or shared value, or one
+// `destination` already holds.
+[[nodiscard]] GUI_FORMS_API bool adopt_length(LengthPercentage& value, const LengthExpressions& source,
+                                              LengthExpressions& destination) noexcept;
 
 // `width`, `height`, their minimums and maximums, and `flex-basis`.
 enum class SizeKind : std::uint8_t {

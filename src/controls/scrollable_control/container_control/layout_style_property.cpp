@@ -166,6 +166,33 @@ void transfer_aspect_ratio(double ratio, SizeValue& width, SizeValue& height, do
     }
 }
 
+void require_held(const LengthPercentage& value, const LengthExpressions& expressions, std::string_view property) {
+    if (expressions.holds(value)) {
+        return;
+    }
+    std::string message(property);
+    message.append(" holds a bounded length without its expression; move it with adopt_length or share_length");
+    throw std::invalid_argument(message);
+}
+
+void require_held(const SizeValue& value, const LengthExpressions& expressions, std::string_view property) {
+    require_held(value.value, expressions, property);
+}
+
+void require_held(const std::vector<GridTrackSize>& tracks, const LengthExpressions& expressions,
+                  std::string_view property) {
+    for (const GridTrackSize& track : tracks) {
+        require_held(track.minimum.length, expressions, property);
+        require_held(track.maximum.length, expressions, property);
+        require_held(track.fit_content_limit, expressions, property);
+    }
+}
+
+void require_held(const GridTrackList& tracks, const LengthExpressions& expressions, std::string_view property) {
+    require_held(tracks.tracks, expressions, property);
+    require_held(tracks.auto_repeat_tracks, expressions, property);
+}
+
 BoxSides<AutoLengthPercentage> auto_margin_sides(const BoxSides<bool>& auto_margin) noexcept {
     BoxSides<AutoLengthPercentage> sides{};
     sides.top.automatic = auto_margin.top;

@@ -21,6 +21,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace gui_forms::layout_style_property {
 
@@ -134,6 +135,37 @@ void keep_item_box(const LayoutStyle& read, LayoutStyle& kept, ItemLayout& item)
     // takes the read's whole set, replacing the one it had.
     item.expressions = read.expressions;
     kept.expressions = read.expressions;
+}
+
+// Refuses `value` when `expressions` does not hold its expression
+// (LengthExpressions::holds): a bounded value moved without it. Throws
+// std::invalid_argument naming `property`.
+void require_held(const LengthPercentage& value, const LengthExpressions& expressions, std::string_view property);
+void require_held(const SizeValue& value, const LengthExpressions& expressions, std::string_view property);
+void require_held(const std::vector<GridTrackSize>& tracks, const LengthExpressions& expressions,
+                  std::string_view property);
+void require_held(const GridTrackList& tracks, const LengthExpressions& expressions, std::string_view property);
+
+// Refuses an item record holding a bounded value its own `expressions` do
+// not hold: every length an item record keeps, its sizes, insets and (a
+// flex item's) basis.
+template <typename ItemLayout> void require_item_held(const ItemLayout& item, std::string_view property) {
+    const LengthExpressions& held = item.expressions;
+    require_held(item.width, held, property);
+    require_held(item.height, held, property);
+    require_held(item.min_width, held, property);
+    require_held(item.min_height, held, property);
+    require_held(item.max_width, held, property);
+    require_held(item.max_height, held, property);
+    require_held(item.positioning.inset.top.value, held, property);
+    require_held(item.positioning.inset.right.value, held, property);
+    require_held(item.positioning.inset.bottom.value, held, property);
+    require_held(item.positioning.inset.left.value, held, property);
+    require_held(item.positioning.inset_inline.start.value, held, property);
+    require_held(item.positioning.inset_inline.end.value, held, property);
+    if constexpr (requires { item.flex.basis; }) {
+        require_held(item.flex.basis, held, property);
+    }
 }
 
 template <typename ItemLayout>

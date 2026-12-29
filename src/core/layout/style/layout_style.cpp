@@ -640,4 +640,38 @@ bool share_length(LengthPercentage& value, const LengthExpressions& owner) noexc
     return true;
 }
 
+bool LengthExpressions::holds(const LengthPercentage& value) const noexcept {
+    if (!value.expression.present()) {
+        return true;
+    }
+    if (value.expression.shared()) {
+        return detail::length_expression(value.expression) != nullptr;
+    }
+    return find(value.expression) != nullptr;
+}
+
+bool adopt_length(LengthPercentage& value, const LengthExpressions& source, LengthExpressions& destination) noexcept {
+    if (destination.holds(value)) {
+        return true;
+    }
+    const LengthExpression* const expression = source.find(value.expression);
+    if (expression == nullptr) {
+        return false;
+    }
+    try {
+        detail::LengthExpressionBuilder builder;
+        builder.start(destination);
+        const LengthExpressionHandle adopted = builder.add(*expression);
+        if (!adopted.present()) {
+            return false;
+        }
+        LengthExpressions made = builder.finish();
+        destination = std::move(made);
+        value.expression = adopted;
+    } catch (const std::bad_alloc&) {
+        return false;
+    }
+    return true;
+}
+
 } // namespace gui_forms

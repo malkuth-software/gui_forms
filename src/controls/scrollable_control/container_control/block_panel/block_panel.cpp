@@ -458,6 +458,7 @@ void BlockPanel::set_item_layout(const Control& child, const BlockFlowItemLayout
     if (!admitted_item_layout(layout)) {
         throw std::invalid_argument("BlockPanel item layout holds a value block flow items do not admit");
     }
+    layout_style_property::require_item_held(layout, "BlockPanel item layout");
     const std::uint64_t id = child.runtime_id().value;
     const ItemMap::iterator found = items_.find(id);
     if (found != items_.end() && (*found).second.layout == layout) {
