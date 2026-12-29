@@ -1447,7 +1447,7 @@ E909:
 </control>
 ```
 ```text
-e909.control:2:62: error: E909 control_geometry_engine_input: spot box: 'pointer-x' is an engine input, which layout and states may not read
+e909.control:2:62: error: E909 control_geometry_engine_input: spot box: 'pointer-x' is an engine input, which no expression reads
 ```
 
 E910:

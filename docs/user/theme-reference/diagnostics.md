@@ -637,7 +637,7 @@ A diagnostic of an @media prelude names the block, `(in @media <prelude>)`.
 ```
 
 ```text
-sheet.theme.css:1:9: warning W105 unknown_media_feature: hover
+sheet.theme.css:1:9: warning W105 unknown_media_feature: hover (in @media (hover: hover))
 ```
 
 ```css

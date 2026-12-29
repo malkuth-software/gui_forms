@@ -501,15 +501,14 @@ declarations.
 ### The refusal
 
 A declaration the reader refuses is one E831 per diagnostic, at the
-attribute, whose detail is `<code name> at <line>:<column> (<property>):
-<detail>`, the position inside the attribute's text: `property_not_admitted
-at 1:1 (float): float`. A declaration the reader admits and the panel does
-not is one E831 whose detail is the panel's `<Panel>.<property> does not
-admit <the declarations>; <guidance>`, for example `GridPanel.style does not
-admit grid-template-areas: ...; define spans with span blocks and place
-children with their area and cell properties` and `FlexPanel.item_style does
-not admit padding-top: 4px; ...; the child's margin lengths are its own
-margin`. The `<property>` is `style` or `item_style`.
+attribute, whose detail is `<code name> at <line>:<column> (<property>)`,
+the position inside the attribute's text: `property_not_admitted at 1:1
+(float)`. A declaration the reader admits and the panel does not is one
+E831 whose detail is `does not admit <the declarations>; <guidance>`, for
+example `does not admit grid-template-areas: ...; define spans with span
+blocks and place children with their area and cell properties` and `does
+not admit padding-top: 4px; the child's margin lengths are its own
+margin`.
 
 A value the reader admits and the panel's own check does not is E831 with
 one of these texts as its detail (and, for a style a program sets at run
@@ -942,7 +941,6 @@ a derived (not composed) root, `the member <name> hides <Base>::<name>`.
   <label id="settings-ok"/>
   <label id="2nd"/>
   <label id="class"/>
-  <label id="a__b"/>
 </panel>
 ```
 
@@ -950,7 +948,6 @@ a derived (not composed) root, `the member <name> hides <Base>::<name>`.
 e812.form:4:3: error: E812 form_generation_refused: settings-ok: the member settings_ok is also settings.ok's
 e812.form:5:3: error: E812 form_generation_refused: 2nd: the stable ID does not spell a C++ member (it starts with a digit, holds a reserved double underscore or is a keyword)
 e812.form:6:3: error: E812 form_generation_refused: class: the stable ID does not spell a C++ member (it starts with a digit, holds a reserved double underscore or is a keyword)
-e812.form:7:3: error: E812 form_generation_refused: a__b: the stable ID does not spell a C++ member (it starts with a digit, holds a reserved double underscore or is a keyword)
 ```
 
 **`e812b.form`**
@@ -989,7 +986,7 @@ e812c.form:4:3: error: E812 form_generation_refused: root-control: the member ro
 
 With `--derived`, a member may not hide one of the class it derives from:
 `<label id="padding"/>` in a `user-control` root gives `the member padding
-hides gui_forms::UserControl::padding`.
+hides UserControl::padding`.
 
 ### E813 `form_presentation_property`
 
@@ -1160,7 +1157,7 @@ e818.form:7:58: error: E818 form_binding_option_invalid: b text: mode is one-way
 e818.form:10:75: error: E818 form_binding_option_invalid: c text: update applies to a two-way binding
 e818.form:13:48: error: E818 form_binding_option_invalid: d checked: update applies to a text property bound to a field
 e818.form:16:60: error: E818 form_binding_option_invalid: e text: update is on-change or on-validate
-e818.form:19:52: error: E818 form_binding_option_invalid: f format: a bind writes property, to, field, mode and update
+e818.form:19:52: error: E818 form_binding_option_invalid: f format: a bind writes property, to, field, mode, update and converter
 ```
 
 ### E819 `form_binding_source_refused`
@@ -1477,8 +1474,8 @@ refusal](#the-refusal)).
 ```
 
 ```text
-e831.form:2:50: error: E831 form_layout_style_refused: f style: property_not_admitted at 1:1 (float): float
-e831.form:3:17: error: E831 form_layout_style_refused: a item-style: FlexPanel.item_style does not admit padding-top: 4px; padding is the control's padding attribute; the child's margin lengths are its own margin
+e831.form:2:49: error: E831 form_layout_style_refused: f style: property_not_admitted at 1:1 (float)
+e831.form:3:17: error: E831 form_layout_style_refused: a item-style: does not admit padding-top: 4px; the child's margin lengths are its own margin
 ```
 
 ### E999 `not_yet_built`
@@ -1496,7 +1493,7 @@ Detail: `a value of this kind`
 ```
 
 ```text
-e999.form:3:18: error: E999 not_yet_built: a command: a value of this kind
+e999.form:3:27: error: E999 not_yet_built: a command: a value of this kind
 ```
 
 ## Complete examples

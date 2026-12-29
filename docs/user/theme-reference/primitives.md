@@ -128,7 +128,7 @@ check-box::part(well) { primitive: inset-well; border: 1px solid red; }
 ```
 
 ```text
-demo/demo.theme.css:1:57: error E401 value_syntax: one value (in check-box::part(well), border)
+demo/demo.theme.css:1:60: error E401 value_syntax: one value (in check-box::part(well), border)
 ```
 
 ### Parameter values

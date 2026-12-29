@@ -167,7 +167,7 @@ not checked.
 | `<numeric-up-down id="a" value="2.5"/>` | |
 | `<numeric-up-down id="a" maximum="1e3"/>` | |
 | `<numeric-up-down id="a" increment=".25"/>` | |
-| `<numeric-up-down id="a" value="-4"/>` | |
+| `<numeric-up-down id="a" minimum="-10" value="-4"/>` | |
 
 | Refused | Diagnostic |
 |---|---|
@@ -567,7 +567,7 @@ a run-time load, and a throw from `initialize_component`.
 
 | Refused | Diagnostic |
 |---|---|
-| `image="Logo.png"` | `3:30: error: E807 form_value_invalid: a image:` |
+| `image="Logo.png"` | `3:30: error: E807 form_value_invalid: a image: an image is named by its resource name: segments of lowercase letters, digits and dashes joined by '.'` |
 
 ## Objects and other collections
 
