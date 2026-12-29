@@ -2255,9 +2255,9 @@ void Runtime::drop_refused_frames(const char* const what) noexcept {
         return;
     }
     try {
-        constexpr double mebibyte = 1024.0 * 1024.0;
         std::cerr << "GUI.Forms surface window manager: a frame was dropped, its memory refused (" << what << ")";
 #if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+        constexpr double mebibyte = 1024.0 * 1024.0;
         std::cerr << ": a request of " << static_cast<double>(refused) / mebibyte << " MiB, with "
                   << static_cast<double>(usage.in_use) / mebibyte << " MiB of the block's "
                   << static_cast<double>(usage.budget) / mebibyte << " MiB in use (peak "
