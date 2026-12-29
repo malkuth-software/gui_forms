@@ -25,9 +25,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - name: No .md outside docs/ but the allowed ones
         run: python3 -B tools/check_md_outside_docs.py
       - name: The check's tests (a stray .md under src/ fails)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 -B -m unittest discover -s tools -p test_check_md_outside_docs.py
       - name: The documentation query's tests
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 -B -m unittest discover -s tools -p test_docs_query.py

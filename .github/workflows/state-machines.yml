@@ -278,13 +278,9 @@ jobs:
       # pins: the checker (docs/building/template-harness.md).
       - uses: ./gui_forms/.github/actions/harness-checkout
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: '3.12'
-      # The checker's own fixtures (rules, tuning, the changed-code scope).
-      # A covered push to main has nothing to check them for.
-      - name: Test the checker
-        if: needs.tools-shards.outputs.covered != 'true'
-        run: python3 -B -m unittest discover -s template_harness/harness -p test_state_machines.py
       # A pull request compares with its base, a merge group with the main
       # commit it extends, a push to main with the commit it replaced. A manual run and a push without a usable
       # base check the whole tree, as does a change to the checker itself.
@@ -552,6 +548,14 @@ jobs:
         with:
           path: .ci/stx-package-tools
           key: ${{ steps.tools-stx-package.outputs.cache-primary-key }}
+      # The checker's own fixtures (rules, tuning, the changed-code scope).
+      # They need only Python, so they run after the gate, whose setup they
+      # would otherwise skip when they fail. A scope of none (a covered push
+      # to main, or no C or C++ change) has nothing to check them for: a
+      # change to the checker itself checks the whole tree.
+      - name: Test the checker
+        if: ${{ !cancelled() && steps.python.outcome == 'success' && steps.scope.outputs.scope != 'none' }}
+        run: python3 -B -m unittest discover -s template_harness/harness -p test_state_machines.py
       - name: Show the findings
         if: always() && steps.scope.outputs.scope != 'none'
         run: |

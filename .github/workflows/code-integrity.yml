@@ -28,17 +28,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: '3.12'
       - name: Test the checker
         run: python3 -B -m unittest discover -s code_integrity_checker -p test_check.py
       - name: Test the web host's file bridge
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: node tools/test_web_host_files.mjs
       # The page halves against the program (the bridge's arities) and the
       # static build's page half in a fake page (records, scale, restart, stop).
       - name: Test the web page halves
         run: node tools/test_web_page_halves.mjs
       - name: Check include and src
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: python3 -B code_integrity_checker/check.py include src --gate --json build/code-integrity.json
       - name: Keep the report
         if: always()

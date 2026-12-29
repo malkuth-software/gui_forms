@@ -228,6 +228,7 @@ jobs:
           fi
           python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
       - name: Build under the sanitizers and pack the test cache
+        id: build
         run: |
           ccache --zero-stats
           python gui_forms/tools/ci_build.py --jobs 4 --sanitize --test-cache .ci/test-cache
@@ -242,7 +243,7 @@ jobs:
       # No first-party function may need a stack frame over 256 KB under the
       # sanitizers (native.yml's Sanitizers job, #283).
       - name: Check stack frames
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python gui_forms/tools/stack_frames.py check --tree .build/native-linux-x64/gui-forms-sanitize --jobs 4 --top 15
       - name: Report cache statistics
         if: always()

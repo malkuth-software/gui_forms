@@ -44,11 +44,13 @@ jobs:
           git -C stxlib fetch -q --depth 1 origin "$commit"
           git -C stxlib checkout -q --detach FETCH_HEAD
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: '3.14'
       - name: Check the counter
         run: python3 -B -m unittest discover -s gui_forms/tools -p test_code_statistics.py
       - name: Count
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: |
           mkdir -p code-statistics
           python3 -B gui_forms/tools/code_statistics.py --root gui_forms stx=stx stxlib=stxlib \

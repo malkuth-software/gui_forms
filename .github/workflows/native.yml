@@ -62,6 +62,7 @@ jobs:
       - uses: ./gui_forms/.github/actions/harness-checkout
         id: harness
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: '3.14'
       # A push to main whose tree the merged pull request's run already checked
@@ -99,7 +100,7 @@ jobs:
           key: gui-harness-tests-v1-${{ steps.harness.outputs.commit }}
       # The forwarding shims at the old tool paths, on every run.
       - name: Check the shims that reach the harness
-        if: steps.covered.outputs.covered != 'true'
+        if: ${{ !cancelled() && steps.python.outcome == 'success' && (steps.covered.outputs.covered != 'true') }}
         run: |
           python3 -B -m unittest discover -s tools -p test_harness_shims.py
           # The pinned, patched macOS linker's wiring (cmake/llvm.cmake, the SDK, CI).
@@ -107,7 +108,7 @@ jobs:
           # The macOS 15 SDK pin's wiring (the harness's rule, the SDK, CI's Xcode).
           python3 -B -m unittest discover -s tools -p test_pinned_macos_sdk.py
       - name: Check scanner fixtures and corrected authoring scope
-        if: steps.covered.outputs.covered != 'true'
+        if: ${{ !cancelled() && steps.python.outcome == 'success' && (steps.covered.outputs.covered != 'true') }}
         run: |
           python3 -B -m unittest discover -s tools -p test_readthedocs_build.py
           python3 -B -m unittest discover -s tools -p test_stack_frames.py
@@ -363,6 +364,7 @@ jobs:
       # pins: the shared CI tools and checkers (docs/building/template-harness.md).
       - uses: ./gui_forms/.github/actions/harness-checkout
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: '3.12'
       # The MCP tool reference page renders from manifests/mcp_tools.json
@@ -371,15 +373,17 @@ jobs:
         working-directory: gui_forms
         run: python3 -B tools/mcp_tool_reference.py --check
       - name: Find an earlier build of this tree's documentation
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         id: receipt
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 template_harness/harness/ci_tree_receipt.py lookup --kind docs --job docs
       - name: Install the documentation toolchain
-        if: steps.receipt.outputs.reused != 'true'
+        id: docs-toolchain
+        if: ${{ !cancelled() && steps.receipt.outcome == 'success' && (steps.receipt.outputs.reused != 'true') }}
         run: python3 -m pip install -r gui_forms/docs/requirements.txt
       - name: Build the documentation site with warnings as errors
-        if: steps.receipt.outputs.reused != 'true'
+        if: ${{ !cancelled() && steps.docs-toolchain.outcome == 'success' && (steps.receipt.outputs.reused != 'true') }}
         working-directory: gui_forms
         run: sphinx-build -W --keep-going -b html docs docs/_build/html
       - uses: actions/upload-artifact@v4
@@ -736,6 +740,7 @@ jobs:
       # gui_forms_tests' sanitizer run links). Published on a dispatch from
       # main or a checkpoint branch, like the native jobs' caches.
       - name: Build under the sanitizers and pack the test cache
+        id: build
         run: |
           ccache --zero-stats
           python gui_forms/tools/ci_build.py --jobs 4 --sanitize --test-cache .ci/test-cache
@@ -756,7 +761,7 @@ jobs:
       # A run that built nothing (a change no test reads, such as a
       # documentation-only one) passes: ci_build.py's build record says so.
       - name: Check stack frames
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python gui_forms/tools/stack_frames.py check --tree .build/native-linux-x64/gui-forms-sanitize --jobs 4 --top 15
       - name: Report cache statistics
         if: always()
