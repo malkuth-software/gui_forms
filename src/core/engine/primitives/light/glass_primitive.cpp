@@ -236,7 +236,7 @@ bool GlassPrimitive::accepts(const PrimitiveParameterBlock& parameters, const Pr
 
 void GlassPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void GlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome GlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                           std::span<const double>, const PartRasterView& destination) const noexcept {
     const double scale = target.scale.value;
     const std::size_t width = destination.extent.width;
@@ -343,6 +343,10 @@ void GlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
             store(destination, start + column * part_raster_bytes_per_pixel, covered);
         }
     }
+    // A backdrop or layers it could not get storage for: drawn plainer,
+    // shown for this paint and not kept (FillOutcome).
+    const bool short_of_storage = (fits && !flattened && !sampled) || (material_layers && !layered);
+    return short_of_storage ? FillOutcome::drawn_without_storage : FillOutcome::drawn;
 }
 
 } // namespace gui_forms::engine_primitives

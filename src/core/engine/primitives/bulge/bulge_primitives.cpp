@@ -746,7 +746,7 @@ void BulgePrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarge
     // The smooth form has no value worth keeping between frames.
 }
 
-void BulgePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome BulgePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                           std::span<const double>, const PartRasterView& destination) const noexcept {
     // Choose the variant and read every parameter before the pixel loop.
     const bool dent = target.states.contains(AnatomyState::pressed);
@@ -784,6 +784,7 @@ void BulgePrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
             write_pixel(destination.pixels.data() + offset, pixel);
         }
     }
+    return FillOutcome::drawn;
 }
 
 // -- DitheredBulgePrimitive ----------------------------------------------------
@@ -899,13 +900,13 @@ void DitheredBulgePrimitive::derive(const PrimitiveParameterBlock& parameters, c
     prepare_dots(tone_gains(parameters), target, values);
 }
 
-void DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                                   std::span<const double> prepared, const PartRasterView& destination) const noexcept {
     // At zero a rising tool has no plate and no dots.
     const double amplitude = parameters.values[dithered_amplitude].number;
     if (amplitude == 0.0) {
         clear_destination(destination);
-        return;
+        return FillOutcome::drawn;
     }
     const bool pressed = target.states.contains(AnatomyState::pressed);
     const bool gold = gold_variant(target, parameters.values[dithered_gold].number);
@@ -919,6 +920,7 @@ void DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, con
                                 palette_steps(parameters, dithered_gold_shaded_1)};
     const ToneGains gains = tone_gains(parameters);
     draw_dots(target, prepared, destination, palette, gains, amplitude, gold ? &colours : nullptr);
+    return FillOutcome::drawn;
 }
 
 const PrimitiveDescriptor& DitheredPlatePrimitive::descriptor() const noexcept {
@@ -930,7 +932,7 @@ void DitheredPlatePrimitive::derive(const PrimitiveParameterBlock&, const Primit
     prepare_dots(plate_gains, target, values);
 }
 
-void DitheredPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome DitheredPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                                  std::span<const double> prepared, const PartRasterView& destination) const noexcept {
     const bool pressed = target.states.contains(AnatomyState::pressed);
     const PlateColours colours{parameters.values[pressed ? plate_pressed_top : plate_top].colour,
@@ -944,12 +946,13 @@ void DitheredPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, con
         palette.lit = palette_steps(parameters, plate_lit_1);
         palette.shaded = palette_steps(parameters, plate_shaded_1);
         draw_dots(target, prepared, destination, palette, plate_gains, 1.0, nullptr);
-        return;
+        return FillOutcome::drawn;
     }
     palette.gold_lit = palette_steps(parameters, plate_lit_1);
     palette.gold_body = palette_steps(parameters, plate_body_1);
     palette.gold_shaded = palette_steps(parameters, plate_shaded_1);
     draw_dots(target, prepared, destination, palette, plate_gains, 1.0, &colours);
+    return FillOutcome::drawn;
 }
 
 } // namespace gui_forms::engine_primitives

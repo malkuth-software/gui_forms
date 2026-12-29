@@ -459,7 +459,7 @@ const PrimitiveDescriptor& LcdFilmPrimitive::descriptor() const noexcept {
 
 void LcdFilmPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                             std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdFilmSettings film{};
     film_from(parameters, film);
@@ -510,11 +510,14 @@ void LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pri
         lcd_stack::compose_face(*planes, levels, destination);
     } catch (const std::bad_alloc&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::length_error&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::logic_error& error) {
         detail::fail_fast("lcd_film.fill", error.what());
     }
+    return FillOutcome::drawn;
 }
 
 // -- LcdInkPrimitive --------------------------------------------------------------------------
@@ -525,7 +528,7 @@ const PrimitiveDescriptor& LcdInkPrimitive::descriptor() const noexcept {
 
 void LcdInkPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                            std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdInkSettings ink{};
     ink_from(parameters, ink);
@@ -584,11 +587,14 @@ void LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const Prim
         }
     } catch (const std::bad_alloc&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::length_error&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::logic_error& error) {
         detail::fail_fast("lcd_ink.fill", error.what());
     }
+    return FillOutcome::drawn;
 }
 
 // -- LcdGlassPrimitive ------------------------------------------------------------------------
@@ -599,7 +605,7 @@ const PrimitiveDescriptor& LcdGlassPrimitive::descriptor() const noexcept {
 
 void LcdGlassPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void LcdGlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome LcdGlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                              std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdGlassSettings glass{};
     glass_from(parameters, glass);
@@ -621,11 +627,14 @@ void LcdGlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
     } catch (const std::bad_alloc&) {
         // As abandon_planes: the glass keeps no memo.
         clear_destination(destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::length_error&) {
         clear_destination(destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::logic_error& error) {
         detail::fail_fast("lcd_glass.fill", error.what());
     }
+    return FillOutcome::drawn;
 }
 
 // -- LcdNeedlePrimitive -----------------------------------------------------------------------
@@ -636,7 +645,7 @@ const PrimitiveDescriptor& LcdNeedlePrimitive::descriptor() const noexcept {
 
 void LcdNeedlePrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                               std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdNeedleSettings needle{};
     needle_from(parameters, needle);
@@ -681,11 +690,14 @@ void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const P
                                   destination);
     } catch (const std::bad_alloc&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::length_error&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::logic_error& error) {
         detail::fail_fast("lcd_needle.fill", error.what());
     }
+    return FillOutcome::drawn;
 }
 
 } // namespace gui_forms::engine_primitives

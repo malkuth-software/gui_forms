@@ -209,7 +209,7 @@ private:
             value = 0.0;
         }
     }
-    void fill(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<const double>,
+    FillOutcome fill(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<const double>,
               const PartRasterView& destination) const noexcept override {
         const std::size_t row = static_cast<std::size_t>(destination.extent.width) * 4U;
         for (std::uint32_t y = 0U; y < destination.extent.height; ++y) {
@@ -217,6 +217,7 @@ private:
                 destination.pixels.subspan(static_cast<std::size_t>(y) * destination.row_bytes, row);
             std::fill(pixels.begin(), pixels.end(), std::uint8_t{0});
         }
+        return FillOutcome::drawn;
     }
 
     std::vector<std::vector<std::string_view>> parameter_choices_{};
