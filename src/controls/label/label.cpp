@@ -796,7 +796,7 @@ const std::array<PropertyEntry, Label::label_property_count>& Label::label_prope
          &origin_member_entry<Label, decltype(&Label::fore_color_property_origin), &Label::fore_color_property_origin>,
          nullptr},
     }};
-    static constexpr stx::Array<PropertyEntry, 6U> own{{
+    static constexpr stx::Array<PropertyEntry, 7U> own{{
         {"text", &describe_property<label_text_spec>,
          &read_cell_entry<Label, decltype(&Label::text), &Label::text>,
          &write_cell_entry<Label, decltype(&Label::text), &Label::text>,

@@ -43,6 +43,7 @@ public:
     // A child's property changed: two-way binding `binding` writes back,
     // and rule `rule` (a `*-changed(@child)` rule) fires.
     static void child_changed(CompositeControl& control, std::size_t binding);
+    static void base_property_changed(CompositeControl& control, std::size_t binding);
     static void child_property_fired(CompositeControl& control, std::size_t rule);
     // Subscribes rule `rule` to a child's typed interaction `event`
     // (composite_interaction_forward.hpp): the composite's
