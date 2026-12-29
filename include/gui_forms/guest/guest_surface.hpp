@@ -46,6 +46,9 @@
 // left behind. A parent destroyed before detach (or its window, on macOS)
 // takes nothing of the guest with it: the guest detaches itself, keeps its
 // state and says so (GuestOptions::parent_lost); attach places it again.
+// A guest may be destroyed from inside its own callbacks (a handler of its
+// form, parent_lost): it is detached at once and freed when that dispatch
+// has returned, and so is what the module's last guest releases.
 //
 // Keyboard and focus. A key the guest leaves unhandled goes back to the
 // embedder (Windows: the parent's message path; macOS: the responder chain;

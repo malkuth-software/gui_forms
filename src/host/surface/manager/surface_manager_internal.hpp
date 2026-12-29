@@ -312,6 +312,8 @@ public:
     // show is painted. Composes it, activates it and reports its frame.
     void first_frame_shown();
     void set_active(bool active);
+    // Sends again an occlusion or activation a refused delivery left owed.
+    void settle_owed_reports();
     // The title strip's boxes follow the desk's state.
     void refresh_chrome();
     void pointer(PointerEvent event);
@@ -368,6 +370,9 @@ public:
     bool session_attached{};
     bool attach_owed{};
     bool active{};
+    // A refused occlusion or activation report, sent again next turn.
+    bool occlusion_owed{};
+    bool activation_owed{};
     bool composing{};
     // The layer composes the raster's alpha (a granted transparent
     // backdrop); popups always do.

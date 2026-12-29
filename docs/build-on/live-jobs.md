@@ -72,14 +72,16 @@ the same key (repository, pull request, workflow, job and matrix leg), and that 
 adopts the pushed head:
 
 1. The held job applies the change.
-2. It maps the changed paths to phases: configure reruns only for CMake inputs and lock
-   files, and a step names more inputs with `GF_LIVE_INPUTS`.
-3. It reruns the failed step.
+2. Configure reruns only when a CMake input or a lock file changed.
+3. It reruns every work step of the job, from the first through the failed one, whatever
+   the change. Ninja and ccache keep that incremental, and no step's result is taken from
+   the old head.
 
-When the failed step was the job's last unconditional step, the held job's result is the
-whole job's. The fresh run reports it as its own check and builds nothing. When it was not,
+When no work step comes after the failed one, the held job's result is the whole job's.
+The fresh run reports it as its own check and builds nothing. When a work step follows,
 or the change does not apply, the fresh run builds as usual on a warm ccache, and the held
-job is released.
+job is released. A work step is any step except those that run only on a failure or a
+cancel, or under `always()` alone: a step under a matrix or outcome condition is work.
 
 ## The workflow steps
 
@@ -101,7 +103,7 @@ job is released.
           GF_LIVE_STEPS: ${{ toJSON(steps) }}
           GF_LIVE_MATRIX: ${{ toJSON(matrix) }}
           GF_LIVE_ALL: <every step id, in order>
-          GF_LIVE_ORDER: <the ids of the unconditional steps>
+          GF_LIVE_ORDER: <the ids of the work steps>
         run: gf-hold
 ```
 

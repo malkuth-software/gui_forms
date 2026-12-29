@@ -9,6 +9,7 @@
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
 #include "macos_touch_source.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <atomic>
 
@@ -595,6 +596,9 @@ void link_view_categories() noexcept {
 // not take it out: the parent is gone (an embedder that moved its view to
 // another window meanwhile has not lost it).
 - (void)guestLossCheck {
+    // A turn (core/failure/fail_fast.hpp, GuestTurnScope): an embedder that
+    // destroys the guest in parent_lost frees it after this returns.
+    const gui_forms::detail::GuestTurnScope turn{};
     _guestLossCheckPosted = NO;
     const BOOL closing = _guestWindowClosing;
     _guestWindowClosing = NO;

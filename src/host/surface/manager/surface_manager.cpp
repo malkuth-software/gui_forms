@@ -48,6 +48,12 @@
 namespace gui_forms::host::surface_detail {
 namespace {
 
+// A delivery the session refused for memory and recovered itself (the event
+// dropped): the level it carried is not the model's.
+[[nodiscard]] bool refused(const HostDispatchResult& result) noexcept {
+    return result.error == HostDispatchError::memory_refused;
+}
+
 // The window manager that is running (surface_cache_bytes): set by Runtime's
 // constructor, cleared by its destructor.
 constinit std::atomic<Runtime*> running_runtime{nullptr};
@@ -631,13 +637,22 @@ void FrameChrome::layout() {
 void FrameChrome::resize(double width, double scale) {
     const SurfaceFrameTheme& theme = runtime_.desk.theme();
     const Size next{std::max(1.0, width), std::max(1.0, theme.title_bar_height - theme.border_width)};
+    // A level is the chrome's once its session took it: refused, the old
+    // one stays, so the resize tried again (Runtime::handle_refusing) sends
+    // it again.
     if (scale != scale_) {
+        const double previous = scale_;
         scale_ = scale;
-        static_cast<void>(dispatch(HostScaleEvent{scale_}));
+        if (refused(dispatch(HostScaleEvent{scale_}))) {
+            scale_ = previous;
+        }
     }
     if (next != size_) {
+        const Size previous = size_;
         size_ = next;
-        static_cast<void>(dispatch(HostResizeEvent{size_}));
+        if (refused(dispatch(HostResizeEvent{size_}))) {
+            size_ = previous;
+        }
     }
     layout();
     damage_.add({0.0, 0.0, size_.width, size_.height});
@@ -980,7 +995,13 @@ void NativeWindow::apply_content(Rect next) {
         // resize tried again (Runtime::handle_refusing) still differs and
         // is made whole.
         try {
-            static_cast<void>(dispatch(HostResizeEvent{after}));
+            // The same for a delivery the session refused and recovered
+            // itself (HostDispatchError::memory_refused): the turn retries
+            // the record, which must still differ.
+            if (refused(dispatch(HostResizeEvent{after}))) {
+                content = previous;
+                return;
+            }
             damage.add({0.0, 0.0, after.width, after.height});
             if (chrome) {
                 (*chrome).resize(after.width, scale);
@@ -1029,7 +1050,10 @@ void NativeWindow::apply_scale(double next) {
     const double previous = scale;
     scale = next;
     try {
-        static_cast<void>(dispatch(HostScaleEvent{scale}));
+        if (refused(dispatch(HostScaleEvent{scale}))) {
+            scale = previous;
+            return;
+        }
         if (closed) {
             return;
         }
@@ -1056,7 +1080,8 @@ void NativeWindow::set_visible(bool shown) {
     if (runtime.windowing) {
         (*runtime.windowing).report_shown(window_id, shown);
     }
-    static_cast<void>(dispatch(HostOcclusionEvent{!shown || runtime.host_hidden}));
+    // Refused, the occlusion is owed to the next turn (settle_owed_reports).
+    occlusion_owed = refused(dispatch(HostOcclusionEvent{!shown || runtime.host_hidden}));
     if (closed) {
         return;
     }
@@ -1115,7 +1140,22 @@ void NativeWindow::set_active(bool next) {
         cancel.composing = true;
         static_cast<void>(dispatch(std::move(cancel)));
     }
-    static_cast<void>(dispatch(HostActivationEvent{active}));
+    // Refused, the activation is owed to the next turn (settle_owed_reports).
+    activation_owed = refused(dispatch(HostActivationEvent{active}));
+}
+
+void NativeWindow::settle_owed_reports() {
+    if (closed) {
+        return;
+    }
+    // The levels as they are now (a later change may have sent them since:
+    // sending a level again is harmless).
+    if (occlusion_owed) {
+        occlusion_owed = refused(dispatch(HostOcclusionEvent{!visible || runtime.host_hidden}));
+    }
+    if (activation_owed && !closed) {
+        activation_owed = refused(dispatch(HostActivationEvent{active}));
+    }
 }
 
 void NativeWindow::refresh_chrome() {
@@ -2246,6 +2286,15 @@ void Runtime::step() {
     const FrameTime now = FrameClock::now();
     for (std::size_t index = 0U; index < snapshot.size(); ++index) {
         (*snapshot[index]).poll_first_show(now);
+    }
+    // Levels a refused delivery left owed (set_visible, set_active): sent
+    // again, behind the fail-fast boundary, as a record's are.
+    for (std::size_t index = 0U; index < snapshot.size(); ++index) {
+        NativeWindow& candidate = *snapshot[index];
+        if (candidate.occlusion_owed || candidate.activation_owed) {
+            gui_forms::detail::call_refusing_fast("surface.owed_reports", &NativeWindow::settle_owed_reports,
+                                                  candidate);
+        }
     }
     // Collect every window, and draw those with damage while the surface
     // can take a frame (NativeWindow::update).

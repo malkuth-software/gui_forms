@@ -53,15 +53,19 @@
 // 2026-12-20, the CALLER group). Code after a call-out reaches its object
 // only through the survival token (detail::Survival), and a position held
 // across the call-out is an identity, looked up again. The token: a
-// control dropped by the code it ran is unreachable through it, while a
-// raw pointer kept beside it still names the freed control, which is the
-// negative control for the token. The control: TreeView expands its
+// control dropped by the code it ran is unreachable through it, and one
+// the code kept is reached (the kept call is the negative control: a token
+// that never reached would fail it). The control: TreeView expands its
 // active node from a key, and the expansion's handler either does
-// nothing, replaces the model so the node moves to another row, or drops
-// the view. The node keeps the selection wherever it moved; the old row's
-// item is never selected in its place (the position a stale index would
-// pick, checked first to differ). A view dropped by the handler is not
-// touched again (an address sanitizer build sees any touch). The same class
+// nothing, replaces the model so the node moves to another row, or takes
+// the view out of its window. The node keeps the selection wherever it
+// moved; the old row's item is never selected in its place (the position a
+// stale index would pick, checked first to differ). A key reaches the view
+// through its window's route, which holds the view for the delivery, so
+// through public calls a handler can detach the view but not destroy it
+// under its own key: the view destroyed inside its own key, with the key
+// given to it directly, is gui_forms_tests' (collection_controls_tests,
+// test_tree_destroyed_by_its_expansion_handler). The same class
 // is hunted over the other callers the audit found:
 // - a window whose closing handler destroys it: the close ends there, is
 //   reported refused, and no second close runs (the session refuses the
@@ -783,9 +787,6 @@ void test_the_token_sees_a_destroyed_caller() {
     const detail::Survival<Button> token = detail::survival_of(*held);
     require(!detail::call_out_to(token.caller(), &drop_control, held), "a call that dropped the control reads as survived");
     require(token.reach() == nullptr && !token.survived(), "the token reaches a control that was destroyed");
-    // The negative control: the raw pointer still names the freed control,
-    // so code that kept it instead of the token would have gone on.
-    require(raw != nullptr, "the negative control's raw pointer is null");
 }
 
 enum class ExpansionReply : std::uint8_t {
@@ -867,9 +868,11 @@ void test_a_handler_that_changes_its_caller() {
     require(heard == 1, "the replacing handler ran " + std::to_string(heard) + " times, not once");
     require(replaced != "y", "the key selected the old row's new item: the row was kept across the handler");
     require(replaced == "c", "after the model moved \"c\", the key selects \"" + replaced + "\"");
-    // The view dropped by the handler: the key's handling ends there.
+    // The view taken out of its window by the handler: the route still holds
+    // it, so its key goes on, and the window lets it go after the delivery
+    // (an address sanitizer build sees any touch after that).
     const std::string dropped = expand_from_key(ExpansionReply::drop_view, heard);
-    require(heard == 1 && dropped == "(dropped)", "the dropping handler did not run once");
+    require(heard == 1 && dropped == "(dropped)", "the detaching handler did not run once");
 }
 
 // A window close whose handler destroys the window.
