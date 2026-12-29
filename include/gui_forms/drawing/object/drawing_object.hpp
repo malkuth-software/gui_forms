@@ -9,7 +9,7 @@ namespace gui_drawing {
 
 enum class ObjectState : std::uint8_t { alive, disposing, disposed };
 
-class GUI_FORMS_API DrawingObject : public LibraryAllocated {
+class GUI_FORMS_API DrawingObject : public gui_forms::LibraryAllocated {
 public:
     DrawingObject();
     virtual ~DrawingObject();

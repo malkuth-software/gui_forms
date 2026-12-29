@@ -2915,13 +2915,15 @@ if(GUI_FORMS_MCP)
             # gui-forms-attach (tools/attach): a stdio bridge to a running
             # program's socket, for clients that insist on standard input and
             # output (the socket speaks MCP itself). It holds the attach
-            # protocol and endpoint and nothing else of the library: those
-            # files include only STXlib and the attach header (its io loop
-            # comes with stxlib::mcp's stxlib::boundary).
+            # protocol and endpoint and, of the rest of the library, only
+            # gui_forms_memory: the endpoint reads the launch environment
+            # (gui_forms/detail/environment.hpp), a ProcessStatic whose
+            # ProcessMemoryScope that library holds. Its io loop comes with
+            # stxlib::mcp's stxlib::boundary.
             add_executable(gui_forms_attach tools/attach/gui_forms_attach.cpp
                 src/runtime/automation/attach_protocol.cpp ${_gf_attach_endpoint})
             target_compile_features(gui_forms_attach PRIVATE cxx_std_20)
-            target_link_libraries(gui_forms_attach PRIVATE stxlib::mcp stxlib::state)
+            target_link_libraries(gui_forms_attach PRIVATE gui_forms_memory stxlib::mcp stxlib::state)
             # The lifetimebound marks (borrow/lifetimebound), a header of macros.
             target_include_directories(gui_forms_attach PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
             if(WIN32)
