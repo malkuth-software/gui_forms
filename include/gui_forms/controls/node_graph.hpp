@@ -637,6 +637,9 @@ private:
     std::vector<std::uint32_t> key_order_{};
     // Live link slots ordered by ID, as key_order_.
     std::vector<std::uint32_t> link_key_order_{};
+    // Live link slots ordered by input port (node slot, port, generation),
+    // as key_order_, so link_into is a lookup and not a walk of every link.
+    std::vector<std::uint32_t> link_input_order_{};
     // The next automatic link ID's number ("l.<n>"); never decreases.
     std::uint64_t next_link_number_{1U};
     std::size_t live_nodes_{};
