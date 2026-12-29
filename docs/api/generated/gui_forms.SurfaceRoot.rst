@@ -518,9 +518,6 @@ gui_forms::SurfaceRoot
       **segment** : ``detail::tracker::Segment``, read-only
          The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
 
-      **frame_stale_texts** : ``std::uint64_t``, read-only
-         How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
-
       **frame_plan** : ``detail::FramePlan*``, read-only
          The window's plan (drawing plan, sub-plan 2), for inspection and tests (src/core/display/frame_plan/frame_plan.hpp): null before the first frame that gathered from it. Current after such a frame.
 
@@ -1638,10 +1635,6 @@ gui_forms::SurfaceRoot
    .. cpp:function:: const detail::tracker::Segment& segment() const& noexcept
 
       The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
-
-   .. cpp:function:: std::uint64_t frame_stale_texts() const noexcept
-
-      How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
 
    .. cpp:function:: const detail::FramePlan* frame_plan() const noexcept
 

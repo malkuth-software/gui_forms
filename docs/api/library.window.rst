@@ -571,7 +571,7 @@ Related types
 
    .. cpp:member:: std::uint64_t draws_counted
 
-      Drawing commands charged, and text runs charged no area because their extent was unknown (prepared text).
+      Drawing commands charged, and text runs charged no area because their extent was unknown.
 
    .. cpp:member:: std::uint64_t text_runs_unmeasured
 
@@ -1734,7 +1734,9 @@ Related types
 
    .. cpp:function:: LibraryAllocator() noexcept
 
-   .. cpp:function:: template <typename Other> LibraryAllocator(const LibraryAllocator<Other>&) noexcept
+   .. cpp:function:: template <typename Other> explicit LibraryAllocator(const LibraryAllocator<Other>&) noexcept
+
+      Explicit: a rebound allocator is made from this one only by a direct construction. The standard library's node containers and std::allocate_shared make theirs so ([allocator.requirements.general], X u(b)), for the node or the control block they allocate.
 
 
    .. rubric:: Methods
@@ -2498,7 +2500,9 @@ Related types
 
    .. cpp:function:: ProcessAllocator() noexcept
 
-   .. cpp:function:: template <typename Other> ProcessAllocator(const ProcessAllocator<Other>&) noexcept
+   .. cpp:function:: template <typename Other> explicit ProcessAllocator(const ProcessAllocator<Other>&) noexcept
+
+      Explicit: a rebound allocator is made from this one only by a direct construction. The standard library's node containers and std::allocate_shared make theirs so ([allocator.requirements.general], X u(b)), for the node or the control block they allocate.
 
 
    .. rubric:: Methods

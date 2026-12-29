@@ -374,7 +374,7 @@ gui_forms::RangeControl
 
    .. cpp:member:: constexpr std::size_t range_control_property_count
 
-      RangeControl's property table: Control's entries, then its own. Default: ``Control::control_property_count + 3U``.
+      RangeControl's property table: Control's entries, then its own. Default: ``Control::control_property_count + 4U``.
 
 .. rubric:: Windows Forms correspondence
 

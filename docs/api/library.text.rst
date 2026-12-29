@@ -17,8 +17,6 @@ The text store, shaping and typography records, and the development prepared-tex
      - The result of loading a message pack, including the selected language and any rejected terms.
    * - :cpp:class:`MessageRejection <gui_forms::MessageRejection>`
      - The name of a rejected translation and the reason the message catalog refused it.
-   * - :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>`
-     - A worker thread that shapes and lays out one paragraph of text at a time, away from the UI thread, under a revocable authority.
    * - :cpp:class:`RtfConversionResult <gui_forms::RtfConversionResult>`
      - The result of converting RTF to markdown or markdown to RTF.
    * - :cpp:class:`TextMaskSession <gui_forms::TextMaskSession>`
@@ -30,7 +28,6 @@ The text store, shaping and typography records, and the development prepared-tex
    generated/gui_forms.MarkdownDocument
    generated/gui_forms.MessagePackReadResult
    generated/gui_forms.MessageRejection
-   generated/gui_forms.PreparedTextSession
    generated/gui_forms.RtfConversionResult
    generated/gui_forms.TextMaskSession
 
@@ -188,23 +185,19 @@ Related types
    * - :cpp:class:`PreparedSourceEndpoint <gui_forms::PreparedSourceEndpoint>`
      - One paired boundary of a prepared text: a ``source`` byte offset and the ``display`` byte offset it maps to.
    * - :cpp:class:`PreparedTextBudgetSnapshot <gui_forms::PreparedTextBudgetSnapshot>`
-     - What a :cpp:class:`PreparedTextService <gui_forms::PreparedTextService>` has charged against its budgets, from ``budget_snapshot``: payload generations and reserved payload bytes, font banks and their bytes, input owners and bytes, mask owners and bytes, and the glyph faces' bytes held after the latest rasterization and at their peak.
+     - What a ``PreparedTextService`` has charged against its budgets, from ``budget_snapshot``: payload generations and reserved payload bytes, font banks and their bytes, input owners and bytes, mask owners and bytes, and the glyph faces' bytes held after the latest rasterization and at their peak.
    * - :cpp:class:`PreparedTextKey <gui_forms::PreparedTextKey>`
      - What a prepared text is prepared from and for: the document page request and the source and display byte ranges it covers, the layout serial, the providing service's instance and generation, the font set and its generation, the context generation, the :cpp:class:`FontSpec <gui_forms::FontSpec>`, the device ``scale``, the wrap width, the tab width in columns (4) and the raster profile (``light_gray_v2``, the one profile GUI.Forms accepts).
-   * - :cpp:class:`PreparedTextLayout <gui_forms::PreparedTextLayout>`
-     - A shaped and laid-out text a :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>` produced, adopted with ``adopt_ready``.
    * - :cpp:class:`PreparedTextLimits <gui_forms::PreparedTextLimits>`
      - The fixed budgets of prepared text: 16,384 display bytes per text; 16,385 metadata records and 1 MiB of metadata per input; 8 MiB of payload in up to 3 generations; a 16 MiB shaping workspace; font banks of at most 8 faces, 4 MiB per face and 8 MiB per bank, 2 banks at a time; masks of at most 4096 pixels on a side and 4 MiB, 2 owners at a time; and 1 MiB each for a face's glyph store and a rasterization's fitted outlines per face.
    * - :cpp:class:`PreparedTextMetrics <gui_forms::PreparedTextMetrics>`
      - A prepared text's measurements: its advance, height, ascent and descent in device-independent pixels, the device scale it was prepared at, and its device font size in 26.6 fixed point (64ths of a pixel).
    * - :cpp:class:`PreparedTextPaintResult <gui_forms::PreparedTextPaintResult>`
      - What ``Painter::draw_prepared_text`` did: whether the layout was refused, recorded (a recording painter keeps the layout's storage in its command) or staged (a compatible backend staged its pixels, presented at the host's next frame commit), and the status: ``stale`` for a revoked authority, ``invalid_input`` for an empty layout or a non-finite baseline, ``incompatible_backend`` where the painter cannot draw prepared text.
-   * - :cpp:class:`PreparedTextService <gui_forms::PreparedTextService>`
-     - The owner of prepared-text work for one view: it admits font banks and inputs against its budgets, opens one :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>` at a time on a worker, and charges every retained result, lease and layout to its ledger until it is released.
    * - :cpp:class:`PreparedTextSessionSnapshot <gui_forms::PreparedTextSessionSnapshot>`
      - A session's state from ``PreparedTextSession::inspect_ready``: its slot (empty, queued, running or ready), the completion status of its last job, the authority it currently desires, and whether it is closing and whether its worker has been joined.
    * - :cpp:class:`PreparedTextWakeTarget <gui_forms::PreparedTextWakeTarget>`
-     - Adapter for posting a coalesced UI-dispatch wake.
+     - Adapter for posting a coalesced UI-dispatch wake (the text-mask session's, TextMaskService::open_session).
    * - :cpp:class:`PrepareInput <gui_forms::PrepareInput>`
      - One text to prepare, made by ``PreparedTextService::create_input`` from a key, the display text, its source mapping and its paragraph endpoints, copied into storage charged to the service.
    * - :cpp:class:`ResolvedFontRun <gui_forms::ResolvedFontRun>`
@@ -2022,7 +2015,7 @@ Related types
 
    ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
 
-   What a :cpp:class:`PreparedTextService <gui_forms::PreparedTextService>` has charged against its budgets, from ``budget_snapshot``: payload generations and reserved payload bytes, font banks and their bytes, input owners and bytes, mask owners and bytes, and the glyph faces' bytes held after the latest rasterization and at their peak. It counts requested payload only, not allocator overhead, vendor memory or resident size.
+   What a ``PreparedTextService`` has charged against its budgets, from ``budget_snapshot``: payload generations and reserved payload bytes, font banks and their bytes, input owners and bytes, mask owners and bytes, and the glyph faces' bytes held after the latest rasterization and at their peak. It counts requested payload only, not allocator overhead, vendor memory or resident size.
 
    .. cpp:member:: std::size_t payload_generations
 
@@ -2091,52 +2084,6 @@ Related types
    .. cpp:member:: PreparedRasterProfile raster
 
       Default: ``{PreparedRasterProfile::light_gray_v2}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: PreparedTextLayout final
-
-   ``#include <gui_forms/prepared_text/layout/prepared_text_layout.hpp>`` (:src:`source <include/gui_forms/prepared_text/layout/prepared_text_layout.hpp>`)
-
-   A shaped and laid-out text a :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>` produced, adopted with ``adopt_ready``. It is immutable and shared: a painter's ``draw_prepared_text`` records it under the :cpp:class:`LayoutAuthority <gui_forms::LayoutAuthority>` it was made for, and a recorded command keeps the storage alive after the wrapper lets it go. Move-only; a default layout is empty.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: PreparedTextLayout()
-
-   .. cpp:function:: PreparedTextLayout(PreparedTextLayout&& other) noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: bool empty() const noexcept
-
-      Whether the layout holds no prepared text.
-
-   .. cpp:function:: PreparedTextMetrics metrics() const noexcept
-
-      The laid-out text's advance, height, ascent and descent in device-independent pixels, with its device scale and size; default metrics when empty.
-
-   .. cpp:function:: LayoutAuthority authority() const noexcept
-
-      The session and epoch the layout was prepared under; a painter refuses it as stale once that authority is revoked. Zero when empty.
-
-   .. cpp:function:: std::size_t storage_bytes() const noexcept
-
-      Requested payload capacity and first-party shaping peak; excludes native allocator memory and encoded fonts. Reservation remains a full 8 MiB.
-
-   .. cpp:function:: std::size_t workspace_peak_bytes() const noexcept
-
-      The most bytes the first-party shaping workspace held while preparing the layout; 0 when empty.
-
-   .. cpp:function:: const PreparedTextKey* key() const noexcept
-
-      Borrows expire when this wrapper releases/replaces its owner. Immutable recorded commands will retain typed storage independently of the wrapper.
-
-   .. cpp:function:: std::string_view display_utf8() const noexcept
-
-      The display text the layout was prepared from, borrowed from the layout's storage; empty when the layout is.
 
 .. cpp:namespace:: gui_forms
 
@@ -2246,49 +2193,6 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: PreparedTextService final
-
-   ``#include <gui_forms/prepared_text/service/prepared_text_service.hpp>`` (:src:`source <include/gui_forms/prepared_text/service/prepared_text_service.hpp>`)
-
-   The owner of prepared-text work for one view: it admits font banks and inputs against its budgets, opens one :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>` at a time on a worker, and charges every retained result, lease and layout to its ledger until it is released. Every member belongs to the thread that made the service: a call from another thread returns ``wrong_executor``, and :cpp:func:`begin_close <gui_forms::PreparedTextService::begin_close>` called from another thread ends the process. :cpp:func:`begin_close <gui_forms::PreparedTextService::begin_close>` revokes admission and joins the session; shaping in progress is not interrupted.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: PreparedTextService()
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::uint64_t instance() const noexcept
-
-      The service's process-unique identity. A :cpp:class:`PreparedTextKey <gui_forms::PreparedTextKey>` whose ``provider_instance`` differs is refused as stale.
-
-   .. cpp:function:: PreparedTextBudgetSnapshot budget_snapshot() const
-
-      Per-view lifetime budget survives through every retained result/lease.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: PreparedTextStatus create_font_bank(std::span<const PreparedFontSource> sources, EncodedFontLease& output)
-
-      Copies admitted encoded bytes into private immutable storage. Caller spans need survive only this call. Failure preserves output.
-
-   .. cpp:function:: PreparedTextStatus create_input(const PreparedTextKey& key, std::string_view text, std::span<const DocumentMapSpan> mapping, std::span<const PreparedSourceEndpoint> endpoints, PreparedParagraphProof proof, PrepareInput& output)
-
-      Copies ``text``, ``mapping`` and ``endpoints`` into a new :cpp:class:`PrepareInput <gui_forms::PrepareInput>` for ``key`` and puts it in ``output``. The text must be valid UTF-8 of exactly the key's display length, with no line or paragraph separators (else ``invalid_input`` or ``unsupported_profile``); the mapping must tile the key's source and display ranges; the endpoints must start and end at the key's bounds and ``proof`` must certify both paragraph boundaries (else ``context_required``); the records and bytes must fit :cpp:class:`PreparedTextLimits <gui_forms::PreparedTextLimits>` (else ``budget_exceeded``). A key of another service is ``stale``. On any failure ``output`` is unchanged.
-
-   .. cpp:function:: PreparedTextStatus open_session(const EncodedFontLease& fonts, PreparedTextWakeTarget* wake, std::unique_ptr<PreparedTextSession>& output)
-
-      One open session; retired layouts/fonts remain charged across replacement.
-
-   .. cpp:function:: void begin_close()
-
-      Revokes admission/authority, then joins its session. Native shaping is noninterruptible, so this service shutdown has no latency guarantee.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: PreparedTextSessionSnapshot final
 
    ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
@@ -2315,7 +2219,7 @@ Related types
 
    ``#include <gui_forms/prepared_text/service/prepared_text_service.hpp>`` (:src:`source <include/gui_forms/prepared_text/service/prepared_text_service.hpp>`)
 
-   Adapter for posting a coalesced UI-dispatch wake. Called on the worker; it must only enqueue a wake, never execute consumer/UI work or reenter session control. The target must survive until begin_close returns. The wake carries no payload: UI subsequently calls inspect_ready/adopt_ready.
+   Adapter for posting a coalesced UI-dispatch wake (the text-mask session's, TextMaskService::open_session). Called on the worker; it must only enqueue a wake, never execute consumer/UI work or reenter session control. The target must survive until the session's begin_close returns. The wake carries no payload: the UI then inspects and adopts what is ready.
 
 
    .. rubric:: Extension points
@@ -4164,14 +4068,6 @@ Enumerations
 
 Functions, constants and aliases
 --------------------------------
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/prepared_text/raster/prepared_text_raster.hpp>`` (:src:`source <include/gui_forms/prepared_text/raster/prepared_text_raster.hpp>`)
-
-.. cpp:function:: PreparedTextStatus rasterize_prepared_text(const PreparedTextLayout& layout, LayoutAuthority expected, GrayTextMask& output)
-
-   Synchronous raster only: consumes immutable prepared device glyph positions, does not shape. Caller executor owns all native FT resources for this call. Checks authority/profile before work and before replacement. Failure preserves output. Empty/space-only success has 0x0 pixels and retains logical metrics. Immutable layout may be used on a separate raster executor with exclusive access to output. Publication holds the authority lock: cancellation/desire linearizes either before commit (stale) or after a successful commit. Success does not promise that authority remains current after the call returns.
 
 .. cpp:namespace:: gui_forms
 

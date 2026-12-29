@@ -120,6 +120,8 @@ gui_forms::EnginePartTable
         - Makes one part's cached raster stale; the next raster_for draws it again, and bakes again the slice reference it is assembled from.
       * - :cpp:func:`invalidate_rasters <gui_forms::EnginePartTable::invalidate_rasters>`
         - Makes every cached raster stale and drops every slice reference and queued keyframe, as when the theme changes.
+      * - :cpp:func:`yield_to_pressure <gui_forms::EnginePartTable::yield_to_pressure>`
+        - Memory was refused (the window manager's pressure hook, between frames, no paint in progress): the part rasters are evicted, least recently painted first, down to raster_cache_budget_bytes (the floor), and every finish tile, shared bake and image variant goes (their floor is none; the procedural patterns, bounded and made from their parameters alone, and the window's backplane image stay).
       * - :cpp:func:`note_paint <gui_forms::EnginePartTable::note_paint>`
         - Records which theme engine inputs a part's paint read and where it was drawn, so that a later change to one of those inputs damages exactly the parts that read it.
       * - :cpp:func:`note_backplane_reader <gui_forms::EnginePartTable::note_backplane_reader>`
@@ -321,6 +323,10 @@ gui_forms::EnginePartTable
    .. cpp:function:: void invalidate_rasters() noexcept
 
       Makes every cached raster stale and drops every slice reference and queued keyframe, as when the theme changes. Held and queued procedural patterns and finish tiles depend on their keys alone and are kept.
+
+   .. cpp:function:: void yield_to_pressure() noexcept
+
+      Memory was refused (the window manager's pressure hook, between frames, no paint in progress): the part rasters are evicted, least recently painted first, down to raster_cache_budget_bytes (the floor), and every finish tile, shared bake and image variant goes (their floor is none; the procedural patterns, bounded and made from their parameters alone, and the window's backplane image stay). The budgets are unchanged: the caches fill again as paints ask. Nothing here allocates.
 
    .. cpp:function:: void note_paint(PartRecordHandle handle, std::uint64_t inputs_read, std::string_view painted_by, Rect extent)
 
