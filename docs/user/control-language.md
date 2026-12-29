@@ -82,9 +82,10 @@ gui_forms_form_compiler <document.control> --control --class <Name> --output <he
                         [--composite <description>]... [--check]
 ```
 
-The compiler reads and checks the document (E900 to E925, with E923 only from the lock check, and W950), compiles it
-(E999 for forms the run time does not run, and the theme language's codes for
-the `<look>`), and writes the header only when its bytes change. With `--check`
+The compiler reads and checks the document (E900 to E925 and W950), checks it
+against its lock file when one stands beside it (E923, [The lock
+file](#the-lock-file)), compiles it (the theme language's codes for the
+`<look>`), and writes the header only when its bytes change. With `--check`
 it writes nothing and fails when the header differs from what it would write.
 Diagnostics go to standard error, one per line:
 
@@ -230,12 +231,18 @@ more rules:
 | `affects` | no | | words from `measure`, `arrange`, `layout`, `paint`, `hit-test`, `semantics`, space-separated | E905 |
 | `localizable` | no | `no` | `yes`, `no` | E922 |
 | `presentational` | no | `no` | `yes`, `no` | E922; with `bindable` other than `no`, or with `changed`: E922 |
-| `alias` | no | | `@child.property`, a property of a child | E918; a plain property name: E919 for a cycle, else E999 |
+| `alias` | no | | `@child.property`, a property of a child, or the name of another property this document declares | naming nothing E918; a cycle E919; an object or collection property E922 |
 
-The compiled definition does not keep `localizable`: it is checked and has no
-run-time effect on the composite. A presentational property is a paint-only value: it raises no event, takes no
+`localizable="yes"` marks a `text` property as text a user reads: the
+generated `write_<name>` takes its string as a localizable parameter
+(`GUI_FORMS_LOCALIZABLE(<name>)`), so the localizer records the literals a
+program passes to it. A presentational property is a paint-only value: it raises no event, takes no
 binding, and a drag's `preview` may write it. An alias exposes a child's
-property as the composite's own and takes that property's kind.
+property (`alias="@field.text"`) or another property of the composite
+(`alias="level"`, a second name for it) as the composite's own, and takes
+that property's kind: an alias of a child's `checked` is a `boolean`, with a
+`bool` accessor pair. An alias of a property of kind object or collection,
+which no document writes, is E922.
 
 Children of `<property>`:
 
@@ -275,7 +282,11 @@ properties may be declared, each with `kind="color"`: `authored-background`,
 `authored-foreground` and `content-color`. Any other `color` property, and every
 `font` property, is E916.
 
-A `command` property holds a command a form binds (`<bind property="search-command" to="..."/>`); the `invoke` action runs it.
+A `command` property holds a command a form binds, as a button's `command`:
+`<bind property="search-command" to="search"/>`, `to` naming a
+`gui_forms::Command` member of the owner or the model. A form only binds it
+(an attribute is E999) and only when it is declared `bindable="one-way"`
+(E817 otherwise). The `invoke` action runs it.
 
 ## event
 
@@ -290,7 +301,9 @@ A `command` property holds a command a form binds (`<bind property="search-comma
 
 An event holds no element (E902). A property's `changed` event carries the
 property's value when the event declares a `payload`. A `raise` action or call
-raises its event with no payload.
+raises an event that declares no payload; `raise` of an event with a
+`payload` is E922 (`an event with a payload is raised by its property's
+changed`).
 
 ## command
 
@@ -385,7 +398,7 @@ neither activates a command nor drags is E911. A part holds at most one
 
 | Attribute | Required | Default | Accepted | Refused |
 |---|---|---|---|---|
-| `kind` | yes | | `value`; `placement` and `reorder` are checked and then refused (E999) | E905 |
+| `kind` | yes | | `value`, `placement`, `reorder` | E905 |
 | `mode` | yes | | `live` (writes `maps-to` on every frame), `commit` (writes it once when the drag ends) | E905 |
 | `axis` | no | `inline` | `inline`, `block`; for `placement` also `free`, `dominant` | `left`, `right` E910; others E905 |
 | `range` | no | | a geometry expression giving the drag's two ends | E909, E910, E918 |
@@ -400,15 +413,23 @@ neither activates a command nor drags is E911. A part holds at most one
 `maps-to` kinds: a `value` drag sets `number`, `boolean`, `signed-integer` or
 `unsigned-integer`; `placement` sets `point`; `reorder` sets an integer.
 
+- A **value** drag maps the pointer's position along `axis` between the two
+  ends of `range` to `maps-to`. With `grid="<n>"` the value snaps to
+  `start + k × n` of the range on every frame and at the commit.
+- A **placement** drag sets a `point` from the pointer, held inside the box
+  `range` gives and snapped to `grid` on both axes. `free` follows both
+  axes; `dominant` follows the axis the pointer has moved further along
+  since the press. `targets` lists the parts or children it may drop on.
+- A **reorder** drag moves the dragged child among the `slots` children, in
+  their order, and sets `maps-to` to its index there.
+
 A drag's result must be reachable from the keyboard. With no `keyboard`
 gesture, some `key` rule must write `maps-to` (a `set`, `toggle` or `step`
 action, or a `run` of a command whose `run` writes it), or a `<semantics
 actions>` call must name it or such a command. Otherwise E913.
 
 A part that presses `drag` without a `<drag>` is E913, and so is a `<drag>` in a
-part that does not press `drag`. The compiled drag keeps `mode`, `axis`,
-`range`, `maps-to`, `threshold`, `settles`, `keyboard` and `preview`; `grid`,
-`targets` and `slots` are checked and have no run-time effect.
+part that does not press `drag`.
 
 ## style-property
 
@@ -473,10 +494,10 @@ The rules that differ from a form:
   | Attribute | Required | Accepted | Refused |
   |---|---|---|---|
   | `property` | yes | a writable property of the child, kebab case | E921; read-only E817 |
-  | `to` | yes | `self.<property>`, a property this document declares | not `self.`: E817; naming nothing: E918; naming a base property: E999 |
+  | `to` | yes | `self.<property>`, a property this document declares or one of the base | not `self.`: E817; naming nothing: E918 |
   | `mode` | no | `one-way`, `two-way` (default: the child property's direction) | E818; `two-way` on a property the user does not edit E818 |
   | `update` | no | `on-change`, `on-validate` | E818 |
-  | `converter` | no | none admitted | E999 |
+  | `converter` | no | the name of a converter the program registers ([Form language: bind](form-language.md#bind)) | E818 not one identifier |
 
   A property is written once on a child, as an attribute or a bind (E921).
 - **`slot`.** At most one `<slot id="@name" .../>`, directly inside
@@ -507,10 +528,25 @@ children's stable IDs are the instance's own ID followed by the local ID.
 | `activation` | no | | `standard`, `one-click`, `two-click` | E905 |
 | `mnemonic` | no | | `property(<name>)`, a declared text property or a property of the base | not `property(...)`: E922; anything else: E918 |
 
-`<focus>` holds no element (E902). The run time reads `target` and
-`visible-cue`. `tab-stop`, `roving`, `activation` and `mnemonic` are checked
-and have no run-time effect: a `self` target always takes focus, and the
-mnemonic is not compiled into the definition.
+`<focus>` holds no element (E902).
+
+- **`target`.** `self`: the composite takes focus itself. `child(@name)`:
+  focus given to the composite goes to that child. `none`: the composite
+  takes no focus.
+- **`tab-stop`.** With `self`, `tab-stop="no"` keeps the composite
+  focusable by the pointer and its mnemonic while Tab passes it by.
+- **`visible-cue`.** The part that shows the focus.
+- **`roving="arrows"`.** Inside the composite the arrow keys move focus to
+  the previous or next focusable child in document order (the inline arrows
+  mirror under right-to-left). Tab enters the composite at the child focused
+  last and leaves it.
+- **`activation`.** When `activated(self)` fires: `one-click` on a click,
+  `two-click` on a double click, `standard` as the platform sets item
+  activation. Without it, on a click.
+- **`mnemonic="property(<name>)"`.** The access key is the character marked
+  with `&` in that property's text, as in a button's text. Pressing it
+  (Alt with the character, or the character alone where the window takes
+  plain access keys) gives the focus to the composite's focus target.
 
 ## semantics
 
@@ -536,8 +572,8 @@ node of its own:
 
 Semantic state words: `enabled`, `visible`, `focusable`, `focused`, `selected`,
 `checked`, `mixed`, `read-only`, `expanded`, `busy`, `protected-content`,
-`invalid`, `checkable`, `multiselectable`. The schema's `required` is not
-among them (E905).
+`invalid`, `checkable`, `multiselectable`, `required`: every state of the
+schema's state list.
 
 With `from`, the element takes no other attribute (each is E922), and
 `<focus target="child(@name)">` must name the same child (E922):
@@ -598,19 +634,16 @@ Triggers:
 
 | Trigger | Target | Fires |
 |---|---|---|
-| `click`, `mouse-down`, `mouse-up`, `mouse-wheel` | `self` | on the pointer event |
-| `activated` | `@child` | a button's `clicked` (pointer, keyboard, mnemonic, semantic press); another control's `click` |
-| `focus-gained`, `focus-lost` | `self` | on the focus change |
+| `click`, `mouse-down`, `mouse-up`, `mouse-wheel` | `self` or `@child` | on the pointer event of the composite or the child; `mouse-down` and `mouse-up` for the primary button only, `mouse-wheel` in notches (`wheel-notches`) |
+| `activated` | `self` or `@child` | a child button's `clicked` (pointer, keyboard, mnemonic, semantic press); another child's `click`; for `self`, the composite's click, or what `<focus activation>` sets |
+| `focus-gained`, `focus-lost` | `self` or `@child` | on the focus change of the composite or the child |
 | `changed` | a property | when the property's value changes |
-| `<interaction>-changed` | `@child` | when the child's property changes, by the child type's interaction name in kebab case (`text-changed`) |
+| `<interaction>` | `@child` | any interaction of the child's type, by its schema name in kebab case: `text-changed` when the child's text changes, `committed(@field)` when a text box commits |
 
-The checker admits `self` or a `@child` as the target of every trigger but
-`changed`. A pointer or focus rule that names a `@child` compiles and never
-fires, and `activated(self)` compiles and never fires.
-
-Another interaction of a child's type (`committed(@field)`) passes the check and
-is refused by the compiler (E999). Any other trigger word is E905; a target that
-is not `self` or a child (or, for `changed`, not a property) is E918.
+`self` or a `@child` is the target of every trigger but `changed`. Any other
+trigger word, and an interaction the child's type does not have, is E905; a
+target that is not `self` or a child (or, for `changed`, not a property) is
+E918.
 
 ### Action elements
 
@@ -619,14 +652,14 @@ missing, E903 others), and holds nothing (E902).
 
 | Element | Attributes | Does | Refused |
 |---|---|---|---|
-| `set` | `property`, `to` | writes the property; `to` is an expression | the property names nothing: E918; a base property: E999 |
+| `set` | `property`, `to` | writes the property, one this document declares or one of the base (through its registered property); `to` is an expression | the property names nothing: E918 |
 | `toggle` | `property` | flips a boolean property | as `set` |
 | `step` | `property`, `by` | adds `by`, an expression, to a number property | as `set` |
 | `run` | `command` | runs a declared command if enabled | E918 |
-| `raise` | `event` | raises a declared event, with no payload | E918 |
+| `raise` | `event` | raises a declared event that has no payload | E918; an event with a payload E922 |
 | `focus` | `target` | moves focus to `self` or `@child` | E918 |
 | `invoke` | `property` | executes the command a `command` property holds | not a `command` property: E918 |
-| `open`, `close` | `target` | checked like `focus`, then refused | E999 |
+| `open`, `close` | `target` | shows or hides a child whose type opens as an overlay (a popup, menu or drop-down type) | a child of another type, or not a child: E918 |
 
 Any other element inside a rule is E902.
 
@@ -691,7 +724,7 @@ primary     = number | string | word [ "(" arguments ")" ]
             | "@" word [ "." word ] | "self" "." word
             | "(" expression ")"
 arguments   = [ expression { "," expression } ]
-number      = digits [ "." digits ] { lowercase-letter }
+number      = digits [ "." digits ]
 word        = NAME
 ```
 
@@ -701,9 +734,8 @@ word        = NAME
 - A string is quoted with `'` or `"` (inside an attribute, `'` or `&quot;`),
   with the escapes of form strings: `\n`, `\r`, `\t`, `\"`, `\'`, `\\`, `\u{H}`.
   Another escape is E924.
-- A number may carry lowercase letters (`8px`, `90ms`). They are not checked
-  and are dropped when the number is read: every number is in logical pixels or
-  plain. Write none. A number cannot begin with `.` (E924).
+- A number is in logical pixels or plain and takes no unit: `8px` is E924
+  (`a number takes no unit`). A number cannot begin with `.` (E924).
 - Space is a term separator, so `inset(region, 2 6)` is E924: arguments take
   commas.
 
@@ -742,7 +774,7 @@ Two kinds of word are refused in place of these:
 | Word | Where | Code |
 |---|---|---|
 | `left`, `right` | anywhere | E910: positions are `start` and `end`, which mirror under right-to-left |
-| `pointer`, `pointer-x`, `pointer-y`, `time`, `time-in-state`, `scale`, `display-scale`, `text-scale` | geometry and conditions | E909: layout and states never read engine inputs. In action lists, action values and child attributes these words pass the check |
+| `pointer`, `pointer-x`, `pointer-y`, `time`, `time-in-state`, `scale`, `display-scale`, `text-scale` | anywhere | E909: a composite's expressions never read engine inputs; a pointer position reaches a rule as `frame-value` or `wheel-notches` |
 
 `@name` names a child (E918 otherwise), `@name.property` its property (E918
 when the child's type has none). `self.property` is written only in a child's
@@ -750,11 +782,12 @@ attribute.
 
 ### Functions
 
-The checker does not count arguments; the table gives the forms the run time
-reads. In the geometry functions (`inset`, `inset-inline`, `inset-block`,
-`split`, `after-inline`, `below`, `union`, `start-of`, `end-of`) *subject* is a
-part name or `part(x)`; a child (`@x` or `child(@x)`) passes the check and reads
-as an empty box. In `state-of` and the state functions, *subject* is `self` or
+Each function takes the argument counts its row shows; another count is
+E924 (`<function> takes <counts> arguments`). In the geometry functions
+(`inset`, `inset-inline`, `inset-block`, `split`, `after-inline`, `below`,
+`union`, `start-of`, `end-of`) *subject* is a part name, `part(x)`, or a
+child, `@x` or `child(@x)`, whose box is its bounds in the composite's
+coordinates. In `state-of` and the state functions, *subject* is `self` or
 `@child`.
 
 **Geometry**, terms of a `box` read left to right, each refining the box so
@@ -776,7 +809,7 @@ far:
 | `square` (a word) | the box's width and height made the smaller of the two |
 | `start-of(subject)`, `end-of(subject)` | the subject's inline start or end, a number |
 | `at(property)` | the property's value as a number |
-| `at-fraction` | accepted by the checker; reads as no value |
+| `at-fraction(property)` | the property's value as a fraction from 0 to 1 of its declared `range` (0 when the range is empty) |
 
 **Values and conditions**:
 
@@ -809,9 +842,9 @@ far:
 | `raise(event)` | raises the event |
 | `focus(@child)`, `focus(self)` | moves focus |
 
-`set`, `toggle` and `step` calls here act only on properties this document
-declares. A call on a property of the base passes the checker, gives no E999,
-and does nothing at run time.
+`set`, `toggle` and `step` calls here act on a property this document
+declares or one of the base, as the action elements do. `raise` takes an
+event without a payload (E922 otherwise).
 
 A function the language does not have is E905 (`function 'between'`).
 
@@ -1004,7 +1037,7 @@ Escape, and hands its node and focus to the text box.
   <property name="search-command" kind="command" bindable="one-way"/>
 
   <event name="query-changed" payload="text"/>
-  <event name="search-requested" payload="text"/>
+  <event name="search-requested"/>
   <event name="cleared"/>
 
   <command name="search" enabled="property(has-query)" run="raise(search-requested)"/>
@@ -1134,9 +1167,10 @@ private:
   property that is not presentational, named in snake case. A write goes
   through the registered property and is refused as `set_property_value`
   refuses it.
-- An alias property gets a `std::string` `read_`/`write_` pair whatever its
-  target's kind; `read_` returns an empty string for a target that is not text.
-  Read such a property through `property_value`.
+- An alias property gets the accessor pair of its target's kind: an alias of
+  a `boolean` is `bool read_<name>()` and `write_<name>(bool)`.
+- A `localizable="yes"` text property's `write_<name>` marks its parameter
+  `GUI_FORMS_LOCALIZABLE(<name>)`.
 - `child_types` lists each type the children name besides the base, and the
   header includes each one's header. For the search bar:
 
@@ -1201,12 +1235,13 @@ gives another kind, a version lower than the lock's, another type's lock, or a
 malformed line is E923, at the lock's line. A different major version is not
 held to the lock.
 
-What checks it: the form compiler and `gui_forms_add_control` neither read
-nor write lock files. The functions that write and check one
-(`write_control_lock`, `check_control_lock`) are called only from the test
-suite. Its tests require each committed lock of `demo/composites` and
-`demo/bridge/controls` to equal what `write_control_lock` gives for the
-document. Run against your own documents, no build step reports E923.
+What checks it: every compile of the document (`gui_forms_form_compiler
+--control`, so `gui_forms_add_control` and `--check` too) reads
+`<document>.lock` when it exists, the lock of `mute-switch.control` being
+`mute-switch.control.lock` beside it, and checks the model against it before
+compiling; a document without a lock is not checked. No build step writes a
+lock: it is written from the model with `write_control_lock` and committed
+with the document, and a new entry is added to it the same way.
 
 ## Diagnostics
 
@@ -1215,9 +1250,8 @@ each declaration as it is read, then names, references, reachability, cycles,
 the look and the style properties. Within a phase the order is the document's,
 so the output is not in line order overall (one document prints 5:49 E922, then
 4:3 E906, then 2:45 E918). A refused document changes nothing. Codes E900 to
-E925 (E923 only from the lock check) and W950 come
-from the checker, E999 from the compiler, and the theme language's codes from
-the `<look>`. Each example is a complete document; the line under it is the
+E925 and W950 come from the checker (E923 from the lock check), and the
+theme language's codes from the `<look>`. Each example is a complete document; the line under it is the
 compiler's output.
 
 | Code | Name | Refuses |
@@ -1231,7 +1265,7 @@ compiler's output.
 | E906 | `control_name_repeated` | a name twice in its namespace; a part named `region` or `focus`; a base property redeclared; a choice twice |
 | E907 | `control_limit_exceeded` | more than 30 parts, 16 custom states or 32 style properties |
 | E908 | `control_state_shadows_standard` | a custom `state` named as a standard state |
-| E909 | `control_geometry_engine_input` | an engine input read in geometry or a condition |
+| E909 | `control_geometry_engine_input` | an engine input word in any expression |
 | E910 | `control_physical_direction` | `left` or `right` in an expression or an `axis` |
 | E911 | `control_part_inactive` | a part that takes the pointer and neither activates nor drags |
 | E912 | `control_command_unreachable` | a command nothing runs |
@@ -1244,12 +1278,11 @@ compiler's output.
 | E919 | `control_cycle` | a cycle among aliases, ranges or `state()` conditions |
 | E920 | `control_look_foreign_type` | a look selector beginning with another type |
 | E921 | `control_child_invalid` | a child ID that is not `@name`; a type the schema lacks; an unknown or read-only property; a child inside a type that holds none; a second or nested `slot`; a misplaced `bind` or `span`; a property written twice on a child |
-| E922 | `control_value_invalid` | a value not of its form: a flag other than `yes`/`no`, a default not of its kind, a bad number, an enumeration without choices, a style property's anatomy defect, a `from` with other attributes |
+| E922 | `control_value_invalid` | a value not of its form: a flag other than `yes`/`no`, a default not of its kind, a bad number, an enumeration without choices, a style property's anatomy defect, a `from` with other attributes; an alias of an object or collection property; `raise` of an event with a payload |
 | E923 | `control_lock_violation` | a lock file entry the document broke ([The lock file](#the-lock-file)) |
-| E924 | `control_expression_invalid` | an expression that does not parse; a trigger that is not one call of one argument |
+| E924 | `control_expression_invalid` | an expression that does not parse; a number with a unit; a function given another count of arguments; a trigger that is not one call of one argument |
 | E925 | `control_expression_over_budget` | more than 64 nodes, or nesting deeper than 16 |
 | W950 | `control_state_without_cue` | a custom state the look never names (a warning: the document compiles) |
-| E999 | `not_yet_built` | forms the checker passes and the run time does not run (below) |
 
 Bind refusals inside `<children>` use the form codes E817
 (`form_binding_invalid`) and E818 (`form_binding_option_invalid`).
@@ -1667,8 +1700,24 @@ e922-enum.control:2:3: error: E922 control_value_invalid: size kind: an enumerat
 e922-enum.control:2:53: error: E922 control_value_invalid: size default: 'small' is not a default of kind enumeration
 ```
 
-E923 has no compiler output: no build step reads a lock file
-([The lock file](#the-lock-file)).
+E923, a locked property renamed. `e923.control`:
+
+```xml
+<control xmlns="urn:gui-forms:control:1" name="probe" version="1.1">
+  <property name="level" kind="number" default="0"/>
+</control>
+```
+
+and beside it `e923.control.lock`:
+
+```text
+control probe 1.0
+property value number
+```
+
+```text
+e923.control.lock:2:1: error: E923 control_lock_violation: value: property value is locked at version 1 and may not be removed or renamed
+```
 
 E924, a comparison operator:
 
@@ -1713,111 +1762,7 @@ W950 (the document compiles; exit status 0):
 w950.control:3:3: warning: W950 control_state_without_cue: lit: custom state lit has no rule in <look> and no role cue
 ```
 
-### E999: what the checker passes and the compiler refuses
-
-| Written | Detail |
-|---|---|
-| `converter` on a child's `bind` | `converters are reserved (converter)` |
-| `alias` naming a property of the composite, not `@child.property` | `an alias of another property of the composite` |
-| a `drag` of kind `placement` or `reorder` | `placement and reorder drags are not run yet` |
-| an `<open>` or `<close>` action | `open and close wait for overlays in composites` |
-| a trigger on a child's interaction that is not `<property>-changed` | `a child's typed interaction other than a property change` |
-| `set`, `toggle`, `step` or `invoke` on a property of the base, not declared here | `the action's property is not one the composite declares` |
-| a child `bind` to `self.<property>` of the base | `a binding to '<property>', not a property the composite declares` (reported at the root, 1:1) |
-
-```xml
-<control xmlns="urn:gui-forms:control:1" name="probe" version="1.0">
-  <property name="level" kind="number" default="0"/>
-  <children>
-    <text-box id="@field">
-      <bind property="text" to="self.level" converter="number"/>
-    </text-box>
-  </children>
-</control>
-```
-```text
-e999-converter.control:5:45: error: E999 not_yet_built: @field text: converters are reserved (converter)
-```
-
-```xml
-<control xmlns="urn:gui-forms:control:1" name="probe" version="1.0">
-  <property name="level" kind="number" default="0"/>
-  <property name="amount" alias="level"/>
-</control>
-```
-```text
-e999-alias.control:3:3: error: E999 not_yet_built: amount: an alias of another property of the composite
-```
-
-```xml
-<control xmlns="urn:gui-forms:control:1" name="probe" version="1.0">
-  <property name="spot" kind="point" default="0 0"/>
-  <part name="handle" role="thumb" press="drag">
-    <drag kind="placement" mode="live" axis="free" maps-to="spot" keyboard="arrow-right"/>
-  </part>
-  <semantics role="group" name="property(accessible-name)"/>
-</control>
-```
-```text
-e999-placement.control:4:5: error: E999 not_yet_built: handle: placement and reorder drags are not run yet
-```
-
-```xml
-<control xmlns="urn:gui-forms:control:1" name="probe" version="1.0">
-  <children>
-    <button id="@more" text="More"/>
-  </children>
-  <on trigger="activated(@more)"><open target="@more"/></on>
-</control>
-```
-```text
-e999-open.control:5:34: error: E999 not_yet_built: activated(@more): open and close wait for overlays in composites
-```
-
-```xml
-<control xmlns="urn:gui-forms:control:1" name="probe" version="1.0">
-  <property name="query" kind="text" default=""/>
-  <children>
-    <text-box id="@field"/>
-  </children>
-  <on trigger="committed(@field)"><set property="query" to="@field.text"/></on>
-</control>
-```
-```text
-e999-trigger.control:6:3: error: E999 not_yet_built: committed(@field): a child's typed interaction other than a property change
-```
-
-```xml
-<control xmlns="urn:gui-forms:control:1" name="probe" version="1.0">
-  <children>
-    <button id="@off" text="Off"/>
-  </children>
-  <on trigger="activated(@off)"><set property="enabled" to="false"/></on>
-</control>
-```
-```text
-e999-base.control:5:33: error: E999 not_yet_built: activated(@off): the action's property is not one the composite declares
-```
-
-```xml
-<control xmlns="urn:gui-forms:control:1" name="probe" version="1.0">
-  <children>
-    <label id="@caption">
-      <bind property="text" to="self.accessible-name"/>
-    </label>
-  </children>
-</control>
-```
-```text
-e999-bindbase.control:1:1: error: E999 not_yet_built: text: a binding to 'accessible-name', not a property the composite declares
-```
-
-The shipped `demo/composites/stepper-field.control` binds its field's text
-through `converter="number"` and is refused, by design and by test:
-
-```text
-stepper-field.control:44:45: error: E999 not_yet_built: @field text: converters are reserved (converter)
-```
-
-`toggle-pill.control` and `card-with-action.control` in the same folder
-compile with no diagnostics.
+The shipped composites in `demo/composites` (`toggle-pill.control`,
+`card-with-action.control` and `stepper-field.control`, which binds its
+field's text through the program's converter `number`) compile with no
+diagnostics.

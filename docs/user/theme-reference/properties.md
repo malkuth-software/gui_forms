@@ -254,7 +254,7 @@ Some placements are refused for whole groups of properties:
 
 | Rule | Refused there | Code |
 |---|---|---|
-| a surface rule (`window`, `popup`) | every property but `backdrop`, `backdrop-filter` and, on `window`, the `band-` properties, and custom properties; `primitive` is admitted there with no diagnostic; `layer` gives its own `W107 layer outside a rule of :family() alone`; a `band-` property on `popup` is W111 | W107 `... on a window or popup` |
+| a surface rule (`window`, `popup`) | every property but `backdrop`, `backdrop-filter` and, on `window`, the `band-` properties, and custom properties, `primitive` included; `layer` gives its own `W107 layer outside a rule of :family() alone`; a `band-` property on `popup` is W111 | W107 `... on a window or popup` |
 | a geometry object (`well`, `seam`, `fold`, `shelf`, `relief`) | `seat`, `height`, `min-width`, `min-height`, `padding-inline`, `gap`, `margin-top`, `margin-bottom`, `taper`, `flare`, `stroke-width`, `translate`, `scale` and `font` | W107 `... a geometry object's lengths are the form's` |
 | any rule | `--row-gap`, `--column-gap` | W107 `a theme sets no gap; set it in the form` |
 | any rule | `row-rule`, `column-rule` | W107 `a seam; declare <seam gaps="rows"/> in the form` |
@@ -806,7 +806,7 @@ demo/demo.theme.css:1:42: error E406 keyword_unknown: floyd-steinberg (in group-
 
 The cell of a coarse ordered dither a linear gradient's transitions are drawn in, from 0
 (smooth) to 32px. Only the `material` primitive draws it; in a rule that selects another
-primitive it is admitted and not drawn.
+primitive it is W107 (`gradient-stucco: only material draws it`).
 
 - A cell out of range: E403 (`a cell from 0 to 32px`).
 
@@ -2765,8 +2765,8 @@ demo/demo.theme.css:1:9: warning W111 band_not_on_window: band-width (in popup, 
 | Applies to | `window` rule only |
 | Forced colors | forced high contrast draws the band in the palette's focus color, steady |
 
-A color literal (`#rrggbb`, `rgb()` and the other functions) or a role; a named color
-keyword (`red`, `transparent`) is refused as not a color (E402).
+A color literal (`#rrggbb`, `rgb()` and the other functions), a named color keyword
+(`red`, `transparent`) or a role; anything else is E402 (`a color`).
 
 ```css
 :root { focus: #2060c0; }
@@ -2775,6 +2775,10 @@ window { band-color: #00000000; band-lit-color: role(focus); }
 
 ```css
 window { band-lit-color: red; }
+```
+
+```css
+window { band-lit-color: 2px; }
 ```
 
 ```text
@@ -2811,7 +2815,7 @@ demo/demo.theme.css:1:23: error E402 value_wrong_kind: none or flash (in window,
 |---|---|
 | Syntax | `<primitive-name> \| built-in \| initial` |
 | Initial | `built-in` |
-| Applies to | control, named part, role, family; a surface rule admits it with no diagnostic, though a surface has no part a primitive paints |
+| Applies to | control, named part, role, family; on a surface rule W107 (`primitive on a window or popup`): no primitive of a sheet's draws a surface |
 | Inherited | no (`inherit` is E402) |
 | Animatable | neither |
 | Per-frame expressions | no |
@@ -2820,7 +2824,7 @@ Selects the drawing primitive of the rule; its parameters are declarations of th
 rule. [The primitives reference](primitives.md) has the rules and every primitive.
 
 - An unknown name: W102, and the rule's parameters are dropped with it.
-- On a role the primitive does not paint: E402.
+- On a role the primitive does not paint, or a part whose role it does not paint: E402.
 
 ```css
 button::part(face) { primitive: bulge; amplitude: 0.6; light-colour: #ffffff; }

@@ -628,8 +628,7 @@ sheet.theme.css:1:31: warning W103 unknown_function: wobble (in button::part(fac
 sheet.theme.css:1:1: warning W104 unknown_at_rule: @layer
 ```
 
-The theme check prints the @media diagnostics with the label of the rule before the
-@media block; the line below is shown without it.
+A diagnostic of an @media prelude names the block, `(in @media <prelude>)`.
 
 ```css
 @media (hover: hover) {

@@ -122,9 +122,8 @@ keeps the `.form` extension.
   spacing names (`related`, `group`, ...; see
   [Spacing names](layout.md#spacing-names)); a theme sets no lengths.
   `padding` and `margin` attributes take the names too. Each panel admits
-  its own set of declarations, and they are read when the control is made,
-  not when the document compiles: a declaration the panel does not admit
-  refuses the document at load (E811).
+  its own set of declarations, checked when the document compiles: a
+  declaration the panel does not admit refuses the document (E831).
   See [Layout](layout.md). A grid's named spans are `span`
   elements directly inside it, before or between its children:
   `<span name="head" anchor="0 0" columns="2"/>`, placed with
@@ -196,7 +195,8 @@ A refused document generates nothing.
 | E828 `form_operator_placement` | a pair outside a `grid-panel` or a `flex-panel`, or a run outside a `flex-panel`: a container that places absolutely has no tracks |
 | E829 `form_operator_nesting` | a pair or a run inside a pair, or a run inside a run; a run of pairs is admitted |
 | E830 `form_operator_reference` | an operator attribute that names an object of the document: an operator names no control |
-| E999 `not_yet_built` | a reserved form: a binding's `converter`, or a value for an image, object or other collection property, which a document cannot write |
+| E831 `form_layout_style_refused` | a `style` or `item-style` declaration the layout reader or the panel refuses |
+| E999 `not_yet_built` | a value for an object or other collection property, which a document cannot write as an attribute |
 
 Loading a document at run time adds two:
 
@@ -373,7 +373,8 @@ shown with a default value that a binding then overwrites.
   `DataSourceUpdateMode.OnValidation` does, and that is the default
   (`update="on-validate"`). Write `update="on-change"` to write back on
   every edit.
-- **`converter`** is reserved and refused (E999).
+- **`converter`** names a converter the program registers, which converts
+  the value both ways ([the form language reference](form-language.md#bind)).
 - **Lifetime.** The control owns what the binding made and ends it when the
   control is destroyed. The model must outlive the window, so declare it
   first. A disposed `Value` is not written.

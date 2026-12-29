@@ -474,7 +474,7 @@ feature      = "(" feature-name ":" feature-value ")" ;
 A control's look depends on its states and facts, never on its size, so that one
 resolution serves layout and painting: every size test is refused.
 
-The theme check prints these with the label of the rule before the @media block.
+A diagnostic of the prelude names the block: `(in @media <prelude>)`.
 
 Valid:
 

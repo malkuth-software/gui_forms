@@ -425,31 +425,28 @@ The generator refuses, with E812:
 - a member that starts with a digit, holds `__`, or is a C++ keyword or
   `assert`;
 - a binding source (`to`) with a leading `_`, a `__` or a keyword;
+- a member that spells a name the generated class declares or calls
+  itself: `initialize-component`, `initialize`,
+  `initialize-base-tree`, `initialize-control-tree`,
+  `initialize-tree-after-construction`, `make`, `make-objects`,
+  `root-control`, `attach-buttons`, `set-accept-button`,
+  `set-cancel-button`, `size-client-to-content`, `window-title`,
+  `window-client-size`, `window-sizes-to-content`, the class's own name, and
+  in a derived window `root` (detail `the member <name> is one the generated
+  class declares itself`);
+- with `--derived`, a member that spells a public member of the class
+  derived from, `gui_forms::Window` for a `form` root and the root's type
+  otherwise: an object `padding` in a derived control, `rules` in a derived
+  window (detail `the member <name> hides <Base>::<name>`);
 - a type without a C++ class or header (a type the run-time registry
   describes but the generator cannot spell);
 - a component as the root;
 - a derived class of a document that binds, without a model type.
 
 The stable ID itself is written into the header as a literal, which
-`gui_forms::StableIdLiteral` checks when the program compiles: segments
-of lowercase letters and digits joined by single `-`, separated by `.`
-([the form language reference](form-language.md#objects)). An ID such as
-`Name_Label` is admitted by the model and generates, and the header does
-not compile.
-
-The generator does not check a member against the names it writes itself.
-A stable ID that spells one generates and then fails to compile: in the
-document class, `initialize-component`, `root-control`, `window-title`,
-`window-client-size`, `window-sizes-to-content` and `attach-buttons`
-(clang: `redefinition of 'initialize_component' as different kind of
-symbol`); in a derived window, the three window constants, `make-objects`
-and `initialize`; in a derived control, `make`, `initialize-control-tree`
-and `initialize-base-tree`; in a composed control, `make` and
-`root-control`. A derived class's member also hides the base class's
-member of that name: in a derived control an object `padding` hides the
-control's `padding`, and the generated `(*this).padding = ...` does not
-compile; in a derived window an object `rules` compiles and hides
-`Window::rules()` from the program. IDs `made`, `owner` and `objects`
+`gui_forms::StableIdLiteral` checks when the program compiles; the model has
+already refused an ID that is not one (E807, [the form language
+reference](form-language.md#objects)). IDs `made`, `owner` and `objects`
 compile: the local `made` and the parameters `owner` and `objects` are
 reached before the members of those names.
 
@@ -465,6 +462,8 @@ member per `to`, of the type the binding takes:
 | a number property, no `field` | `gui_forms::Value<double>` | `bind_form_value<BindingValueKind::number>(...)` |
 | any property, with `field` | `std::shared_ptr<gui_forms::BindingSource>` | `bind_form_field(control, "text", owner.x, std::string("name"), direction, trigger)` |
 | `command` | `gui_forms::Command` | `(*control).bind(owner.x)` |
+| a composite's command property | `gui_forms::Command` | `(*control).bind_command("action_command", &owner.x)` |
+| any, with `converter="c"` | the source as above, and a converter member `c` | the call above with `owner.c` as its converter |
 
 A `Value` whose type does not carry the property's kind fails to compile
 (`static_assert`: `the Value's type does not carry the bound property's
