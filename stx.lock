@@ -146,5 +146,5 @@ repository = "malkuth-software/stx"
 # 1e6051c (claude/checkpoint-2) is 40022eb with STXlib b0e35e76: the fixed region's free space as a bitmap and abandon() keeping every child; state layout 23.
 [stx]
 repository = "malkuth-software/stx"
-# 39b754d (claude/fold-cp2) is stx main (7d49215) with checkpoint 2 (1e6051c), own-tests (75b4478) and run-after-red, on STXlib's fold (9e704cf); it replaces both pins above.
-commit = "39b754d94ccb14234175f367189ee9341af1dda0"
+# 1332c61 (claude/fold-cp2) is stx main (7d49215) with checkpoint 2 (1e6051c), own-tests (75b4478) and run-after-red, on STXlib's fold (a84a338e); it replaces both pins above.
+commit = "1332c6103a0a61b656898e73b8213e92fb947709"
