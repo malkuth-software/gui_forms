@@ -92,6 +92,9 @@ public:
     CallbackHandler(CallbackHandler&&) = delete;
     CallbackHandler& operator=(CallbackHandler&&) = delete;
     ~CallbackHandler() { release_client("audio stream", callbacks_.release, callbacks_.context); }
+    // The call that made the handler failed: the library has not taken the
+    // callbacks (gf_abi.h, "Callbacks"), so release never runs.
+    void give_back() noexcept { callbacks_.release = nullptr; }
 
     AudioBlockAnswer process(const AudioBlock& block, std::span<const float> input,
                              std::span<float> output) noexcept override {
@@ -446,22 +449,28 @@ gf_status open_stream_body(const gf_audio_stream_config* const config, const gf_
     if ((*callbacks).struct_size < callbacks_size_1_10 || (*callbacks).process == nullptr) {
         return fail(GF_STATUS_INVALID_ARGUMENT, open_stream_slot, "callbacks of at least the 1.10 size with a process are needed");
     }
-    // From here the handler owns the context: release runs on every path,
-    // an allocation that fails included.
+    // A failed call takes nothing (gf_abi.h, "Callbacks"): the configuration
+    // is read first, and until the stream opens the handler gives the
+    // callbacks back on failure, so release runs only for a stream made.
+    AudioStreamConfig made{};
+    const gf_status read = read_config(*config, open_stream_slot, made);
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     EntryPointer entry{};
     try {
         entry = gui_forms::detail::make_library_shared<StreamEntry>();
         (*entry).place = open_stream_home();
         (*entry).handler = std::make_unique<CallbackHandler>(*callbacks, *(*entry).place);
     } catch (const std::bad_alloc&) {
-        release_client("audio stream", (*callbacks).release, (*callbacks).context);
+        if (entry && (*entry).handler) {
+            (*(*entry).handler).give_back();
+        }
         return fail(GF_STATUS_OUT_OF_MEMORY, open_stream_slot, "the stream's state could not be allocated");
     }
-    AudioStreamConfig made{};
-    const gf_status read = read_config(*config, open_stream_slot, made);
-    if (read != GF_STATUS_OK) { return read; }
     const AudioStatus opened = (*entry).stream.open(made, *(*entry).handler);
     if (opened != AudioStatus::ok) {
+        (*(*entry).handler).give_back();
         return refused(opened, open_stream_slot, (*entry).stream.failure_message());
     }
     (*entry).output_channels = made.output_channels;
