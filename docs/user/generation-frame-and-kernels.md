@@ -103,8 +103,8 @@ benchmarks: among them `through_plan`, `items`, `items_by_kind`,
 `runs_to_workers`, `kernel_items`, `by_call_items` (items a painter drew)
 and `batch_bytes`. `through_transaction` marks a frame recorded whole and
 then replayed into the host painter. Only a window counting its blend
-statistics (`Window::set_blend_study`, or the `GUI_FORMS_DEBUG_BLEND`
-environment variable) draws such frames, because those counters walk the
+statistics (`Window::set_blend_study`, or `GUI_FORMS_DIAGNOSTICS=blend`
+in the environment) draws such frames, because those counters walk the
 frame's recorded commands.
 
 ## Where it lives

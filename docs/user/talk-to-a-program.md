@@ -22,6 +22,7 @@ it compares with UI Automation is in [GUI.Forms MCP server](mcp.md).
 | `--mcp-help [path]` | Prints the help at a dotted path (see [Help](#help)) and exits, serving nothing. |
 | `--mcp-socket` | Prints the socket of each running instance of this program and exits (see [Find the socket](#find-the-socket)). |
 | `--help` | Prints the GUI.Forms options and how to reach the program, and exits. |
+| `--` | Ends GUI.Forms' options: every argument after it is the program's, so `prog -- --help` gives the program a file named `--help`. |
 
 - Each door backs up the others. A door that cannot be made is named in the start-up
   text and the rest carry on. The end of standard input ends only the stdio session
@@ -30,7 +31,7 @@ it compares with UI Automation is in [GUI.Forms MCP server](mcp.md).
   or at `/dev/null`, drives it through the command folder.
 - `GUI_FORMS_MCP_ATTACH=0` in the environment turns the socket and the command folder
   off; MCP on standard input and output stays.
-- `--mcp-diagnostics` (or `GUI_FORMS_MCP_DIAGNOSTICS=1`) serves `inspect`'s diagnostics
+- `--mcp-diagnostics` (or `GUI_FORMS_DIAGNOSTICS=mcp`) serves `inspect`'s diagnostics
   sections in a release build; `--mcp-appearance-review` serves MCP without the in-use
   sign in a debug or test build ([GUI.Forms AI mode](ai-mode.md)).
 - A model that finds a program without MCP can run it with `--mcp` and tell the user to

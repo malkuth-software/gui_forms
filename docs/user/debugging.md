@@ -3,7 +3,8 @@
 This page covers four tools: the invalidation overlay and its counters card
 for redraws, the failure snapshot for native exceptions that reach a
 binding, the allocation counters, and the rules for which allocator
-GUI.Forms' memory comes from.
+GUI.Forms' memory comes from. It ends with the one list of every launch
+option and environment variable GUI.Forms reads.
 
 ## Redraws: the invalidation overlay
 
@@ -19,7 +20,7 @@ The overlay is switchable while the program runs; nothing is rebuilt.
 
 | Where | How |
 |---|---|
-| Environment | Set `GUI_FORMS_DEBUG_INVALIDATION=1` before the program starts. Any value other than empty or `0` turns it on. |
+| Environment | Set `GUI_FORMS_DIAGNOSTICS=invalidation-overlay` before the program starts. |
 | Whole program (C++) | `Application::set_invalidation_overlay(true)`. Every window and popup window that has no setting of its own shows it, including windows opened later, until it is turned off or the program ends. The free function `set_invalidation_overlay_default(bool)` is the same switch without an `Application`. |
 | One window (C++) | `Window::set_invalidation_overlay(stxlib::Optional<bool>::of(true))`, `::of(false)`, or `stxlib::Optional<bool>::none()` to follow the program's switch again. A window's own setting wins over the program's. |
 | C ABI | `gf_diagnostics_table.set_invalidation_overlay(1)` (C ABI 1.2 and later); `invalidation_overlay(&enabled)` reads it. Any thread. |
@@ -112,9 +113,8 @@ has letters (shown upper case), digits and the punctuation
 
 ## The invalidation trace
 
-The same marks as text: set `GUI_FORMS_TRACE_INVALIDATION=1` before the
-program starts (`GUI_FORMS_TRACE_LAYOUT_INVALIDATION` is an alias that turns on the
-same trace). Every mark the overlay would draw then writes one line to
+The same marks as text: set `GUI_FORMS_DIAGNOSTICS=invalidation` before the
+program starts. Every mark the overlay would draw then writes one line to
 standard error, whether or not the overlay is on:
 
 ```text
@@ -299,3 +299,73 @@ reserve holds ends the process with an `out_of_memory` record named
 memory always succeeds then. On Linux and macOS nothing is stopped at exit
 or `dlclose`, so the allocator serves the destructors as usual.
 
+
+## Launch options and environment variables
+
+GUI.Forms reads its launch options and the environment in one place,
+{src}`include/gui_forms/detail/environment.hpp`, and nowhere else: each
+variable below is declared there once, with how it is read. Most are read
+once, when the program first asks for one; the locale, the presentation
+policy, `HOME`, `TMPDIR` and `PATH` are read at each use. A guest build
+(`GUIForms::Guest`) and a high-integrity build read none of them.
+
+### Options
+
+| Option | What it does |
+|---|---|
+| `--theme <name>`, `--theme built-in`, `--theme <sheet.css>` | A user theme for this run, under the program's `UserThemePolicy` ([User themes](user-themes.md)). |
+| `--export-themes [folder]` | Writes the program's packages as user themes and exits. |
+| `--gui-forms-locale=builtin` | Starts with the built-in strings when a locale file stops the start. |
+| `--mcp-shared`, `--mcp-fcfs`, `--mcp-script <file>`, `--mcp-files <folder>`, `--mcp`, `--mcp-help [path]`, `--mcp-socket`, `--mcp-diagnostics` | The automation ([Talk to a running program](talk-to-a-program.md)). |
+| `--help` | Prints the GUI.Forms options and exits. |
+| `--` | Ends GUI.Forms' options. Every argument after it is the program's, so `prog -- --help` hands the program a file named `--help`, and `--` is never taken as an option's value. |
+
+### Diagnostics
+
+Every debug and trace switch is a word of one variable,
+`GUI_FORMS_DIAGNOSTICS`, separated by commas or spaces:
+`GUI_FORMS_DIAGNOSTICS=invalidation,press`. A word GUI.Forms does not know is
+named on standard error and ignored. No word ends a program or changes what
+it does for its user beyond the drawing and checking the word names.
+
+| Word | What it turns on |
+|---|---|
+| `functions` | STXlib's function tracing |
+| `press` | Each primary press's route, on standard error |
+| `dispose` | Each control's disposal, on standard error |
+| `invalidation` | [The invalidation trace](#the-invalidation-trace) |
+| `invalidation-overlay` | [The invalidation overlay](#redraws-the-invalidation-overlay) on every window |
+| `drop` | The formats of each drag and drop (Windows) |
+| `win32-input` | Raw Win32 input messages (Windows) |
+| `gdi-shim` | The Win32 compatibility shim's calls (Windows) |
+| `fonts` | GUI.Drawing's font resolution |
+| `native-surfaces` | GUI.Drawing's native surfaces |
+| `no-borrow` | GUI.Drawing never borrows a native surface |
+| `image-content`, `direct-gdi-ownership` | GUI.Drawing's image content and GDI handle ownership, in the C# bridge |
+| `mcp` | The automation's diagnostics sections in a release build, as `--mcp-diagnostics` |
+| `allocator` | One line at the run's start: `GUI.Forms: allocator: library` when `operator new` is STXlib's, else `GUI.Forms: allocator: program (...)` |
+| `blend`, `blend=depth`, `blend=blend` | The blend study's counters; `depth` and `blend` also show its heat map |
+| `published-checking` | Published values checked against a fresh answer ([Painting and damage](painting-and-damage.md)) |
+| `no-item-pieces` | Item pieces off: every row is drawn whole |
+| `immediate-presenting` | Every window presents immediately, the reference path |
+
+### Variables
+
+| Variable | Read | Meaning |
+|---|---|---|
+| `GUI_FORMS_DIAGNOSTICS` | once | The words above |
+| `GUI_FORMS_TELEMETRY` | once | `counts`: expectation misses are kept as counts and write no line |
+| `GUI_FORMS_THEME_SHEET` | once | A user theme for a program started without `--theme`, as `--theme` |
+| `GUI_FORMS_MCP` | once | `shared` or `fcfs`: the MCP launch, as `--mcp-shared` or `--mcp-fcfs` |
+| `GUI_FORMS_MCP_ATTACH` | once | `0`: an MCP launch opens no socket or command folder |
+| `GUI_FORMS_BLEND_STUDY_LOG` | once | A file the blend study appends each frame's counters to |
+| `GUI_FORMS_FONT_DIR` | once | A folder of bundled faces, in a development build |
+| `GUI_FORMS_PRESENT` | each use | The presentation policy ([Presentation](presentation.md)) |
+| `GUI_FORMS_WINDOWS_SCALE` | once | `1` to `4`: a fixed device scale (Windows) |
+| `GUI_FORMS_DIRECT_MANIPULATION` | once | `0`: no DirectManipulation (Windows) |
+| `GUI_FORMS_HOST`, `GUI_FORMS_FRAMEBUFFER_ORDER`, `GUI_FORMS_FRAMEBUFFER_PAGE_FLIP`, `GUI_FORMS_FRAMEBUFFER_SWITCH_KEYS`, `GUI_FORMS_FRAMEBUFFER_SCALE` | once | The framebuffer host |
+| `APPDATA`, `XDG_CONFIG_HOME`, `HOME` | once, `HOME` at each use | The per-user theme folder's base and the folder dialogs' start |
+| `XDG_RUNTIME_DIR` | once | The attach socket's folder (Linux, BSD) |
+| `AT_SPI_BUS_ADDRESS` | once | The accessibility bus (Linux, BSD) |
+| `TMPDIR`, `PATH` | each use | Printing's spool file and its `lp` or `lpr` (Linux, BSD) |
+| `LC_ALL`, `LC_MESSAGES`, `LC_TIME`, `LANG`, `LANGUAGE` | each use | The locale (Linux, BSD) |

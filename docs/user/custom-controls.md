@@ -201,7 +201,7 @@ MyControl::MyControl(StableId id) : Control(std::move(id)) {
 Where the routine draws a part somewhere other than where it publishes it
 (a thumb drawn in a track's coordinates), set `drawn` and `drawn_states` on
 the part's record in `publish_part_geometry`; nothing else reads them.
-Under `GUI_FORMS_PUBLISHED_CHECKING=1` each part entry your specification
+Under `GUI_FORMS_DIAGNOSTICS=published-checking` each part entry your specification
 stores is compared with the declaration, and an unkeyed part or a
 difference stops the process. The declaration holds for exactly the type
 named, as `follow_framework_states` does.
@@ -275,7 +275,7 @@ registered initial value stands. The answer is kept with your other
 resolutions and is current under the same marks: a theme change, a class
 or inline-style change, a state change. A name your type did not register
 for that part is your bug and fails fast. Under
-`GUI_FORMS_PUBLISHED_CHECKING=1` a kept answer is compared with a fresh one.
+`GUI_FORMS_DIAGNOSTICS=published-checking` a kept answer is compared with a fresh one.
 
 `use` says what a change owes. `paint`, the default, repaints. `arrangement`
 measures and arranges again, as a change of your resolved font does; such
@@ -407,7 +407,7 @@ It records a state mark, decided once at the frame's {term}`settle step <settle>
 states, so a release and a check in one click are one decision. A write
 that changes anything else your routine reads (a value, a text, a hover
 between your own parts, a motion it starts) is a paint mark. Run your tests
-with `GUI_FORMS_PUBLISHED_CHECKING=1`: a remembered specification is then
+with `GUI_FORMS_DIAGNOSTICS=published-checking`: a remembered specification is then
 checked against the routine run again, and a difference stops the process.
 
 ## Rows that scroll
@@ -474,7 +474,7 @@ routines recorded.
 - `invalidate(Rect)` says the change lies inside the rectangle, in your
   coordinates. The rectangle is the region; nothing outside it is
   repainted. Name every pixel your change can touch, a glyph's ink and an
-  antialiased edge included. Under `GUI_FORMS_PUBLISHED_CHECKING=1` the
+  antialiased edge included. Under `GUI_FORMS_DIAGNOSTICS=published-checking` the
   window compares your old and new chunks outside the rectangle and stops
   the process when they differ.
 - `invalidate_states()` says only your published states changed

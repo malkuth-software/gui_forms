@@ -65,7 +65,7 @@ model ends its session, soft or hard, is in
 - `inspect`'s diagnostics sections serve in a debug build: `versions`; `frame`, the frame
   meter and the last frame's route; and `parts`, a control's painted parts and the rule
   each field came from. A release build serves them after `--mcp-diagnostics` or
-  `GUI_FORMS_MCP_DIAGNOSTICS=1`, and otherwise answers that they are off. They only read:
+  `GUI_FORMS_DIAGNOSTICS=mcp`, and otherwise answers that they are off. They only read:
   inspecting a window repaints nothing.
 
 All of this holds for a program run by `Application::run` and for one that calls its
