@@ -991,9 +991,7 @@ BakeFile read_bake_file(const std::filesystem::path& path, const std::size_t hea
         return BakeFile::refused;
     }
     bytes.resize(length);
-    for (std::size_t index = 0U; index < header_size; ++index) {
-        bytes[index] = header[index];
-    }
+    std::copy_n(header.data(), header_size, bytes.data());
     const std::size_t body = length - header_size;
     if (!platform::read_exactly_at(file, header_size, bytes.data() + header_size, body) ||
         !platform::ends_at(file, length)) {
