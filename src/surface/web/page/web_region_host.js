@@ -365,7 +365,7 @@ addToLibrary({
     // window's, the input element gone, and each window's canvas gone too,
     // except a bound window's, which stays in its element, as drawn, until
     // the next instance's window there has drawn (reveal) or staleLimit
-    // passes. Nothing of the program runs after it.
+    // passes from that instance's start (expireStale). Nothing of the program runs after it.
     stop() {
       GFRegion.ended = true;
       GFRegion.halted = true;
@@ -390,17 +390,9 @@ addToLibrary({
           // Its listeners went with the instance's signal; a press on it
           // reaches what is beneath it (the next instance's canvas).
           entry.canvas.style.pointerEvents = 'none';
-          const element = entry.element;
-          const canvas = entry.canvas;
-          setTimeout(() => {
-            if (!canvas.isConnected) return;
-            GFRegion.dropCanvas(canvas);
-            // No new window drew here: the element's fallback shows again.
-            if (!element.querySelector('canvas.gf-window:not(.gf-stale)')) {
-              element.classList.remove('gf-live');
-              for (const child of element.children) child.style.visibility = '';
-            }
-          }, GFRegion.staleLimit);
+          // No timer here: a callback of this instance's would hold its
+          // module, and with it its memory, until it ran. The next
+          // instance times the canvas (expireStale).
         } else {
           GFRegion.dropCanvas(entry.canvas);
         }
@@ -409,6 +401,27 @@ addToLibrary({
     },
 
     staleLimit: 10000,
+
+    // The last instance's canvases (stop), each shown until this
+    // instance's window in its element draws (reveal) or staleLimit
+    // passes: timed by the instance that lives on, so nothing of the
+    // stopped one holds its module meanwhile.
+    expireStale() {
+      const stale = Array.from(document.querySelectorAll('canvas.gf-window.gf-stale'));
+      if (!stale.length) return;
+      setTimeout(() => {
+        for (const canvas of stale) {
+          if (!canvas.isConnected) continue;
+          const element = canvas.parentElement;
+          GFRegion.dropCanvas(canvas);
+          // No new window drew here: the element's fallback shows again.
+          if (element && !element.querySelector('canvas.gf-window:not(.gf-stale)')) {
+            element.classList.remove('gf-live');
+            for (const child of element.children) child.style.visibility = '';
+          }
+        }
+      }, GFRegion.staleLimit);
+    },
 
     // A canvas out of the page, its context released at once (a page has
     // only so many WebGL contexts).
@@ -593,6 +606,7 @@ addToLibrary({
   gf_region_js_start__deps: ['$GFRegion'],
   gf_region_js_start: (width, height, scale) => {
     GFRegion.listening = new AbortController();
+    GFRegion.expireStale();
     GFRegion.makeInput();
     // The program's release of a held element (data-gf-hold).
     Module['gfRegionRelease'] = (stableId) => GFRegion.release(stableId);
