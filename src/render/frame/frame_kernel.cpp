@@ -2031,7 +2031,7 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     const std::string_view text(glyphs.text);
     const bool same_text = (*memo).font == glyphs.font && (*memo).text_bytes == text.size() &&
                            (*memo).text_hash == std::hash<std::string_view>{}(text) &&
-                           (*memo).orientation == glyphs.orientation && (*memo).degrees == glyphs.degrees;
+                           std::string_view((*memo).text) == text && (*memo).orientation == glyphs.orientation && (*memo).degrees == glyphs.degrees;
     if (!same_text) {
         return FrameTextState::other_text;
     }
@@ -2134,7 +2134,8 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     }
     const std::string_view text(glyphs.text);
     const bool same_text = (*memo).font == glyphs.font && (*memo).text_bytes == text.size() &&
-                           (*memo).text_hash == std::hash<std::string_view>{}(text);
+                           (*memo).text_hash == std::hash<std::string_view>{}(text) &&
+                           std::string_view((*memo).text) == text;
     if (!same_text) {
         return FrameTextState::other_text;
     }
@@ -2588,7 +2589,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     const detail::PaintMap& kept = scratch.clip_map;
     const bool same = input.clip_identity != nullptr && scratch.clip_identity == input.clip_identity &&
                       kept.a == map.a && kept.b == map.b && kept.c == map.c && kept.d == map.d && kept.e == map.e &&
-                      kept.f == map.f && area == scratch.clip_area;
+                      kept.f == map.f && area == scratch.clip_area && scratch.clip_outline == device;
     if (same) {
         return scratch.clip_empty ? Generated::nothing : Generated::blend;
     }
@@ -2607,6 +2608,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         return made;
     }
     scratch.clip_identity = input.clip_identity;
+    scratch.clip_outline = device;
     scratch.clip_map = map;
     scratch.clip_area = area;
     scratch.clip_empty = made == Generated::nothing;

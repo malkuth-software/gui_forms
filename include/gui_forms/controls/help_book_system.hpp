@@ -330,7 +330,11 @@ public:
 private:
     friend class detail::HelpPickLayer;
     struct Attachment final {
-        Window* window{};
+        // The window, observed through its lifetime record (audit
+        // 2026-12-20 Q30-002): a window closed without detach reads null
+        // and matches nothing; its attachment is dropped at the next walk
+        // (drop_closed_attachments).
+        WindowRef window{};
         ApplicationWindowHandle handle{};
         std::string window_id{};
         AcceleratorToken help_key{};
@@ -338,6 +342,8 @@ private:
     };
 
     void on_pick(Window& window, Point position);
+    // Drops the attachments whose window is gone.
+    void drop_closed_attachments() noexcept;
     // Sets the viewer's book to the reading direction of the language in
     // force (its locale file's direction).
     void apply_direction(HelpBookViewer& viewer) const;

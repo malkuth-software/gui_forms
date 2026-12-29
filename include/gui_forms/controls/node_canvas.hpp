@@ -569,7 +569,9 @@ private:
     void ensure_look();
     void paint_links(Painter& painter);
     void paint_nodes(Painter& painter);
-    void paint_node(Painter& painter, std::uint32_t slot, const NodeRecord& node);
+    // False when a body callback did not let the canvas survive: the
+    // painter's saves are given back and the node walk stops.
+    [[nodiscard]] bool paint_node(Painter& painter, std::uint32_t slot, const NodeRecord& node);
     void paint_ports(Painter& painter, std::uint32_t slot, const NodeRecord& node);
     void paint_overlay(Painter& painter);
     void paint_flow(Painter& painter);

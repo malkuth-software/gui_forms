@@ -162,16 +162,21 @@ std::string PropertyValueConverterRegistry::format(
             service = (*mapped.value());
         }
     }
-    const PropertyValueConverter* converter = find(service);
+    const PropertyValueConverter* const found = find(service);
     // A converter is application code, called behind the fail-fast gate. The held form: the
     // registry is owned by the property grid that asked for the text, which holds it across.
-    std::string result = (converter != nullptr)
-        ? ((*converter).format_with_context
-               ? detail::call_out_held_gated("property_converter.format", (*converter).format_with_context,
-                                             value, descriptor, context_)
-               : detail::call_out_held_gated("property_converter.format", (*converter).format, value,
-                                             descriptor))
-        : binding_value_to_string(value);
+    // The converter is called from a copy: one that unregisters its own name would destroy
+    // the map's entry while it runs (audit 2026-12-20 Q30-006).
+    std::string result{};
+    if (found != nullptr) {
+        PropertyValueConverter converter = *found;
+        result = converter.format_with_context
+            ? detail::call_out_held_gated("property_converter.format", converter.format_with_context, value,
+                                          descriptor, context_)
+            : detail::call_out_held_gated("property_converter.format", converter.format, value, descriptor);
+    } else {
+        result = binding_value_to_string(value);
+    }
     if (result.size() > 64U * 1024U || !validate_utf8(result).valid()) {
         throw std::invalid_argument(
             "Property converter produced invalid or unbounded display text");
@@ -204,10 +209,13 @@ std::optional<BindingValue> PropertyValueConverterRegistry::parse(
             service = (*mapped.value());
         }
     }
-    const PropertyValueConverter* converter = find(service);
-    if (converter == nullptr) {
+    const PropertyValueConverter* const found = find(service);
+    if (found == nullptr) {
         return {};
     }
+    // Called from a copy (audit 2026-12-20 Q30-006), as format is.
+    PropertyValueConverter held_converter = *found;
+    const PropertyValueConverter* const converter = &held_converter;
     // A converter is application code, called behind the fail-fast gate;
     // the registry is a value its caller holds across it (held).
     const std::optional<BindingValue> result = (*converter).parse_with_context

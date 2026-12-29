@@ -1369,10 +1369,16 @@ private:
     // seam and the pointer's offset from the first child's end along the
     // axis) or the flyout's grip (the extent and the pointer where it
     // started).
+    // A seam by its split's node, not its place in seams_, which every
+    // layout pass rebuilds: a layout edit during the drag cannot hand the
+    // drag to another split, and a split gone ends it (audit 2026-12-20
+    // Q29-003).
     struct SeamDrag final {
-        std::size_t seam{};
+        DockNodeId split{};
         double offset{};
     };
+    // The seam of `split` in seams_ now, or none.
+    [[nodiscard]] stxlib::Optional<std::size_t> seam_of_split(DockNodeId split) const noexcept;
     struct GripDrag final {
         double start_extent{};
         Point origin{};

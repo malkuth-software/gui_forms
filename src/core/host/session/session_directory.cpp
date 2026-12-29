@@ -1,6 +1,7 @@
 #include "session_directory.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "../../surface_root/access/surface_lifetime_access.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
@@ -15,8 +16,13 @@
 namespace gui_forms::detail {
 namespace {
 
+// An entry names its window by the window's lifetime record, never by its
+// address (audit 2026-12-20 L02-005): a window destroyed without its
+// session forgetting it leaves an expired record, which matches nothing, so
+// a new window at the same address never inherits its gesture or modal
+// flags. Expired entries are dropped as the table is walked.
 struct WindowSessionEntry final {
-    const SurfaceRoot* window{};
+    std::weak_ptr<WindowLifetime> window{};
     HostSession* session{};
     // The model's pointer gesture (admit_model_pointer).
     bool model_gesture{};
@@ -77,6 +83,25 @@ struct SessionDirectory final {
 // lock, so a window without the automation pays one relaxed load.
 std::atomic<bool> route_observer_installed{false};
 
+// Whether `entry` names `window` (its live lifetime record).
+bool names(const WindowSessionEntry& entry, const SurfaceRoot& window) noexcept {
+    const bool same = SurfaceLifetimeAccess::observes(entry.window, window);
+    return same;
+}
+
+// Drops the entries whose window is gone. Under the table's lock.
+void compact_expired_entries(std::vector<WindowSessionEntry>& entries) noexcept {
+    std::size_t index = 0U;
+    while (index < entries.size()) {
+        if (entries[index].window.expired()) {
+            entries[index] = std::move(entries.back());
+            entries.pop_back();
+        } else {
+            ++index;
+        }
+    }
+}
+
 SessionDirectory& directory() noexcept {
     // Never destroyed (termination releases nothing): a late call at exit
     // never meets a destroyed lock.
@@ -89,15 +114,16 @@ SessionDirectory& directory() noexcept {
 void note_window_session(const SurfaceRoot& window, HostSession& session) {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
+    compact_expired_entries(table.entries);
     for (WindowSessionEntry& entry : table.entries) {
-        if (entry.window != &window) {
+        if (!names(entry, window)) {
             continue;
         }
         entry.session = &session;
         return;
     }
     WindowSessionEntry made{};
-    made.window = &window;
+    made.window = SurfaceLifetimeAccess::observe(window);
     made.session = &session;
     table.entries.push_back(made);
 }
@@ -107,7 +133,7 @@ GestureVerdict admit_model_pointer(const SurfaceRoot& window, const bool button_
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (WindowSessionEntry& entry : table.entries) {
-        if (entry.window != &window) {
+        if (!names(entry, window)) {
             continue;
         }
         if (button_down) {
@@ -137,7 +163,7 @@ GestureVerdict admit_user_input(const SurfaceRoot& window, const bool idle_point
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (WindowSessionEntry& entry : table.entries) {
-        if (entry.window != &window) {
+        if (!names(entry, window)) {
             continue;
         }
         if (!entry.model_gesture) {
@@ -160,7 +186,7 @@ std::uint64_t model_events_dropped(const SurfaceRoot& window) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (const WindowSessionEntry& entry : table.entries) {
-        if (entry.window == &window) {
+        if (names(entry, window)) {
             return entry.model_events_dropped;
         }
     }
@@ -172,7 +198,7 @@ void note_shown_modally(const SurfaceRoot& window, const bool modal) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (WindowSessionEntry& entry : table.entries) {
-        if (entry.window != &window) {
+        if (!names(entry, window)) {
             continue;
         }
         entry.shown_modally = modal;
@@ -184,7 +210,7 @@ std::uint64_t modal_cause(const SurfaceRoot& window) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (const WindowSessionEntry& entry : table.entries) {
-        if (entry.window == &window) {
+        if (names(entry, window)) {
             return entry.modal_cause;
         }
     }
@@ -248,7 +274,7 @@ bool shown_modally(const SurfaceRoot& window) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (const WindowSessionEntry& entry : table.entries) {
-        if (entry.window == &window) {
+        if (names(entry, window)) {
             return entry.shown_modally;
         }
     }
@@ -273,7 +299,7 @@ HostSession* window_session(const SurfaceRoot& window) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (const WindowSessionEntry& entry : table.entries) {
-        if (entry.window == &window) {
+        if (names(entry, window)) {
             return entry.session;
         }
     }

@@ -425,12 +425,14 @@ void NodeCanvas::paint_nodes(Painter& painter) {
         if (slot >= slots.size() || !slots[slot].live) {
             continue;
         }
-        paint_node(painter, slot, slots[slot]);
+        if (!paint_node(painter, slot, slots[slot])) {
+            return;
+        }
     }
     statistics_.painted(StatisticsRecord::Paint::nodes, visible_nodes_.size());
 }
 
-void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeRecord& node) {
+bool NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeRecord& node) {
     const Rect rect = view_.rect_to_view(node.bounds);
     AnatomyStateSet states;
     node_states_into(slot, states);
@@ -448,7 +450,7 @@ void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeReco
             paint_canvas_focus(painter, look, rect, corner);
             statistics_.painted(StatisticsRecord::Paint::focus_ring);
         }
-        return;
+        return true;
     }
 
     // The body with its header band, then the title in the header's ink,
@@ -483,7 +485,10 @@ void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeReco
                 CallbackScope scope(*this);
                 if (!detail::call_out_to(detail::CallOutCaller::of(*this), callbacks_.paint_body, request)) {
                     scope.abandon();
-                    return;
+                    // The painter is the frame's: its save is given back
+                    // (audit 2026-12-20 Q31-005).
+                    painter.restore();
+                    return false;
                 }
             }
             painter.restore();
@@ -497,6 +502,7 @@ void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeReco
         paint_canvas_focus(painter, node_look(slot, node), rect, corner);
         statistics_.painted(StatisticsRecord::Paint::focus_ring);
     }
+    return true;
 }
 
 CanvasPortState NodeCanvas::port_state(std::uint32_t slot, std::size_t port) const {

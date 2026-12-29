@@ -1762,7 +1762,7 @@ AnatomyStateSet DataGridView::row_states(DataGridViewRowPosition row) const {
     if (!row_error_text(row).empty()) {
         states.insert(AnatomyState::invalid);
     }
-    if (resizing_row_ == stxlib::Optional<std::size_t>::of(row.value)) {
+    if (resizing_row_.present() && *resizing_row_.value() == row_id(row)) {
         states.insert(AnatomyState::captured);
     }
     return states;

@@ -219,8 +219,12 @@ FaceLevels face_levels(const engine_lcd::LcdFilmSettings& film, const engine_lcd
 
 void bake_ink_planes(const engine_lcd::LcdInkSettings& ink, const PartGeneratorContent* content, Size logical_size,
                      DeviceExtent extent, double scale, double ceiling, engine_lcd::LcdInkPlanes& planes) {
-    if (content != nullptr && (*content).kind() == engine_lcd::lcd_ink_mask_content_kind) {
-        const engine_lcd::LcdInkMaskContent& scale_ink = static_cast<const engine_lcd::LcdInkMaskContent&>(*content);
+    // Each content's type, checked, never its kind() number (audit
+    // 2026-12-20 Q19-005).
+    const engine_lcd::LcdInkMaskContent* const masked =
+        content != nullptr ? dynamic_cast<const engine_lcd::LcdInkMaskContent*>(content) : nullptr;
+    if (masked != nullptr) {
+        const engine_lcd::LcdInkMaskContent& scale_ink = *masked;
         std::vector<float> mask{};
         scale_ink.fill_mask(mask);
         if (scale_ink.extent() == extent) {
@@ -233,8 +237,10 @@ void bake_ink_planes(const engine_lcd::LcdInkSettings& ink, const PartGeneratorC
         return;
     }
     const engine_lcd::LcdGridShape shape = engine_lcd::lcd_grid_shape(logical_size.width, logical_size.height, ink);
-    if (content != nullptr && (*content).kind() == engine_lcd::lcd_dot_content_kind) {
-        const engine_lcd::LcdDotContent& lit = static_cast<const engine_lcd::LcdDotContent&>(*content);
+    const engine_lcd::LcdDotContent* const dotted =
+        content != nullptr ? dynamic_cast<const engine_lcd::LcdDotContent*>(content) : nullptr;
+    if (dotted != nullptr) {
+        const engine_lcd::LcdDotContent& lit = *dotted;
         engine_lcd::bake_lcd_dots(ink, lit.dots(), shape.left, shape.top, extent, scale, ceiling, planes);
         return;
     }

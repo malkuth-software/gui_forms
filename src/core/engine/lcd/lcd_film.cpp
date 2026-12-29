@@ -1271,10 +1271,13 @@ std::uint32_t LcdDotContent::kind() const noexcept {
 }
 
 bool LcdDotContent::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_dot_content_kind) {
+    // The other's type, checked, never its kind() number (audit 2026-12-20
+    // Q19-005); the same below.
+    const LcdDotContent* const theirs = dynamic_cast<const LcdDotContent*>(&other);
+    if (theirs == nullptr) {
         return false;
     }
-    const bool same = static_cast<const LcdDotContent&>(other).dots_ == dots_;
+    const bool same = (*theirs).dots_ == dots_;
     return same;
 }
 
@@ -1326,10 +1329,11 @@ std::uint32_t LcdInkMaskContent::kind() const noexcept {
 }
 
 bool LcdInkMaskContent::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_ink_mask_content_kind) {
+    const LcdInkMaskContent* const typed = dynamic_cast<const LcdInkMaskContent*>(&other);
+    if (typed == nullptr) {
         return false;
     }
-    const LcdInkMaskContent& theirs = static_cast<const LcdInkMaskContent&>(other);
+    const LcdInkMaskContent& theirs = *typed;
     const bool same = theirs.extent_ == extent_ && theirs.box_ == box_ && theirs.coverage_ == coverage_;
     return same;
 }
@@ -1355,10 +1359,11 @@ std::uint32_t LcdStackContent::kind() const noexcept {
 }
 
 bool LcdStackContent::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_stack_content_kind) {
+    const LcdStackContent* const typed = dynamic_cast<const LcdStackContent*>(&other);
+    if (typed == nullptr) {
         return false;
     }
-    const LcdStackContent& theirs = static_cast<const LcdStackContent&>(other);
+    const LcdStackContent& theirs = *typed;
     if (!(theirs.ink_ == ink_) || !(theirs.glass_ == glass_)) {
         return false;
     }
@@ -1383,10 +1388,11 @@ std::uint32_t LcdNeedlePlacement::kind() const noexcept {
 }
 
 bool LcdNeedlePlacement::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_needle_placement_kind) {
+    const LcdNeedlePlacement* const typed = dynamic_cast<const LcdNeedlePlacement*>(&other);
+    if (typed == nullptr) {
         return false;
     }
-    const LcdNeedlePlacement& theirs = static_cast<const LcdNeedlePlacement&>(other);
+    const LcdNeedlePlacement& theirs = *typed;
     const bool same = theirs.face_ == face_ && theirs.left_ == left_ && theirs.top_ == top_ && theirs.glass_ == glass_;
     return same;
 }

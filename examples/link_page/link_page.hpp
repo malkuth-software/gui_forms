@@ -58,11 +58,12 @@ struct Paragraph final {
 };
 
 // What link_activated() reports: the link's index over the whole page (in
-// paragraph order, then text order) and its target, borrowed from the page
-// for the handler's call.
+// paragraph order, then text order) and its target, the activation's own
+// copy: a handler that loads new content (set_paragraphs) frees the page's
+// text while later handlers of the same activation still read it.
 struct LinkActivation final {
     std::size_t link{};
-    std::string_view target;
+    std::string target;
 };
 
 class LinkPage final : public gui_forms::ScrollableControl {

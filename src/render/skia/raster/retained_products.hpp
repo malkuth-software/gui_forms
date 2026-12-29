@@ -36,6 +36,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -157,9 +158,11 @@ public:
     std::uint64_t face_revision{};
     FontSpec font{};
     std::size_t text_bytes{};
-    // The text's hash beside its length (N58): a cache handed a different
-    // text of the same length is made again rather than drawing the old one.
+    // The text's hash beside its length (N58), a quick refusal, and the
+    // text itself, which a hit compares: two texts of one length and one
+    // hash are told apart (audit 2026-12-20 Q24-005).
     std::size_t text_hash{};
+    std::string text;
     text::ShapedText shaped;
     // ADR-004 coverage of the whole shaped run (no window) at one device
     // scale and phase; the glyph face's profile it was made under is in the
@@ -181,7 +184,8 @@ public:
                                           const std::uint64_t face_revision, const FontSpec font,
                                           const std::string_view text, const std::size_t text_hash) {
     const bool current = memo.engine.lock() == engine && memo.face_revision == face_revision && memo.font == font &&
-                         memo.text_bytes == text.size() && memo.text_hash == text_hash;
+                         memo.text_bytes == text.size() && memo.text_hash == text_hash &&
+                         std::string_view(memo.text) == text;
     return current;
 }
 
@@ -235,6 +239,8 @@ public:
     FontSpec font{};
     std::size_t text_bytes{};
     std::size_t text_hash{};
+    // The text itself, compared on a hash hit (as ShapedTextMemo's).
+    std::string text;
     TextOrientation orientation{TextOrientation::horizontal};
     double degrees{};
     text::ShapedText shaped;
@@ -267,7 +273,7 @@ public:
                                                    const TextOrientation orientation, const double degrees) {
     const bool current = memo.engine.lock() == engine && memo.face_revision == face_revision && memo.font == font &&
                          memo.text_bytes == text.size() && memo.text_hash == text_hash &&
-                         memo.orientation == orientation && memo.degrees == degrees;
+                         std::string_view(memo.text) == text && memo.orientation == orientation && memo.degrees == degrees;
     return current;
 }
 

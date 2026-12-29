@@ -83,6 +83,9 @@ private:
     // Scrolls the rack by a wheel turn of `delta_y`; false for a turn too
     // small to count.
     bool scroll_by_wheel(double delta_y);
+    // set_modules' one pass over validated modules (set_modules runs it
+    // again for modules a nested call recorded).
+    void apply_modules(std::vector<InstrumentModuleSpec>& modules);
     struct Impl;
     std::unique_ptr<Impl> impl_;
     Event<const InstrumentFieldChange&> field_changed_;

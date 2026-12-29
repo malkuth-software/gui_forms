@@ -49,6 +49,20 @@
 // parent's converters, so its bindings resolve the same way, and a parent
 // made without the name the nested one needs is refused, naming it.
 
+// Gate class 5: a handler that destroys or changes its caller (audit
+// 2026-12-20, the CALLER group). Code after a call-out reaches its object
+// only through the survival token (detail::Survival), and a position held
+// across the call-out is an identity, looked up again. The token: a
+// control dropped by the code it ran is unreachable through it, while a
+// raw pointer kept beside it still names the freed control, which is the
+// negative control for the token. The control: TreeView expands its
+// active node from a key, and the expansion's handler either does
+// nothing, replaces the model so the node moves to another row, or drops
+// the view. The node keeps the selection wherever it moved; the old row's
+// item is never selected in its place (the position a stale index would
+// pick, checked first to differ). A view dropped by the handler is not
+// touched again (an address sanitizer build sees any touch).
+
 #include <gui_forms/binding/form_binding/form_binding.hpp>
 #include <gui_forms/composites/composite_control/composite_control.hpp>
 #include <gui_forms/controls/button.hpp>
@@ -56,6 +70,8 @@
 #include <gui_forms/controls/label.hpp>
 #include <gui_forms/controls/panel.hpp>
 #include <gui_forms/controls/text_box.hpp>
+#include <gui_forms/controls/tree_view.hpp>
+#include <gui_forms/event/call_out/call_out.hpp>
 #include <gui_forms/events/input_events/input_events.hpp>
 #include <gui_forms/events/key_events/key_events.hpp>
 #include <gui_forms/events/mouse_events/mouse_events.hpp>
@@ -717,6 +733,114 @@ void test_composite_converters_precede_children() {
 
 } // namespace
 
+// --- Gate class 5: a handler that destroys or changes its caller ----------
+
+void drop_control(std::shared_ptr<Button>& held) {
+    held.reset();
+}
+
+void keep_control(std::shared_ptr<Button>& held) {
+    static_cast<void>(held);
+}
+
+void test_the_token_sees_a_destroyed_caller() {
+    std::shared_ptr<Button> held = make_control<Button>(StableId("gate.caller.button"), "Go");
+    Button* const raw = held.get();
+    const detail::Survival<Button> kept = detail::survival_of(*held);
+    require(detail::call_out_to(kept.caller(), &keep_control, held), "a call that kept the control reads as lost");
+    require(kept.reach() == raw, "the token does not reach a control that survived");
+    const detail::Survival<Button> token = detail::survival_of(*held);
+    require(!detail::call_out_to(token.caller(), &drop_control, held), "a call that dropped the control reads as survived");
+    require(token.reach() == nullptr && !token.survived(), "the token reaches a control that was destroyed");
+    // The negative control: the raw pointer still names the freed control,
+    // so code that kept it instead of the token would have gone on.
+    require(raw != nullptr, "the negative control's raw pointer is null");
+}
+
+enum class ExpansionReply : std::uint8_t {
+    none,
+    replace_model,
+    drop_view,
+};
+
+std::vector<TreeViewItem> caller_tree_items(const std::vector<std::string>& ids, std::string_view expandable) {
+    std::vector<TreeViewItem> items;
+    for (const std::string& id : ids) {
+        TreeViewItem item{};
+        item.stable_id = id;
+        item.text = id;
+        item.expandable = id == expandable;
+        items.push_back(item);
+    }
+    return items;
+}
+
+class ExpansionHandler final : public Component {
+public:
+    void expanded(const TreeExpansionChange&) {
+        ++heard;
+        if (reply == ExpansionReply::replace_model) {
+            // "c" moves from the last row to the first; "y" takes its row.
+            (*tree).set_items(caller_tree_items({"c", "x", "y"}, "c"));
+        } else if (reply == ExpansionReply::drop_view) {
+            static_cast<void>((*root).remove_child((*tree).runtime_id()));
+        }
+    }
+    ExpansionReply reply{ExpansionReply::none};
+    std::shared_ptr<Panel> root{};
+    TreeView* tree{};
+    int heard{};
+};
+
+// Expands "c", the active node on the last row, with the Right key.
+// Returns the selection after, or "(dropped)" when the handler dropped
+// the view.
+std::string expand_from_key(const ExpansionReply reply, int& heard) {
+    const std::shared_ptr<Panel> root = make_control<Panel>(StableId("gate.caller.root"));
+    std::shared_ptr<TreeView> made = make_control<TreeView>(StableId("gate.caller.tree"));
+    (*made).set_requested_bounds(Rect{0.0, 0.0, 200.0, 120.0});
+    (*root).add_child(made);
+    TreeView* const tree = made.get();
+    made.reset();
+    Window window(root, Size{240.0, 160.0});
+    settle(window);
+    (*tree).set_items(caller_tree_items({"a", "b", "c"}, "c"));
+    (*tree).selected_id = std::string("c");
+    static_cast<void>(window.request_focus((*root).child_at(0U)));
+    settle(window);
+    ExpansionHandler handler;
+    handler.reply = reply;
+    handler.root = root;
+    handler.tree = tree;
+    on((*tree).expansion_changed(), handler, &ExpansionHandler::expanded);
+    static_cast<void>(window.dispatch_key(KeyEvent{KeyAction::down, PhysicalKey::right, Modifier::none}));
+    heard = handler.heard;
+    if (reply == ExpansionReply::drop_view) {
+        settle(window);
+        return "(dropped)";
+    }
+    settle(window);
+    const std::string selected = (*tree).selected_id.read();
+    return selected;
+}
+
+void test_a_handler_that_changes_its_caller() {
+    int heard = 0;
+    // The path runs: the key expands "c" and the handler hears it once.
+    const std::string unchanged = expand_from_key(ExpansionReply::none, heard);
+    require(heard == 1, "the expansion handler ran " + std::to_string(heard) + " times, not once");
+    require(unchanged == "c", "an expansion with no handler change selects \"" + unchanged + "\", not \"c\"");
+    // The model replaced under the key: the node keeps the selection; the
+    // item now on its old row ("y") would be what a stale row selects.
+    const std::string replaced = expand_from_key(ExpansionReply::replace_model, heard);
+    require(heard == 1, "the replacing handler ran " + std::to_string(heard) + " times, not once");
+    require(replaced != "y", "the key selected the old row's new item: the row was kept across the handler");
+    require(replaced == "c", "after the model moved \"c\", the key selects \"" + replaced + "\"");
+    // The view dropped by the handler: the key's handling ends there.
+    const std::string dropped = expand_from_key(ExpansionReply::drop_view, heard);
+    require(heard == 1 && dropped == "(dropped)", "the dropping handler did not run once");
+}
+
 int main() {
     try {
         test_events_lay_nothing_out();
@@ -725,6 +849,8 @@ int main() {
         test_composite_triggers_fire_on_self_and_children();
         test_composite_declared_features_run();
         test_composite_converters_precede_children();
+        test_the_token_sees_a_destroyed_caller();
+        test_a_handler_that_changes_its_caller();
     } catch (const std::exception& error) {
         std::cerr << "layout_events_gate: " << error.what() << '\n';
         return EXIT_FAILURE;

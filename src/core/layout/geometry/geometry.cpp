@@ -140,8 +140,9 @@ struct Fold final {
     fold.word(view.items.size());
     for (const detail::GeometryItemView& item : view.items) {
         fold.text(item.id);
-        // The control too: a child replaced under the same ID takes facts.
-        fold.word(static_cast<std::uint64_t>(std::bit_cast<std::uintptr_t>(item.control)));
+        // Not the control's address: a child replaced under the same ID
+        // is told by its facts (resolve, holds_facts_of), never by where
+        // it was allocated (audit 2026-12-20 Q22-001).
         fold.rect(item.border);
         fold.rect(item.margin);
         fold.word(item.line);
@@ -431,7 +432,7 @@ bool GeometryStore::clear_shapes(Control& container) {
 
 bool GeometryStore::resolve(const GeometryLayoutView& view) {
     const std::uint64_t fingerprint = fold_view(view, edits_);
-    if (resolved_ && fingerprint == fingerprint_) {
+    if (resolved_ && fingerprint == fingerprint_ && every_child_holds_facts(view)) {
         return false;
     }
     fingerprint_ = fingerprint;
@@ -537,6 +538,19 @@ struct PhysicalSide final {
 }
 
 } // namespace
+
+// The facts belong to the control they were written to: a child replaced
+// by a new control (its facts unwritten, or another store's) under the same
+// ID, boxes and line folds alike but holds none of this store's, so the
+// resolve runs for it.
+bool GeometryStore::every_child_holds_facts(const GeometryLayoutView& view) const noexcept {
+    for (const detail::GeometryItemView& item : view.items) {
+        if (item.control != nullptr && !ControlGeometryAccess::holds_facts_of(*item.control, *this)) {
+            return false;
+        }
+    }
+    return true;
+}
 
 void GeometryStore::write_facts(const GeometryLayoutView& view) {
     const std::span<const GeometryItemView> items = view.items;

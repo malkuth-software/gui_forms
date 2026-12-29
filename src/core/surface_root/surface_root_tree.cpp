@@ -306,10 +306,15 @@ using VirtualNodeFrames = stxlib::InlineVector<VirtualNodeFrame, maximum_virtual
 // the same way), and no node nests past maximum_virtual_semantic_depth.
 // Then gives each node published with runtime ID zero the one its stable
 // ID gives, so every node of a snapshot has a nonzero runtime ID (hosts
-// keep zero for the window's own object). Throws std::invalid_argument naming the
-// publishing control, before assigning any runtime ID.
+// keep zero for the window's own object). No stable ID repeats within the
+// control: every host keys a published node by the control and the node's
+// ID, so a repeat would make a node its ancestor's object, its own parent
+// (audit 2026-12-20 L05-007); unique here, the key is unique in every host.
+// Throws std::invalid_argument naming the publishing control, before
+// assigning any runtime ID.
 void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& roots) {
     VirtualNodeFrames frames{};
+    std::vector<std::string_view> seen{};
     for (std::int32_t pass = 0; pass < 2; ++pass) {
         const bool assigning = pass == 1;
         frames.clear();
@@ -338,6 +343,7 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
                                                 "\" that is not '.'-separated segments of lowercase ASCII letters "
                                                 "and digits joined by single '-'");
                 }
+                seen.push_back(node.stable_id);
                 if (!node.children.empty() && frames.full()) {
                     throw std::invalid_argument("GUI.Forms control \"" + std::string(owner.stable_id().value()) +
                                                 "\" published semantic nodes nested deeper than " +
@@ -348,6 +354,16 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
                 continue;
             }
             static_cast<void>(frames.push(VirtualNodeFrame{&node.children, 0U}));
+        }
+        if (!assigning) {
+            std::sort(seen.begin(), seen.end());
+            const std::vector<std::string_view>::const_iterator repeated = std::adjacent_find(seen.begin(), seen.end());
+            if (repeated != seen.end()) {
+                throw std::invalid_argument("GUI.Forms control \"" + std::string(owner.stable_id().value()) +
+                                            "\" published the semantic node ID \"" +
+                                            std::string((*repeated).substr(0U, 80U)) +
+                                            "\" more than once; a control's node IDs are unique");
+            }
         }
     }
 }

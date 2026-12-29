@@ -2026,7 +2026,7 @@ AnatomyStateSet DockSite::seam_states(std::size_t seam) const {
     if (hot_.zone == Zone::seam && hot_.index == seam) {
         states.insert(AnatomyState::hot);
     }
-    if (seam_drag() != nullptr && (*seam_drag()).seam == seam) {
+    if (seam_drag() != nullptr && seam < seams_.size() && (*seam_drag()).split == seams_[seam].split) {
         states.insert(AnatomyState::captured);
     }
     if (focus_cue() && keyboard_seam_ == seam) {
@@ -2283,21 +2283,38 @@ void DockSite::set_hot(Hit hit) {
 void DockSite::begin_seam_drag(std::size_t seam, Point local) {
     const SeamSlot& slot = seams_[seam];
     const double along = slot.axis == DockAxis::horizontal ? local.x : local.y;
-    resize_drag_ = SeamDrag{seam, along - (slot.span_start + slot.first)};
+    resize_drag_ = SeamDrag{slot.split, along - (slot.span_start + slot.first)};
     keyboard_seam_ = seam;
     invalidate(Dirty::paint);
 }
 
+stxlib::Optional<std::size_t> DockSite::seam_of_split(const DockNodeId split) const noexcept {
+    for (std::size_t index = 0; index < seams_.size(); ++index) {
+        if (seams_[index].split == split) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
+    }
+    return stxlib::Optional<std::size_t>{};
+}
+
 void DockSite::continue_seam_drag(Point local) {
     const SeamDrag* const drag = seam_drag();
-    if (drag == nullptr || (*drag).seam >= seams_.size()) {
+    if (drag == nullptr) {
         return;
     }
     const SeamDrag held = *drag;
-    const SeamSlot& slot = seams_[held.seam];
+    const stxlib::Optional<std::size_t> found = seam_of_split(held.split);
+    if (found.absent()) {
+        // The split left the tree during the drag: the drag ends.
+        resize_drag_ = std::monostate{};
+        invalidate(Dirty::paint);
+        return;
+    }
+    const std::size_t seam = *found.value();
+    const SeamSlot& slot = seams_[seam];
     const double along = slot.axis == DockAxis::horizontal ? local.x : local.y;
     const double first = along - held.offset - slot.span_start;
-    static_cast<void>(set_seam_first(held.seam, first));
+    static_cast<void>(set_seam_first(seam, first));
 }
 
 // Sets the first child's extent of a seam's split, clamped to both

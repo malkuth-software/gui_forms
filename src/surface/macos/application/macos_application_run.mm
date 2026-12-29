@@ -604,10 +604,14 @@ void MacApplicationRun::schedule_reclaim() {
         return;
     }
     reclaim_scheduled_ = true;
-    // Released by reclaim_mac_run on the main thread (post_main_work),
-    // whether or not the run still lives.
+    // Released by reclaim_mac_run on the main thread, whether or not the
+    // run still lives. Default-mode work: the main loop runs it, and no
+    // nested loop does (a modal window's, a native panel's, a menu's
+    // tracking, the services' nested turns all run other modes), so the
+    // view whose event opened a nested loop is never released under it
+    // (audit 2026-12-20 L05-001).
     std::weak_ptr<MacRunAlive>* context = new std::weak_ptr<MacRunAlive>(alive_);
-    post_main_work(context, &reclaim_mac_run);
+    post_default_mode_work(context, &reclaim_mac_run);
 }
 
 void MacApplicationRun::reclaim() {

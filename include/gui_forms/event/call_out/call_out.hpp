@@ -87,6 +87,42 @@ private:
     bool names_window_{};
 };
 
+// The survival token (audit 2026-12-20, the CALLER group): how code reaches
+// its target after it has run application code through a member call that
+// returns nothing of survival (a raiser such as Window::release_pointer, a
+// focus move, a property write whose handlers run at once). Each step
+// after such a call takes the target again through reach(), which is null
+// once anything the caller names is gone, so "gone" is a value every step
+// handles and no step can forget the test. A position held across a
+// call-out is not kept in the token: it is an identity looked up again
+// through the reached target.
+template <typename Target>
+class [[nodiscard]] Survival final {
+public:
+    Survival(const CallOutCaller& caller, Target& target) noexcept : caller_(caller), target_(&target) {}
+
+    // The target while everything the caller names exists; null after.
+    [[nodiscard]] Target* reach() const noexcept {
+        if (!caller_.survived()) {
+            return nullptr;
+        }
+        return target_;
+    }
+    [[nodiscard]] bool survived() const noexcept { return caller_.survived(); }
+    [[nodiscard]] const CallOutCaller& caller() const noexcept { return caller_; }
+
+private:
+    CallOutCaller caller_;
+    Target* target_;
+};
+
+// A component's token: the component itself as the caller.
+template <typename Target>
+[[nodiscard]] Survival<Target> survival_of(Target& component) {
+    const Survival<Target> token(CallOutCaller::of(component), component);
+    return token;
+}
+
 // Raises `event` with `arguments` (Event::emit); whether `caller` survived.
 // The arguments take the event's own parameter types (not deduced), as
 // Event::emit does, so a braced argument names the event's type.

@@ -73,6 +73,11 @@ public:
         }
         return states;
     }
+    // Whether `child` holds facts `store` wrote and they still count.
+    [[nodiscard]] static bool holds_facts_of(const Control& child, const GeometryStore& store) noexcept {
+        const bool held = current(child) && child.geometry_facts_owner_ == &store;
+        return held;
+    }
     // Writes the record `store` computed for `child`; a change marks the
     // child's paint only (its states changed), never its layout.
     static void write_facts(Control& child, const GeometryStore& store, const GeometryFacts& written) {

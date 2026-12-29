@@ -79,10 +79,23 @@ private:
     std::vector<SurfaceMove> moves_{};
 };
 
-// The wake every model's handlers call, from any thread. `queue` is the
-// host's, which outlives the handlers.
+// The host's input queue as the wakes reach it, from any thread: shared by
+// every wake handed out (to the models and to the program's host_ready),
+// which may outlive the run. The run revokes it as it ends (Runtime's
+// destructor, before the queue's owner goes), under the line's lock, so a
+// wake after the run does nothing and one under way finishes first (audit
+// 2026-12-20 L03-003).
+struct WakeLine final {
+    explicit WakeLine(SurfaceInputQueue& wakes) noexcept : queue(&wakes) {}
+    stxlib::Mutex mutex;
+    SurfaceInputQueue* queue;
+    void wake() noexcept;
+    void revoke() noexcept;
+};
+
+// The wake every model's handlers call, from any thread.
 struct Wake final {
-    SurfaceInputQueue* queue{};
+    std::shared_ptr<WakeLine> line{};
     void operator()() const noexcept;
 };
 
@@ -94,8 +107,8 @@ struct Action final {
     ActionKind kind{ActionKind::close};
 };
 struct ActionQueue final {
-    explicit ActionQueue(SurfaceInputQueue& wakes) : input(&wakes) {}
-    SurfaceInputQueue* input;
+    explicit ActionQueue(std::shared_ptr<WakeLine> wakes) noexcept : line(std::move(wakes)) {}
+    std::shared_ptr<WakeLine> line;
     stxlib::Mutex mutex;
     std::deque<Action> pending;
     void post(Action action);
@@ -612,6 +625,8 @@ public:
     SurfaceInputQueue& queue;
     const std::shared_ptr<gui_forms::detail::BundledFontSet> fonts;
     SurfaceDesk desk;
+    // The queue as every wake reaches it; revoked by the destructor.
+    std::shared_ptr<WakeLine> wake_line;
     std::shared_ptr<ActionQueue> actions;
     std::unique_ptr<SurfaceWindowing> windowing;
     std::vector<std::shared_ptr<NativeWindow>> windows;

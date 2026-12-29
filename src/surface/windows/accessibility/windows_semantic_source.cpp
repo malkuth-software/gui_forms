@@ -413,12 +413,18 @@ void SemanticSource::release_trees() noexcept {
 bool SemanticSource::perform(const SemanticLocation& location, SemanticAction action,
                              std::string_view value) {
     // The client node takes no action of its own.
-    Window* const window = model.get();
-    if (window == nullptr || (*location.node).runtime_id == 0U) {
+    if (model.get() == nullptr || (*location.node).runtime_id == 0U) {
         return false;
     }
     if (action == SemanticAction::focus) {
         SetFocus(hwnd);
+    }
+    // SetFocus sends the focus messages at once, which run the program's
+    // focus handlers; one may destroy the window, so the reference is read
+    // after it (audit 2026-12-20 L03-006).
+    Window* const window = model.get();
+    if (window == nullptr) {
+        return false;
     }
     const SemanticNode& node = *location.node;
     bool handled = false;

@@ -5229,11 +5229,12 @@ void DataGridView::handle_pointer(PointerEvent& event) {
         return;
     }
     if (resizing_row_.present()) {
-        if (event.action == PointerAction::move && *resizing_row_.value() < row_count()) {
+        const stxlib::Optional<DataGridViewRowPosition> resized = row_position(*resizing_row_.value());
+        if (event.action == PointerAction::move && resized.present()) {
             const double delta = (local.y - resize_start_y_) / layout.scale;
             const double height = std::clamp(resize_start_height_ + delta, minimum_row_height.read(), 4096.0);
-            set_row_height_at(DataGridViewRowPosition{*resizing_row_.value()}, height);
-        } else if (event.action == PointerAction::up) {
+            set_row_height_at(*resized.value(), height);
+        } else if (event.action == PointerAction::up || resized.absent()) {
             resizing_row_.reset();
             Window* const host = window();
             if (host != nullptr && has_pointer_capture()) {
@@ -5459,7 +5460,7 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             return;
         }
         if (target.zone == HitZone::row_divider) {
-            resizing_row_.set(target.row.value);
+            resizing_row_.set(row_id(target.row));
             resize_start_y_ = local.y;
             resize_start_height_ = row_height_at(target.row);
             Window* const capture_host = window();

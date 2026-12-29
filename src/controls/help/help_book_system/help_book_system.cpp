@@ -264,7 +264,10 @@ void HelpBookSystem::refresh_catalog() { catalog_.adopt_locale(locale_); }
 bool HelpBookSystem::refresh_program_values() {
     LocaleLayer program;
     for (const Attachment& attachment : attachments_) {
-        append_control_help_fields(*attachment.window, program);
+        Window* const window = attachment.window.get();
+        if (window != nullptr) {
+            append_control_help_fields(*window, program);
+        }
     }
     const bool changed = locale_.set_program_values(std::move(program));
     if (changed) {
@@ -345,7 +348,10 @@ void HelpBookSystem::add_topics(std::span<const HelpTopicRecord> topics) {
 void HelpBookSystem::gather_compile_inputs(std::vector<HelpSkeletonNode>& skeleton,
                                            std::vector<HelpTopicPlacement>& topics) {
     for (const Attachment& attachment : attachments_) {
-        append_help_skeleton(*attachment.window, skeleton);
+        Window* const window = attachment.window.get();
+        if (window != nullptr) {
+            append_help_skeleton(*window, skeleton);
+        }
     }
     collect_declared_topics(topics);
     put_declared_topics(catalog_.built_in());
@@ -488,9 +494,22 @@ std::shared_ptr<const HelpBookSection> HelpBookSystem::section() {
 
 // --- Windows ------------------------------------------------------------------------------
 
+void HelpBookSystem::drop_closed_attachments() noexcept {
+    std::vector<Attachment>::iterator attachment = attachments_.begin();
+    while (attachment != attachments_.end()) {
+        if ((*attachment).window.get() == nullptr) {
+            attachment = attachments_.erase(attachment);
+            compiled_once_ = false;
+        } else {
+            ++attachment;
+        }
+    }
+}
+
 HelpBookSystem::Attachment* HelpBookSystem::find_attachment(const Window& window) noexcept {
+    drop_closed_attachments();
     for (Attachment& attachment : attachments_) {
-        if (attachment.window == &window) {
+        if (attachment.window.get() == &window) {
             return &attachment;
         }
     }
@@ -502,7 +521,7 @@ void HelpBookSystem::attach(Window& window, ApplicationWindowHandle handle, std:
         return;
     }
     Attachment attachment{};
-    attachment.window = &window;
+    attachment.window = window.window_ref();
     attachment.handle = handle;
     attachment.window_id = std::move(window_id);
     if (options_.help_keys) {
@@ -528,7 +547,7 @@ void HelpBookSystem::detach(Window& window) noexcept {
     }
     for (std::vector<Attachment>::iterator attachment = attachments_.begin(); attachment != attachments_.end();
          ++attachment) {
-        if ((*attachment).window != &window) {
+        if ((*attachment).window.get() != &window) {
             continue;
         }
         attachments_.erase(attachment);
@@ -650,10 +669,11 @@ std::shared_ptr<HelpBookViewer> HelpBookSystem::present() {
         return viewer;
     }
     for (const Attachment& attachment : attachments_) {
-        if (!attachment.handle.active()) {
+        Window* const window = attachment.window.get();
+        if (!attachment.handle.active() || window == nullptr) {
             continue;
         }
-        const HostServiceStatus status = window_.open(*attachment.window, attachment.handle, attachment.window_id,
+        const HostServiceStatus status = window_.open(*window, attachment.handle, attachment.window_id,
                                                       options_.window_title, options_.window_size);
         if (!status.accepted()) {
             return {};
@@ -1140,7 +1160,8 @@ void HelpBookSystem::on_help_requested(HelpRequestEvent& request) {
     }
     ++counters_.requests;
     for (const Attachment& attachment : attachments_) {
-        const Control::Ptr target = (*attachment.window).find(request.target_stable_id);
+        Window* const window = attachment.window.get();
+        const Control::Ptr target = window != nullptr ? (*window).find(request.target_stable_id) : Control::Ptr{};
         if (!target) {
             continue;
         }
@@ -1166,7 +1187,8 @@ void HelpBookSystem::on_ribbon_help(const RibbonToolTipHelpRequest& request) {
         return;
     }
     for (const Attachment& attachment : attachments_) {
-        const Control::Ptr target = (*attachment.window).find(request.target_stable_id);
+        Window* const window = attachment.window.get();
+        const Control::Ptr target = window != nullptr ? (*window).find(request.target_stable_id) : Control::Ptr{};
         if (!target) {
             continue;
         }
@@ -1179,11 +1201,12 @@ void HelpBookSystem::on_ribbon_help(const RibbonToolTipHelpRequest& request) {
 void HelpBookSystem::on_ribbon_button_help(const RibbonHelpRequest& request) {
     ++counters_.requests;
     for (const Attachment& attachment : attachments_) {
-        const Control::Ptr ribbon = (*attachment.window).find(request.ribbon_id);
+        Window* const window = attachment.window.get();
+        const Control::Ptr ribbon = window != nullptr ? (*window).find(request.ribbon_id) : Control::Ptr{};
         if (!ribbon) {
             continue;
         }
-        static_cast<void>(show_card_for((*attachment.window).root(), ribbon));
+        static_cast<void>(show_card_for((*window).root(), ribbon));
         return;
     }
 }
@@ -1320,7 +1343,11 @@ HelpBookSystem::ShownTarget HelpBookSystem::find_shown_target(std::string_view s
         return target;
     }
     for (const Attachment& attachment : attachments_) {
-        Window& window = *attachment.window;
+        Window* const live = attachment.window.get();
+        if (live == nullptr) {
+            continue;
+        }
+        Window& window = *live;
         const Control::Ptr control = window.find(stable_id);
         if (control) {
             target.window = &window;
@@ -1332,7 +1359,11 @@ HelpBookSystem::ShownTarget HelpBookSystem::find_shown_target(std::string_view s
         }
     }
     for (const Attachment& attachment : attachments_) {
-        Window& window = *attachment.window;
+        Window* const live = attachment.window.get();
+        if (live == nullptr) {
+            continue;
+        }
+        Window& window = *live;
         RibbonItem item{};
         if (find_ribbon_item(window.root(), stable_id, 0U, item)) {
             target.window = &window;

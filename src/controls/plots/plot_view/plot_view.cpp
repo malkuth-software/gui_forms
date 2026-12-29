@@ -434,6 +434,17 @@ double PlotView::device_scale() const noexcept {
 
 void PlotView::raise_outcome(bool view, bool selection, const stxlib::Optional<PlotPointPick>& pick,
                              const stxlib::Optional<std::size_t>& legend_toggle) {
+    // The legend toggle lands first, on the series the click named: the
+    // view, selection and pick handlers run after it and may reorder the
+    // series (audit 2026-12-20 Q33-006).
+    const std::size_t* const toggled = legend_toggle.value();
+    if (toggled != nullptr) {
+        const detail::Survival<PlotView> self = detail::survival_of(*this);
+        toggle_series(*toggled);
+        if (!self.survived() || !is_alive()) {
+            return;
+        }
+    }
     if (view) {
         const PlotViewRanges ranges = (*engine_).ranges();
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), view_changed_, ranges)) {
@@ -451,10 +462,6 @@ void PlotView::raise_outcome(bool view, bool selection, const stxlib::Optional<P
     if (picked != nullptr && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
                                                           point_picked_, *picked)) {
         return;
-    }
-    const std::size_t* const toggled = legend_toggle.value();
-    if (toggled != nullptr) {
-        toggle_series(*toggled);
     }
 }
 

@@ -1430,8 +1430,11 @@ void BusinessCard::ask_to_open() {
 // Unhandled, the address goes to the window's host (its open-URL
 // capability); the outcome is kept for the program and for tests.
 void BusinessCard::ask_for_website() {
-    const ProgramIdentity& identity = program_identity();
-    if (identity.website.empty()) {
+    // The address the request is about, copied before it is raised: a
+    // handler may replace the program's identity (audit 2026-12-20
+    // Q28-007), and the card opens what it asked about.
+    const std::string address = program_identity().website;
+    if (address.empty()) {
         return;
     }
     BusinessCardRequest request{};
@@ -1452,9 +1455,6 @@ void BusinessCard::ask_for_website() {
         last_website_request_ = BusinessCardLinkOutcome::unavailable;
         return;
     }
-    // The identity's own copy: program_identity() may be replaced by a
-    // handler, never during this call.
-    const std::string address = identity.website;
     const HostServiceStatus status = (*services).open_url(address);
     last_website_request_ = status.accepted() ? BusinessCardLinkOutcome::opened : BusinessCardLinkOutcome::refused;
 }

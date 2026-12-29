@@ -760,10 +760,25 @@ bool BreadcrumbTrail::on_semantic_child_action(
         action != SemanticAction::show_menu) {
         return false;
     }
+    // The focus move runs the losing control's handlers, which may set the
+    // segments or drop the trail (audit 2026-12-20 Q31-004): the segment
+    // is an identity, found again through the token afterwards.
+    const std::string segment_id(stable_id);
+    const detail::Survival<BreadcrumbTrail> self = detail::survival_of(*this);
     if (window() != nullptr) {
         static_cast<void>((*window()).request_focus(shared_from_this()));
     }
-    active_id_ = std::string(stable_id);
+    if (!self.survived() || !is_alive()) {
+        return true;
+    }
+    index = 0U;
+    while (index < visible_items_.size() && visible_stable_id(visible_items_[index]) != segment_id) {
+        ++index;
+    }
+    if (index == visible_items_.size()) {
+        return true;
+    }
+    active_id_ = segment_id;
     if (action == SemanticAction::press || action == SemanticAction::show_menu) {
         activate_visible(index);
     } else {

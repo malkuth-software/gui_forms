@@ -12,7 +12,8 @@ namespace {
 // The pending-dispatch callback and the view it collects damage on, both
 // kept until the work runs, as the replaced block captured them.
 struct DispatchAndCollectWork final {
-    GUIFormsView* view;
+    // Observed, as the wake observes it: the work is made on any thread.
+    __weak GUIFormsView* view;
     std::function<void()> dispatch_pending;
 };
 
@@ -21,7 +22,10 @@ void dispatch_and_collect_on_main(void* context) {
     if ((*work).dispatch_pending) {
         (*work).dispatch_pending();
     }
-    [(*work).view collectDamage];
+    GUIFormsView* const view = (*work).view;
+    if (view != nil) {
+        [view collectDamage];
+    }
 }
 
 // A show or hide for one window and its view, which may be gone by the

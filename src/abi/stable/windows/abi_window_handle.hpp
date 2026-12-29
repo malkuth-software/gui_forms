@@ -23,7 +23,7 @@ public:
 
     // The window from create until its run ends; null after, and after the
     // handle is disposed.
-    [[nodiscard]] Window* window() const noexcept { return window_; }
+    [[nodiscard]] Window* window() const noexcept { return window_.get(); }
     // Whether the handle still owns its window (it has not been run).
     [[nodiscard]] bool owns_window() const noexcept { return owned_ != nullptr; }
     // The root's stable id, which is the window's.
@@ -46,8 +46,10 @@ private:
     void on_dispose() noexcept override;
 
     std::unique_ptr<Window> owned_;
-    // Observes owned_'s window, or the running one Application::run owns.
-    Window* window_ = nullptr;
+    // Observes owned_'s window, or the running one Application::run owns,
+    // through the window's lifetime record (audit 2026-12-20 Q15-003): null
+    // from the moment the window is destroyed, not only once end_run runs.
+    WindowRef window_{};
     Control::Ptr root_;
 };
 

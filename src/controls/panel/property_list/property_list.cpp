@@ -195,11 +195,15 @@ struct PropertyList::Impl final : public LibraryAllocated {
             }
             PropertyRowSpec& model = (*implementation).spec(*row);
             const std::string previous = (*row).committed_value;
-            model.value = checked ? "True" : "False";
-            (*row).committed_value = model.value;
-            (*editor).text = model.value;
+            const std::string value = checked ? "True" : "False";
+            model.value = value;
+            (*row).committed_value = value;
+            // The text write raises the check box's handlers, which may
+            // replace the rows (audit 2026-12-20 Q32-001): the change is
+            // made from the copy, never from `model` after it.
+            (*editor).text = value;
             const PropertyValueChange change{
-                row_id, previous, model.value, true};
+                row_id, previous, value, true};
             (*implementation).owner.publish_change(
                 (*implementation).owner.value_changed_, change);
             gui_forms::detail::call_out_last((*implementation).owner.value_committed_, change);
@@ -1141,12 +1145,23 @@ bool PropertyList::set_group_expanded(std::string_view id, bool expanded) {
         return true;
     }
     (*found).expanded = expanded;
+    // The editors' visibility writes run application handlers that may
+    // replace the rows or dispose the list (audit 2026-12-20 Q32-001): the
+    // identity is copied first, and the list is reached through the token.
+    const std::string group_id = (*found).stable_id;
+    const detail::Survival<PropertyList> self = detail::survival_of(*this);
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
+    if (!self.survived()) {
+        return true;
+    }
     invalidate(Dirty::measure | Dirty::layout | Dirty::paint | Dirty::hit_test |
                Dirty::semantics);
-    publish_change(group_changed_,
-                   PropertyGroupChange{(*found).stable_id, expanded});
+    PropertyList* const reached = self.reach();
+    if (reached == nullptr) {
+        return true;
+    }
+    (*reached).publish_change((*reached).group_changed_, PropertyGroupChange{group_id, expanded});
     return true;
 }
 
@@ -1161,12 +1176,23 @@ bool PropertyList::set_row_expanded(std::string_view id, bool expanded) {
         return true;
     }
     model.expanded = expanded;
+    // The editors' visibility writes run application handlers that may
+    // replace the rows or dispose the list (audit 2026-12-20 Q32-001): the
+    // identity is copied first, and the list is reached through the token.
+    const std::string row_id = model.stable_id;
+    const detail::Survival<PropertyList> self = detail::survival_of(*this);
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
+    if (!self.survived()) {
+        return true;
+    }
     invalidate(Dirty::measure | Dirty::layout | Dirty::paint | Dirty::hit_test |
                Dirty::semantics);
-    publish_change(row_expansion_changed_,
-                   PropertyRowExpansionChange{model.stable_id, expanded});
+    PropertyList* const reached = self.reach();
+    if (reached == nullptr) {
+        return true;
+    }
+    (*reached).publish_change((*reached).row_expansion_changed_, PropertyRowExpansionChange{row_id, expanded});
     return true;
 }
 

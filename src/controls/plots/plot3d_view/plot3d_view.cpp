@@ -526,8 +526,15 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
     const Point inside{local.x - plot.x, local.y - plot.y};
     switch (event.action) {
     case PointerAction::down: {
+        // Held for the press: the focus move runs the losing control's
+        // handlers, which may drop this view (audit 2026-12-20 Q33-002).
+        const Control::Ptr lifetime = shared_from_this();
         if (surface_root() != nullptr) {
-            static_cast<void>((*surface_root()).request_focus(shared_from_this()));
+            static_cast<void>((*surface_root()).request_focus(lifetime));
+        }
+        if (!is_alive()) {
+            event.handled = true;
+            return;
         }
         if (event.button == PointerButton::primary && event.click_count >= 2U) {
             drag_ = Drag::none;

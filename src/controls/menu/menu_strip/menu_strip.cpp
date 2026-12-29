@@ -338,6 +338,9 @@ void MenuStrip::written(const decltype(item_padding)&) {
 
 bool MenuStrip::open(const std::size_t index, const MenuOpenMode mode) {
     require_mutable();
+    // Held for the call: a focus or validation handler the step runs may
+    // drop the last reference to this control (audit 2026-12-20 Q31-002).
+    const Control::Ptr lifetime = shared_from_this();
     if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer) {
         throw std::invalid_argument("MenuStrip opening mode is invalid");
     }
