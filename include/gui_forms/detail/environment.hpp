@@ -37,6 +37,7 @@
 // diagnostic as off, so each switch takes its default and each override its
 // built-in value.
 
+#include "gui_forms/export/application_export.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/environment.hpp>
@@ -116,12 +117,12 @@ enum class Diagnostic : std::uint8_t {
 };
 inline constexpr std::size_t diagnostic_count = 19U;
 
-struct VariableDeclaration final {
+struct GUI_FORMS_API VariableDeclaration final {
     std::string_view name{};
     std::string_view meaning{};
 };
 
-struct DiagnosticDeclaration final {
+struct GUI_FORMS_API DiagnosticDeclaration final {
     std::string_view word{};
     std::string_view meaning{};
 };
@@ -189,7 +190,7 @@ inline constexpr std::array<DiagnosticDeclaration, diagnostic_count> diagnostics
 namespace environment_detail {
 
 // One variable's value: set or not, and its UTF-8 text.
-struct ReadValue final {
+struct GUI_FORMS_API ReadValue final {
     stxlib::Utf8String text{};
     bool set{false};
 };
@@ -223,7 +224,7 @@ struct ReadValue final {
 
 // The diagnostics words in force: on, and the value after `=` (a view into
 // the snapshot's GUI_FORMS_DIAGNOSTICS text).
-struct DiagnosticWords final {
+struct GUI_FORMS_API DiagnosticWords final {
     std::array<bool, diagnostic_count> on{};
     std::array<std::string_view, diagnostic_count> value{};
 };
@@ -264,7 +265,7 @@ struct DiagnosticWords final {
 }
 
 // The snapshot of every StartVariable and the diagnostics' words, made once.
-struct Snapshot final {
+struct GUI_FORMS_API Snapshot final {
     std::array<ReadValue, start_variable_count> values{};
     DiagnosticWords words{};
 };
@@ -307,7 +308,7 @@ static_assert(std::is_trivially_destructible_v<HeldSnapshot>);
 }
 
 // A LiveVariable's value, read now: owns its text.
-class LiveValue final {
+class GUI_FORMS_API LiveValue final {
 public:
     explicit LiveValue(const LiveVariable variable) noexcept
         : read_(environment_detail::read_named(live_variables[static_cast<std::size_t>(variable)].name)) {}

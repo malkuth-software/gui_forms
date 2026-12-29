@@ -417,6 +417,7 @@
     _ZGVZN9gui_forms13FlexItemCross*;
     _ZGVZN9gui_forms13FlexItemInput*;
     _ZGVZN9gui_forms13FlexItemStyle*;
+    _ZGVZN9gui_forms13FormConverter*;
     _ZGVZN9gui_forms13GeometryFacts*;
     _ZGVZN9gui_forms13GeometryPoint*;
     _ZGVZN9gui_forms13GlyphRunsView*;
@@ -536,6 +537,7 @@
     _ZGVZN9gui_forms14FlexItemLayout*;
     _ZGVZN9gui_forms14FlexItemResult*;
     _ZGVZN9gui_forms14FontFamilyFace*;
+    _ZGVZN9gui_forms14FormConverters*;
     _ZGVZN9gui_forms14FormMockupText*;
     _ZGVZN9gui_forms14FractionFactor*;
     _ZGVZN9gui_forms14FrameBatchItem*;
@@ -821,7 +823,6 @@
     _ZGVZN9gui_forms16DragFileListData*;
     _ZGVZN9gui_forms16DragTrackerFrame*;
     _ZGVZN9gui_forms16EffectInputEvent*;
-    _ZGVZN9gui_forms16TextMaskFontBank*;
     _ZGVZN9gui_forms16EngineExpression*;
     _ZGVZN9gui_forms16EnginePartRecord*;
     _ZGVZN9gui_forms16ExpressionLimits*;
@@ -914,6 +915,7 @@
     _ZGVZN9gui_forms16TaskDialogButton*;
     _ZGVZN9gui_forms16TaskDialogResult*;
     _ZGVZN9gui_forms16TextClassFactors*;
+    _ZGVZN9gui_forms16TextMaskFontBank*;
     _ZGVZN9gui_forms16ThemeCommandLine*;
     _ZGVZN9gui_forms16ThemePackageFile*;
     _ZGVZN9gui_forms16ThemeRelationRow*;
@@ -989,6 +991,7 @@
     _ZGVZN9gui_forms17InlineStyleResult*;
     _ZGVZN9gui_forms17KeyPressEventArgs*;
     _ZGVZN9gui_forms17LaidTextSelection*;
+    _ZGVZN9gui_forms17LengthExpressions*;
     _ZGVZN9gui_forms17LentImageVariants*;
     _ZGVZN9gui_forms17LinkRouterOptions*;
     _ZGVZN9gui_forms17ListViewItemCheck*;
@@ -1132,6 +1135,7 @@
     _ZGVZN9gui_forms18HostTrayIconResult*;
     _ZGVZN9gui_forms18HostTrayMenuResult*;
     _ZGVZN9gui_forms18HostWindowAtResult*;
+    _ZGVZN9gui_forms18KeptClipMaskCounts*;
     _ZGVZN9gui_forms18KeyboardNavigation*;
     _ZGVZN9gui_forms18LayoutAuditOptions*;
     _ZGVZN9gui_forms18ListViewItemSource*;
@@ -1158,7 +1162,6 @@
     _ZGVZN9gui_forms18PartRasterInterior*;
     _ZGVZN9gui_forms18PieSliceActivation*;
     _ZGVZN9gui_forms18PlotAnnotationItem*;
-    _ZGVZN9gui_forms18TextMaskFontSource*;
     _ZGVZN9gui_forms18PrimitiveSlicePlan*;
     _ZGVZN9gui_forms18ProgressStripeView*;
     _ZGVZN9gui_forms18PropertyDescriptor*;
@@ -1184,6 +1187,8 @@
     _ZGVZN9gui_forms18TabSelectionChange*;
     _ZGVZN9gui_forms18TaskDialogExpander*;
     _ZGVZN9gui_forms18TextMaskCountUsage*;
+    _ZGVZN9gui_forms18TextMaskFontSource*;
+    _ZGVZN9gui_forms18TextMaskWakeTarget*;
     _ZGVZN9gui_forms18ThemeAccentSeeding*;
     _ZGVZN9gui_forms18ThemeCompileResult*;
     _ZGVZN9gui_forms18ThemeDepthLayerRow*;
@@ -1527,7 +1532,6 @@
     _ZGVZN9gui_forms22OffscreenRasterOptions*;
     _ZGVZN9gui_forms22PageContextMenuRequest*;
     _ZGVZN9gui_forms22PaintGroupMaskGradient*;
-    _ZGVZN9gui_forms18TextMaskWakeTarget*;
     _ZGVZN9gui_forms22PresentationExtensions*;
     _ZGVZN9gui_forms22PropertyCollectionData*;
     _ZGVZN9gui_forms22PropertyEditorRegistry*;
@@ -1868,12 +1872,17 @@
     _ZGVZN9gui_forms6detail18GeometryLayoutView*;
     _ZGVZN9gui_forms6detail18ProcessMemoryScope*;
     _ZGVZN9gui_forms6detail18WindowHelpFallback*;
+    _ZGVZN9gui_forms6detail18environment_detail15DiagnosticWords*;
+    _ZGVZN9gui_forms6detail18environment_detail8Snapshot*;
+    _ZGVZN9gui_forms6detail18environment_detail9ReadValue*;
     _ZGVZN9gui_forms6detail19NestedEmissionScope*;
     _ZGVZN9gui_forms6detail19PositiveFiniteScale*;
+    _ZGVZN9gui_forms6detail19VariableDeclaration*;
     _ZGVZN9gui_forms6detail20ControlSemanticFacts*;
     _ZGVZN9gui_forms6detail20ControlStorageAccess*;
     _ZGVZN9gui_forms6detail20RichTextSourceChange*;
     _ZGVZN9gui_forms6detail21ControlGeometryAccess*;
+    _ZGVZN9gui_forms6detail21DiagnosticDeclaration*;
     _ZGVZN9gui_forms6detail22PaintControlCheckpoint*;
     _ZGVZN9gui_forms6detail6Extent*;
     _ZGVZN9gui_forms6detail7DrawHot*;
@@ -1896,6 +1905,7 @@
     _ZGVZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZGVZN9gui_forms6detail8GateSite*;
     _ZGVZN9gui_forms6detail9DrawEntry*;
+    _ZGVZN9gui_forms6detail9LiveValue*;
     _ZGVZN9gui_forms6detail9Revocable*;
     _ZGVZN9gui_forms7Binding*;
     _ZGVZN9gui_forms7Callout*;
@@ -2451,6 +2461,7 @@
     _ZGVZNK9gui_forms13FlexItemCross*;
     _ZGVZNK9gui_forms13FlexItemInput*;
     _ZGVZNK9gui_forms13FlexItemStyle*;
+    _ZGVZNK9gui_forms13FormConverter*;
     _ZGVZNK9gui_forms13GeometryFacts*;
     _ZGVZNK9gui_forms13GeometryPoint*;
     _ZGVZNK9gui_forms13GlyphRunsView*;
@@ -2570,6 +2581,7 @@
     _ZGVZNK9gui_forms14FlexItemLayout*;
     _ZGVZNK9gui_forms14FlexItemResult*;
     _ZGVZNK9gui_forms14FontFamilyFace*;
+    _ZGVZNK9gui_forms14FormConverters*;
     _ZGVZNK9gui_forms14FormMockupText*;
     _ZGVZNK9gui_forms14FractionFactor*;
     _ZGVZNK9gui_forms14FrameBatchItem*;
@@ -2855,7 +2867,6 @@
     _ZGVZNK9gui_forms16DragFileListData*;
     _ZGVZNK9gui_forms16DragTrackerFrame*;
     _ZGVZNK9gui_forms16EffectInputEvent*;
-    _ZGVZNK9gui_forms16TextMaskFontBank*;
     _ZGVZNK9gui_forms16EngineExpression*;
     _ZGVZNK9gui_forms16EnginePartRecord*;
     _ZGVZNK9gui_forms16ExpressionLimits*;
@@ -2948,6 +2959,7 @@
     _ZGVZNK9gui_forms16TaskDialogButton*;
     _ZGVZNK9gui_forms16TaskDialogResult*;
     _ZGVZNK9gui_forms16TextClassFactors*;
+    _ZGVZNK9gui_forms16TextMaskFontBank*;
     _ZGVZNK9gui_forms16ThemeCommandLine*;
     _ZGVZNK9gui_forms16ThemePackageFile*;
     _ZGVZNK9gui_forms16ThemeRelationRow*;
@@ -3023,6 +3035,7 @@
     _ZGVZNK9gui_forms17InlineStyleResult*;
     _ZGVZNK9gui_forms17KeyPressEventArgs*;
     _ZGVZNK9gui_forms17LaidTextSelection*;
+    _ZGVZNK9gui_forms17LengthExpressions*;
     _ZGVZNK9gui_forms17LentImageVariants*;
     _ZGVZNK9gui_forms17LinkRouterOptions*;
     _ZGVZNK9gui_forms17ListViewItemCheck*;
@@ -3166,6 +3179,7 @@
     _ZGVZNK9gui_forms18HostTrayIconResult*;
     _ZGVZNK9gui_forms18HostTrayMenuResult*;
     _ZGVZNK9gui_forms18HostWindowAtResult*;
+    _ZGVZNK9gui_forms18KeptClipMaskCounts*;
     _ZGVZNK9gui_forms18KeyboardNavigation*;
     _ZGVZNK9gui_forms18LayoutAuditOptions*;
     _ZGVZNK9gui_forms18ListViewItemSource*;
@@ -3192,7 +3206,6 @@
     _ZGVZNK9gui_forms18PartRasterInterior*;
     _ZGVZNK9gui_forms18PieSliceActivation*;
     _ZGVZNK9gui_forms18PlotAnnotationItem*;
-    _ZGVZNK9gui_forms18TextMaskFontSource*;
     _ZGVZNK9gui_forms18PrimitiveSlicePlan*;
     _ZGVZNK9gui_forms18ProgressStripeView*;
     _ZGVZNK9gui_forms18PropertyDescriptor*;
@@ -3218,6 +3231,8 @@
     _ZGVZNK9gui_forms18TabSelectionChange*;
     _ZGVZNK9gui_forms18TaskDialogExpander*;
     _ZGVZNK9gui_forms18TextMaskCountUsage*;
+    _ZGVZNK9gui_forms18TextMaskFontSource*;
+    _ZGVZNK9gui_forms18TextMaskWakeTarget*;
     _ZGVZNK9gui_forms18ThemeAccentSeeding*;
     _ZGVZNK9gui_forms18ThemeCompileResult*;
     _ZGVZNK9gui_forms18ThemeDepthLayerRow*;
@@ -3561,7 +3576,6 @@
     _ZGVZNK9gui_forms22OffscreenRasterOptions*;
     _ZGVZNK9gui_forms22PageContextMenuRequest*;
     _ZGVZNK9gui_forms22PaintGroupMaskGradient*;
-    _ZGVZNK9gui_forms18TextMaskWakeTarget*;
     _ZGVZNK9gui_forms22PresentationExtensions*;
     _ZGVZNK9gui_forms22PropertyCollectionData*;
     _ZGVZNK9gui_forms22PropertyEditorRegistry*;
@@ -3902,12 +3916,17 @@
     _ZGVZNK9gui_forms6detail18GeometryLayoutView*;
     _ZGVZNK9gui_forms6detail18ProcessMemoryScope*;
     _ZGVZNK9gui_forms6detail18WindowHelpFallback*;
+    _ZGVZNK9gui_forms6detail18environment_detail15DiagnosticWords*;
+    _ZGVZNK9gui_forms6detail18environment_detail8Snapshot*;
+    _ZGVZNK9gui_forms6detail18environment_detail9ReadValue*;
     _ZGVZNK9gui_forms6detail19NestedEmissionScope*;
     _ZGVZNK9gui_forms6detail19PositiveFiniteScale*;
+    _ZGVZNK9gui_forms6detail19VariableDeclaration*;
     _ZGVZNK9gui_forms6detail20ControlSemanticFacts*;
     _ZGVZNK9gui_forms6detail20ControlStorageAccess*;
     _ZGVZNK9gui_forms6detail20RichTextSourceChange*;
     _ZGVZNK9gui_forms6detail21ControlGeometryAccess*;
+    _ZGVZNK9gui_forms6detail21DiagnosticDeclaration*;
     _ZGVZNK9gui_forms6detail22PaintControlCheckpoint*;
     _ZGVZNK9gui_forms6detail6Extent*;
     _ZGVZNK9gui_forms6detail7DrawHot*;
@@ -3930,6 +3949,7 @@
     _ZGVZNK9gui_forms6detail7tracker9OwnedSlot*;
     _ZGVZNK9gui_forms6detail8GateSite*;
     _ZGVZNK9gui_forms6detail9DrawEntry*;
+    _ZGVZNK9gui_forms6detail9LiveValue*;
     _ZGVZNK9gui_forms6detail9Revocable*;
     _ZGVZNK9gui_forms7Binding*;
     _ZGVZNK9gui_forms7Callout*;
@@ -4637,6 +4657,8 @@
     _ZN9gui_forms12TreeViewItem*;
     _ZN9gui_forms12WindowChrome*;
     _ZN9gui_forms12XmlAttribute*;
+    _ZN9gui_forms12adopt_lengthB*;
+    _ZN9gui_forms12adopt_lengthE*;
     _ZN9gui_forms12apply_easingB*;
     _ZN9gui_forms12apply_easingE*;
     _ZN9gui_forms12audit_layoutB*;
@@ -4706,6 +4728,8 @@
     _ZN9gui_forms12scene_pannedE*;
     _ZN9gui_forms12seat_shadowsB*;
     _ZN9gui_forms12seat_shadowsE*;
+    _ZN9gui_forms12share_lengthB*;
+    _ZN9gui_forms12share_lengthE*;
     _ZN9gui_forms12text_role_emB*;
     _ZN9gui_forms12text_role_emE*;
     _ZN9gui_forms12validate_pngB*;
@@ -4749,6 +4773,7 @@
     _ZN9gui_forms13FlexItemCross*;
     _ZN9gui_forms13FlexItemInput*;
     _ZN9gui_forms13FlexItemStyle*;
+    _ZN9gui_forms13FormConverter*;
     _ZN9gui_forms13GeometryFacts*;
     _ZN9gui_forms13GeometryPoint*;
     _ZN9gui_forms13GlyphRunsView*;
@@ -4900,6 +4925,7 @@
     _ZN9gui_forms14FlexItemLayout*;
     _ZN9gui_forms14FlexItemResult*;
     _ZN9gui_forms14FontFamilyFace*;
+    _ZN9gui_forms14FormConverters*;
     _ZN9gui_forms14FormMockupText*;
     _ZN9gui_forms14FractionFactor*;
     _ZN9gui_forms14FrameBatchItem*;
@@ -5333,7 +5359,6 @@
     _ZN9gui_forms16DragFileListData*;
     _ZN9gui_forms16DragTrackerFrame*;
     _ZN9gui_forms16EffectInputEvent*;
-    _ZN9gui_forms16TextMaskFontBank*;
     _ZN9gui_forms16EngineExpression*;
     _ZN9gui_forms16EnginePartRecord*;
     _ZN9gui_forms16ExpressionLimits*;
@@ -5426,6 +5451,7 @@
     _ZN9gui_forms16TaskDialogButton*;
     _ZN9gui_forms16TaskDialogResult*;
     _ZN9gui_forms16TextClassFactors*;
+    _ZN9gui_forms16TextMaskFontBank*;
     _ZN9gui_forms16ThemeCommandLine*;
     _ZN9gui_forms16ThemePackageFile*;
     _ZN9gui_forms16ThemeRelationRow*;
@@ -5605,6 +5631,7 @@
     _ZN9gui_forms17InlineStyleResult*;
     _ZN9gui_forms17KeyPressEventArgs*;
     _ZN9gui_forms17LaidTextSelection*;
+    _ZN9gui_forms17LengthExpressions*;
     _ZN9gui_forms17LentImageVariants*;
     _ZN9gui_forms17LinkRouterOptions*;
     _ZN9gui_forms17ListViewItemCheck*;
@@ -5864,6 +5891,7 @@
     _ZN9gui_forms18HostTrayIconResult*;
     _ZN9gui_forms18HostTrayMenuResult*;
     _ZN9gui_forms18HostWindowAtResult*;
+    _ZN9gui_forms18KeptClipMaskCounts*;
     _ZN9gui_forms18KeyboardNavigation*;
     _ZN9gui_forms18LayoutAuditOptions*;
     _ZN9gui_forms18ListViewItemSource*;
@@ -5890,7 +5918,6 @@
     _ZN9gui_forms18PartRasterInterior*;
     _ZN9gui_forms18PieSliceActivation*;
     _ZN9gui_forms18PlotAnnotationItem*;
-    _ZN9gui_forms18TextMaskFontSource*;
     _ZN9gui_forms18PrimitiveSlicePlan*;
     _ZN9gui_forms18ProgressStripeView*;
     _ZN9gui_forms18PropertyDescriptor*;
@@ -5916,6 +5943,8 @@
     _ZN9gui_forms18TabSelectionChange*;
     _ZN9gui_forms18TaskDialogExpander*;
     _ZN9gui_forms18TextMaskCountUsage*;
+    _ZN9gui_forms18TextMaskFontSource*;
+    _ZN9gui_forms18TextMaskWakeTarget*;
     _ZN9gui_forms18ThemeAccentSeeding*;
     _ZN9gui_forms18ThemeCompileResult*;
     _ZN9gui_forms18ThemeDepthLayerRow*;
@@ -6236,6 +6265,8 @@
     _ZN9gui_forms19find_style_propertyE*;
     _ZN9gui_forms19flatten_scene_cubicB*;
     _ZN9gui_forms19flatten_scene_cubicE*;
+    _ZN9gui_forms19form_image_resourceB*;
+    _ZN9gui_forms19form_image_resourceE*;
     _ZN9gui_forms19geometry_kind_namedB*;
     _ZN9gui_forms19geometry_kind_namedE*;
     _ZN9gui_forms19hatch_square_markedB*;
@@ -6777,7 +6808,6 @@
     _ZN9gui_forms22OffscreenRasterOptions*;
     _ZN9gui_forms22PageContextMenuRequest*;
     _ZN9gui_forms22PaintGroupMaskGradient*;
-    _ZN9gui_forms18TextMaskWakeTarget*;
     _ZN9gui_forms22PresentationExtensions*;
     _ZN9gui_forms22PropertyCollectionData*;
     _ZN9gui_forms22PropertyEditorRegistry*;
@@ -7994,6 +8024,9 @@
     _ZN9gui_forms6detail18copy_record_framesE*;
     _ZN9gui_forms6detail18destroy_frame_planB*;
     _ZN9gui_forms6detail18destroy_frame_planE*;
+    _ZN9gui_forms6detail18environment_detail15DiagnosticWords*;
+    _ZN9gui_forms6detail18environment_detail8Snapshot*;
+    _ZN9gui_forms6detail18environment_detail9ReadValue*;
     _ZN9gui_forms6detail18failure_statisticsB*;
     _ZN9gui_forms6detail18failure_statisticsE*;
     _ZN9gui_forms6detail18published_checkingB*;
@@ -8006,8 +8039,13 @@
     _ZN9gui_forms6detail18write_code_addressE*;
     _ZN9gui_forms6detail19NestedEmissionScope*;
     _ZN9gui_forms6detail19PositiveFiniteScale*;
+    _ZN9gui_forms6detail19VariableDeclaration*;
+    _ZN9gui_forms6detail19note_memory_refusedB*;
+    _ZN9gui_forms6detail19note_memory_refusedE*;
     _ZN9gui_forms6detail19retained_presentingB*;
     _ZN9gui_forms6detail19retained_presentingE*;
+    _ZN9gui_forms6detail19take_memory_refusedB*;
+    _ZN9gui_forms6detail19take_memory_refusedE*;
     _ZN9gui_forms6detail20ControlSemanticFacts*;
     _ZN9gui_forms6detail20ControlStorageAccess*;
     _ZN9gui_forms6detail20RichTextSourceChange*;
@@ -8022,6 +8060,7 @@
     _ZN9gui_forms6detail20property_write_epochB*;
     _ZN9gui_forms6detail20property_write_epochE*;
     _ZN9gui_forms6detail21ControlGeometryAccess*;
+    _ZN9gui_forms6detail21DiagnosticDeclaration*;
     _ZN9gui_forms6detail21premultiplied_channelB*;
     _ZN9gui_forms6detail21premultiplied_channelE*;
     _ZN9gui_forms6detail21recording_services_ofB*;
@@ -8075,6 +8114,8 @@
     _ZN9gui_forms6detail25ensure_fail_fast_reporterE*;
     _ZN9gui_forms6detail25teardown_reserve_capacityB*;
     _ZN9gui_forms6detail25teardown_reserve_capacityE*;
+    _ZN9gui_forms6detail26fail_fast_nested_emissionsB*;
+    _ZN9gui_forms6detail26fail_fast_nested_emissionsE*;
     _ZN9gui_forms6detail27count_parked_frames_droppedB*;
     _ZN9gui_forms6detail27count_parked_frames_droppedE*;
     _ZN9gui_forms6detail27destroy_picture_decode_holdB*;
@@ -8116,6 +8157,7 @@
     _ZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZN9gui_forms6detail8GateSite*;
     _ZN9gui_forms6detail9DrawEntry*;
+    _ZN9gui_forms6detail9LiveValue*;
     _ZN9gui_forms6detail9Revocable*;
     _ZN9gui_forms6sha256B*;
     _ZN9gui_forms6sha256E*;
@@ -8829,6 +8871,7 @@
     _ZNK[RO]9gui_forms13FlexItemCross*;
     _ZNK[RO]9gui_forms13FlexItemInput*;
     _ZNK[RO]9gui_forms13FlexItemStyle*;
+    _ZNK[RO]9gui_forms13FormConverter*;
     _ZNK[RO]9gui_forms13GeometryFacts*;
     _ZNK[RO]9gui_forms13GeometryPoint*;
     _ZNK[RO]9gui_forms13GlyphRunsView*;
@@ -8948,6 +8991,7 @@
     _ZNK[RO]9gui_forms14FlexItemLayout*;
     _ZNK[RO]9gui_forms14FlexItemResult*;
     _ZNK[RO]9gui_forms14FontFamilyFace*;
+    _ZNK[RO]9gui_forms14FormConverters*;
     _ZNK[RO]9gui_forms14FormMockupText*;
     _ZNK[RO]9gui_forms14FractionFactor*;
     _ZNK[RO]9gui_forms14FrameBatchItem*;
@@ -9233,7 +9277,6 @@
     _ZNK[RO]9gui_forms16DragFileListData*;
     _ZNK[RO]9gui_forms16DragTrackerFrame*;
     _ZNK[RO]9gui_forms16EffectInputEvent*;
-    _ZNK[RO]9gui_forms16TextMaskFontBank*;
     _ZNK[RO]9gui_forms16EngineExpression*;
     _ZNK[RO]9gui_forms16EnginePartRecord*;
     _ZNK[RO]9gui_forms16ExpressionLimits*;
@@ -9326,6 +9369,7 @@
     _ZNK[RO]9gui_forms16TaskDialogButton*;
     _ZNK[RO]9gui_forms16TaskDialogResult*;
     _ZNK[RO]9gui_forms16TextClassFactors*;
+    _ZNK[RO]9gui_forms16TextMaskFontBank*;
     _ZNK[RO]9gui_forms16ThemeCommandLine*;
     _ZNK[RO]9gui_forms16ThemePackageFile*;
     _ZNK[RO]9gui_forms16ThemeRelationRow*;
@@ -9401,6 +9445,7 @@
     _ZNK[RO]9gui_forms17InlineStyleResult*;
     _ZNK[RO]9gui_forms17KeyPressEventArgs*;
     _ZNK[RO]9gui_forms17LaidTextSelection*;
+    _ZNK[RO]9gui_forms17LengthExpressions*;
     _ZNK[RO]9gui_forms17LentImageVariants*;
     _ZNK[RO]9gui_forms17LinkRouterOptions*;
     _ZNK[RO]9gui_forms17ListViewItemCheck*;
@@ -9544,6 +9589,7 @@
     _ZNK[RO]9gui_forms18HostTrayIconResult*;
     _ZNK[RO]9gui_forms18HostTrayMenuResult*;
     _ZNK[RO]9gui_forms18HostWindowAtResult*;
+    _ZNK[RO]9gui_forms18KeptClipMaskCounts*;
     _ZNK[RO]9gui_forms18KeyboardNavigation*;
     _ZNK[RO]9gui_forms18LayoutAuditOptions*;
     _ZNK[RO]9gui_forms18ListViewItemSource*;
@@ -9570,7 +9616,6 @@
     _ZNK[RO]9gui_forms18PartRasterInterior*;
     _ZNK[RO]9gui_forms18PieSliceActivation*;
     _ZNK[RO]9gui_forms18PlotAnnotationItem*;
-    _ZNK[RO]9gui_forms18TextMaskFontSource*;
     _ZNK[RO]9gui_forms18PrimitiveSlicePlan*;
     _ZNK[RO]9gui_forms18ProgressStripeView*;
     _ZNK[RO]9gui_forms18PropertyDescriptor*;
@@ -9596,6 +9641,8 @@
     _ZNK[RO]9gui_forms18TabSelectionChange*;
     _ZNK[RO]9gui_forms18TaskDialogExpander*;
     _ZNK[RO]9gui_forms18TextMaskCountUsage*;
+    _ZNK[RO]9gui_forms18TextMaskFontSource*;
+    _ZNK[RO]9gui_forms18TextMaskWakeTarget*;
     _ZNK[RO]9gui_forms18ThemeAccentSeeding*;
     _ZNK[RO]9gui_forms18ThemeCompileResult*;
     _ZNK[RO]9gui_forms18ThemeDepthLayerRow*;
@@ -9939,7 +9986,6 @@
     _ZNK[RO]9gui_forms22OffscreenRasterOptions*;
     _ZNK[RO]9gui_forms22PageContextMenuRequest*;
     _ZNK[RO]9gui_forms22PaintGroupMaskGradient*;
-    _ZNK[RO]9gui_forms18TextMaskWakeTarget*;
     _ZNK[RO]9gui_forms22PresentationExtensions*;
     _ZNK[RO]9gui_forms22PropertyCollectionData*;
     _ZNK[RO]9gui_forms22PropertyEditorRegistry*;
@@ -10280,12 +10326,17 @@
     _ZNK[RO]9gui_forms6detail18GeometryLayoutView*;
     _ZNK[RO]9gui_forms6detail18ProcessMemoryScope*;
     _ZNK[RO]9gui_forms6detail18WindowHelpFallback*;
+    _ZNK[RO]9gui_forms6detail18environment_detail15DiagnosticWords*;
+    _ZNK[RO]9gui_forms6detail18environment_detail8Snapshot*;
+    _ZNK[RO]9gui_forms6detail18environment_detail9ReadValue*;
     _ZNK[RO]9gui_forms6detail19NestedEmissionScope*;
     _ZNK[RO]9gui_forms6detail19PositiveFiniteScale*;
+    _ZNK[RO]9gui_forms6detail19VariableDeclaration*;
     _ZNK[RO]9gui_forms6detail20ControlSemanticFacts*;
     _ZNK[RO]9gui_forms6detail20ControlStorageAccess*;
     _ZNK[RO]9gui_forms6detail20RichTextSourceChange*;
     _ZNK[RO]9gui_forms6detail21ControlGeometryAccess*;
+    _ZNK[RO]9gui_forms6detail21DiagnosticDeclaration*;
     _ZNK[RO]9gui_forms6detail22PaintControlCheckpoint*;
     _ZNK[RO]9gui_forms6detail6Extent*;
     _ZNK[RO]9gui_forms6detail7DrawHot*;
@@ -10308,6 +10359,7 @@
     _ZNK[RO]9gui_forms6detail7tracker9OwnedSlot*;
     _ZNK[RO]9gui_forms6detail8GateSite*;
     _ZNK[RO]9gui_forms6detail9DrawEntry*;
+    _ZNK[RO]9gui_forms6detail9LiveValue*;
     _ZNK[RO]9gui_forms6detail9Revocable*;
     _ZNK[RO]9gui_forms7Binding*;
     _ZNK[RO]9gui_forms7Callout*;
@@ -10863,6 +10915,7 @@
     _ZN[KRO]9gui_forms13FlexItemCross*;
     _ZN[KRO]9gui_forms13FlexItemInput*;
     _ZN[KRO]9gui_forms13FlexItemStyle*;
+    _ZN[KRO]9gui_forms13FormConverter*;
     _ZN[KRO]9gui_forms13GeometryFacts*;
     _ZN[KRO]9gui_forms13GeometryPoint*;
     _ZN[KRO]9gui_forms13GlyphRunsView*;
@@ -10982,6 +11035,7 @@
     _ZN[KRO]9gui_forms14FlexItemLayout*;
     _ZN[KRO]9gui_forms14FlexItemResult*;
     _ZN[KRO]9gui_forms14FontFamilyFace*;
+    _ZN[KRO]9gui_forms14FormConverters*;
     _ZN[KRO]9gui_forms14FormMockupText*;
     _ZN[KRO]9gui_forms14FractionFactor*;
     _ZN[KRO]9gui_forms14FrameBatchItem*;
@@ -11267,7 +11321,6 @@
     _ZN[KRO]9gui_forms16DragFileListData*;
     _ZN[KRO]9gui_forms16DragTrackerFrame*;
     _ZN[KRO]9gui_forms16EffectInputEvent*;
-    _ZN[KRO]9gui_forms16TextMaskFontBank*;
     _ZN[KRO]9gui_forms16EngineExpression*;
     _ZN[KRO]9gui_forms16EnginePartRecord*;
     _ZN[KRO]9gui_forms16ExpressionLimits*;
@@ -11360,6 +11413,7 @@
     _ZN[KRO]9gui_forms16TaskDialogButton*;
     _ZN[KRO]9gui_forms16TaskDialogResult*;
     _ZN[KRO]9gui_forms16TextClassFactors*;
+    _ZN[KRO]9gui_forms16TextMaskFontBank*;
     _ZN[KRO]9gui_forms16ThemeCommandLine*;
     _ZN[KRO]9gui_forms16ThemePackageFile*;
     _ZN[KRO]9gui_forms16ThemeRelationRow*;
@@ -11435,6 +11489,7 @@
     _ZN[KRO]9gui_forms17InlineStyleResult*;
     _ZN[KRO]9gui_forms17KeyPressEventArgs*;
     _ZN[KRO]9gui_forms17LaidTextSelection*;
+    _ZN[KRO]9gui_forms17LengthExpressions*;
     _ZN[KRO]9gui_forms17LentImageVariants*;
     _ZN[KRO]9gui_forms17LinkRouterOptions*;
     _ZN[KRO]9gui_forms17ListViewItemCheck*;
@@ -11578,6 +11633,7 @@
     _ZN[KRO]9gui_forms18HostTrayIconResult*;
     _ZN[KRO]9gui_forms18HostTrayMenuResult*;
     _ZN[KRO]9gui_forms18HostWindowAtResult*;
+    _ZN[KRO]9gui_forms18KeptClipMaskCounts*;
     _ZN[KRO]9gui_forms18KeyboardNavigation*;
     _ZN[KRO]9gui_forms18LayoutAuditOptions*;
     _ZN[KRO]9gui_forms18ListViewItemSource*;
@@ -11604,7 +11660,6 @@
     _ZN[KRO]9gui_forms18PartRasterInterior*;
     _ZN[KRO]9gui_forms18PieSliceActivation*;
     _ZN[KRO]9gui_forms18PlotAnnotationItem*;
-    _ZN[KRO]9gui_forms18TextMaskFontSource*;
     _ZN[KRO]9gui_forms18PrimitiveSlicePlan*;
     _ZN[KRO]9gui_forms18ProgressStripeView*;
     _ZN[KRO]9gui_forms18PropertyDescriptor*;
@@ -11630,6 +11685,8 @@
     _ZN[KRO]9gui_forms18TabSelectionChange*;
     _ZN[KRO]9gui_forms18TaskDialogExpander*;
     _ZN[KRO]9gui_forms18TextMaskCountUsage*;
+    _ZN[KRO]9gui_forms18TextMaskFontSource*;
+    _ZN[KRO]9gui_forms18TextMaskWakeTarget*;
     _ZN[KRO]9gui_forms18ThemeAccentSeeding*;
     _ZN[KRO]9gui_forms18ThemeCompileResult*;
     _ZN[KRO]9gui_forms18ThemeDepthLayerRow*;
@@ -11973,7 +12030,6 @@
     _ZN[KRO]9gui_forms22OffscreenRasterOptions*;
     _ZN[KRO]9gui_forms22PageContextMenuRequest*;
     _ZN[KRO]9gui_forms22PaintGroupMaskGradient*;
-    _ZN[KRO]9gui_forms18TextMaskWakeTarget*;
     _ZN[KRO]9gui_forms22PresentationExtensions*;
     _ZN[KRO]9gui_forms22PropertyCollectionData*;
     _ZN[KRO]9gui_forms22PropertyEditorRegistry*;
@@ -12314,12 +12370,17 @@
     _ZN[KRO]9gui_forms6detail18GeometryLayoutView*;
     _ZN[KRO]9gui_forms6detail18ProcessMemoryScope*;
     _ZN[KRO]9gui_forms6detail18WindowHelpFallback*;
+    _ZN[KRO]9gui_forms6detail18environment_detail15DiagnosticWords*;
+    _ZN[KRO]9gui_forms6detail18environment_detail8Snapshot*;
+    _ZN[KRO]9gui_forms6detail18environment_detail9ReadValue*;
     _ZN[KRO]9gui_forms6detail19NestedEmissionScope*;
     _ZN[KRO]9gui_forms6detail19PositiveFiniteScale*;
+    _ZN[KRO]9gui_forms6detail19VariableDeclaration*;
     _ZN[KRO]9gui_forms6detail20ControlSemanticFacts*;
     _ZN[KRO]9gui_forms6detail20ControlStorageAccess*;
     _ZN[KRO]9gui_forms6detail20RichTextSourceChange*;
     _ZN[KRO]9gui_forms6detail21ControlGeometryAccess*;
+    _ZN[KRO]9gui_forms6detail21DiagnosticDeclaration*;
     _ZN[KRO]9gui_forms6detail22PaintControlCheckpoint*;
     _ZN[KRO]9gui_forms6detail6Extent*;
     _ZN[KRO]9gui_forms6detail7DrawHot*;
@@ -12342,6 +12403,7 @@
     _ZN[KRO]9gui_forms6detail7tracker9OwnedSlot*;
     _ZN[KRO]9gui_forms6detail8GateSite*;
     _ZN[KRO]9gui_forms6detail9DrawEntry*;
+    _ZN[KRO]9gui_forms6detail9LiveValue*;
     _ZN[KRO]9gui_forms6detail9Revocable*;
     _ZN[KRO]9gui_forms7Binding*;
     _ZN[KRO]9gui_forms7Callout*;
@@ -12897,6 +12959,7 @@
     _ZT[VIST]N9gui_forms13FlexItemCross*E;
     _ZT[VIST]N9gui_forms13FlexItemInput*E;
     _ZT[VIST]N9gui_forms13FlexItemStyle*E;
+    _ZT[VIST]N9gui_forms13FormConverter*E;
     _ZT[VIST]N9gui_forms13GeometryFacts*E;
     _ZT[VIST]N9gui_forms13GeometryPoint*E;
     _ZT[VIST]N9gui_forms13GlyphRunsView*E;
@@ -13016,6 +13079,7 @@
     _ZT[VIST]N9gui_forms14FlexItemLayout*E;
     _ZT[VIST]N9gui_forms14FlexItemResult*E;
     _ZT[VIST]N9gui_forms14FontFamilyFace*E;
+    _ZT[VIST]N9gui_forms14FormConverters*E;
     _ZT[VIST]N9gui_forms14FormMockupText*E;
     _ZT[VIST]N9gui_forms14FractionFactor*E;
     _ZT[VIST]N9gui_forms14FrameBatchItem*E;
@@ -13301,7 +13365,6 @@
     _ZT[VIST]N9gui_forms16DragFileListData*E;
     _ZT[VIST]N9gui_forms16DragTrackerFrame*E;
     _ZT[VIST]N9gui_forms16EffectInputEvent*E;
-    _ZT[VIST]N9gui_forms16TextMaskFontBank*E;
     _ZT[VIST]N9gui_forms16EngineExpression*E;
     _ZT[VIST]N9gui_forms16EnginePartRecord*E;
     _ZT[VIST]N9gui_forms16ExpressionLimits*E;
@@ -13394,6 +13457,7 @@
     _ZT[VIST]N9gui_forms16TaskDialogButton*E;
     _ZT[VIST]N9gui_forms16TaskDialogResult*E;
     _ZT[VIST]N9gui_forms16TextClassFactors*E;
+    _ZT[VIST]N9gui_forms16TextMaskFontBank*E;
     _ZT[VIST]N9gui_forms16ThemeCommandLine*E;
     _ZT[VIST]N9gui_forms16ThemePackageFile*E;
     _ZT[VIST]N9gui_forms16ThemeRelationRow*E;
@@ -13469,6 +13533,7 @@
     _ZT[VIST]N9gui_forms17InlineStyleResult*E;
     _ZT[VIST]N9gui_forms17KeyPressEventArgs*E;
     _ZT[VIST]N9gui_forms17LaidTextSelection*E;
+    _ZT[VIST]N9gui_forms17LengthExpressions*E;
     _ZT[VIST]N9gui_forms17LentImageVariants*E;
     _ZT[VIST]N9gui_forms17LinkRouterOptions*E;
     _ZT[VIST]N9gui_forms17ListViewItemCheck*E;
@@ -13612,6 +13677,7 @@
     _ZT[VIST]N9gui_forms18HostTrayIconResult*E;
     _ZT[VIST]N9gui_forms18HostTrayMenuResult*E;
     _ZT[VIST]N9gui_forms18HostWindowAtResult*E;
+    _ZT[VIST]N9gui_forms18KeptClipMaskCounts*E;
     _ZT[VIST]N9gui_forms18KeyboardNavigation*E;
     _ZT[VIST]N9gui_forms18LayoutAuditOptions*E;
     _ZT[VIST]N9gui_forms18ListViewItemSource*E;
@@ -13638,7 +13704,6 @@
     _ZT[VIST]N9gui_forms18PartRasterInterior*E;
     _ZT[VIST]N9gui_forms18PieSliceActivation*E;
     _ZT[VIST]N9gui_forms18PlotAnnotationItem*E;
-    _ZT[VIST]N9gui_forms18TextMaskFontSource*E;
     _ZT[VIST]N9gui_forms18PrimitiveSlicePlan*E;
     _ZT[VIST]N9gui_forms18ProgressStripeView*E;
     _ZT[VIST]N9gui_forms18PropertyDescriptor*E;
@@ -13664,6 +13729,8 @@
     _ZT[VIST]N9gui_forms18TabSelectionChange*E;
     _ZT[VIST]N9gui_forms18TaskDialogExpander*E;
     _ZT[VIST]N9gui_forms18TextMaskCountUsage*E;
+    _ZT[VIST]N9gui_forms18TextMaskFontSource*E;
+    _ZT[VIST]N9gui_forms18TextMaskWakeTarget*E;
     _ZT[VIST]N9gui_forms18ThemeAccentSeeding*E;
     _ZT[VIST]N9gui_forms18ThemeCompileResult*E;
     _ZT[VIST]N9gui_forms18ThemeDepthLayerRow*E;
@@ -14007,7 +14074,6 @@
     _ZT[VIST]N9gui_forms22OffscreenRasterOptions*E;
     _ZT[VIST]N9gui_forms22PageContextMenuRequest*E;
     _ZT[VIST]N9gui_forms22PaintGroupMaskGradient*E;
-    _ZT[VIST]N9gui_forms18TextMaskWakeTarget*E;
     _ZT[VIST]N9gui_forms22PresentationExtensions*E;
     _ZT[VIST]N9gui_forms22PropertyCollectionData*E;
     _ZT[VIST]N9gui_forms22PropertyEditorRegistry*E;
@@ -14348,12 +14414,17 @@
     _ZT[VIST]N9gui_forms6detail18GeometryLayoutView*E;
     _ZT[VIST]N9gui_forms6detail18ProcessMemoryScope*E;
     _ZT[VIST]N9gui_forms6detail18WindowHelpFallback*E;
+    _ZT[VIST]N9gui_forms6detail18environment_detail15DiagnosticWords*E;
+    _ZT[VIST]N9gui_forms6detail18environment_detail8Snapshot*E;
+    _ZT[VIST]N9gui_forms6detail18environment_detail9ReadValue*E;
     _ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E;
     _ZT[VIST]N9gui_forms6detail19PositiveFiniteScale*E;
+    _ZT[VIST]N9gui_forms6detail19VariableDeclaration*E;
     _ZT[VIST]N9gui_forms6detail20ControlSemanticFacts*E;
     _ZT[VIST]N9gui_forms6detail20ControlStorageAccess*E;
     _ZT[VIST]N9gui_forms6detail20RichTextSourceChange*E;
     _ZT[VIST]N9gui_forms6detail21ControlGeometryAccess*E;
+    _ZT[VIST]N9gui_forms6detail21DiagnosticDeclaration*E;
     _ZT[VIST]N9gui_forms6detail22PaintControlCheckpoint*E;
     _ZT[VIST]N9gui_forms6detail6Extent*E;
     _ZT[VIST]N9gui_forms6detail7DrawHot*E;
@@ -14376,6 +14447,7 @@
     _ZT[VIST]N9gui_forms6detail7tracker9OwnedSlot*E;
     _ZT[VIST]N9gui_forms6detail8GateSite*E;
     _ZT[VIST]N9gui_forms6detail9DrawEntry*E;
+    _ZT[VIST]N9gui_forms6detail9LiveValue*E;
     _ZT[VIST]N9gui_forms6detail9Revocable*E;
     _ZT[VIST]N9gui_forms7Binding*E;
     _ZT[VIST]N9gui_forms7Callout*E;
@@ -14931,6 +15003,7 @@
     _ZT[hvc]*9gui_forms13FlexItemCross*;
     _ZT[hvc]*9gui_forms13FlexItemInput*;
     _ZT[hvc]*9gui_forms13FlexItemStyle*;
+    _ZT[hvc]*9gui_forms13FormConverter*;
     _ZT[hvc]*9gui_forms13GeometryFacts*;
     _ZT[hvc]*9gui_forms13GeometryPoint*;
     _ZT[hvc]*9gui_forms13GlyphRunsView*;
@@ -15050,6 +15123,7 @@
     _ZT[hvc]*9gui_forms14FlexItemLayout*;
     _ZT[hvc]*9gui_forms14FlexItemResult*;
     _ZT[hvc]*9gui_forms14FontFamilyFace*;
+    _ZT[hvc]*9gui_forms14FormConverters*;
     _ZT[hvc]*9gui_forms14FormMockupText*;
     _ZT[hvc]*9gui_forms14FractionFactor*;
     _ZT[hvc]*9gui_forms14FrameBatchItem*;
@@ -15335,7 +15409,6 @@
     _ZT[hvc]*9gui_forms16DragFileListData*;
     _ZT[hvc]*9gui_forms16DragTrackerFrame*;
     _ZT[hvc]*9gui_forms16EffectInputEvent*;
-    _ZT[hvc]*9gui_forms16TextMaskFontBank*;
     _ZT[hvc]*9gui_forms16EngineExpression*;
     _ZT[hvc]*9gui_forms16EnginePartRecord*;
     _ZT[hvc]*9gui_forms16ExpressionLimits*;
@@ -15428,6 +15501,7 @@
     _ZT[hvc]*9gui_forms16TaskDialogButton*;
     _ZT[hvc]*9gui_forms16TaskDialogResult*;
     _ZT[hvc]*9gui_forms16TextClassFactors*;
+    _ZT[hvc]*9gui_forms16TextMaskFontBank*;
     _ZT[hvc]*9gui_forms16ThemeCommandLine*;
     _ZT[hvc]*9gui_forms16ThemePackageFile*;
     _ZT[hvc]*9gui_forms16ThemeRelationRow*;
@@ -15503,6 +15577,7 @@
     _ZT[hvc]*9gui_forms17InlineStyleResult*;
     _ZT[hvc]*9gui_forms17KeyPressEventArgs*;
     _ZT[hvc]*9gui_forms17LaidTextSelection*;
+    _ZT[hvc]*9gui_forms17LengthExpressions*;
     _ZT[hvc]*9gui_forms17LentImageVariants*;
     _ZT[hvc]*9gui_forms17LinkRouterOptions*;
     _ZT[hvc]*9gui_forms17ListViewItemCheck*;
@@ -15646,6 +15721,7 @@
     _ZT[hvc]*9gui_forms18HostTrayIconResult*;
     _ZT[hvc]*9gui_forms18HostTrayMenuResult*;
     _ZT[hvc]*9gui_forms18HostWindowAtResult*;
+    _ZT[hvc]*9gui_forms18KeptClipMaskCounts*;
     _ZT[hvc]*9gui_forms18KeyboardNavigation*;
     _ZT[hvc]*9gui_forms18LayoutAuditOptions*;
     _ZT[hvc]*9gui_forms18ListViewItemSource*;
@@ -15672,7 +15748,6 @@
     _ZT[hvc]*9gui_forms18PartRasterInterior*;
     _ZT[hvc]*9gui_forms18PieSliceActivation*;
     _ZT[hvc]*9gui_forms18PlotAnnotationItem*;
-    _ZT[hvc]*9gui_forms18TextMaskFontSource*;
     _ZT[hvc]*9gui_forms18PrimitiveSlicePlan*;
     _ZT[hvc]*9gui_forms18ProgressStripeView*;
     _ZT[hvc]*9gui_forms18PropertyDescriptor*;
@@ -15698,6 +15773,8 @@
     _ZT[hvc]*9gui_forms18TabSelectionChange*;
     _ZT[hvc]*9gui_forms18TaskDialogExpander*;
     _ZT[hvc]*9gui_forms18TextMaskCountUsage*;
+    _ZT[hvc]*9gui_forms18TextMaskFontSource*;
+    _ZT[hvc]*9gui_forms18TextMaskWakeTarget*;
     _ZT[hvc]*9gui_forms18ThemeAccentSeeding*;
     _ZT[hvc]*9gui_forms18ThemeCompileResult*;
     _ZT[hvc]*9gui_forms18ThemeDepthLayerRow*;
@@ -16041,7 +16118,6 @@
     _ZT[hvc]*9gui_forms22OffscreenRasterOptions*;
     _ZT[hvc]*9gui_forms22PageContextMenuRequest*;
     _ZT[hvc]*9gui_forms22PaintGroupMaskGradient*;
-    _ZT[hvc]*9gui_forms18TextMaskWakeTarget*;
     _ZT[hvc]*9gui_forms22PresentationExtensions*;
     _ZT[hvc]*9gui_forms22PropertyCollectionData*;
     _ZT[hvc]*9gui_forms22PropertyEditorRegistry*;
@@ -16382,12 +16458,17 @@
     _ZT[hvc]*9gui_forms6detail18GeometryLayoutView*;
     _ZT[hvc]*9gui_forms6detail18ProcessMemoryScope*;
     _ZT[hvc]*9gui_forms6detail18WindowHelpFallback*;
+    _ZT[hvc]*9gui_forms6detail18environment_detail15DiagnosticWords*;
+    _ZT[hvc]*9gui_forms6detail18environment_detail8Snapshot*;
+    _ZT[hvc]*9gui_forms6detail18environment_detail9ReadValue*;
     _ZT[hvc]*9gui_forms6detail19NestedEmissionScope*;
     _ZT[hvc]*9gui_forms6detail19PositiveFiniteScale*;
+    _ZT[hvc]*9gui_forms6detail19VariableDeclaration*;
     _ZT[hvc]*9gui_forms6detail20ControlSemanticFacts*;
     _ZT[hvc]*9gui_forms6detail20ControlStorageAccess*;
     _ZT[hvc]*9gui_forms6detail20RichTextSourceChange*;
     _ZT[hvc]*9gui_forms6detail21ControlGeometryAccess*;
+    _ZT[hvc]*9gui_forms6detail21DiagnosticDeclaration*;
     _ZT[hvc]*9gui_forms6detail22PaintControlCheckpoint*;
     _ZT[hvc]*9gui_forms6detail6Extent*;
     _ZT[hvc]*9gui_forms6detail7DrawHot*;
@@ -16410,6 +16491,7 @@
     _ZT[hvc]*9gui_forms6detail7tracker9OwnedSlot*;
     _ZT[hvc]*9gui_forms6detail8GateSite*;
     _ZT[hvc]*9gui_forms6detail9DrawEntry*;
+    _ZT[hvc]*9gui_forms6detail9LiveValue*;
     _ZT[hvc]*9gui_forms6detail9Revocable*;
     _ZT[hvc]*9gui_forms7Binding*;
     _ZT[hvc]*9gui_forms7Callout*;
@@ -16965,6 +17047,7 @@
     _ZZN9gui_forms13FlexItemCross*;
     _ZZN9gui_forms13FlexItemInput*;
     _ZZN9gui_forms13FlexItemStyle*;
+    _ZZN9gui_forms13FormConverter*;
     _ZZN9gui_forms13GeometryFacts*;
     _ZZN9gui_forms13GeometryPoint*;
     _ZZN9gui_forms13GlyphRunsView*;
@@ -17084,6 +17167,7 @@
     _ZZN9gui_forms14FlexItemLayout*;
     _ZZN9gui_forms14FlexItemResult*;
     _ZZN9gui_forms14FontFamilyFace*;
+    _ZZN9gui_forms14FormConverters*;
     _ZZN9gui_forms14FormMockupText*;
     _ZZN9gui_forms14FractionFactor*;
     _ZZN9gui_forms14FrameBatchItem*;
@@ -17369,7 +17453,6 @@
     _ZZN9gui_forms16DragFileListData*;
     _ZZN9gui_forms16DragTrackerFrame*;
     _ZZN9gui_forms16EffectInputEvent*;
-    _ZZN9gui_forms16TextMaskFontBank*;
     _ZZN9gui_forms16EngineExpression*;
     _ZZN9gui_forms16EnginePartRecord*;
     _ZZN9gui_forms16ExpressionLimits*;
@@ -17462,6 +17545,7 @@
     _ZZN9gui_forms16TaskDialogButton*;
     _ZZN9gui_forms16TaskDialogResult*;
     _ZZN9gui_forms16TextClassFactors*;
+    _ZZN9gui_forms16TextMaskFontBank*;
     _ZZN9gui_forms16ThemeCommandLine*;
     _ZZN9gui_forms16ThemePackageFile*;
     _ZZN9gui_forms16ThemeRelationRow*;
@@ -17537,6 +17621,7 @@
     _ZZN9gui_forms17InlineStyleResult*;
     _ZZN9gui_forms17KeyPressEventArgs*;
     _ZZN9gui_forms17LaidTextSelection*;
+    _ZZN9gui_forms17LengthExpressions*;
     _ZZN9gui_forms17LentImageVariants*;
     _ZZN9gui_forms17LinkRouterOptions*;
     _ZZN9gui_forms17ListViewItemCheck*;
@@ -17680,6 +17765,7 @@
     _ZZN9gui_forms18HostTrayIconResult*;
     _ZZN9gui_forms18HostTrayMenuResult*;
     _ZZN9gui_forms18HostWindowAtResult*;
+    _ZZN9gui_forms18KeptClipMaskCounts*;
     _ZZN9gui_forms18KeyboardNavigation*;
     _ZZN9gui_forms18LayoutAuditOptions*;
     _ZZN9gui_forms18ListViewItemSource*;
@@ -17706,7 +17792,6 @@
     _ZZN9gui_forms18PartRasterInterior*;
     _ZZN9gui_forms18PieSliceActivation*;
     _ZZN9gui_forms18PlotAnnotationItem*;
-    _ZZN9gui_forms18TextMaskFontSource*;
     _ZZN9gui_forms18PrimitiveSlicePlan*;
     _ZZN9gui_forms18ProgressStripeView*;
     _ZZN9gui_forms18PropertyDescriptor*;
@@ -17732,6 +17817,8 @@
     _ZZN9gui_forms18TabSelectionChange*;
     _ZZN9gui_forms18TaskDialogExpander*;
     _ZZN9gui_forms18TextMaskCountUsage*;
+    _ZZN9gui_forms18TextMaskFontSource*;
+    _ZZN9gui_forms18TextMaskWakeTarget*;
     _ZZN9gui_forms18ThemeAccentSeeding*;
     _ZZN9gui_forms18ThemeCompileResult*;
     _ZZN9gui_forms18ThemeDepthLayerRow*;
@@ -18075,7 +18162,6 @@
     _ZZN9gui_forms22OffscreenRasterOptions*;
     _ZZN9gui_forms22PageContextMenuRequest*;
     _ZZN9gui_forms22PaintGroupMaskGradient*;
-    _ZZN9gui_forms18TextMaskWakeTarget*;
     _ZZN9gui_forms22PresentationExtensions*;
     _ZZN9gui_forms22PropertyCollectionData*;
     _ZZN9gui_forms22PropertyEditorRegistry*;
@@ -18416,12 +18502,17 @@
     _ZZN9gui_forms6detail18GeometryLayoutView*;
     _ZZN9gui_forms6detail18ProcessMemoryScope*;
     _ZZN9gui_forms6detail18WindowHelpFallback*;
+    _ZZN9gui_forms6detail18environment_detail15DiagnosticWords*;
+    _ZZN9gui_forms6detail18environment_detail8Snapshot*;
+    _ZZN9gui_forms6detail18environment_detail9ReadValue*;
     _ZZN9gui_forms6detail19NestedEmissionScope*;
     _ZZN9gui_forms6detail19PositiveFiniteScale*;
+    _ZZN9gui_forms6detail19VariableDeclaration*;
     _ZZN9gui_forms6detail20ControlSemanticFacts*;
     _ZZN9gui_forms6detail20ControlStorageAccess*;
     _ZZN9gui_forms6detail20RichTextSourceChange*;
     _ZZN9gui_forms6detail21ControlGeometryAccess*;
+    _ZZN9gui_forms6detail21DiagnosticDeclaration*;
     _ZZN9gui_forms6detail22PaintControlCheckpoint*;
     _ZZN9gui_forms6detail6Extent*;
     _ZZN9gui_forms6detail7DrawHot*;
@@ -18444,6 +18535,7 @@
     _ZZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZZN9gui_forms6detail8GateSite*;
     _ZZN9gui_forms6detail9DrawEntry*;
+    _ZZN9gui_forms6detail9LiveValue*;
     _ZZN9gui_forms6detail9Revocable*;
     _ZZN9gui_forms7Binding*;
     _ZZN9gui_forms7Callout*;
@@ -18999,6 +19091,7 @@
     _ZZNK9gui_forms13FlexItemCross*;
     _ZZNK9gui_forms13FlexItemInput*;
     _ZZNK9gui_forms13FlexItemStyle*;
+    _ZZNK9gui_forms13FormConverter*;
     _ZZNK9gui_forms13GeometryFacts*;
     _ZZNK9gui_forms13GeometryPoint*;
     _ZZNK9gui_forms13GlyphRunsView*;
@@ -19118,6 +19211,7 @@
     _ZZNK9gui_forms14FlexItemLayout*;
     _ZZNK9gui_forms14FlexItemResult*;
     _ZZNK9gui_forms14FontFamilyFace*;
+    _ZZNK9gui_forms14FormConverters*;
     _ZZNK9gui_forms14FormMockupText*;
     _ZZNK9gui_forms14FractionFactor*;
     _ZZNK9gui_forms14FrameBatchItem*;
@@ -19403,7 +19497,6 @@
     _ZZNK9gui_forms16DragFileListData*;
     _ZZNK9gui_forms16DragTrackerFrame*;
     _ZZNK9gui_forms16EffectInputEvent*;
-    _ZZNK9gui_forms16TextMaskFontBank*;
     _ZZNK9gui_forms16EngineExpression*;
     _ZZNK9gui_forms16EnginePartRecord*;
     _ZZNK9gui_forms16ExpressionLimits*;
@@ -19496,6 +19589,7 @@
     _ZZNK9gui_forms16TaskDialogButton*;
     _ZZNK9gui_forms16TaskDialogResult*;
     _ZZNK9gui_forms16TextClassFactors*;
+    _ZZNK9gui_forms16TextMaskFontBank*;
     _ZZNK9gui_forms16ThemeCommandLine*;
     _ZZNK9gui_forms16ThemePackageFile*;
     _ZZNK9gui_forms16ThemeRelationRow*;
@@ -19571,6 +19665,7 @@
     _ZZNK9gui_forms17InlineStyleResult*;
     _ZZNK9gui_forms17KeyPressEventArgs*;
     _ZZNK9gui_forms17LaidTextSelection*;
+    _ZZNK9gui_forms17LengthExpressions*;
     _ZZNK9gui_forms17LentImageVariants*;
     _ZZNK9gui_forms17LinkRouterOptions*;
     _ZZNK9gui_forms17ListViewItemCheck*;
@@ -19714,6 +19809,7 @@
     _ZZNK9gui_forms18HostTrayIconResult*;
     _ZZNK9gui_forms18HostTrayMenuResult*;
     _ZZNK9gui_forms18HostWindowAtResult*;
+    _ZZNK9gui_forms18KeptClipMaskCounts*;
     _ZZNK9gui_forms18KeyboardNavigation*;
     _ZZNK9gui_forms18LayoutAuditOptions*;
     _ZZNK9gui_forms18ListViewItemSource*;
@@ -19740,7 +19836,6 @@
     _ZZNK9gui_forms18PartRasterInterior*;
     _ZZNK9gui_forms18PieSliceActivation*;
     _ZZNK9gui_forms18PlotAnnotationItem*;
-    _ZZNK9gui_forms18TextMaskFontSource*;
     _ZZNK9gui_forms18PrimitiveSlicePlan*;
     _ZZNK9gui_forms18ProgressStripeView*;
     _ZZNK9gui_forms18PropertyDescriptor*;
@@ -19766,6 +19861,8 @@
     _ZZNK9gui_forms18TabSelectionChange*;
     _ZZNK9gui_forms18TaskDialogExpander*;
     _ZZNK9gui_forms18TextMaskCountUsage*;
+    _ZZNK9gui_forms18TextMaskFontSource*;
+    _ZZNK9gui_forms18TextMaskWakeTarget*;
     _ZZNK9gui_forms18ThemeAccentSeeding*;
     _ZZNK9gui_forms18ThemeCompileResult*;
     _ZZNK9gui_forms18ThemeDepthLayerRow*;
@@ -20109,7 +20206,6 @@
     _ZZNK9gui_forms22OffscreenRasterOptions*;
     _ZZNK9gui_forms22PageContextMenuRequest*;
     _ZZNK9gui_forms22PaintGroupMaskGradient*;
-    _ZZNK9gui_forms18TextMaskWakeTarget*;
     _ZZNK9gui_forms22PresentationExtensions*;
     _ZZNK9gui_forms22PropertyCollectionData*;
     _ZZNK9gui_forms22PropertyEditorRegistry*;
@@ -20450,12 +20546,17 @@
     _ZZNK9gui_forms6detail18GeometryLayoutView*;
     _ZZNK9gui_forms6detail18ProcessMemoryScope*;
     _ZZNK9gui_forms6detail18WindowHelpFallback*;
+    _ZZNK9gui_forms6detail18environment_detail15DiagnosticWords*;
+    _ZZNK9gui_forms6detail18environment_detail8Snapshot*;
+    _ZZNK9gui_forms6detail18environment_detail9ReadValue*;
     _ZZNK9gui_forms6detail19NestedEmissionScope*;
     _ZZNK9gui_forms6detail19PositiveFiniteScale*;
+    _ZZNK9gui_forms6detail19VariableDeclaration*;
     _ZZNK9gui_forms6detail20ControlSemanticFacts*;
     _ZZNK9gui_forms6detail20ControlStorageAccess*;
     _ZZNK9gui_forms6detail20RichTextSourceChange*;
     _ZZNK9gui_forms6detail21ControlGeometryAccess*;
+    _ZZNK9gui_forms6detail21DiagnosticDeclaration*;
     _ZZNK9gui_forms6detail22PaintControlCheckpoint*;
     _ZZNK9gui_forms6detail6Extent*;
     _ZZNK9gui_forms6detail7DrawHot*;
@@ -20478,6 +20579,7 @@
     _ZZNK9gui_forms6detail7tracker9OwnedSlot*;
     _ZZNK9gui_forms6detail8GateSite*;
     _ZZNK9gui_forms6detail9DrawEntry*;
+    _ZZNK9gui_forms6detail9LiveValue*;
     _ZZNK9gui_forms6detail9Revocable*;
     _ZZNK9gui_forms7Binding*;
     _ZZNK9gui_forms7Callout*;

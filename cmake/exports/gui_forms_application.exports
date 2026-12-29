@@ -415,6 +415,7 @@ __ZGVZN9gui_forms13FlattenedPath*
 __ZGVZN9gui_forms13FlexItemCross*
 __ZGVZN9gui_forms13FlexItemInput*
 __ZGVZN9gui_forms13FlexItemStyle*
+__ZGVZN9gui_forms13FormConverter*
 __ZGVZN9gui_forms13GeometryFacts*
 __ZGVZN9gui_forms13GeometryPoint*
 __ZGVZN9gui_forms13GlyphRunsView*
@@ -534,6 +535,7 @@ __ZGVZN9gui_forms14EffectRegistry*
 __ZGVZN9gui_forms14FlexItemLayout*
 __ZGVZN9gui_forms14FlexItemResult*
 __ZGVZN9gui_forms14FontFamilyFace*
+__ZGVZN9gui_forms14FormConverters*
 __ZGVZN9gui_forms14FormMockupText*
 __ZGVZN9gui_forms14FractionFactor*
 __ZGVZN9gui_forms14FrameBatchItem*
@@ -819,7 +821,6 @@ __ZGVZN9gui_forms16DocumentViewport*
 __ZGVZN9gui_forms16DragFileListData*
 __ZGVZN9gui_forms16DragTrackerFrame*
 __ZGVZN9gui_forms16EffectInputEvent*
-__ZGVZN9gui_forms16TextMaskFontBank*
 __ZGVZN9gui_forms16EngineExpression*
 __ZGVZN9gui_forms16EnginePartRecord*
 __ZGVZN9gui_forms16ExpressionLimits*
@@ -912,6 +913,7 @@ __ZGVZN9gui_forms16TableLayoutStyle*
 __ZGVZN9gui_forms16TaskDialogButton*
 __ZGVZN9gui_forms16TaskDialogResult*
 __ZGVZN9gui_forms16TextClassFactors*
+__ZGVZN9gui_forms16TextMaskFontBank*
 __ZGVZN9gui_forms16ThemeCommandLine*
 __ZGVZN9gui_forms16ThemePackageFile*
 __ZGVZN9gui_forms16ThemeRelationRow*
@@ -987,6 +989,7 @@ __ZGVZN9gui_forms17ImageResourceView*
 __ZGVZN9gui_forms17InlineStyleResult*
 __ZGVZN9gui_forms17KeyPressEventArgs*
 __ZGVZN9gui_forms17LaidTextSelection*
+__ZGVZN9gui_forms17LengthExpressions*
 __ZGVZN9gui_forms17LentImageVariants*
 __ZGVZN9gui_forms17LinkRouterOptions*
 __ZGVZN9gui_forms17ListViewItemCheck*
@@ -1130,6 +1133,7 @@ __ZGVZN9gui_forms18HostPrintersResult*
 __ZGVZN9gui_forms18HostTrayIconResult*
 __ZGVZN9gui_forms18HostTrayMenuResult*
 __ZGVZN9gui_forms18HostWindowAtResult*
+__ZGVZN9gui_forms18KeptClipMaskCounts*
 __ZGVZN9gui_forms18KeyboardNavigation*
 __ZGVZN9gui_forms18LayoutAuditOptions*
 __ZGVZN9gui_forms18ListViewItemSource*
@@ -1156,7 +1160,6 @@ __ZGVZN9gui_forms18PartGeometryBuffer*
 __ZGVZN9gui_forms18PartRasterInterior*
 __ZGVZN9gui_forms18PieSliceActivation*
 __ZGVZN9gui_forms18PlotAnnotationItem*
-__ZGVZN9gui_forms18TextMaskFontSource*
 __ZGVZN9gui_forms18PrimitiveSlicePlan*
 __ZGVZN9gui_forms18ProgressStripeView*
 __ZGVZN9gui_forms18PropertyDescriptor*
@@ -1182,6 +1185,8 @@ __ZGVZN9gui_forms18SplashscreenResult*
 __ZGVZN9gui_forms18TabSelectionChange*
 __ZGVZN9gui_forms18TaskDialogExpander*
 __ZGVZN9gui_forms18TextMaskCountUsage*
+__ZGVZN9gui_forms18TextMaskFontSource*
+__ZGVZN9gui_forms18TextMaskWakeTarget*
 __ZGVZN9gui_forms18ThemeAccentSeeding*
 __ZGVZN9gui_forms18ThemeCompileResult*
 __ZGVZN9gui_forms18ThemeDepthLayerRow*
@@ -1525,7 +1530,6 @@ __ZGVZN9gui_forms22ObjectDetailsPaintWork*
 __ZGVZN9gui_forms22OffscreenRasterOptions*
 __ZGVZN9gui_forms22PageContextMenuRequest*
 __ZGVZN9gui_forms22PaintGroupMaskGradient*
-__ZGVZN9gui_forms18TextMaskWakeTarget*
 __ZGVZN9gui_forms22PresentationExtensions*
 __ZGVZN9gui_forms22PropertyCollectionData*
 __ZGVZN9gui_forms22PropertyEditorRegistry*
@@ -1866,12 +1870,17 @@ __ZGVZN9gui_forms6detail17RecordingServices*
 __ZGVZN9gui_forms6detail18GeometryLayoutView*
 __ZGVZN9gui_forms6detail18ProcessMemoryScope*
 __ZGVZN9gui_forms6detail18WindowHelpFallback*
+__ZGVZN9gui_forms6detail18environment_detail15DiagnosticWords*
+__ZGVZN9gui_forms6detail18environment_detail8Snapshot*
+__ZGVZN9gui_forms6detail18environment_detail9ReadValue*
 __ZGVZN9gui_forms6detail19NestedEmissionScope*
 __ZGVZN9gui_forms6detail19PositiveFiniteScale*
+__ZGVZN9gui_forms6detail19VariableDeclaration*
 __ZGVZN9gui_forms6detail20ControlSemanticFacts*
 __ZGVZN9gui_forms6detail20ControlStorageAccess*
 __ZGVZN9gui_forms6detail20RichTextSourceChange*
 __ZGVZN9gui_forms6detail21ControlGeometryAccess*
+__ZGVZN9gui_forms6detail21DiagnosticDeclaration*
 __ZGVZN9gui_forms6detail22PaintControlCheckpoint*
 __ZGVZN9gui_forms6detail6Extent*
 __ZGVZN9gui_forms6detail7DrawHot*
@@ -1894,6 +1903,7 @@ __ZGVZN9gui_forms6detail7tracker7Segment*
 __ZGVZN9gui_forms6detail7tracker9OwnedSlot*
 __ZGVZN9gui_forms6detail8GateSite*
 __ZGVZN9gui_forms6detail9DrawEntry*
+__ZGVZN9gui_forms6detail9LiveValue*
 __ZGVZN9gui_forms6detail9Revocable*
 __ZGVZN9gui_forms7Binding*
 __ZGVZN9gui_forms7Callout*
@@ -2449,6 +2459,7 @@ __ZGVZNK9gui_forms13FlattenedPath*
 __ZGVZNK9gui_forms13FlexItemCross*
 __ZGVZNK9gui_forms13FlexItemInput*
 __ZGVZNK9gui_forms13FlexItemStyle*
+__ZGVZNK9gui_forms13FormConverter*
 __ZGVZNK9gui_forms13GeometryFacts*
 __ZGVZNK9gui_forms13GeometryPoint*
 __ZGVZNK9gui_forms13GlyphRunsView*
@@ -2568,6 +2579,7 @@ __ZGVZNK9gui_forms14EffectRegistry*
 __ZGVZNK9gui_forms14FlexItemLayout*
 __ZGVZNK9gui_forms14FlexItemResult*
 __ZGVZNK9gui_forms14FontFamilyFace*
+__ZGVZNK9gui_forms14FormConverters*
 __ZGVZNK9gui_forms14FormMockupText*
 __ZGVZNK9gui_forms14FractionFactor*
 __ZGVZNK9gui_forms14FrameBatchItem*
@@ -2853,7 +2865,6 @@ __ZGVZNK9gui_forms16DocumentViewport*
 __ZGVZNK9gui_forms16DragFileListData*
 __ZGVZNK9gui_forms16DragTrackerFrame*
 __ZGVZNK9gui_forms16EffectInputEvent*
-__ZGVZNK9gui_forms16TextMaskFontBank*
 __ZGVZNK9gui_forms16EngineExpression*
 __ZGVZNK9gui_forms16EnginePartRecord*
 __ZGVZNK9gui_forms16ExpressionLimits*
@@ -2946,6 +2957,7 @@ __ZGVZNK9gui_forms16TableLayoutStyle*
 __ZGVZNK9gui_forms16TaskDialogButton*
 __ZGVZNK9gui_forms16TaskDialogResult*
 __ZGVZNK9gui_forms16TextClassFactors*
+__ZGVZNK9gui_forms16TextMaskFontBank*
 __ZGVZNK9gui_forms16ThemeCommandLine*
 __ZGVZNK9gui_forms16ThemePackageFile*
 __ZGVZNK9gui_forms16ThemeRelationRow*
@@ -3021,6 +3033,7 @@ __ZGVZNK9gui_forms17ImageResourceView*
 __ZGVZNK9gui_forms17InlineStyleResult*
 __ZGVZNK9gui_forms17KeyPressEventArgs*
 __ZGVZNK9gui_forms17LaidTextSelection*
+__ZGVZNK9gui_forms17LengthExpressions*
 __ZGVZNK9gui_forms17LentImageVariants*
 __ZGVZNK9gui_forms17LinkRouterOptions*
 __ZGVZNK9gui_forms17ListViewItemCheck*
@@ -3164,6 +3177,7 @@ __ZGVZNK9gui_forms18HostPrintersResult*
 __ZGVZNK9gui_forms18HostTrayIconResult*
 __ZGVZNK9gui_forms18HostTrayMenuResult*
 __ZGVZNK9gui_forms18HostWindowAtResult*
+__ZGVZNK9gui_forms18KeptClipMaskCounts*
 __ZGVZNK9gui_forms18KeyboardNavigation*
 __ZGVZNK9gui_forms18LayoutAuditOptions*
 __ZGVZNK9gui_forms18ListViewItemSource*
@@ -3190,7 +3204,6 @@ __ZGVZNK9gui_forms18PartGeometryBuffer*
 __ZGVZNK9gui_forms18PartRasterInterior*
 __ZGVZNK9gui_forms18PieSliceActivation*
 __ZGVZNK9gui_forms18PlotAnnotationItem*
-__ZGVZNK9gui_forms18TextMaskFontSource*
 __ZGVZNK9gui_forms18PrimitiveSlicePlan*
 __ZGVZNK9gui_forms18ProgressStripeView*
 __ZGVZNK9gui_forms18PropertyDescriptor*
@@ -3216,6 +3229,8 @@ __ZGVZNK9gui_forms18SplashscreenResult*
 __ZGVZNK9gui_forms18TabSelectionChange*
 __ZGVZNK9gui_forms18TaskDialogExpander*
 __ZGVZNK9gui_forms18TextMaskCountUsage*
+__ZGVZNK9gui_forms18TextMaskFontSource*
+__ZGVZNK9gui_forms18TextMaskWakeTarget*
 __ZGVZNK9gui_forms18ThemeAccentSeeding*
 __ZGVZNK9gui_forms18ThemeCompileResult*
 __ZGVZNK9gui_forms18ThemeDepthLayerRow*
@@ -3559,7 +3574,6 @@ __ZGVZNK9gui_forms22ObjectDetailsPaintWork*
 __ZGVZNK9gui_forms22OffscreenRasterOptions*
 __ZGVZNK9gui_forms22PageContextMenuRequest*
 __ZGVZNK9gui_forms22PaintGroupMaskGradient*
-__ZGVZNK9gui_forms18TextMaskWakeTarget*
 __ZGVZNK9gui_forms22PresentationExtensions*
 __ZGVZNK9gui_forms22PropertyCollectionData*
 __ZGVZNK9gui_forms22PropertyEditorRegistry*
@@ -3900,12 +3914,17 @@ __ZGVZNK9gui_forms6detail17RecordingServices*
 __ZGVZNK9gui_forms6detail18GeometryLayoutView*
 __ZGVZNK9gui_forms6detail18ProcessMemoryScope*
 __ZGVZNK9gui_forms6detail18WindowHelpFallback*
+__ZGVZNK9gui_forms6detail18environment_detail15DiagnosticWords*
+__ZGVZNK9gui_forms6detail18environment_detail8Snapshot*
+__ZGVZNK9gui_forms6detail18environment_detail9ReadValue*
 __ZGVZNK9gui_forms6detail19NestedEmissionScope*
 __ZGVZNK9gui_forms6detail19PositiveFiniteScale*
+__ZGVZNK9gui_forms6detail19VariableDeclaration*
 __ZGVZNK9gui_forms6detail20ControlSemanticFacts*
 __ZGVZNK9gui_forms6detail20ControlStorageAccess*
 __ZGVZNK9gui_forms6detail20RichTextSourceChange*
 __ZGVZNK9gui_forms6detail21ControlGeometryAccess*
+__ZGVZNK9gui_forms6detail21DiagnosticDeclaration*
 __ZGVZNK9gui_forms6detail22PaintControlCheckpoint*
 __ZGVZNK9gui_forms6detail6Extent*
 __ZGVZNK9gui_forms6detail7DrawHot*
@@ -3928,6 +3947,7 @@ __ZGVZNK9gui_forms6detail7tracker7Segment*
 __ZGVZNK9gui_forms6detail7tracker9OwnedSlot*
 __ZGVZNK9gui_forms6detail8GateSite*
 __ZGVZNK9gui_forms6detail9DrawEntry*
+__ZGVZNK9gui_forms6detail9LiveValue*
 __ZGVZNK9gui_forms6detail9Revocable*
 __ZGVZNK9gui_forms7Binding*
 __ZGVZNK9gui_forms7Callout*
@@ -4635,6 +4655,8 @@ __ZN9gui_forms12TreeListView*
 __ZN9gui_forms12TreeViewItem*
 __ZN9gui_forms12WindowChrome*
 __ZN9gui_forms12XmlAttribute*
+__ZN9gui_forms12adopt_lengthB*
+__ZN9gui_forms12adopt_lengthE*
 __ZN9gui_forms12apply_easingB*
 __ZN9gui_forms12apply_easingE*
 __ZN9gui_forms12audit_layoutB*
@@ -4704,6 +4726,8 @@ __ZN9gui_forms12scene_pannedB*
 __ZN9gui_forms12scene_pannedE*
 __ZN9gui_forms12seat_shadowsB*
 __ZN9gui_forms12seat_shadowsE*
+__ZN9gui_forms12share_lengthB*
+__ZN9gui_forms12share_lengthE*
 __ZN9gui_forms12text_role_emB*
 __ZN9gui_forms12text_role_emE*
 __ZN9gui_forms12validate_pngB*
@@ -4747,6 +4771,7 @@ __ZN9gui_forms13FlattenedPath*
 __ZN9gui_forms13FlexItemCross*
 __ZN9gui_forms13FlexItemInput*
 __ZN9gui_forms13FlexItemStyle*
+__ZN9gui_forms13FormConverter*
 __ZN9gui_forms13GeometryFacts*
 __ZN9gui_forms13GeometryPoint*
 __ZN9gui_forms13GlyphRunsView*
@@ -4898,6 +4923,7 @@ __ZN9gui_forms14EffectRegistry*
 __ZN9gui_forms14FlexItemLayout*
 __ZN9gui_forms14FlexItemResult*
 __ZN9gui_forms14FontFamilyFace*
+__ZN9gui_forms14FormConverters*
 __ZN9gui_forms14FormMockupText*
 __ZN9gui_forms14FractionFactor*
 __ZN9gui_forms14FrameBatchItem*
@@ -5331,7 +5357,6 @@ __ZN9gui_forms16DocumentViewport*
 __ZN9gui_forms16DragFileListData*
 __ZN9gui_forms16DragTrackerFrame*
 __ZN9gui_forms16EffectInputEvent*
-__ZN9gui_forms16TextMaskFontBank*
 __ZN9gui_forms16EngineExpression*
 __ZN9gui_forms16EnginePartRecord*
 __ZN9gui_forms16ExpressionLimits*
@@ -5424,6 +5449,7 @@ __ZN9gui_forms16TableLayoutStyle*
 __ZN9gui_forms16TaskDialogButton*
 __ZN9gui_forms16TaskDialogResult*
 __ZN9gui_forms16TextClassFactors*
+__ZN9gui_forms16TextMaskFontBank*
 __ZN9gui_forms16ThemeCommandLine*
 __ZN9gui_forms16ThemePackageFile*
 __ZN9gui_forms16ThemeRelationRow*
@@ -5603,6 +5629,7 @@ __ZN9gui_forms17ImageResourceView*
 __ZN9gui_forms17InlineStyleResult*
 __ZN9gui_forms17KeyPressEventArgs*
 __ZN9gui_forms17LaidTextSelection*
+__ZN9gui_forms17LengthExpressions*
 __ZN9gui_forms17LentImageVariants*
 __ZN9gui_forms17LinkRouterOptions*
 __ZN9gui_forms17ListViewItemCheck*
@@ -5862,6 +5889,7 @@ __ZN9gui_forms18HostPrintersResult*
 __ZN9gui_forms18HostTrayIconResult*
 __ZN9gui_forms18HostTrayMenuResult*
 __ZN9gui_forms18HostWindowAtResult*
+__ZN9gui_forms18KeptClipMaskCounts*
 __ZN9gui_forms18KeyboardNavigation*
 __ZN9gui_forms18LayoutAuditOptions*
 __ZN9gui_forms18ListViewItemSource*
@@ -5888,7 +5916,6 @@ __ZN9gui_forms18PartGeometryBuffer*
 __ZN9gui_forms18PartRasterInterior*
 __ZN9gui_forms18PieSliceActivation*
 __ZN9gui_forms18PlotAnnotationItem*
-__ZN9gui_forms18TextMaskFontSource*
 __ZN9gui_forms18PrimitiveSlicePlan*
 __ZN9gui_forms18ProgressStripeView*
 __ZN9gui_forms18PropertyDescriptor*
@@ -5914,6 +5941,8 @@ __ZN9gui_forms18SplashscreenResult*
 __ZN9gui_forms18TabSelectionChange*
 __ZN9gui_forms18TaskDialogExpander*
 __ZN9gui_forms18TextMaskCountUsage*
+__ZN9gui_forms18TextMaskFontSource*
+__ZN9gui_forms18TextMaskWakeTarget*
 __ZN9gui_forms18ThemeAccentSeeding*
 __ZN9gui_forms18ThemeCompileResult*
 __ZN9gui_forms18ThemeDepthLayerRow*
@@ -6234,6 +6263,8 @@ __ZN9gui_forms19find_style_propertyB*
 __ZN9gui_forms19find_style_propertyE*
 __ZN9gui_forms19flatten_scene_cubicB*
 __ZN9gui_forms19flatten_scene_cubicE*
+__ZN9gui_forms19form_image_resourceB*
+__ZN9gui_forms19form_image_resourceE*
 __ZN9gui_forms19geometry_kind_namedB*
 __ZN9gui_forms19geometry_kind_namedE*
 __ZN9gui_forms19hatch_square_markedB*
@@ -6775,7 +6806,6 @@ __ZN9gui_forms22ObjectDetailsPaintWork*
 __ZN9gui_forms22OffscreenRasterOptions*
 __ZN9gui_forms22PageContextMenuRequest*
 __ZN9gui_forms22PaintGroupMaskGradient*
-__ZN9gui_forms18TextMaskWakeTarget*
 __ZN9gui_forms22PresentationExtensions*
 __ZN9gui_forms22PropertyCollectionData*
 __ZN9gui_forms22PropertyEditorRegistry*
@@ -7992,6 +8022,9 @@ __ZN9gui_forms6detail18copy_record_framesB*
 __ZN9gui_forms6detail18copy_record_framesE*
 __ZN9gui_forms6detail18destroy_frame_planB*
 __ZN9gui_forms6detail18destroy_frame_planE*
+__ZN9gui_forms6detail18environment_detail15DiagnosticWords*
+__ZN9gui_forms6detail18environment_detail8Snapshot*
+__ZN9gui_forms6detail18environment_detail9ReadValue*
 __ZN9gui_forms6detail18failure_statisticsB*
 __ZN9gui_forms6detail18failure_statisticsE*
 __ZN9gui_forms6detail18published_checkingB*
@@ -8004,8 +8037,13 @@ __ZN9gui_forms6detail18write_code_addressB*
 __ZN9gui_forms6detail18write_code_addressE*
 __ZN9gui_forms6detail19NestedEmissionScope*
 __ZN9gui_forms6detail19PositiveFiniteScale*
+__ZN9gui_forms6detail19VariableDeclaration*
+__ZN9gui_forms6detail19note_memory_refusedB*
+__ZN9gui_forms6detail19note_memory_refusedE*
 __ZN9gui_forms6detail19retained_presentingB*
 __ZN9gui_forms6detail19retained_presentingE*
+__ZN9gui_forms6detail19take_memory_refusedB*
+__ZN9gui_forms6detail19take_memory_refusedE*
 __ZN9gui_forms6detail20ControlSemanticFacts*
 __ZN9gui_forms6detail20ControlStorageAccess*
 __ZN9gui_forms6detail20RichTextSourceChange*
@@ -8020,6 +8058,7 @@ __ZN9gui_forms6detail20fail_fast_classifierE*
 __ZN9gui_forms6detail20property_write_epochB*
 __ZN9gui_forms6detail20property_write_epochE*
 __ZN9gui_forms6detail21ControlGeometryAccess*
+__ZN9gui_forms6detail21DiagnosticDeclaration*
 __ZN9gui_forms6detail21premultiplied_channelB*
 __ZN9gui_forms6detail21premultiplied_channelE*
 __ZN9gui_forms6detail21recording_services_ofB*
@@ -8073,6 +8112,8 @@ __ZN9gui_forms6detail25ensure_fail_fast_reporterB*
 __ZN9gui_forms6detail25ensure_fail_fast_reporterE*
 __ZN9gui_forms6detail25teardown_reserve_capacityB*
 __ZN9gui_forms6detail25teardown_reserve_capacityE*
+__ZN9gui_forms6detail26fail_fast_nested_emissionsB*
+__ZN9gui_forms6detail26fail_fast_nested_emissionsE*
 __ZN9gui_forms6detail27count_parked_frames_droppedB*
 __ZN9gui_forms6detail27count_parked_frames_droppedE*
 __ZN9gui_forms6detail27destroy_picture_decode_holdB*
@@ -8114,6 +8155,7 @@ __ZN9gui_forms6detail7tracker7Segment*
 __ZN9gui_forms6detail7tracker9OwnedSlot*
 __ZN9gui_forms6detail8GateSite*
 __ZN9gui_forms6detail9DrawEntry*
+__ZN9gui_forms6detail9LiveValue*
 __ZN9gui_forms6detail9Revocable*
 __ZN9gui_forms6sha256B*
 __ZN9gui_forms6sha256E*
@@ -8827,6 +8869,7 @@ __ZNK[RO]9gui_forms13FlattenedPath*
 __ZNK[RO]9gui_forms13FlexItemCross*
 __ZNK[RO]9gui_forms13FlexItemInput*
 __ZNK[RO]9gui_forms13FlexItemStyle*
+__ZNK[RO]9gui_forms13FormConverter*
 __ZNK[RO]9gui_forms13GeometryFacts*
 __ZNK[RO]9gui_forms13GeometryPoint*
 __ZNK[RO]9gui_forms13GlyphRunsView*
@@ -8946,6 +8989,7 @@ __ZNK[RO]9gui_forms14EffectRegistry*
 __ZNK[RO]9gui_forms14FlexItemLayout*
 __ZNK[RO]9gui_forms14FlexItemResult*
 __ZNK[RO]9gui_forms14FontFamilyFace*
+__ZNK[RO]9gui_forms14FormConverters*
 __ZNK[RO]9gui_forms14FormMockupText*
 __ZNK[RO]9gui_forms14FractionFactor*
 __ZNK[RO]9gui_forms14FrameBatchItem*
@@ -9231,7 +9275,6 @@ __ZNK[RO]9gui_forms16DocumentViewport*
 __ZNK[RO]9gui_forms16DragFileListData*
 __ZNK[RO]9gui_forms16DragTrackerFrame*
 __ZNK[RO]9gui_forms16EffectInputEvent*
-__ZNK[RO]9gui_forms16TextMaskFontBank*
 __ZNK[RO]9gui_forms16EngineExpression*
 __ZNK[RO]9gui_forms16EnginePartRecord*
 __ZNK[RO]9gui_forms16ExpressionLimits*
@@ -9324,6 +9367,7 @@ __ZNK[RO]9gui_forms16TableLayoutStyle*
 __ZNK[RO]9gui_forms16TaskDialogButton*
 __ZNK[RO]9gui_forms16TaskDialogResult*
 __ZNK[RO]9gui_forms16TextClassFactors*
+__ZNK[RO]9gui_forms16TextMaskFontBank*
 __ZNK[RO]9gui_forms16ThemeCommandLine*
 __ZNK[RO]9gui_forms16ThemePackageFile*
 __ZNK[RO]9gui_forms16ThemeRelationRow*
@@ -9399,6 +9443,7 @@ __ZNK[RO]9gui_forms17ImageResourceView*
 __ZNK[RO]9gui_forms17InlineStyleResult*
 __ZNK[RO]9gui_forms17KeyPressEventArgs*
 __ZNK[RO]9gui_forms17LaidTextSelection*
+__ZNK[RO]9gui_forms17LengthExpressions*
 __ZNK[RO]9gui_forms17LentImageVariants*
 __ZNK[RO]9gui_forms17LinkRouterOptions*
 __ZNK[RO]9gui_forms17ListViewItemCheck*
@@ -9542,6 +9587,7 @@ __ZNK[RO]9gui_forms18HostPrintersResult*
 __ZNK[RO]9gui_forms18HostTrayIconResult*
 __ZNK[RO]9gui_forms18HostTrayMenuResult*
 __ZNK[RO]9gui_forms18HostWindowAtResult*
+__ZNK[RO]9gui_forms18KeptClipMaskCounts*
 __ZNK[RO]9gui_forms18KeyboardNavigation*
 __ZNK[RO]9gui_forms18LayoutAuditOptions*
 __ZNK[RO]9gui_forms18ListViewItemSource*
@@ -9568,7 +9614,6 @@ __ZNK[RO]9gui_forms18PartGeometryBuffer*
 __ZNK[RO]9gui_forms18PartRasterInterior*
 __ZNK[RO]9gui_forms18PieSliceActivation*
 __ZNK[RO]9gui_forms18PlotAnnotationItem*
-__ZNK[RO]9gui_forms18TextMaskFontSource*
 __ZNK[RO]9gui_forms18PrimitiveSlicePlan*
 __ZNK[RO]9gui_forms18ProgressStripeView*
 __ZNK[RO]9gui_forms18PropertyDescriptor*
@@ -9594,6 +9639,8 @@ __ZNK[RO]9gui_forms18SplashscreenResult*
 __ZNK[RO]9gui_forms18TabSelectionChange*
 __ZNK[RO]9gui_forms18TaskDialogExpander*
 __ZNK[RO]9gui_forms18TextMaskCountUsage*
+__ZNK[RO]9gui_forms18TextMaskFontSource*
+__ZNK[RO]9gui_forms18TextMaskWakeTarget*
 __ZNK[RO]9gui_forms18ThemeAccentSeeding*
 __ZNK[RO]9gui_forms18ThemeCompileResult*
 __ZNK[RO]9gui_forms18ThemeDepthLayerRow*
@@ -9937,7 +9984,6 @@ __ZNK[RO]9gui_forms22ObjectDetailsPaintWork*
 __ZNK[RO]9gui_forms22OffscreenRasterOptions*
 __ZNK[RO]9gui_forms22PageContextMenuRequest*
 __ZNK[RO]9gui_forms22PaintGroupMaskGradient*
-__ZNK[RO]9gui_forms18TextMaskWakeTarget*
 __ZNK[RO]9gui_forms22PresentationExtensions*
 __ZNK[RO]9gui_forms22PropertyCollectionData*
 __ZNK[RO]9gui_forms22PropertyEditorRegistry*
@@ -10278,12 +10324,17 @@ __ZNK[RO]9gui_forms6detail17RecordingServices*
 __ZNK[RO]9gui_forms6detail18GeometryLayoutView*
 __ZNK[RO]9gui_forms6detail18ProcessMemoryScope*
 __ZNK[RO]9gui_forms6detail18WindowHelpFallback*
+__ZNK[RO]9gui_forms6detail18environment_detail15DiagnosticWords*
+__ZNK[RO]9gui_forms6detail18environment_detail8Snapshot*
+__ZNK[RO]9gui_forms6detail18environment_detail9ReadValue*
 __ZNK[RO]9gui_forms6detail19NestedEmissionScope*
 __ZNK[RO]9gui_forms6detail19PositiveFiniteScale*
+__ZNK[RO]9gui_forms6detail19VariableDeclaration*
 __ZNK[RO]9gui_forms6detail20ControlSemanticFacts*
 __ZNK[RO]9gui_forms6detail20ControlStorageAccess*
 __ZNK[RO]9gui_forms6detail20RichTextSourceChange*
 __ZNK[RO]9gui_forms6detail21ControlGeometryAccess*
+__ZNK[RO]9gui_forms6detail21DiagnosticDeclaration*
 __ZNK[RO]9gui_forms6detail22PaintControlCheckpoint*
 __ZNK[RO]9gui_forms6detail6Extent*
 __ZNK[RO]9gui_forms6detail7DrawHot*
@@ -10306,6 +10357,7 @@ __ZNK[RO]9gui_forms6detail7tracker7Segment*
 __ZNK[RO]9gui_forms6detail7tracker9OwnedSlot*
 __ZNK[RO]9gui_forms6detail8GateSite*
 __ZNK[RO]9gui_forms6detail9DrawEntry*
+__ZNK[RO]9gui_forms6detail9LiveValue*
 __ZNK[RO]9gui_forms6detail9Revocable*
 __ZNK[RO]9gui_forms7Binding*
 __ZNK[RO]9gui_forms7Callout*
@@ -10861,6 +10913,7 @@ __ZN[KRO]9gui_forms13FlattenedPath*
 __ZN[KRO]9gui_forms13FlexItemCross*
 __ZN[KRO]9gui_forms13FlexItemInput*
 __ZN[KRO]9gui_forms13FlexItemStyle*
+__ZN[KRO]9gui_forms13FormConverter*
 __ZN[KRO]9gui_forms13GeometryFacts*
 __ZN[KRO]9gui_forms13GeometryPoint*
 __ZN[KRO]9gui_forms13GlyphRunsView*
@@ -10980,6 +11033,7 @@ __ZN[KRO]9gui_forms14EffectRegistry*
 __ZN[KRO]9gui_forms14FlexItemLayout*
 __ZN[KRO]9gui_forms14FlexItemResult*
 __ZN[KRO]9gui_forms14FontFamilyFace*
+__ZN[KRO]9gui_forms14FormConverters*
 __ZN[KRO]9gui_forms14FormMockupText*
 __ZN[KRO]9gui_forms14FractionFactor*
 __ZN[KRO]9gui_forms14FrameBatchItem*
@@ -11265,7 +11319,6 @@ __ZN[KRO]9gui_forms16DocumentViewport*
 __ZN[KRO]9gui_forms16DragFileListData*
 __ZN[KRO]9gui_forms16DragTrackerFrame*
 __ZN[KRO]9gui_forms16EffectInputEvent*
-__ZN[KRO]9gui_forms16TextMaskFontBank*
 __ZN[KRO]9gui_forms16EngineExpression*
 __ZN[KRO]9gui_forms16EnginePartRecord*
 __ZN[KRO]9gui_forms16ExpressionLimits*
@@ -11358,6 +11411,7 @@ __ZN[KRO]9gui_forms16TableLayoutStyle*
 __ZN[KRO]9gui_forms16TaskDialogButton*
 __ZN[KRO]9gui_forms16TaskDialogResult*
 __ZN[KRO]9gui_forms16TextClassFactors*
+__ZN[KRO]9gui_forms16TextMaskFontBank*
 __ZN[KRO]9gui_forms16ThemeCommandLine*
 __ZN[KRO]9gui_forms16ThemePackageFile*
 __ZN[KRO]9gui_forms16ThemeRelationRow*
@@ -11433,6 +11487,7 @@ __ZN[KRO]9gui_forms17ImageResourceView*
 __ZN[KRO]9gui_forms17InlineStyleResult*
 __ZN[KRO]9gui_forms17KeyPressEventArgs*
 __ZN[KRO]9gui_forms17LaidTextSelection*
+__ZN[KRO]9gui_forms17LengthExpressions*
 __ZN[KRO]9gui_forms17LentImageVariants*
 __ZN[KRO]9gui_forms17LinkRouterOptions*
 __ZN[KRO]9gui_forms17ListViewItemCheck*
@@ -11576,6 +11631,7 @@ __ZN[KRO]9gui_forms18HostPrintersResult*
 __ZN[KRO]9gui_forms18HostTrayIconResult*
 __ZN[KRO]9gui_forms18HostTrayMenuResult*
 __ZN[KRO]9gui_forms18HostWindowAtResult*
+__ZN[KRO]9gui_forms18KeptClipMaskCounts*
 __ZN[KRO]9gui_forms18KeyboardNavigation*
 __ZN[KRO]9gui_forms18LayoutAuditOptions*
 __ZN[KRO]9gui_forms18ListViewItemSource*
@@ -11602,7 +11658,6 @@ __ZN[KRO]9gui_forms18PartGeometryBuffer*
 __ZN[KRO]9gui_forms18PartRasterInterior*
 __ZN[KRO]9gui_forms18PieSliceActivation*
 __ZN[KRO]9gui_forms18PlotAnnotationItem*
-__ZN[KRO]9gui_forms18TextMaskFontSource*
 __ZN[KRO]9gui_forms18PrimitiveSlicePlan*
 __ZN[KRO]9gui_forms18ProgressStripeView*
 __ZN[KRO]9gui_forms18PropertyDescriptor*
@@ -11628,6 +11683,8 @@ __ZN[KRO]9gui_forms18SplashscreenResult*
 __ZN[KRO]9gui_forms18TabSelectionChange*
 __ZN[KRO]9gui_forms18TaskDialogExpander*
 __ZN[KRO]9gui_forms18TextMaskCountUsage*
+__ZN[KRO]9gui_forms18TextMaskFontSource*
+__ZN[KRO]9gui_forms18TextMaskWakeTarget*
 __ZN[KRO]9gui_forms18ThemeAccentSeeding*
 __ZN[KRO]9gui_forms18ThemeCompileResult*
 __ZN[KRO]9gui_forms18ThemeDepthLayerRow*
@@ -11971,7 +12028,6 @@ __ZN[KRO]9gui_forms22ObjectDetailsPaintWork*
 __ZN[KRO]9gui_forms22OffscreenRasterOptions*
 __ZN[KRO]9gui_forms22PageContextMenuRequest*
 __ZN[KRO]9gui_forms22PaintGroupMaskGradient*
-__ZN[KRO]9gui_forms18TextMaskWakeTarget*
 __ZN[KRO]9gui_forms22PresentationExtensions*
 __ZN[KRO]9gui_forms22PropertyCollectionData*
 __ZN[KRO]9gui_forms22PropertyEditorRegistry*
@@ -12312,12 +12368,17 @@ __ZN[KRO]9gui_forms6detail17RecordingServices*
 __ZN[KRO]9gui_forms6detail18GeometryLayoutView*
 __ZN[KRO]9gui_forms6detail18ProcessMemoryScope*
 __ZN[KRO]9gui_forms6detail18WindowHelpFallback*
+__ZN[KRO]9gui_forms6detail18environment_detail15DiagnosticWords*
+__ZN[KRO]9gui_forms6detail18environment_detail8Snapshot*
+__ZN[KRO]9gui_forms6detail18environment_detail9ReadValue*
 __ZN[KRO]9gui_forms6detail19NestedEmissionScope*
 __ZN[KRO]9gui_forms6detail19PositiveFiniteScale*
+__ZN[KRO]9gui_forms6detail19VariableDeclaration*
 __ZN[KRO]9gui_forms6detail20ControlSemanticFacts*
 __ZN[KRO]9gui_forms6detail20ControlStorageAccess*
 __ZN[KRO]9gui_forms6detail20RichTextSourceChange*
 __ZN[KRO]9gui_forms6detail21ControlGeometryAccess*
+__ZN[KRO]9gui_forms6detail21DiagnosticDeclaration*
 __ZN[KRO]9gui_forms6detail22PaintControlCheckpoint*
 __ZN[KRO]9gui_forms6detail6Extent*
 __ZN[KRO]9gui_forms6detail7DrawHot*
@@ -12340,6 +12401,7 @@ __ZN[KRO]9gui_forms6detail7tracker7Segment*
 __ZN[KRO]9gui_forms6detail7tracker9OwnedSlot*
 __ZN[KRO]9gui_forms6detail8GateSite*
 __ZN[KRO]9gui_forms6detail9DrawEntry*
+__ZN[KRO]9gui_forms6detail9LiveValue*
 __ZN[KRO]9gui_forms6detail9Revocable*
 __ZN[KRO]9gui_forms7Binding*
 __ZN[KRO]9gui_forms7Callout*
@@ -12895,6 +12957,7 @@ __ZT[VIST]N9gui_forms13FlattenedPath*E
 __ZT[VIST]N9gui_forms13FlexItemCross*E
 __ZT[VIST]N9gui_forms13FlexItemInput*E
 __ZT[VIST]N9gui_forms13FlexItemStyle*E
+__ZT[VIST]N9gui_forms13FormConverter*E
 __ZT[VIST]N9gui_forms13GeometryFacts*E
 __ZT[VIST]N9gui_forms13GeometryPoint*E
 __ZT[VIST]N9gui_forms13GlyphRunsView*E
@@ -13014,6 +13077,7 @@ __ZT[VIST]N9gui_forms14EffectRegistry*E
 __ZT[VIST]N9gui_forms14FlexItemLayout*E
 __ZT[VIST]N9gui_forms14FlexItemResult*E
 __ZT[VIST]N9gui_forms14FontFamilyFace*E
+__ZT[VIST]N9gui_forms14FormConverters*E
 __ZT[VIST]N9gui_forms14FormMockupText*E
 __ZT[VIST]N9gui_forms14FractionFactor*E
 __ZT[VIST]N9gui_forms14FrameBatchItem*E
@@ -13299,7 +13363,6 @@ __ZT[VIST]N9gui_forms16DocumentViewport*E
 __ZT[VIST]N9gui_forms16DragFileListData*E
 __ZT[VIST]N9gui_forms16DragTrackerFrame*E
 __ZT[VIST]N9gui_forms16EffectInputEvent*E
-__ZT[VIST]N9gui_forms16TextMaskFontBank*E
 __ZT[VIST]N9gui_forms16EngineExpression*E
 __ZT[VIST]N9gui_forms16EnginePartRecord*E
 __ZT[VIST]N9gui_forms16ExpressionLimits*E
@@ -13392,6 +13455,7 @@ __ZT[VIST]N9gui_forms16TableLayoutStyle*E
 __ZT[VIST]N9gui_forms16TaskDialogButton*E
 __ZT[VIST]N9gui_forms16TaskDialogResult*E
 __ZT[VIST]N9gui_forms16TextClassFactors*E
+__ZT[VIST]N9gui_forms16TextMaskFontBank*E
 __ZT[VIST]N9gui_forms16ThemeCommandLine*E
 __ZT[VIST]N9gui_forms16ThemePackageFile*E
 __ZT[VIST]N9gui_forms16ThemeRelationRow*E
@@ -13467,6 +13531,7 @@ __ZT[VIST]N9gui_forms17ImageResourceView*E
 __ZT[VIST]N9gui_forms17InlineStyleResult*E
 __ZT[VIST]N9gui_forms17KeyPressEventArgs*E
 __ZT[VIST]N9gui_forms17LaidTextSelection*E
+__ZT[VIST]N9gui_forms17LengthExpressions*E
 __ZT[VIST]N9gui_forms17LentImageVariants*E
 __ZT[VIST]N9gui_forms17LinkRouterOptions*E
 __ZT[VIST]N9gui_forms17ListViewItemCheck*E
@@ -13610,6 +13675,7 @@ __ZT[VIST]N9gui_forms18HostPrintersResult*E
 __ZT[VIST]N9gui_forms18HostTrayIconResult*E
 __ZT[VIST]N9gui_forms18HostTrayMenuResult*E
 __ZT[VIST]N9gui_forms18HostWindowAtResult*E
+__ZT[VIST]N9gui_forms18KeptClipMaskCounts*E
 __ZT[VIST]N9gui_forms18KeyboardNavigation*E
 __ZT[VIST]N9gui_forms18LayoutAuditOptions*E
 __ZT[VIST]N9gui_forms18ListViewItemSource*E
@@ -13636,7 +13702,6 @@ __ZT[VIST]N9gui_forms18PartGeometryBuffer*E
 __ZT[VIST]N9gui_forms18PartRasterInterior*E
 __ZT[VIST]N9gui_forms18PieSliceActivation*E
 __ZT[VIST]N9gui_forms18PlotAnnotationItem*E
-__ZT[VIST]N9gui_forms18TextMaskFontSource*E
 __ZT[VIST]N9gui_forms18PrimitiveSlicePlan*E
 __ZT[VIST]N9gui_forms18ProgressStripeView*E
 __ZT[VIST]N9gui_forms18PropertyDescriptor*E
@@ -13662,6 +13727,8 @@ __ZT[VIST]N9gui_forms18SplashscreenResult*E
 __ZT[VIST]N9gui_forms18TabSelectionChange*E
 __ZT[VIST]N9gui_forms18TaskDialogExpander*E
 __ZT[VIST]N9gui_forms18TextMaskCountUsage*E
+__ZT[VIST]N9gui_forms18TextMaskFontSource*E
+__ZT[VIST]N9gui_forms18TextMaskWakeTarget*E
 __ZT[VIST]N9gui_forms18ThemeAccentSeeding*E
 __ZT[VIST]N9gui_forms18ThemeCompileResult*E
 __ZT[VIST]N9gui_forms18ThemeDepthLayerRow*E
@@ -14005,7 +14072,6 @@ __ZT[VIST]N9gui_forms22ObjectDetailsPaintWork*E
 __ZT[VIST]N9gui_forms22OffscreenRasterOptions*E
 __ZT[VIST]N9gui_forms22PageContextMenuRequest*E
 __ZT[VIST]N9gui_forms22PaintGroupMaskGradient*E
-__ZT[VIST]N9gui_forms18TextMaskWakeTarget*E
 __ZT[VIST]N9gui_forms22PresentationExtensions*E
 __ZT[VIST]N9gui_forms22PropertyCollectionData*E
 __ZT[VIST]N9gui_forms22PropertyEditorRegistry*E
@@ -14346,12 +14412,17 @@ __ZT[VIST]N9gui_forms6detail17RecordingServices*E
 __ZT[VIST]N9gui_forms6detail18GeometryLayoutView*E
 __ZT[VIST]N9gui_forms6detail18ProcessMemoryScope*E
 __ZT[VIST]N9gui_forms6detail18WindowHelpFallback*E
+__ZT[VIST]N9gui_forms6detail18environment_detail15DiagnosticWords*E
+__ZT[VIST]N9gui_forms6detail18environment_detail8Snapshot*E
+__ZT[VIST]N9gui_forms6detail18environment_detail9ReadValue*E
 __ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E
 __ZT[VIST]N9gui_forms6detail19PositiveFiniteScale*E
+__ZT[VIST]N9gui_forms6detail19VariableDeclaration*E
 __ZT[VIST]N9gui_forms6detail20ControlSemanticFacts*E
 __ZT[VIST]N9gui_forms6detail20ControlStorageAccess*E
 __ZT[VIST]N9gui_forms6detail20RichTextSourceChange*E
 __ZT[VIST]N9gui_forms6detail21ControlGeometryAccess*E
+__ZT[VIST]N9gui_forms6detail21DiagnosticDeclaration*E
 __ZT[VIST]N9gui_forms6detail22PaintControlCheckpoint*E
 __ZT[VIST]N9gui_forms6detail6Extent*E
 __ZT[VIST]N9gui_forms6detail7DrawHot*E
@@ -14374,6 +14445,7 @@ __ZT[VIST]N9gui_forms6detail7tracker7Segment*E
 __ZT[VIST]N9gui_forms6detail7tracker9OwnedSlot*E
 __ZT[VIST]N9gui_forms6detail8GateSite*E
 __ZT[VIST]N9gui_forms6detail9DrawEntry*E
+__ZT[VIST]N9gui_forms6detail9LiveValue*E
 __ZT[VIST]N9gui_forms6detail9Revocable*E
 __ZT[VIST]N9gui_forms7Binding*E
 __ZT[VIST]N9gui_forms7Callout*E
@@ -14929,6 +15001,7 @@ __ZT[hvc]*9gui_forms13FlattenedPath*
 __ZT[hvc]*9gui_forms13FlexItemCross*
 __ZT[hvc]*9gui_forms13FlexItemInput*
 __ZT[hvc]*9gui_forms13FlexItemStyle*
+__ZT[hvc]*9gui_forms13FormConverter*
 __ZT[hvc]*9gui_forms13GeometryFacts*
 __ZT[hvc]*9gui_forms13GeometryPoint*
 __ZT[hvc]*9gui_forms13GlyphRunsView*
@@ -15048,6 +15121,7 @@ __ZT[hvc]*9gui_forms14EffectRegistry*
 __ZT[hvc]*9gui_forms14FlexItemLayout*
 __ZT[hvc]*9gui_forms14FlexItemResult*
 __ZT[hvc]*9gui_forms14FontFamilyFace*
+__ZT[hvc]*9gui_forms14FormConverters*
 __ZT[hvc]*9gui_forms14FormMockupText*
 __ZT[hvc]*9gui_forms14FractionFactor*
 __ZT[hvc]*9gui_forms14FrameBatchItem*
@@ -15333,7 +15407,6 @@ __ZT[hvc]*9gui_forms16DocumentViewport*
 __ZT[hvc]*9gui_forms16DragFileListData*
 __ZT[hvc]*9gui_forms16DragTrackerFrame*
 __ZT[hvc]*9gui_forms16EffectInputEvent*
-__ZT[hvc]*9gui_forms16TextMaskFontBank*
 __ZT[hvc]*9gui_forms16EngineExpression*
 __ZT[hvc]*9gui_forms16EnginePartRecord*
 __ZT[hvc]*9gui_forms16ExpressionLimits*
@@ -15426,6 +15499,7 @@ __ZT[hvc]*9gui_forms16TableLayoutStyle*
 __ZT[hvc]*9gui_forms16TaskDialogButton*
 __ZT[hvc]*9gui_forms16TaskDialogResult*
 __ZT[hvc]*9gui_forms16TextClassFactors*
+__ZT[hvc]*9gui_forms16TextMaskFontBank*
 __ZT[hvc]*9gui_forms16ThemeCommandLine*
 __ZT[hvc]*9gui_forms16ThemePackageFile*
 __ZT[hvc]*9gui_forms16ThemeRelationRow*
@@ -15501,6 +15575,7 @@ __ZT[hvc]*9gui_forms17ImageResourceView*
 __ZT[hvc]*9gui_forms17InlineStyleResult*
 __ZT[hvc]*9gui_forms17KeyPressEventArgs*
 __ZT[hvc]*9gui_forms17LaidTextSelection*
+__ZT[hvc]*9gui_forms17LengthExpressions*
 __ZT[hvc]*9gui_forms17LentImageVariants*
 __ZT[hvc]*9gui_forms17LinkRouterOptions*
 __ZT[hvc]*9gui_forms17ListViewItemCheck*
@@ -15644,6 +15719,7 @@ __ZT[hvc]*9gui_forms18HostPrintersResult*
 __ZT[hvc]*9gui_forms18HostTrayIconResult*
 __ZT[hvc]*9gui_forms18HostTrayMenuResult*
 __ZT[hvc]*9gui_forms18HostWindowAtResult*
+__ZT[hvc]*9gui_forms18KeptClipMaskCounts*
 __ZT[hvc]*9gui_forms18KeyboardNavigation*
 __ZT[hvc]*9gui_forms18LayoutAuditOptions*
 __ZT[hvc]*9gui_forms18ListViewItemSource*
@@ -15670,7 +15746,6 @@ __ZT[hvc]*9gui_forms18PartGeometryBuffer*
 __ZT[hvc]*9gui_forms18PartRasterInterior*
 __ZT[hvc]*9gui_forms18PieSliceActivation*
 __ZT[hvc]*9gui_forms18PlotAnnotationItem*
-__ZT[hvc]*9gui_forms18TextMaskFontSource*
 __ZT[hvc]*9gui_forms18PrimitiveSlicePlan*
 __ZT[hvc]*9gui_forms18ProgressStripeView*
 __ZT[hvc]*9gui_forms18PropertyDescriptor*
@@ -15696,6 +15771,8 @@ __ZT[hvc]*9gui_forms18SplashscreenResult*
 __ZT[hvc]*9gui_forms18TabSelectionChange*
 __ZT[hvc]*9gui_forms18TaskDialogExpander*
 __ZT[hvc]*9gui_forms18TextMaskCountUsage*
+__ZT[hvc]*9gui_forms18TextMaskFontSource*
+__ZT[hvc]*9gui_forms18TextMaskWakeTarget*
 __ZT[hvc]*9gui_forms18ThemeAccentSeeding*
 __ZT[hvc]*9gui_forms18ThemeCompileResult*
 __ZT[hvc]*9gui_forms18ThemeDepthLayerRow*
@@ -16039,7 +16116,6 @@ __ZT[hvc]*9gui_forms22ObjectDetailsPaintWork*
 __ZT[hvc]*9gui_forms22OffscreenRasterOptions*
 __ZT[hvc]*9gui_forms22PageContextMenuRequest*
 __ZT[hvc]*9gui_forms22PaintGroupMaskGradient*
-__ZT[hvc]*9gui_forms18TextMaskWakeTarget*
 __ZT[hvc]*9gui_forms22PresentationExtensions*
 __ZT[hvc]*9gui_forms22PropertyCollectionData*
 __ZT[hvc]*9gui_forms22PropertyEditorRegistry*
@@ -16380,12 +16456,17 @@ __ZT[hvc]*9gui_forms6detail17RecordingServices*
 __ZT[hvc]*9gui_forms6detail18GeometryLayoutView*
 __ZT[hvc]*9gui_forms6detail18ProcessMemoryScope*
 __ZT[hvc]*9gui_forms6detail18WindowHelpFallback*
+__ZT[hvc]*9gui_forms6detail18environment_detail15DiagnosticWords*
+__ZT[hvc]*9gui_forms6detail18environment_detail8Snapshot*
+__ZT[hvc]*9gui_forms6detail18environment_detail9ReadValue*
 __ZT[hvc]*9gui_forms6detail19NestedEmissionScope*
 __ZT[hvc]*9gui_forms6detail19PositiveFiniteScale*
+__ZT[hvc]*9gui_forms6detail19VariableDeclaration*
 __ZT[hvc]*9gui_forms6detail20ControlSemanticFacts*
 __ZT[hvc]*9gui_forms6detail20ControlStorageAccess*
 __ZT[hvc]*9gui_forms6detail20RichTextSourceChange*
 __ZT[hvc]*9gui_forms6detail21ControlGeometryAccess*
+__ZT[hvc]*9gui_forms6detail21DiagnosticDeclaration*
 __ZT[hvc]*9gui_forms6detail22PaintControlCheckpoint*
 __ZT[hvc]*9gui_forms6detail6Extent*
 __ZT[hvc]*9gui_forms6detail7DrawHot*
@@ -16408,6 +16489,7 @@ __ZT[hvc]*9gui_forms6detail7tracker7Segment*
 __ZT[hvc]*9gui_forms6detail7tracker9OwnedSlot*
 __ZT[hvc]*9gui_forms6detail8GateSite*
 __ZT[hvc]*9gui_forms6detail9DrawEntry*
+__ZT[hvc]*9gui_forms6detail9LiveValue*
 __ZT[hvc]*9gui_forms6detail9Revocable*
 __ZT[hvc]*9gui_forms7Binding*
 __ZT[hvc]*9gui_forms7Callout*
@@ -16963,6 +17045,7 @@ __ZZN9gui_forms13FlattenedPath*
 __ZZN9gui_forms13FlexItemCross*
 __ZZN9gui_forms13FlexItemInput*
 __ZZN9gui_forms13FlexItemStyle*
+__ZZN9gui_forms13FormConverter*
 __ZZN9gui_forms13GeometryFacts*
 __ZZN9gui_forms13GeometryPoint*
 __ZZN9gui_forms13GlyphRunsView*
@@ -17082,6 +17165,7 @@ __ZZN9gui_forms14EffectRegistry*
 __ZZN9gui_forms14FlexItemLayout*
 __ZZN9gui_forms14FlexItemResult*
 __ZZN9gui_forms14FontFamilyFace*
+__ZZN9gui_forms14FormConverters*
 __ZZN9gui_forms14FormMockupText*
 __ZZN9gui_forms14FractionFactor*
 __ZZN9gui_forms14FrameBatchItem*
@@ -17367,7 +17451,6 @@ __ZZN9gui_forms16DocumentViewport*
 __ZZN9gui_forms16DragFileListData*
 __ZZN9gui_forms16DragTrackerFrame*
 __ZZN9gui_forms16EffectInputEvent*
-__ZZN9gui_forms16TextMaskFontBank*
 __ZZN9gui_forms16EngineExpression*
 __ZZN9gui_forms16EnginePartRecord*
 __ZZN9gui_forms16ExpressionLimits*
@@ -17460,6 +17543,7 @@ __ZZN9gui_forms16TableLayoutStyle*
 __ZZN9gui_forms16TaskDialogButton*
 __ZZN9gui_forms16TaskDialogResult*
 __ZZN9gui_forms16TextClassFactors*
+__ZZN9gui_forms16TextMaskFontBank*
 __ZZN9gui_forms16ThemeCommandLine*
 __ZZN9gui_forms16ThemePackageFile*
 __ZZN9gui_forms16ThemeRelationRow*
@@ -17535,6 +17619,7 @@ __ZZN9gui_forms17ImageResourceView*
 __ZZN9gui_forms17InlineStyleResult*
 __ZZN9gui_forms17KeyPressEventArgs*
 __ZZN9gui_forms17LaidTextSelection*
+__ZZN9gui_forms17LengthExpressions*
 __ZZN9gui_forms17LentImageVariants*
 __ZZN9gui_forms17LinkRouterOptions*
 __ZZN9gui_forms17ListViewItemCheck*
@@ -17678,6 +17763,7 @@ __ZZN9gui_forms18HostPrintersResult*
 __ZZN9gui_forms18HostTrayIconResult*
 __ZZN9gui_forms18HostTrayMenuResult*
 __ZZN9gui_forms18HostWindowAtResult*
+__ZZN9gui_forms18KeptClipMaskCounts*
 __ZZN9gui_forms18KeyboardNavigation*
 __ZZN9gui_forms18LayoutAuditOptions*
 __ZZN9gui_forms18ListViewItemSource*
@@ -17704,7 +17790,6 @@ __ZZN9gui_forms18PartGeometryBuffer*
 __ZZN9gui_forms18PartRasterInterior*
 __ZZN9gui_forms18PieSliceActivation*
 __ZZN9gui_forms18PlotAnnotationItem*
-__ZZN9gui_forms18TextMaskFontSource*
 __ZZN9gui_forms18PrimitiveSlicePlan*
 __ZZN9gui_forms18ProgressStripeView*
 __ZZN9gui_forms18PropertyDescriptor*
@@ -17730,6 +17815,8 @@ __ZZN9gui_forms18SplashscreenResult*
 __ZZN9gui_forms18TabSelectionChange*
 __ZZN9gui_forms18TaskDialogExpander*
 __ZZN9gui_forms18TextMaskCountUsage*
+__ZZN9gui_forms18TextMaskFontSource*
+__ZZN9gui_forms18TextMaskWakeTarget*
 __ZZN9gui_forms18ThemeAccentSeeding*
 __ZZN9gui_forms18ThemeCompileResult*
 __ZZN9gui_forms18ThemeDepthLayerRow*
@@ -18073,7 +18160,6 @@ __ZZN9gui_forms22ObjectDetailsPaintWork*
 __ZZN9gui_forms22OffscreenRasterOptions*
 __ZZN9gui_forms22PageContextMenuRequest*
 __ZZN9gui_forms22PaintGroupMaskGradient*
-__ZZN9gui_forms18TextMaskWakeTarget*
 __ZZN9gui_forms22PresentationExtensions*
 __ZZN9gui_forms22PropertyCollectionData*
 __ZZN9gui_forms22PropertyEditorRegistry*
@@ -18414,12 +18500,17 @@ __ZZN9gui_forms6detail17RecordingServices*
 __ZZN9gui_forms6detail18GeometryLayoutView*
 __ZZN9gui_forms6detail18ProcessMemoryScope*
 __ZZN9gui_forms6detail18WindowHelpFallback*
+__ZZN9gui_forms6detail18environment_detail15DiagnosticWords*
+__ZZN9gui_forms6detail18environment_detail8Snapshot*
+__ZZN9gui_forms6detail18environment_detail9ReadValue*
 __ZZN9gui_forms6detail19NestedEmissionScope*
 __ZZN9gui_forms6detail19PositiveFiniteScale*
+__ZZN9gui_forms6detail19VariableDeclaration*
 __ZZN9gui_forms6detail20ControlSemanticFacts*
 __ZZN9gui_forms6detail20ControlStorageAccess*
 __ZZN9gui_forms6detail20RichTextSourceChange*
 __ZZN9gui_forms6detail21ControlGeometryAccess*
+__ZZN9gui_forms6detail21DiagnosticDeclaration*
 __ZZN9gui_forms6detail22PaintControlCheckpoint*
 __ZZN9gui_forms6detail6Extent*
 __ZZN9gui_forms6detail7DrawHot*
@@ -18442,6 +18533,7 @@ __ZZN9gui_forms6detail7tracker7Segment*
 __ZZN9gui_forms6detail7tracker9OwnedSlot*
 __ZZN9gui_forms6detail8GateSite*
 __ZZN9gui_forms6detail9DrawEntry*
+__ZZN9gui_forms6detail9LiveValue*
 __ZZN9gui_forms6detail9Revocable*
 __ZZN9gui_forms7Binding*
 __ZZN9gui_forms7Callout*
@@ -18997,6 +19089,7 @@ __ZZNK9gui_forms13FlattenedPath*
 __ZZNK9gui_forms13FlexItemCross*
 __ZZNK9gui_forms13FlexItemInput*
 __ZZNK9gui_forms13FlexItemStyle*
+__ZZNK9gui_forms13FormConverter*
 __ZZNK9gui_forms13GeometryFacts*
 __ZZNK9gui_forms13GeometryPoint*
 __ZZNK9gui_forms13GlyphRunsView*
@@ -19116,6 +19209,7 @@ __ZZNK9gui_forms14EffectRegistry*
 __ZZNK9gui_forms14FlexItemLayout*
 __ZZNK9gui_forms14FlexItemResult*
 __ZZNK9gui_forms14FontFamilyFace*
+__ZZNK9gui_forms14FormConverters*
 __ZZNK9gui_forms14FormMockupText*
 __ZZNK9gui_forms14FractionFactor*
 __ZZNK9gui_forms14FrameBatchItem*
@@ -19401,7 +19495,6 @@ __ZZNK9gui_forms16DocumentViewport*
 __ZZNK9gui_forms16DragFileListData*
 __ZZNK9gui_forms16DragTrackerFrame*
 __ZZNK9gui_forms16EffectInputEvent*
-__ZZNK9gui_forms16TextMaskFontBank*
 __ZZNK9gui_forms16EngineExpression*
 __ZZNK9gui_forms16EnginePartRecord*
 __ZZNK9gui_forms16ExpressionLimits*
@@ -19494,6 +19587,7 @@ __ZZNK9gui_forms16TableLayoutStyle*
 __ZZNK9gui_forms16TaskDialogButton*
 __ZZNK9gui_forms16TaskDialogResult*
 __ZZNK9gui_forms16TextClassFactors*
+__ZZNK9gui_forms16TextMaskFontBank*
 __ZZNK9gui_forms16ThemeCommandLine*
 __ZZNK9gui_forms16ThemePackageFile*
 __ZZNK9gui_forms16ThemeRelationRow*
@@ -19569,6 +19663,7 @@ __ZZNK9gui_forms17ImageResourceView*
 __ZZNK9gui_forms17InlineStyleResult*
 __ZZNK9gui_forms17KeyPressEventArgs*
 __ZZNK9gui_forms17LaidTextSelection*
+__ZZNK9gui_forms17LengthExpressions*
 __ZZNK9gui_forms17LentImageVariants*
 __ZZNK9gui_forms17LinkRouterOptions*
 __ZZNK9gui_forms17ListViewItemCheck*
@@ -19712,6 +19807,7 @@ __ZZNK9gui_forms18HostPrintersResult*
 __ZZNK9gui_forms18HostTrayIconResult*
 __ZZNK9gui_forms18HostTrayMenuResult*
 __ZZNK9gui_forms18HostWindowAtResult*
+__ZZNK9gui_forms18KeptClipMaskCounts*
 __ZZNK9gui_forms18KeyboardNavigation*
 __ZZNK9gui_forms18LayoutAuditOptions*
 __ZZNK9gui_forms18ListViewItemSource*
@@ -19738,7 +19834,6 @@ __ZZNK9gui_forms18PartGeometryBuffer*
 __ZZNK9gui_forms18PartRasterInterior*
 __ZZNK9gui_forms18PieSliceActivation*
 __ZZNK9gui_forms18PlotAnnotationItem*
-__ZZNK9gui_forms18TextMaskFontSource*
 __ZZNK9gui_forms18PrimitiveSlicePlan*
 __ZZNK9gui_forms18ProgressStripeView*
 __ZZNK9gui_forms18PropertyDescriptor*
@@ -19764,6 +19859,8 @@ __ZZNK9gui_forms18SplashscreenResult*
 __ZZNK9gui_forms18TabSelectionChange*
 __ZZNK9gui_forms18TaskDialogExpander*
 __ZZNK9gui_forms18TextMaskCountUsage*
+__ZZNK9gui_forms18TextMaskFontSource*
+__ZZNK9gui_forms18TextMaskWakeTarget*
 __ZZNK9gui_forms18ThemeAccentSeeding*
 __ZZNK9gui_forms18ThemeCompileResult*
 __ZZNK9gui_forms18ThemeDepthLayerRow*
@@ -20107,7 +20204,6 @@ __ZZNK9gui_forms22ObjectDetailsPaintWork*
 __ZZNK9gui_forms22OffscreenRasterOptions*
 __ZZNK9gui_forms22PageContextMenuRequest*
 __ZZNK9gui_forms22PaintGroupMaskGradient*
-__ZZNK9gui_forms18TextMaskWakeTarget*
 __ZZNK9gui_forms22PresentationExtensions*
 __ZZNK9gui_forms22PropertyCollectionData*
 __ZZNK9gui_forms22PropertyEditorRegistry*
@@ -20448,12 +20544,17 @@ __ZZNK9gui_forms6detail17RecordingServices*
 __ZZNK9gui_forms6detail18GeometryLayoutView*
 __ZZNK9gui_forms6detail18ProcessMemoryScope*
 __ZZNK9gui_forms6detail18WindowHelpFallback*
+__ZZNK9gui_forms6detail18environment_detail15DiagnosticWords*
+__ZZNK9gui_forms6detail18environment_detail8Snapshot*
+__ZZNK9gui_forms6detail18environment_detail9ReadValue*
 __ZZNK9gui_forms6detail19NestedEmissionScope*
 __ZZNK9gui_forms6detail19PositiveFiniteScale*
+__ZZNK9gui_forms6detail19VariableDeclaration*
 __ZZNK9gui_forms6detail20ControlSemanticFacts*
 __ZZNK9gui_forms6detail20ControlStorageAccess*
 __ZZNK9gui_forms6detail20RichTextSourceChange*
 __ZZNK9gui_forms6detail21ControlGeometryAccess*
+__ZZNK9gui_forms6detail21DiagnosticDeclaration*
 __ZZNK9gui_forms6detail22PaintControlCheckpoint*
 __ZZNK9gui_forms6detail6Extent*
 __ZZNK9gui_forms6detail7DrawHot*
@@ -20476,6 +20577,7 @@ __ZZNK9gui_forms6detail7tracker7Segment*
 __ZZNK9gui_forms6detail7tracker9OwnedSlot*
 __ZZNK9gui_forms6detail8GateSite*
 __ZZNK9gui_forms6detail9DrawEntry*
+__ZZNK9gui_forms6detail9LiveValue*
 __ZZNK9gui_forms6detail9Revocable*
 __ZZNK9gui_forms7Binding*
 __ZZNK9gui_forms7Callout*
