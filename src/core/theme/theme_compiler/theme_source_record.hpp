@@ -63,12 +63,12 @@ struct ThemeSourceRecord final {
     // The custom property names the theme defines, sorted: an inline style
     // reading one it does not define reads the theme's (P12b).
     std::vector<std::string> defined_names{};
-    // The theme's palette as its compilation resolved it (each role's base
-    // colours, the base sheet's and its packages'), and its application
+    // The theme's palette as its compilation resolved it (each slot's
+    // variants, the base sheet's and its packages'), and its application
     // roles in slot order: an inline style's role() reads them
-    // (ThemeCompileInput::theme_palette). Empty for a theme made from a
-    // definition alone.
-    theme_language::RolePalette palette{};
+    // (ThemeCompileInput::theme_palette). A theme made from a bake keeps
+    // the bake's; one made from a definition alone, none.
+    theme_language::KeptPalette palette{};
     std::vector<ApplicationColourRole> application_roles{};
     std::vector<std::string> published_values{};
     std::vector<ThemeSourceImage> images{};

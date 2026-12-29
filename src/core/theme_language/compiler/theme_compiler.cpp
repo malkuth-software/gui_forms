@@ -2529,6 +2529,18 @@ bool CompilePass::collect_palette() {
             }
         }
     }
+    // An inline style has no palette of its own: its role() reads the theme
+    // in effect's, every variant as the theme's own rules read it.
+    if (input_.form == ThemeSheetForm::inline_style && input_.theme_palette != nullptr &&
+        (*input_.theme_palette).size() == palette_slot_count) {
+        for (std::size_t slot = 0U; slot < palette_slot_count; ++slot) {
+            for (const ApplicationColourRoleVariant& kept : (*input_.theme_palette)[slot]) {
+                palette_.variants[slot].push_back(PaletteVariant{
+                    .media = kept.media,
+                    .colours = RoleColours{.foreground = kept.foreground, .background = kept.background}});
+            }
+        }
+    }
     // An application role without an unconditional declaration of its
     // own starts from its fallback's declarations, its own after them.
     for (std::size_t index = 0U; index < palette_.application_roles.size(); ++index) {
@@ -2548,10 +2560,9 @@ bool CompilePass::collect_palette() {
         palette_.base.roles[role] = variants[0].colours;
     }
     publish_application_roles();
-    // An inline style has no palette of its own: its role() reads the theme
-    // in effect's, and its sheet declares none of the theme's roles.
+    // Its role() names the theme's application roles too; its sheet
+    // declares none of them.
     if (input_.form == ThemeSheetForm::inline_style && input_.theme_palette != nullptr) {
-        palette_.base = *input_.theme_palette;
         palette_.application_roles.assign(input_.theme_application_roles.begin(),
                                           input_.theme_application_roles.end());
     }
@@ -6640,6 +6651,18 @@ void ThemeCompiler::append_defined_names(std::vector<std::string>& names) const 
         const bool first_of_name = index == 0U || definitions[index].name_index != definitions[index - 1U].name_index;
         if (first_of_name) {
             names.push_back(std::string(definitions[index].name));
+        }
+    }
+}
+
+void ThemeCompiler::keep_palette(KeptPalette& palette) const {
+    palette.clear();
+    palette.resize(palette_slot_count);
+    for (std::size_t slot = 0U; slot < palette_slot_count; ++slot) {
+        for (const PaletteVariant& variant : palette_.variants[slot]) {
+            palette[slot].push_back(ApplicationColourRoleVariant{.media = variant.media,
+                                                                 .foreground = variant.colours.foreground,
+                                                                 .background = variant.colours.background});
         }
     }
 }

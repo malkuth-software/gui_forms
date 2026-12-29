@@ -65,6 +65,9 @@ compiler or the run time left out, or a refusal with no detail):
   role() from that theme's palette, its packages' included (B26); a role the palette
   does not declare is still E415. inline_roles_from_bake: the same against the theme
   made from gui-theme's theme bake (--theme-bake), whose palette the bake carries.
+- inline_bake_agreement: the same inline role() lowered against the compiled gui-theme and
+  against the theme made from its bake gives the same rule sheet, light and dark copies
+  alike: the two paths agree.
 
 Usage:
   python3 -B tools/test_language_compilers.py --form-compiler PATH --theme-check PATH
@@ -718,6 +721,41 @@ def inline_roles(tools: Tools, refused: tuple[str, ...], admitted: tuple[str, ..
     return findings
 
 
+def inline_bake_agreement(tools: Tools, pairs: tuple[tuple[str, str], ...]) -> list[str]:
+    """For each (compiled, baked) pair of inline styles of a button: the first compiled
+    against gui-theme as the theme compiler builds it (--familiar), the second against the
+    theme made from gui-theme's theme bake (--theme-bake). Their rule sheet bakes and bound
+    flags must be the same bytes: the same rules, so the same colours in the light scheme
+    and in the dark one, whose copies the palette's variants make."""
+    theme_bake: Path = tools.path('agree.theme.bake')
+    made: Run = run_tool([str(tools.theme_check), '--bake', str(theme_bake), '--familiar', 'gui-theme'], None)
+    if made.status != 0:
+        return [f'gui-theme does not bake: {made.errors.strip()}']
+    findings: list[str] = []
+    compiled_text: str
+    baked_text: str
+    for compiled_text, baked_text in pairs:
+        outputs: list[bytes] = []
+        text: str
+        against: list[str]
+        for text, against in ((compiled_text, ['--familiar', 'gui-theme']),
+                              (baked_text, ['--theme-bake', str(theme_bake)])):
+            style: Path = tools.path('agree.inline.css')
+            style.write_text(text, encoding='utf-8')
+            bake: Path = tools.path('agree.inline.bake')
+            run: Run = run_tool([str(tools.theme_check), '--bake', str(bake)] + against +
+                                ['--inline-style', str(style), '--control', 'button'], None)
+            if run.status != 0:
+                findings.append(f'{text!r} against {against[0]} is refused: {run.errors.strip()}')
+                outputs.append(b'')
+                continue
+            outputs.append(bake.read_bytes() + b'|' + Path(str(bake) + '.bound').read_bytes())
+        if outputs[0] != outputs[1]:
+            findings.append(f'the compiled and the baked theme lower {compiled_text!r} / {baked_text!r} '
+                            'differently')
+    return findings
+
+
 # The theme-reference example (docs/user/theme-reference/syntax.md, inline styles).
 INLINE_ROLE_EXAMPLE: str = ('opacity: 0.95;\n::part(face):hover {\n  background-color: #f0f0f0;\n}\n'
                             ':state(danger)::part(label) {\n  color: role(signal-on-paper foreground);\n}\n')
@@ -865,6 +903,10 @@ def main() -> int:
         expect_found('inline_roles', lambda: inline_roles(tools, (INLINE_ROLES[1],), ()))
         expect_clean('inline_roles_from_bake', lambda: inline_roles(tools, (INLINE_UNDECLARED,), INLINE_ROLES, True))
         expect_found('inline_roles_from_bake', lambda: inline_roles(tools, (INLINE_ROLES[1],), (), True))
+        expect_clean('inline_bake_agreement', lambda: inline_bake_agreement(
+            tools, tuple((text, text) for text in INLINE_ROLES)))
+        expect_found('inline_bake_agreement', lambda: inline_bake_agreement(
+            tools, ((INLINE_ROLES[1], INLINE_ROLES[2]),)))
         expect_clean('bind_options', lambda: bind_options(tools, True))
         expect_clean('bind_options_need_field', lambda: bind_options(tools, False))
         for failure in failures:

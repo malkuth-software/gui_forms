@@ -143,7 +143,7 @@ std::shared_ptr<const Theme> read_program_theme_bake(const std::string_view pack
         return nullptr;
     }
     ThemeDefinition definition{};
-    theme_language::RolePalette palette{};
+    theme_language::KeptPalette palette{};
     const std::span<const std::byte> bytes = std::as_bytes((*baked).bytes);
     if (!detail::read_theme_bake(bytes, definition, palette)) {
         detail::report_unreadable_theme_bake(key);

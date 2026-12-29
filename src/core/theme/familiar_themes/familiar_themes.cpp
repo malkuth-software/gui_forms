@@ -2386,7 +2386,7 @@ ThemeCompileResult detail::compile_built_in_package(const std::string_view id, c
     if (baked != nullptr) {
         const std::chrono::steady_clock::time_point read_start = std::chrono::steady_clock::now();
         ThemeDefinition definition{};
-        theme_language::RolePalette palette{};
+        theme_language::KeptPalette palette{};
         const std::span<const std::byte> bytes = std::as_bytes((*baked).bytes);
         if (read_theme_bake(bytes, definition, palette)) {
             result.build.theme = theme_from_bake(definition, palette);

@@ -199,18 +199,11 @@ public:
         unsigned_integer(0U);
     }
 
-    // The palette section (theme_bake.hpp): its tag and slot count, then
-    // each slot's presence and, where present, its two colours.
-    void palette(theme_language::RolePalette value) {
+    // The palette section (theme_bake.hpp): its tag, then the slots, each
+    // its variants (media condition, foreground, background) in order.
+    void palette(theme_language::KeptPalette value) {
         byte(palette_section);
-        unsigned_integer(value.roles.size());
-        for (std::optional<theme_language::RoleColours>& slot : value.roles) {
-            byte(slot.has_value() ? 1U : 0U);
-            if (slot.has_value()) {
-                field((*slot).foreground);
-                field((*slot).background);
-            }
-        }
+        field(value);
     }
 
     void begin(const std::uint8_t kind) {
@@ -442,23 +435,19 @@ public:
 
     // The palette section where the bake has one. A bake written before
     // the section ends after its definition and reads as an empty palette.
-    void palette(theme_language::RolePalette& value) {
-        value = theme_language::RolePalette{};
+    void palette(theme_language::KeptPalette& value) {
+        value = theme_language::KeptPalette{};
         if (failed_ || position_ == bytes_.size()) {
             return;
         }
-        if (byte() != palette_section || unsigned_integer() != value.roles.size()) {
+        if (byte() != palette_section) {
             failed_ = true;
             return;
         }
-        for (std::optional<theme_language::RoleColours>& slot : value.roles) {
-            if (byte() == 0U) {
-                continue;
-            }
-            theme_language::RoleColours colours{};
-            field(colours.foreground);
-            field(colours.background);
-            slot = colours;
+        field(value);
+        // A palette has every slot or none.
+        if (!value.empty() && value.size() != theme_language::palette_slot_count) {
+            failed_ = true;
         }
     }
 
@@ -568,7 +557,7 @@ ThemeBakeWrite write_rule_sheet_bake(ThemeRuleSheet sheet, const std::size_t def
     return written;
 }
 
-ThemeBakeWrite write_theme_bake(ThemeDefinition definition, const theme_language::RolePalette& palette) {
+ThemeBakeWrite write_theme_bake(ThemeDefinition definition, const theme_language::KeptPalette& palette) {
     BakeWriter writer(theme_bake_every_field);
     writer.begin(theme_kind);
     writer.field(definition);
@@ -578,13 +567,13 @@ ThemeBakeWrite write_theme_bake(ThemeDefinition definition, const theme_language
 }
 
 bool read_theme_bake(const std::span<const std::byte> bytes, ThemeDefinition& definition) {
-    theme_language::RolePalette palette{};
+    theme_language::KeptPalette palette{};
     const bool read = read_theme_bake(bytes, definition, palette);
     return read;
 }
 
 bool read_theme_bake(const std::span<const std::byte> bytes, ThemeDefinition& definition,
-                     theme_language::RolePalette& palette) {
+                     theme_language::KeptPalette& palette) {
     BakeReader reader(bytes);
     if (!reader.begin(theme_kind)) {
         return false;
@@ -595,7 +584,7 @@ bool read_theme_bake(const std::span<const std::byte> bytes, ThemeDefinition& de
 }
 
 std::shared_ptr<const Theme> theme_from_bake(const ThemeDefinition& definition,
-                                             const theme_language::RolePalette& palette) {
+                                             const theme_language::KeptPalette& palette) {
     std::shared_ptr<ThemeSourceRecord> record = make_library_shared<ThemeSourceRecord>();
     (*record).palette = palette;
     (*record).application_roles = definition.rules.application_roles;
@@ -604,8 +593,8 @@ std::shared_ptr<const Theme> theme_from_bake(const ThemeDefinition& definition,
     return theme;
 }
 
-const theme_language::RolePalette& theme_palette(const Theme& theme) noexcept {
-    const theme_language::RolePalette& palette = ThemeAccess::source(theme).palette;
+const theme_language::KeptPalette& theme_palette(const Theme& theme) noexcept {
+    const theme_language::KeptPalette& palette = ThemeAccess::source(theme).palette;
     return palette;
 }
 

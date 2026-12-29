@@ -56,8 +56,10 @@ struct ThemeBakeWrite final {
                                               std::size_t default_field = theme_bake_every_field);
 // Writes `definition` and, after it, the palette section: the palette the
 // theme's compilation resolved (its ThemeSourceRecord's, base sheet and
-// packages), which an inline style's role() reads against the baked theme.
-[[nodiscard]] ThemeBakeWrite write_theme_bake(ThemeDefinition definition, const theme_language::RolePalette& palette);
+// packages), every slot's variants with their media conditions, which an
+// inline style's role() reads against the baked theme as it does against
+// the compiled one, its dark variants included.
+[[nodiscard]] ThemeBakeWrite write_theme_bake(ThemeDefinition definition, const theme_language::KeptPalette& palette);
 [[nodiscard]] ThemeBakeWrite write_rule_sheet_bake(ThemeRuleSheet sheet,
                                                    std::size_t default_field = theme_bake_every_field);
 
@@ -71,16 +73,16 @@ struct ThemeBakeWrite final {
 // palette, and the theme made from it refuses an inline role() (E415), as
 // such a theme always did.
 [[nodiscard]] bool read_theme_bake(std::span<const std::byte> bytes, ThemeDefinition& definition,
-                                   theme_language::RolePalette& palette);
+                                   theme_language::KeptPalette& palette);
 
 // The theme a bake holds: Theme::create of its definition, keeping the
 // record an inline style's role() reads, the palette and the definition's
 // application roles, as a compiled theme keeps it.
 [[nodiscard]] std::shared_ptr<const Theme> theme_from_bake(const ThemeDefinition& definition,
-                                                           const theme_language::RolePalette& palette);
+                                                           const theme_language::KeptPalette& palette);
 // The palette `theme` keeps for inline styles (empty for a theme made from a
 // definition alone): what a bake of it writes.
-[[nodiscard]] const theme_language::RolePalette& theme_palette(const Theme& theme) noexcept;
+[[nodiscard]] const theme_language::KeptPalette& theme_palette(const Theme& theme) noexcept;
 
 // The key a built-in theme's bake is carried under (BakedTheme::key): its id,
 // with "/color" for GUI.Theme's Color mode.

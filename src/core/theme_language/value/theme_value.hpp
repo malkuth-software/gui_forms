@@ -138,6 +138,15 @@ struct RolePalette final {
     std::array<std::optional<RoleColours>, palette_slot_count> roles{};
 };
 
+// A theme's palette as its compilation resolved it, kept beside the theme
+// (ThemeSourceRecord, and a theme bake's palette section): for each palette
+// slot, in slot order, the role's declarations in sheet order from its last
+// unconditional one (PaletteStorage::variants), each holding where its media
+// condition holds. An inline style's role() reads it as the sheet's own
+// rules read their palette, so a rule reading a role with a dark variant is
+// lowered once per variant. Empty: no palette.
+using KeptPalette = std::vector<std::vector<ApplicationColourRoleVariant>>;
+
 // An application role as role() reads it: its name, the built-in role it
 // falls back to (its meaning, which forced high contrast remaps by) and
 // whether it is a pair. Its palette slot is colour_role_count plus its

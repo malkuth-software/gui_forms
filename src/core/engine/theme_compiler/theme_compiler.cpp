@@ -1928,15 +1928,14 @@ bool detail::compile_inline_style_sheet(std::string_view text, const ControlAnat
     std::vector<std::string> defined{};
     compiler.append_defined_names(defined);
     std::sort(defined.begin(), defined.end());
-    // A role() read follows the theme in effect too: the style's rules are
-    // lowered again in the theme's text, where the palette's media variants
-    // stand, as a package sheet's are on its base. A theme made from a bake
-    // keeps no text, only its palette's base colours, which the read above
-    // has already taken.
-    const bool reads_palette = compiler.reads_palette() && !record.text.empty();
-    const bool reads_theme = compiler.reads_theme_names() || reads_palette;
-    bound = !defined.empty() || reads_theme;
-    if (bound) {
+    // A role() read follows the theme in effect too (bound, restyled when
+    // the theme changes). The read above took the theme's palette with its
+    // media variants, as the theme's own rules take it, for a compiled
+    // theme and a baked one alike, so the palette alone asks no
+    // compilation against the theme's text.
+    const bool reads_theme = compiler.reads_theme_names();
+    bound = !defined.empty() || reads_theme || compiler.reads_palette();
+    if (!defined.empty() || reads_theme) {
         const ThemeRecompile recompile{.text = text,
                                        .compiler = compiler,
                                        .registry = registry,

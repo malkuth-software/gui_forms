@@ -633,7 +633,7 @@ std::int32_t bake_packages(const Arguments& arguments) {
 std::shared_ptr<const gui_forms::Theme> baked_theme(const std::string& path) {
     const std::optional<std::string> bytes = read_file(path);
     gui_forms::ThemeDefinition definition{};
-    gui_forms::theme_language::RolePalette palette{};
+    gui_forms::theme_language::KeptPalette palette{};
     const bool read =
         bytes && gui_forms::detail::read_theme_bake(std::as_bytes(std::span<const char>(*bytes)), definition, palette);
     if (!read) {
@@ -713,16 +713,16 @@ std::int32_t bake(const Arguments& arguments) {
         definition.accent_seeding.follows_host = false;
         // With the palette its compilation resolved, which an inline style's
         // role() reads against the baked theme.
-        const gui_forms::theme_language::RolePalette& palette = gui_forms::detail::theme_palette(*theme);
+        const gui_forms::theme_language::KeptPalette& palette = gui_forms::detail::theme_palette(*theme);
         const gui_forms::detail::ThemeBakeWrite written = gui_forms::detail::write_theme_bake(definition, palette);
         if (!written.refusal.empty()) {
             std::cerr << arguments.familiar << ": cannot be baked: " << written.refusal << '\n';
             return exit_refused;
         }
         gui_forms::ThemeDefinition read{};
-        gui_forms::theme_language::RolePalette read_palette{};
+        gui_forms::theme_language::KeptPalette read_palette{};
         if (!gui_forms::detail::read_theme_bake(written.bytes, read, read_palette) || !(read == definition) ||
-            read_palette.roles != palette.roles) {
+            read_palette != palette) {
             std::cerr << arguments.familiar << ": its bake does not read back as the theme it was written from\n";
             return exit_refused;
         }

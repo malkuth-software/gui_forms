@@ -128,11 +128,12 @@ struct ThemeCompileInput final {
     // text is parsed.
     const ThemeSheetParse* prefix_parse{};
     // An inline style compiled alone (P12b): the palette of the theme in
-    // effect, which its role() reads (ThemeCompiler::keep_palette of the
-    // theme's own compilation: the base and its packages), and the theme's
-    // application roles in slot order, their names borrowed for the call.
-    // Null, an inline style has no palette, and every role() is E415.
-    const RolePalette* theme_palette{};
+    // effect, which its role() reads with its media variants
+    // (ThemeCompiler::keep_palette of the theme's own compilation: the base
+    // and its packages; or a theme bake's), and the theme's application
+    // roles in slot order, their names borrowed for the call. Null or empty,
+    // an inline style has no palette, and every role() is E415.
+    const KeptPalette* theme_palette{};
     std::span<const ApplicationRoleName> theme_application_roles{};
 };
 
@@ -440,10 +441,10 @@ public:
     // After an inline style compiled alone against a theme's palette
     // (ThemeCompileInput::theme_palette): whether a value read a role.
     [[nodiscard]] bool reads_palette() const noexcept { return palette_.read; }
-    // Copies the palette of the last compilation, each role's base colours,
+    // Copies the palette of the last compilation, each slot's variants,
     // into `palette`, for ThemeCompileInput::theme_palette. After a
     // compilation that compiled.
-    void keep_palette(RolePalette& palette) const noexcept { palette = palette_.base; }
+    void keep_palette(KeptPalette& palette) const;
     // The last compilation's work, refused or not.
     [[nodiscard]] const ThemeCompileWork& work() const noexcept { return work_; }
     // After an inline style of text `text` compiled: appends to `output`
