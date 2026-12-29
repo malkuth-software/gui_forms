@@ -2,6 +2,7 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/text_mask/font_bank/text_mask_font_bank.hpp"
 #include "gui_forms/text_mask/lease/text_mask_lease.hpp"
 #include "gui_forms/prepared_text/service/prepared_text_service.hpp"
 
@@ -15,9 +16,9 @@ public:
     TextMaskSession& operator=(const TextMaskSession&) = delete;
     // Opening executor only. Failure preserves outputs. A failed completion
     // consumed by take retires its slot while preserving the previous lease.
-    [[nodiscard]] TextMaskResult lookup(const EncodedFontLease& fonts,
+    [[nodiscard]] TextMaskResult lookup(const TextMaskFontBank& fonts,
         const TextMaskRequest& request, TextMaskLease& output);
-    [[nodiscard]] TextMaskResult submit(const EncodedFontLease& fonts,
+    [[nodiscard]] TextMaskResult submit(const TextMaskFontBank& fonts,
         const TextMaskRequest& request, TextMaskRequestId& output);
     [[nodiscard]] TextMaskSessionSnapshot snapshot() const;
     [[nodiscard]] TextMaskResult take(const TextMaskRequestId id, TextMaskLease& output);
@@ -40,7 +41,7 @@ public:
     TextMaskService(const TextMaskService&) = delete;
     TextMaskService& operator=(const TextMaskService&) = delete;
     [[nodiscard]] TextMaskResult create_font_bank(
-        const std::span<const PreparedFontSource> sources, EncodedFontLease& output);
+        const std::span<const PreparedFontSource> sources, TextMaskFontBank& output);
     // Wake only posts a payload-free notification. It must survive through
     // session join_and_release, including after nonblocking begin_close.
     // Output must be empty or already joined; replacement never implicitly

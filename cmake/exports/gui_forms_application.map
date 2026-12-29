@@ -338,7 +338,6 @@
     _ZGVZN9gui_forms12PathLocation*;
     _ZGVZN9gui_forms12PlotAxisItem*;
     _ZGVZN9gui_forms12PointerEvent*;
-    _ZGVZN9gui_forms12PrepareInput*;
     _ZGVZN9gui_forms12ProgressRing*;
     _ZGVZN9gui_forms12PropertyGrid*;
     _ZGVZN9gui_forms12PropertyLink*;
@@ -825,7 +824,7 @@
     _ZGVZN9gui_forms16DragFileListData*;
     _ZGVZN9gui_forms16DragTrackerFrame*;
     _ZGVZN9gui_forms16EffectInputEvent*;
-    _ZGVZN9gui_forms16EncodedFontLease*;
+    _ZGVZN9gui_forms16TextMaskFontBank*;
     _ZGVZN9gui_forms16EngineExpression*;
     _ZGVZN9gui_forms16EnginePartRecord*;
     _ZGVZN9gui_forms16ExpressionLimits*;
@@ -1659,7 +1658,6 @@
     _ZGVZN9gui_forms26DataGridViewRowValuesEvent*;
     _ZGVZN9gui_forms26HostRelativePointerRequest*;
     _ZGVZN9gui_forms26LiveSurfacePairingListener*;
-    _ZGVZN9gui_forms26PreparedTextBudgetSnapshot*;
     _ZGVZN9gui_forms26PropertyRowExpansionChange*;
     _ZGVZN9gui_forms26RibbonRecentItemInvocation*;
     _ZGVZN9gui_forms26VisualControlStateSnapshot*;
@@ -1672,7 +1670,6 @@
     _ZGVZN9gui_forms27InstrumentModuleMoveRequest*;
     _ZGVZN9gui_forms27OffscreenRasterCreateResult*;
     _ZGVZN9gui_forms27ParagraphStorageRequirement*;
-    _ZGVZN9gui_forms27PreparedTextSessionSnapshot*;
     _ZGVZN9gui_forms27SemanticCustomActionBinding*;
     _ZGVZN9gui_forms27SubSurfaceRequestStatistics*;
     _ZGVZN9gui_forms27SubSurfaceSemanticsListener*;
@@ -2383,7 +2380,6 @@
     _ZGVZNK9gui_forms12PathLocation*;
     _ZGVZNK9gui_forms12PlotAxisItem*;
     _ZGVZNK9gui_forms12PointerEvent*;
-    _ZGVZNK9gui_forms12PrepareInput*;
     _ZGVZNK9gui_forms12ProgressRing*;
     _ZGVZNK9gui_forms12PropertyGrid*;
     _ZGVZNK9gui_forms12PropertyLink*;
@@ -2870,7 +2866,7 @@
     _ZGVZNK9gui_forms16DragFileListData*;
     _ZGVZNK9gui_forms16DragTrackerFrame*;
     _ZGVZNK9gui_forms16EffectInputEvent*;
-    _ZGVZNK9gui_forms16EncodedFontLease*;
+    _ZGVZNK9gui_forms16TextMaskFontBank*;
     _ZGVZNK9gui_forms16EngineExpression*;
     _ZGVZNK9gui_forms16EnginePartRecord*;
     _ZGVZNK9gui_forms16ExpressionLimits*;
@@ -3704,7 +3700,6 @@
     _ZGVZNK9gui_forms26DataGridViewRowValuesEvent*;
     _ZGVZNK9gui_forms26HostRelativePointerRequest*;
     _ZGVZNK9gui_forms26LiveSurfacePairingListener*;
-    _ZGVZNK9gui_forms26PreparedTextBudgetSnapshot*;
     _ZGVZNK9gui_forms26PropertyRowExpansionChange*;
     _ZGVZNK9gui_forms26RibbonRecentItemInvocation*;
     _ZGVZNK9gui_forms26VisualControlStateSnapshot*;
@@ -3717,7 +3712,6 @@
     _ZGVZNK9gui_forms27InstrumentModuleMoveRequest*;
     _ZGVZNK9gui_forms27OffscreenRasterCreateResult*;
     _ZGVZNK9gui_forms27ParagraphStorageRequirement*;
-    _ZGVZNK9gui_forms27PreparedTextSessionSnapshot*;
     _ZGVZNK9gui_forms27SemanticCustomActionBinding*;
     _ZGVZNK9gui_forms27SubSurfaceRequestStatistics*;
     _ZGVZNK9gui_forms27SubSurfaceSemanticsListener*;
@@ -4626,7 +4620,6 @@
     _ZN9gui_forms12PathLocation*;
     _ZN9gui_forms12PlotAxisItem*;
     _ZN9gui_forms12PointerEvent*;
-    _ZN9gui_forms12PrepareInput*;
     _ZN9gui_forms12ProgressRing*;
     _ZN9gui_forms12PropertyGrid*;
     _ZN9gui_forms12PropertyLink*;
@@ -5359,7 +5352,7 @@
     _ZN9gui_forms16DragFileListData*;
     _ZN9gui_forms16DragTrackerFrame*;
     _ZN9gui_forms16EffectInputEvent*;
-    _ZN9gui_forms16EncodedFontLease*;
+    _ZN9gui_forms16TextMaskFontBank*;
     _ZN9gui_forms16EngineExpression*;
     _ZN9gui_forms16EnginePartRecord*;
     _ZN9gui_forms16ExpressionLimits*;
@@ -7393,7 +7386,6 @@
     _ZN9gui_forms26DataGridViewRowValuesEvent*;
     _ZN9gui_forms26HostRelativePointerRequest*;
     _ZN9gui_forms26LiveSurfacePairingListener*;
-    _ZN9gui_forms26PreparedTextBudgetSnapshot*;
     _ZN9gui_forms26PropertyRowExpansionChange*;
     _ZN9gui_forms26RibbonRecentItemInvocation*;
     _ZN9gui_forms26VisualControlStateSnapshot*;
@@ -7480,7 +7472,6 @@
     _ZN9gui_forms27InstrumentModuleMoveRequest*;
     _ZN9gui_forms27OffscreenRasterCreateResult*;
     _ZN9gui_forms27ParagraphStorageRequirement*;
-    _ZN9gui_forms27PreparedTextSessionSnapshot*;
     _ZN9gui_forms27SemanticCustomActionBinding*;
     _ZN9gui_forms27SubSurfaceRequestStatistics*;
     _ZN9gui_forms27SubSurfaceSemanticsListener*;
@@ -8787,7 +8778,6 @@
     _ZNK[RO]9gui_forms12PathLocation*;
     _ZNK[RO]9gui_forms12PlotAxisItem*;
     _ZNK[RO]9gui_forms12PointerEvent*;
-    _ZNK[RO]9gui_forms12PrepareInput*;
     _ZNK[RO]9gui_forms12ProgressRing*;
     _ZNK[RO]9gui_forms12PropertyGrid*;
     _ZNK[RO]9gui_forms12PropertyLink*;
@@ -9274,7 +9264,7 @@
     _ZNK[RO]9gui_forms16DragFileListData*;
     _ZNK[RO]9gui_forms16DragTrackerFrame*;
     _ZNK[RO]9gui_forms16EffectInputEvent*;
-    _ZNK[RO]9gui_forms16EncodedFontLease*;
+    _ZNK[RO]9gui_forms16TextMaskFontBank*;
     _ZNK[RO]9gui_forms16EngineExpression*;
     _ZNK[RO]9gui_forms16EnginePartRecord*;
     _ZNK[RO]9gui_forms16ExpressionLimits*;
@@ -10108,7 +10098,6 @@
     _ZNK[RO]9gui_forms26DataGridViewRowValuesEvent*;
     _ZNK[RO]9gui_forms26HostRelativePointerRequest*;
     _ZNK[RO]9gui_forms26LiveSurfacePairingListener*;
-    _ZNK[RO]9gui_forms26PreparedTextBudgetSnapshot*;
     _ZNK[RO]9gui_forms26PropertyRowExpansionChange*;
     _ZNK[RO]9gui_forms26RibbonRecentItemInvocation*;
     _ZNK[RO]9gui_forms26VisualControlStateSnapshot*;
@@ -10121,7 +10110,6 @@
     _ZNK[RO]9gui_forms27InstrumentModuleMoveRequest*;
     _ZNK[RO]9gui_forms27OffscreenRasterCreateResult*;
     _ZNK[RO]9gui_forms27ParagraphStorageRequirement*;
-    _ZNK[RO]9gui_forms27PreparedTextSessionSnapshot*;
     _ZNK[RO]9gui_forms27SemanticCustomActionBinding*;
     _ZNK[RO]9gui_forms27SubSurfaceRequestStatistics*;
     _ZNK[RO]9gui_forms27SubSurfaceSemanticsListener*;
@@ -10832,7 +10820,6 @@
     _ZN[KRO]9gui_forms12PathLocation*;
     _ZN[KRO]9gui_forms12PlotAxisItem*;
     _ZN[KRO]9gui_forms12PointerEvent*;
-    _ZN[KRO]9gui_forms12PrepareInput*;
     _ZN[KRO]9gui_forms12ProgressRing*;
     _ZN[KRO]9gui_forms12PropertyGrid*;
     _ZN[KRO]9gui_forms12PropertyLink*;
@@ -11319,7 +11306,7 @@
     _ZN[KRO]9gui_forms16DragFileListData*;
     _ZN[KRO]9gui_forms16DragTrackerFrame*;
     _ZN[KRO]9gui_forms16EffectInputEvent*;
-    _ZN[KRO]9gui_forms16EncodedFontLease*;
+    _ZN[KRO]9gui_forms16TextMaskFontBank*;
     _ZN[KRO]9gui_forms16EngineExpression*;
     _ZN[KRO]9gui_forms16EnginePartRecord*;
     _ZN[KRO]9gui_forms16ExpressionLimits*;
@@ -12153,7 +12140,6 @@
     _ZN[KRO]9gui_forms26DataGridViewRowValuesEvent*;
     _ZN[KRO]9gui_forms26HostRelativePointerRequest*;
     _ZN[KRO]9gui_forms26LiveSurfacePairingListener*;
-    _ZN[KRO]9gui_forms26PreparedTextBudgetSnapshot*;
     _ZN[KRO]9gui_forms26PropertyRowExpansionChange*;
     _ZN[KRO]9gui_forms26RibbonRecentItemInvocation*;
     _ZN[KRO]9gui_forms26VisualControlStateSnapshot*;
@@ -12166,7 +12152,6 @@
     _ZN[KRO]9gui_forms27InstrumentModuleMoveRequest*;
     _ZN[KRO]9gui_forms27OffscreenRasterCreateResult*;
     _ZN[KRO]9gui_forms27ParagraphStorageRequirement*;
-    _ZN[KRO]9gui_forms27PreparedTextSessionSnapshot*;
     _ZN[KRO]9gui_forms27SemanticCustomActionBinding*;
     _ZN[KRO]9gui_forms27SubSurfaceRequestStatistics*;
     _ZN[KRO]9gui_forms27SubSurfaceSemanticsListener*;
@@ -12877,7 +12862,6 @@
     _ZT[VIST]N9gui_forms12PathLocation*E;
     _ZT[VIST]N9gui_forms12PlotAxisItem*E;
     _ZT[VIST]N9gui_forms12PointerEvent*E;
-    _ZT[VIST]N9gui_forms12PrepareInput*E;
     _ZT[VIST]N9gui_forms12ProgressRing*E;
     _ZT[VIST]N9gui_forms12PropertyGrid*E;
     _ZT[VIST]N9gui_forms12PropertyLink*E;
@@ -13364,7 +13348,7 @@
     _ZT[VIST]N9gui_forms16DragFileListData*E;
     _ZT[VIST]N9gui_forms16DragTrackerFrame*E;
     _ZT[VIST]N9gui_forms16EffectInputEvent*E;
-    _ZT[VIST]N9gui_forms16EncodedFontLease*E;
+    _ZT[VIST]N9gui_forms16TextMaskFontBank*E;
     _ZT[VIST]N9gui_forms16EngineExpression*E;
     _ZT[VIST]N9gui_forms16EnginePartRecord*E;
     _ZT[VIST]N9gui_forms16ExpressionLimits*E;
@@ -14198,7 +14182,6 @@
     _ZT[VIST]N9gui_forms26DataGridViewRowValuesEvent*E;
     _ZT[VIST]N9gui_forms26HostRelativePointerRequest*E;
     _ZT[VIST]N9gui_forms26LiveSurfacePairingListener*E;
-    _ZT[VIST]N9gui_forms26PreparedTextBudgetSnapshot*E;
     _ZT[VIST]N9gui_forms26PropertyRowExpansionChange*E;
     _ZT[VIST]N9gui_forms26RibbonRecentItemInvocation*E;
     _ZT[VIST]N9gui_forms26VisualControlStateSnapshot*E;
@@ -14211,7 +14194,6 @@
     _ZT[VIST]N9gui_forms27InstrumentModuleMoveRequest*E;
     _ZT[VIST]N9gui_forms27OffscreenRasterCreateResult*E;
     _ZT[VIST]N9gui_forms27ParagraphStorageRequirement*E;
-    _ZT[VIST]N9gui_forms27PreparedTextSessionSnapshot*E;
     _ZT[VIST]N9gui_forms27SemanticCustomActionBinding*E;
     _ZT[VIST]N9gui_forms27SubSurfaceRequestStatistics*E;
     _ZT[VIST]N9gui_forms27SubSurfaceSemanticsListener*E;
@@ -14922,7 +14904,6 @@
     _ZT[hvc]*9gui_forms12PathLocation*;
     _ZT[hvc]*9gui_forms12PlotAxisItem*;
     _ZT[hvc]*9gui_forms12PointerEvent*;
-    _ZT[hvc]*9gui_forms12PrepareInput*;
     _ZT[hvc]*9gui_forms12ProgressRing*;
     _ZT[hvc]*9gui_forms12PropertyGrid*;
     _ZT[hvc]*9gui_forms12PropertyLink*;
@@ -15409,7 +15390,7 @@
     _ZT[hvc]*9gui_forms16DragFileListData*;
     _ZT[hvc]*9gui_forms16DragTrackerFrame*;
     _ZT[hvc]*9gui_forms16EffectInputEvent*;
-    _ZT[hvc]*9gui_forms16EncodedFontLease*;
+    _ZT[hvc]*9gui_forms16TextMaskFontBank*;
     _ZT[hvc]*9gui_forms16EngineExpression*;
     _ZT[hvc]*9gui_forms16EnginePartRecord*;
     _ZT[hvc]*9gui_forms16ExpressionLimits*;
@@ -16243,7 +16224,6 @@
     _ZT[hvc]*9gui_forms26DataGridViewRowValuesEvent*;
     _ZT[hvc]*9gui_forms26HostRelativePointerRequest*;
     _ZT[hvc]*9gui_forms26LiveSurfacePairingListener*;
-    _ZT[hvc]*9gui_forms26PreparedTextBudgetSnapshot*;
     _ZT[hvc]*9gui_forms26PropertyRowExpansionChange*;
     _ZT[hvc]*9gui_forms26RibbonRecentItemInvocation*;
     _ZT[hvc]*9gui_forms26VisualControlStateSnapshot*;
@@ -16256,7 +16236,6 @@
     _ZT[hvc]*9gui_forms27InstrumentModuleMoveRequest*;
     _ZT[hvc]*9gui_forms27OffscreenRasterCreateResult*;
     _ZT[hvc]*9gui_forms27ParagraphStorageRequirement*;
-    _ZT[hvc]*9gui_forms27PreparedTextSessionSnapshot*;
     _ZT[hvc]*9gui_forms27SemanticCustomActionBinding*;
     _ZT[hvc]*9gui_forms27SubSurfaceRequestStatistics*;
     _ZT[hvc]*9gui_forms27SubSurfaceSemanticsListener*;
@@ -16967,7 +16946,6 @@
     _ZZN9gui_forms12PathLocation*;
     _ZZN9gui_forms12PlotAxisItem*;
     _ZZN9gui_forms12PointerEvent*;
-    _ZZN9gui_forms12PrepareInput*;
     _ZZN9gui_forms12ProgressRing*;
     _ZZN9gui_forms12PropertyGrid*;
     _ZZN9gui_forms12PropertyLink*;
@@ -17454,7 +17432,7 @@
     _ZZN9gui_forms16DragFileListData*;
     _ZZN9gui_forms16DragTrackerFrame*;
     _ZZN9gui_forms16EffectInputEvent*;
-    _ZZN9gui_forms16EncodedFontLease*;
+    _ZZN9gui_forms16TextMaskFontBank*;
     _ZZN9gui_forms16EngineExpression*;
     _ZZN9gui_forms16EnginePartRecord*;
     _ZZN9gui_forms16ExpressionLimits*;
@@ -18288,7 +18266,6 @@
     _ZZN9gui_forms26DataGridViewRowValuesEvent*;
     _ZZN9gui_forms26HostRelativePointerRequest*;
     _ZZN9gui_forms26LiveSurfacePairingListener*;
-    _ZZN9gui_forms26PreparedTextBudgetSnapshot*;
     _ZZN9gui_forms26PropertyRowExpansionChange*;
     _ZZN9gui_forms26RibbonRecentItemInvocation*;
     _ZZN9gui_forms26VisualControlStateSnapshot*;
@@ -18301,7 +18278,6 @@
     _ZZN9gui_forms27InstrumentModuleMoveRequest*;
     _ZZN9gui_forms27OffscreenRasterCreateResult*;
     _ZZN9gui_forms27ParagraphStorageRequirement*;
-    _ZZN9gui_forms27PreparedTextSessionSnapshot*;
     _ZZN9gui_forms27SemanticCustomActionBinding*;
     _ZZN9gui_forms27SubSurfaceRequestStatistics*;
     _ZZN9gui_forms27SubSurfaceSemanticsListener*;
@@ -19012,7 +18988,6 @@
     _ZZNK9gui_forms12PathLocation*;
     _ZZNK9gui_forms12PlotAxisItem*;
     _ZZNK9gui_forms12PointerEvent*;
-    _ZZNK9gui_forms12PrepareInput*;
     _ZZNK9gui_forms12ProgressRing*;
     _ZZNK9gui_forms12PropertyGrid*;
     _ZZNK9gui_forms12PropertyLink*;
@@ -19499,7 +19474,7 @@
     _ZZNK9gui_forms16DragFileListData*;
     _ZZNK9gui_forms16DragTrackerFrame*;
     _ZZNK9gui_forms16EffectInputEvent*;
-    _ZZNK9gui_forms16EncodedFontLease*;
+    _ZZNK9gui_forms16TextMaskFontBank*;
     _ZZNK9gui_forms16EngineExpression*;
     _ZZNK9gui_forms16EnginePartRecord*;
     _ZZNK9gui_forms16ExpressionLimits*;
@@ -20333,7 +20308,6 @@
     _ZZNK9gui_forms26DataGridViewRowValuesEvent*;
     _ZZNK9gui_forms26HostRelativePointerRequest*;
     _ZZNK9gui_forms26LiveSurfacePairingListener*;
-    _ZZNK9gui_forms26PreparedTextBudgetSnapshot*;
     _ZZNK9gui_forms26PropertyRowExpansionChange*;
     _ZZNK9gui_forms26RibbonRecentItemInvocation*;
     _ZZNK9gui_forms26VisualControlStateSnapshot*;
@@ -20346,7 +20320,6 @@
     _ZZNK9gui_forms27InstrumentModuleMoveRequest*;
     _ZZNK9gui_forms27OffscreenRasterCreateResult*;
     _ZZNK9gui_forms27ParagraphStorageRequirement*;
-    _ZZNK9gui_forms27PreparedTextSessionSnapshot*;
     _ZZNK9gui_forms27SemanticCustomActionBinding*;
     _ZZNK9gui_forms27SubSurfaceRequestStatistics*;
     _ZZNK9gui_forms27SubSurfaceSemanticsListener*;

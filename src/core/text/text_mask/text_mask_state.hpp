@@ -105,7 +105,7 @@ struct TextMaskSessionState final {
     void cache_insert_locked(const std::shared_ptr<const TextMaskStorage>& value);
     [[nodiscard]] std::shared_ptr<const TextMaskStorage> cache_lookup_locked(
         const MaskFontOwner& fonts, const MaskOptions& options, const std::string_view text);
-    [[nodiscard]] std::shared_ptr<const MaskFontOwner> find_bank(const EncodedFontLease& fonts) const;
+    [[nodiscard]] std::shared_ptr<const MaskFontOwner> find_bank(const TextMaskFontBank& fonts) const;
     ~TextMaskSessionState();
 };
 
@@ -120,6 +120,10 @@ struct TextMaskServiceState final {
 
 struct TextMaskAccess final {
     static std::shared_ptr<const TextMaskStorage>& storage(TextMaskLease& lease) noexcept { return lease.storage_; }
+    static std::shared_ptr<const PreparedFontBank>& fonts(TextMaskFontBank& bank) noexcept { return bank.storage_; }
+    static const std::shared_ptr<const PreparedFontBank>& fonts(const TextMaskFontBank& bank) noexcept {
+        return bank.storage_;
+    }
     static std::shared_ptr<TextMaskServiceState>& state(TextMaskService& service) noexcept { return service.state_; }
     static std::shared_ptr<TextMaskSessionState>& state(TextMaskSession& session) noexcept { return session.state_; }
     [[nodiscard]] static std::unique_ptr<TextMaskSession> session(std::shared_ptr<TextMaskSessionState> state);

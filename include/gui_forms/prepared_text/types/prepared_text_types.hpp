@@ -25,7 +25,6 @@ struct GUI_FORMS_API PreparedTextPaintResult final {
     PreparedTextStatus status{PreparedTextStatus::incompatible_backend};
 };
 
-enum class PreparedTextSlot { empty, queued, running, ready };
 // ADR-004: light_gray_v2 is light auto-hinting (STXlib's, after FreeType's),
 // grayscale, the one GUI.Forms text profile. outline_gray_72dpi_v1 (bytecode
 // hinting) is retired and refused as unsupported.
@@ -110,32 +109,6 @@ struct GUI_FORMS_API PreparedTextMetrics final {
     double descent_dip{};
     double device_scale{1.0};
     std::int64_t device_size_26_6{};
-};
-
-struct GUI_FORMS_API PreparedTextBudgetSnapshot final {
-    std::size_t payload_generations{};
-    std::size_t payload_reserved_bytes{};
-    std::size_t font_banks{};
-    std::size_t font_bytes{};
-    std::size_t input_owners{};
-    std::size_t input_bytes{};
-    std::size_t mask_owners{};
-    std::size_t mask_bytes{};
-    // The font banks' glyph faces: their typefaces' bytes as STXlib holds
-    // them after the latest rasterization (bytes_held), and the most one
-    // rasterization has held, typefaces and faces together (bytes_peak),
-    // since the service began.
-    std::size_t glyph_face_bytes{};
-    std::size_t glyph_face_peak_bytes{};
-    // Reports requested controlled payload only, not allocator/vendor/RSS quota.
-};
-
-struct GUI_FORMS_API PreparedTextSessionSnapshot final {
-    PreparedTextSlot slot{PreparedTextSlot::empty};
-    PreparedTextStatus completion{PreparedTextStatus::pending};
-    LayoutAuthority desired{};
-    bool closing{};
-    bool joined{};
 };
 
 [[nodiscard]] GUI_FORMS_API bool same_prepared_text_key(const PreparedTextKey& left, const PreparedTextKey& right) noexcept;

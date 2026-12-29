@@ -42,7 +42,7 @@ if(TARGET gui_forms_text_masks AND TARGET gui_forms_application)
     install(FILES include/gui_forms/text_mask.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/gui_forms)
     install(DIRECTORY include/gui_forms/text_mask DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/gui_forms)
     # The text-mask API is written in the prepared-text vocabulary (font
-    # sources, encoded font leases, the wake target), so the headers
+    # sources and the wake target), so the headers
     # text_mask_service.hpp includes install with it. The umbrella header
     # does not.
     foreach(prepared_header IN ITEMS types/prepared_text_types.hpp layout/prepared_text_layout.hpp

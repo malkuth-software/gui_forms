@@ -46,6 +46,25 @@ void close_service(detail::TextMaskServiceState& state, const bool join) {
 }
 }
 
+bool TextMaskFontBank::empty() const noexcept {
+    const bool none = !storage_;
+    return none;
+}
+
+std::uint64_t TextMaskFontBank::identity() const noexcept {
+    if (!storage_) {
+        return 0U;
+    }
+    return (*storage_).identity;
+}
+
+std::uint64_t TextMaskFontBank::generation() const noexcept {
+    if (!storage_) {
+        return 0U;
+    }
+    return (*storage_).generation;
+}
+
 TextMaskService::TextMaskService() {
     std::shared_ptr<detail::MaskLedger> ledger = detail::make_mask_ledger();
     const detail::MaskAllocator<detail::TextMaskServiceState> allocator(ledger);
@@ -64,7 +83,7 @@ void TextMaskService::begin_close() {
     close_service(*state_, false);
 }
 TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedFontSource> sources,
-    EncodedFontLease& output) {
+    TextMaskFontBank& output) {
     detail::TextMaskServiceState& state = *state_;
     if (state.executor != stxlib::current_thread()) {
         return {TextMaskStatus::wrong_executor};
@@ -140,7 +159,7 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
             const stxlib::ScopedLock lock((*session).mutex);
             (*session).banks = state.banks;
         }
-        detail::PreparedTextAccess::fonts(output) = alias;
+        detail::TextMaskAccess::fonts(output) = alias;
         return {TextMaskStatus::success};
     } catch (const detail::MaskBudgetFailure& failure) {
         const TextMaskResult result = detail::mask_budget_result(failure.resource);
@@ -207,7 +226,7 @@ std::unique_ptr<TextMaskSession> detail::TextMaskAccess::session(std::shared_ptr
     std::unique_ptr<TextMaskSession> result(new TextMaskSession(std::move(state)));
     return result;
 }
-TextMaskResult TextMaskSession::lookup(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskLease& output) {
+TextMaskResult TextMaskSession::lookup(const TextMaskFontBank& fonts, const TextMaskRequest& request, TextMaskLease& output) {
     detail::TextMaskSessionState& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     TextMaskResult result = executor_result(state);
@@ -230,7 +249,7 @@ TextMaskResult TextMaskSession::lookup(const EncodedFontLease& fonts, const Text
     detail::TextMaskAccess::storage(output) = std::move(found);
     return {TextMaskStatus::success};
 }
-TextMaskResult TextMaskSession::submit(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskRequestId& output) {
+TextMaskResult TextMaskSession::submit(const TextMaskFontBank& fonts, const TextMaskRequest& request, TextMaskRequestId& output) {
     detail::TextMaskSessionState& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     TextMaskResult result = executor_result(state);

@@ -31,8 +31,8 @@ void MaskSlot::retire() noexcept {
     completion = {};
     state = TextMaskSlot::empty;
 }
-std::shared_ptr<const MaskFontOwner> TextMaskSessionState::find_bank(const EncodedFontLease& fonts) const {
-    const std::shared_ptr<const PreparedFontBank>& candidate = PreparedTextAccess::fonts(fonts);
+std::shared_ptr<const MaskFontOwner> TextMaskSessionState::find_bank(const TextMaskFontBank& fonts) const {
+    const std::shared_ptr<const PreparedFontBank>& candidate = TextMaskAccess::fonts(fonts);
     if (!candidate) {
         return {};
     }

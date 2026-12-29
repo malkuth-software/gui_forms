@@ -34,49 +34,6 @@ class PreparedFacePool;
 [[nodiscard]] PreparedTextStatus acquire_prepared_session_instance(std::uint64_t& output) noexcept;
 [[nodiscard]] PreparedTextStatus acquire_prepared_controller_instance(std::uint64_t& output) noexcept;
 
-enum class PreparedResource { font_bank, input, payload, mask };
-
-struct PreparedLedger final {
-    stxlib::Mutex mutex{};
-    PreparedTextBudgetSnapshot usage{};
-    std::uint64_t next_bank{1};
-    bool session_claimed{};
-    bool closing{};
-};
-
-// One shaping session per ledger, including source-private batch sessions.
-// Acquire before starting a worker. The owner releases only after joining it
-// or when worker creation fails; cancellation/exit alone do not release it.
-// This owner is executor-confined; the ledger arbitrates competing owners.
-class PreparedSessionClaim final {
-public:
-    PreparedSessionClaim() = default;
-    ~PreparedSessionClaim();
-    PreparedSessionClaim(const PreparedSessionClaim&) = delete;
-    PreparedSessionClaim& operator=(const PreparedSessionClaim&) = delete;
-    [[nodiscard]] PreparedTextStatus acquire(std::shared_ptr<PreparedLedger> ledger);
-    void release() noexcept;
-private:
-    std::shared_ptr<PreparedLedger> ledger_{};
-};
-
-class PreparedReservation final {
-public:
-    PreparedReservation() = default;
-    ~PreparedReservation();
-    PreparedReservation(const PreparedReservation&) = delete;
-    PreparedReservation& operator=(const PreparedReservation&) = delete;
-    PreparedReservation(PreparedReservation&& other) noexcept;
-    PreparedReservation& operator=(PreparedReservation&& other) noexcept;
-    [[nodiscard]] PreparedTextStatus acquire(std::shared_ptr<PreparedLedger> ledger,
-        const PreparedResource resource, const std::size_t bytes);
-    void release() noexcept;
-private:
-    std::shared_ptr<PreparedLedger> ledger_{};
-    PreparedResource resource_{PreparedResource::input};
-    std::size_t bytes_{};
-};
-
 struct PreparedFontFace final {
     LibraryArray<std::byte> bytes{};
     std::size_t size{};
@@ -88,32 +45,7 @@ struct PreparedFontFace final {
     FontFamilyId family{};
 };
 
-// The glyph faces' bytes of one font bank charged to its ledger
-// (PreparedTextBudgetSnapshot::glyph_face_bytes and glyph_face_peak_bytes):
-// STXlib's bytes_held of the bank's typefaces, recharged after each
-// rasterization from them, and refunded when the bank goes. Any thread:
-// every change is made under the ledger's mutex. A bank without a ledger (a
-// text mask's) charges nothing.
-class PreparedFaceCharge final {
-public:
-    PreparedFaceCharge() = default;
-    ~PreparedFaceCharge();
-    PreparedFaceCharge(const PreparedFaceCharge&) = delete;
-    PreparedFaceCharge& operator=(const PreparedFaceCharge&) = delete;
-    // Recharges this bank to `held` bytes and raises the ledger's peak to
-    // `peak` (the typefaces' and the drawing faces' most, together). The
-    // ledger is the bank's own, the same on every call; a different one is
-    // charged after the first is refunded.
-    void charge(const std::shared_ptr<PreparedLedger>& ledger, std::size_t held, std::size_t peak) noexcept;
-    void release() noexcept;
-private:
-    std::shared_ptr<PreparedLedger> ledger_{};
-    std::size_t bytes_{};
-};
-
 struct PreparedFontBank final {
-    PreparedReservation reservation{};
-    std::shared_ptr<PreparedLedger> ledger{};
     std::uint64_t identity{};
     std::uint64_t generation{1};
     std::array<PreparedFontFace, PreparedTextLimits::font_faces> faces{};
@@ -132,9 +64,6 @@ struct PreparedFontBank final {
     // first use and reused (prepared_face_pool.hpp); made with the
     // typefaces. Declared after them, destroyed before them.
     std::shared_ptr<PreparedFacePool> face_pool{};
-    // Mutable: charging the typefaces' bytes is accounting, not a change to
-    // the bank, and is made under the ledger's mutex.
-    mutable PreparedFaceCharge face_charge{};
 };
 
 // Opens the STXlib typeface of each of the bank's faces
@@ -147,8 +76,6 @@ struct PreparedFontBank final {
 [[nodiscard]] bool open_bank_typefaces(PreparedFontBank& bank);
 
 struct PreparedInputStorage final : public LibraryAllocated {
-    PreparedReservation reservation{};
-    std::shared_ptr<PreparedLedger> ledger{};
     PreparedTextKey key{};
     PreparedParagraphProof proof{};
     LibraryArray<char> text{};
@@ -169,8 +96,6 @@ struct PreparedAuthorityState final {
 };
 
 struct PreparedTextStorage final : public LibraryAllocated {
-    PreparedReservation reservation{};
-    std::shared_ptr<PreparedLedger> ledger{};
     std::shared_ptr<PreparedAuthorityState> authority_state{};
     std::shared_ptr<const PreparedFontBank> fonts{};
     LayoutAuthority authority{};
@@ -183,7 +108,6 @@ struct PreparedTextStorage final : public LibraryAllocated {
 };
 
 struct PreparedMaskStorage final : public LibraryAllocated {
-    PreparedReservation reservation{};
     PreparedTextMetrics metrics{};
     LibraryArray<std::uint8_t> pixels{};
     std::uint32_t width{};
@@ -200,9 +124,6 @@ struct PreparedMaskStorage final : public LibraryAllocated {
 // Private typed access for the provider and retained integration; no native
 // handle, void payload or mutable prepared-storage alias crosses public headers.
 struct PreparedTextAccess final {
-    static std::shared_ptr<const PreparedFontBank>& fonts(EncodedFontLease& value) noexcept { return value.storage_; }
-    static const std::shared_ptr<const PreparedFontBank>& fonts(const EncodedFontLease& value) noexcept { return value.storage_; }
-    static std::unique_ptr<PreparedInputStorage>& input(PrepareInput& value) noexcept { return value.storage_; }
     static std::unique_ptr<PreparedMaskStorage>& mask(GrayTextMask& value) noexcept { return value.storage_; }
 };
 

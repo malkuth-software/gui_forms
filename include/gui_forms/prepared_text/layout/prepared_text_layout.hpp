@@ -11,36 +11,9 @@
 
 namespace gui_forms {
 namespace detail {
-struct PreparedFontBank;
-struct PreparedInputStorage;
 struct PreparedMaskStorage;
 struct PreparedTextAccess;
 }
-
-class GUI_FORMS_API EncodedFontLease final {
-public:
-    EncodedFontLease() = default;
-    [[nodiscard]] bool empty() const noexcept;
-    [[nodiscard]] std::uint64_t identity() const noexcept;
-    [[nodiscard]] std::uint64_t generation() const noexcept;
-private:
-    friend struct detail::PreparedTextAccess;
-    std::shared_ptr<const detail::PreparedFontBank> storage_{};
-};
-
-class GUI_FORMS_API PrepareInput final {
-public:
-    PrepareInput();
-    ~PrepareInput();
-    PrepareInput(PrepareInput&& other) noexcept;
-    PrepareInput& operator=(PrepareInput&& other) noexcept;
-    PrepareInput(const PrepareInput&) = delete;
-    PrepareInput& operator=(const PrepareInput&) = delete;
-    [[nodiscard]] bool empty() const noexcept;
-private:
-    friend struct detail::PreparedTextAccess;
-    std::unique_ptr<detail::PreparedInputStorage> storage_{};
-};
 
 class GUI_FORMS_API GrayTextMask final {
 public:
