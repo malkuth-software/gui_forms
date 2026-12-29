@@ -139,9 +139,9 @@ ENTRY = re.compile(r'\{\s*\.name\s*=\s*"([^"]+)",\s*\.payload\s*=\s*"([^"]*)",\s
 APPEND = re.compile(r'void ([\w:]+)::append_interactions\(std::vector<InteractionDeclaration>& interactions\) '
                     r'(?:const )?\{(.*?)\n\}', re.S)
 CLASS = re.compile(r'^(?:class|struct) (?:GUI_FORMS_API )?(\w+)(?: final)?\s*(?::\s*([^{;]*))?\{', re.M)
-# A name struct_body or enum_body could find in a header: every line that
-# opens one of their matches also matches this, so the headers it lists for a
-# name are the only ones those searches need to read.
+# A name struct_body, enum_body or class_accessors could find in a header:
+# every line that opens one of their matches also matches this, so the
+# headers it lists for a name are the only ones those searches need to read.
 DEFINITION = re.compile(r'^(?:struct (?:GUI_FORMS_API )?|enum class |class (?:GUI_FORMS_API )?)(\w+)', re.M)
 # A const getter of an accessor payload: `[[nodiscard]] Type name() const`,
 # the type maybe a const reference (read as the type itself).
