@@ -1130,9 +1130,17 @@ void FormGenerator::write_derived_window(std::string& out) const {
         out += "        std::shared_ptr<" + type_of(index).cpp_type + "> " + member(index) + "{};\n";
     }
     out += "    };\n\n";
-    out += "    [[nodiscard]] static Objects make_objects(" + model_parameter + ") {\n";
+    // The objects are made first: the model is named only when making them
+    // reads it (a composite's converters come from FormConverters, not the
+    // model), so a form whose objects take nothing from it compiles under
+    // -Wunused-parameter.
+    std::string made{};
+    write_objects(made, ObjectAccess::through_made, "model.");
+    const bool reads_model = bound && made.find("model.") != std::string::npos;
+    const std::string made_parameter = bound ? (reads_model ? model_parameter : model + "&") : std::string{};
+    out += "    [[nodiscard]] static Objects make_objects(" + made_parameter + ") {\n";
     out += "        Objects made{};\n";
-    write_objects(out, ObjectAccess::through_made, "model.");
+    out += made;
     out += "        return made;\n";
     out += "    }\n\n";
     std::string members{};

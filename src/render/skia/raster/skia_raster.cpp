@@ -320,11 +320,11 @@ constexpr std::size_t raster_band_rows = 16U;
 // `width` to the previous extent's `previous_width`, so that the bytes
 // between a row's end and the next row read zero, as a fresh raster's do:
 // whoever reads byte_size() bytes reads the same bytes for the same frame.
-void clear_exposed(std::byte* const pixels, const std::size_t row_bytes, const std::int32_t width,
+void clear_exposed(stxlib::Byte* const pixels, const std::size_t row_bytes, const std::int32_t width,
                    const std::int32_t height, const std::int32_t kept_width, const std::int32_t kept_height,
                    const std::int32_t previous_width) noexcept {
     for (std::int32_t row = 0; row < height; ++row) {
-        std::byte* const line = pixels + static_cast<std::size_t>(row) * row_bytes;
+        stxlib::Byte* const line = pixels + static_cast<std::size_t>(row) * row_bytes;
         const std::int32_t from = row < kept_height ? std::clamp(kept_width, 0, width) : 0;
         const std::int32_t to = std::max(width, previous_width);
         if (from < to) {
