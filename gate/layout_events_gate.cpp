@@ -84,7 +84,11 @@
 //   drawn as a fresh label draws that text, and two such texts draw
 //   differently (the negative control for the comparison). Hash collisions
 //   of std::hash cannot be made on demand, so the class is hunted through
-//   the partial key the hash completed (font and length).
+//   the partial key the hash completed (font and length);
+// - a kept clip mask: a control whose rounded clip is re-recorded in place
+//   (the same payload slot, map and area) with another radius draws as a
+//   fresh control with that radius; the two radii checked first to draw
+//   differently, so a mask shared between them would be seen.
 
 #include <gui_forms/binding/form_binding/form_binding.hpp>
 #include <gui_forms/composites/composite_control/composite_control.hpp>
@@ -1128,6 +1132,56 @@ void test_kept_text_is_matched_by_its_text() {
     require(changed == fresh, "a label's text changed to one of the same length drew the kept text");
 }
 
+// A control that fills itself through a rounded clip of `radius`.
+class ClipProbe final : public Control {
+public:
+    explicit ClipProbe(StableId id) : Control(std::move(id)) {}
+    void on_paint(Painter& painter, Rect) override {
+        const Rect own{0.0, 0.0, 80.0, 40.0};
+        painter.save();
+        painter.clip_rounded_rect(own, radius);
+        painter.fill_rect(own, Color::rgba(30U, 90U, 200U, 255U));
+        painter.restore();
+    }
+    void set_radius(const double value) {
+        radius = value;
+        invalidate(Dirty::paint);
+    }
+    double radius{2.0};
+};
+
+std::vector<std::byte> clip_pixels(OffscreenRaster& raster, const double first, const std::optional<double> then) {
+    const std::shared_ptr<Panel> root = make_control<Panel>(StableId("gate.clip.root"));
+    const std::shared_ptr<ClipProbe> probe = make_control<ClipProbe>(StableId("gate.clip.probe"));
+    (*probe).set_requested_bounds(Rect{0.0, 0.0, 80.0, 40.0});
+    (*probe).radius = first;
+    (*root).add_child(probe);
+    Window window(root, Size{100.0, 60.0});
+    OffscreenAttachment attached(raster, window);
+    OffscreenCaptureOptions options{};
+    options.scale = 2.0;
+    std::optional<WindowCapture> picture = attached.capture_control(probe, options);
+    require(picture.has_value(), "the clip probe could not be captured");
+    if (then.has_value()) {
+        (*probe).set_radius(*then);
+        settle(window);
+        picture = attached.capture_control(probe, options);
+        require(picture.has_value(), "the re-clipped probe could not be captured");
+    }
+    return (*picture).bgra;
+}
+
+void test_a_kept_clip_mask_is_matched_by_its_outline() {
+    OffscreenRasterCreateResult made = OffscreenRaster::create();
+    std::unique_ptr<OffscreenRaster> raster = made.take_raster();
+    require(raster != nullptr, "no offscreen raster for the clip mask test");
+    const std::vector<std::byte> square = clip_pixels(*raster, 2.0, std::nullopt);
+    const std::vector<std::byte> round = clip_pixels(*raster, 18.0, std::nullopt);
+    require(square != round, "two clip radii draw alike: a shared mask would not be seen");
+    const std::vector<std::byte> changed = clip_pixels(*raster, 2.0, std::optional<double>(18.0));
+    require(changed == round, "a clip re-recorded with another outline drew through the kept mask");
+}
+
 int main() {
     try {
         test_events_lay_nothing_out();
@@ -1143,6 +1197,7 @@ int main() {
         test_a_model_changed_mid_drag();
         test_a_lifetime_observer_never_names_a_new_window();
         test_kept_text_is_matched_by_its_text();
+        test_a_kept_clip_mask_is_matched_by_its_outline();
     } catch (const std::exception& error) {
         std::cerr << "layout_events_gate: " << error.what() << '\n';
         return EXIT_FAILURE;
