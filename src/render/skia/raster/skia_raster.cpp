@@ -35,6 +35,8 @@
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../../core/host/windowing/screen_extent.hpp"
+#include "stxlib/growable_block.hpp"
 #include "../../../core/theme/theme/material_layers.hpp"
 #include "../../../core/types/painter/text_turn.hpp"
 
@@ -308,6 +310,61 @@ bool carry_overlap(SkSurface& previous, SkSurface& replacement) noexcept {
         const std::size_t target_offset = static_cast<std::size_t>(row) * (*target).rowBytes();
         std::memcpy(to + target_offset, from + source_offset, row_bytes);
     }
+    return true;
+}
+
+// The rows a window raster commits or gives back at a time.
+constexpr std::size_t raster_band_rows = 16U;
+
+// Clears what a resize in place exposed, of a `width` x `height` BGRA8
+// raster whose rows are `row_bytes` apart: the columns past `kept_width` of
+// the first `kept_height` rows, and every row from `kept_height` on. The
+// bytes there are an earlier, larger extent's, or zero. And the columns from
+// `width` to the previous extent's `previous_width`, so that the bytes
+// between a row's end and the next row read zero, as a fresh raster's do:
+// whoever reads byte_size() bytes reads the same bytes for the same frame.
+void clear_exposed(std::byte* const pixels, const std::size_t row_bytes, const std::int32_t width,
+                   const std::int32_t height, const std::int32_t kept_width, const std::int32_t kept_height,
+                   const std::int32_t previous_width) noexcept {
+    for (std::int32_t row = 0; row < height; ++row) {
+        std::byte* const line = pixels + static_cast<std::size_t>(row) * row_bytes;
+        const std::int32_t from = row < kept_height ? std::clamp(kept_width, 0, width) : 0;
+        const std::int32_t to = std::max(width, previous_width);
+        if (from < to) {
+            std::memset(line + static_cast<std::size_t>(from) * 4U, 0, static_cast<std::size_t>(to - from) * 4U);
+        }
+    }
+}
+
+// Reserves a window raster's block for `width` x `height` device pixels or
+// the largest screen at scale 2, whichever is larger in each direction,
+// committing the bands `height` rows need. False, reserving nothing, when
+// the sizes overflow or the reservation is refused.
+bool reserve_raster_pixels(const std::int32_t width, const std::int32_t height, stxlib::GrowableBlock& block,
+                           std::size_t& row_bytes) noexcept {
+    const Size screen = gui_forms::detail::largest_screen_size();
+    constexpr double largest = static_cast<double>(std::numeric_limits<std::int32_t>::max());
+    const double screen_width = std::min(std::ceil(screen.width * gui_forms::detail::raster_reservation_scale), largest);
+    const double screen_height = std::min(std::ceil(screen.height * gui_forms::detail::raster_reservation_scale), largest);
+    const std::size_t columns = std::max(static_cast<std::size_t>(width), static_cast<std::size_t>(screen_width));
+    std::size_t rows = std::max(static_cast<std::size_t>(height), static_cast<std::size_t>(screen_height));
+    std::size_t stride = columns * 4U;
+    // A screen too large for the address space reserves for the window only.
+    if (rows > std::numeric_limits<std::size_t>::max() / stride) {
+        stride = static_cast<std::size_t>(width) * 4U;
+        rows = static_cast<std::size_t>(height);
+    }
+    if (rows > std::numeric_limits<std::size_t>::max() / stride ||
+        raster_band_rows > std::numeric_limits<std::size_t>::max() / stride) {
+        return false;
+    }
+    stxlib::OperationResult<stxlib::GrowableBlock> reserved = stxlib::GrowableBlock::reserve(
+        stride * rows, stride * raster_band_rows, stride * static_cast<std::size_t>(height));
+    if (reserved.failed()) {
+        return false;
+    }
+    block = static_cast<stxlib::OperationResult<stxlib::GrowableBlock>&&>(reserved).take_value();
+    row_bytes = stride;
     return true;
 }
 
@@ -1241,6 +1298,14 @@ public:
     std::vector<FontSource> font_sources;
     // The process's bundled font set, held so every window shares it (register_bundled_fonts).
     std::shared_ptr<gui_forms::detail::BundledFontSet> bundled_fonts;
+    // The window surface's pixels (owner, 2026-12-29): one growable block,
+    // reserved for the largest screen at scale 2 with rows of
+    // raster_row_bytes, so a resize commits or gives back whole row bands
+    // where the pixels already are and never makes a second raster beside
+    // them (replace_surface). Declared before `surface`, which wraps them,
+    // so the surface goes first.
+    stxlib::GrowableBlock raster_pixels;
+    std::size_t raster_row_bytes{};
     sk_sp<SkSurface> surface;
     // Whether `surface` holds its predecessor's pixels in their overlap
     // (resize at an unchanged scale); false for a first or rescaled surface.
@@ -2532,39 +2597,92 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
     const SkImageInfo info = SkImageInfo::Make(
         width, height, kBGRA_8888_SkColorType, kPremul_SkAlphaType,
         SkColorSpace::MakeSRGB());
-    // At a new scale nothing of the old pixels is carried, so the old
-    // surface goes before the new one is made: a resize never holds two
-    // rasters it does not need (a fixed block's memory cannot grow).
-    if ((*impl_).surface && scale != (*impl_).scale) {
-        (*impl_).surface.reset();
-        (*impl_).surface_carried = false;
-    }
-    sk_sp<SkSurface> replacement = SkSurfaces::Raster(info);
-    if (!replacement && (*impl_).surface) {
-        // Refused while the old surface is held: the old one goes (nothing
-        // is carried) and the new one is asked for again in its memory.
-        (*impl_).surface.reset();
-        (*impl_).surface_carried = false;
-        replacement = SkSurfaces::Raster(info);
-    }
-    if (!replacement) {
-        // Refused: no surface rather than the old one at the old size, so
-        // pixels() is null and the host's draw sees the refusal (the
-        // window manager's degrade on refusal); the next resize asks again.
-        return true;
-    }
-    (*(*replacement).getCanvas()).clear(SK_ColorTRANSPARENT);
+    Impl& impl = *impl_;
+    // The window surface and the block under it given back: after a refusal,
+    // pixels() is null until the next resize makes a surface.
+    const auto drop_surface = [&impl]() noexcept {
+        impl.surface.reset();
+        impl.raster_pixels = stxlib::GrowableBlock{};
+        impl.raster_row_bytes = 0U;
+        impl.surface_carried = false;
+    };
     // At an unchanged scale the pixels both extents cover stay as they were,
     // so a host need repaint only what the resize exposed; at a new scale
     // nothing lines up and the surface starts clear.
-    bool carried = false;
-    if ((*impl_).surface && scale == (*impl_).scale) {
-        carried = carry_overlap(*(*impl_).surface, *replacement);
+    const bool same_scale = impl.surface && scale == impl.scale;
+    if (impl.surface && !same_scale) {
+        // At a new scale nothing of the old pixels is carried, so the old
+        // surface and its block go before the new ones are made: a resize
+        // never holds two rasters it does not need (a fixed block's memory
+        // cannot grow).
+        drop_surface();
     }
-    (*impl_).surface = std::move(replacement);
-    (*impl_).surface_carried = carried;
-    (*impl_).logical_size = logical_size;
-    (*impl_).scale = scale;
+    const std::int32_t kept_width = same_scale ? (*impl.surface).width() : 0;
+    const std::int32_t kept_height = same_scale ? (*impl.surface).height() : 0;
+    const std::int32_t previous_width = impl.surface ? (*impl.surface).width() : 0;
+    if (impl.surface) {
+        // Nothing holds a snapshot of the window surface; were one held, it
+        // copies now, before its pixels change under it.
+        static_cast<void>((*impl.surface).notifyContentWillChange(SkSurface::kRetain_ContentChangeMode));
+    }
+    const std::size_t row_bytes = static_cast<std::size_t>(width) * 4U;
+    const std::size_t rows_bytes = impl.raster_row_bytes * static_cast<std::size_t>(height);
+    const bool fits = impl.raster_pixels.data() != nullptr && row_bytes <= impl.raster_row_bytes &&
+                      static_cast<std::size_t>(height) <= impl.raster_pixels.reserved() / impl.raster_row_bytes;
+    bool carried = false;
+    if (!fits) {
+        // The first surface, or one wider or taller than the reservation: a
+        // new block, whose pixels read zero (transparent), the overlap
+        // copied across; the old block goes after the surface that wraps it.
+        stxlib::GrowableBlock made;
+        std::size_t made_row_bytes = 0U;
+        bool reserved = reserve_raster_pixels(width, height, made, made_row_bytes);
+        if (!reserved && impl.surface) {
+            // Refused while the old surface is held: the old one goes
+            // (nothing is carried) and the new block is asked for again in
+            // its memory.
+            drop_surface();
+            reserved = reserve_raster_pixels(width, height, made, made_row_bytes);
+        }
+        sk_sp<SkSurface> replacement =
+            reserved ? SkSurfaces::WrapPixels(info, made.data(), made_row_bytes) : sk_sp<SkSurface>();
+        if (!replacement) {
+            // Refused: no surface rather than the old one at the old size, so
+            // pixels() is null and the host's draw sees the refusal (the
+            // window manager's degrade on refusal); the next resize asks again.
+            drop_surface();
+            impl.logical_size = logical_size;
+            impl.scale = scale;
+            return true;
+        }
+        if (same_scale) {
+            carried = carry_overlap(*impl.surface, *replacement);
+        }
+        impl.surface = std::move(replacement);
+        impl.raster_pixels = static_cast<stxlib::GrowableBlock&&>(made);
+        impl.raster_row_bytes = made_row_bytes;
+    } else {
+        // In place: the rows keep their stride, so the overlap is already
+        // where the new extent reads it.
+        sk_sp<SkSurface> replacement =
+            SkSurfaces::WrapPixels(info, impl.raster_pixels.data(), impl.raster_row_bytes);
+        if (!replacement || impl.raster_pixels.grow_to(rows_bytes).failed()) {
+            // Refused in place: as a refused new block, no surface, so the
+            // host's draw sees the refusal; the next resize asks again.
+            drop_surface();
+            impl.logical_size = logical_size;
+            impl.scale = scale;
+            return true;
+        }
+        impl.surface = std::move(replacement);
+        impl.raster_pixels.shrink_to(rows_bytes);
+        clear_exposed(impl.raster_pixels.data(), impl.raster_row_bytes, width, height, kept_width, kept_height,
+                      previous_width);
+        carried = same_scale && kept_width > 0 && kept_height > 0;
+    }
+    impl.surface_carried = carried;
+    impl.logical_size = logical_size;
+    impl.scale = scale;
     return true;
 }
 
@@ -3047,6 +3165,7 @@ PreparedTextStatus SkiaRaster::enter_prepared_frame(const PreparedTextStatus sta
         // allocation preserve any ordinary surface; it has no prepared receipt.
         (*impl_).prepared_mode = true;
         (*impl_).surface.reset();
+        (*impl_).raster_pixels.shrink_to(0U);
         (*impl_).logical_size = logical_size;
         (*impl_).scale = scale;
         try { begin_frame(damage); }

@@ -1074,6 +1074,7 @@ add_library(gui_forms_core STATIC
     src/core/host/session/host_session.cpp
     src/core/host/windowing/desktop_coordinates.cpp
     src/core/host/windowing/host_windowing.cpp
+    src/core/host/windowing/screen_extent.cpp
     src/core/host/windowing/first_frame_show.cpp
     src/core/feedback/semantic_feedback/semantic_feedback.cpp
     src/core/display/chunk/display_chunk.cpp

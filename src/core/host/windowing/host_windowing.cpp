@@ -1,4 +1,5 @@
 #include "gui_forms/host/windowing/host_windowing.hpp"
+#include "screen_extent.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../failure/fail_fast.hpp"
@@ -505,6 +506,18 @@ HostServiceStatus HostWindowing::run_modal_impl(HostWindowId) {
     return status;
 }
 
+namespace {
+
+// Every monitor a query reports raises the largest screen, which a window's
+// raster reserves for (screen_extent.hpp); a refused query reports none.
+void note_monitor_sizes(const HostMonitorResult& result) noexcept {
+    for (const HostMonitor& monitor : result.monitors) {
+        detail::note_screen_size(Size{monitor.frame.width, monitor.frame.height});
+    }
+}
+
+} // namespace
+
 HostMonitorResult HostWindowing::query_monitors() {
     HostMonitorResult result;
     result.status = validate_request(HostCapability::monitor_geometry);
@@ -518,6 +531,7 @@ HostMonitorResult HostWindowing::query_monitors() {
         ++snapshot_.rejected_requests;
         result.monitors.clear();
     }
+    note_monitor_sizes(result);
     return result;
 }
 
@@ -534,6 +548,7 @@ HostServiceStatus HostWindowing::query_monitors(HostMonitorResult& result) {
         ++snapshot_.rejected_requests;
         result.monitors.clear();
     }
+    note_monitor_sizes(result);
     return result.status;
 }
 
