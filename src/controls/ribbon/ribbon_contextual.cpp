@@ -6,6 +6,7 @@
 #include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
+#include <bitset>
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
@@ -200,10 +201,14 @@ void Ribbon::tabs_shown_changed() {
 // newly shown set takes a colour different from those already shown),
 // keeping a shown set's accent and, when free, a returning set's previous
 // one. Hidden sets give theirs up. With more shown sets than ramp colours the
-// indices wrap the ramp.
-void Ribbon::refresh_accents() {
-    const std::size_t ramp = std::max<std::size_t>(1U, product::accent_ramp_size(*this));
-    std::vector<bool> used(ramp, false);
+// indices wrap the ramp. Allocates nothing, so it never refuses: the callers
+// run it after they changed the ribbon (set_tabs, a set's availability, a
+// theme), where a refusal would leave the change half made. An accent is
+// one byte (AccentIndex), so a ramp counts at most 256 colours here.
+void Ribbon::refresh_accents() noexcept {
+    constexpr std::size_t most_accents = 256U;
+    const std::size_t ramp = std::clamp<std::size_t>(product::accent_ramp_size(*this), 1U, most_accents);
+    std::bitset<most_accents> used{};
     for (TabSetState& state : set_states_) {
         const bool visible = state.availability != RibbonTabSetAvailability::not_available;
         if (!visible && state.accent.present()) {

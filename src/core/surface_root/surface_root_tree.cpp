@@ -7389,7 +7389,18 @@ bool SurfaceRoot::settle_scale_change() {
         if (!(*control).is_alive()) {
             continue;
         }
-        if (!detail::call_out_to(caller, &detail::ControlTreeAccess::on_scale_settled, *control, scale)) {
+        bool survived = false;
+        try {
+            survived = detail::call_out_to(caller, &detail::ControlTreeAccess::on_scale_settled, *control, scale);
+        } catch (...) {
+            // A refused step (an override that ran out of memory rebuilding
+            // for the new scale) is owed again: the window manager's retry
+            // settles it whole, where before the step was lost and the
+            // controls it had not reached kept the old scale's resources.
+            scale_settle_owed_ = true;
+            throw;
+        }
+        if (!survived) {
             return false;
         }
         if (!(*control).is_alive()) {

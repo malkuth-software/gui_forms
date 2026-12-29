@@ -996,7 +996,7 @@ private:
         std::size_t count{};
     };
     [[nodiscard]] TabPosition position_among_shown(std::size_t tab) const noexcept;
-    void refresh_accents();
+    void refresh_accents() noexcept;
     // Theme following: the window's theme or color scheme changed.
     void on_window_theme_changed(const Theme& theme);
     void on_presentation_changed(const PresentationSettings& settings);
