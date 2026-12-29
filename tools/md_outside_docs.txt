@@ -19,8 +19,6 @@ build-notes/WINDOWS_PRESENTATION_SURFACES.md -- a dated study with its results f
 code_integrity_checker/README.md -- the checker's own usage, beside it; docs/dev/tools-check.md names the checker
 code_integrity_checker/reports/README.md -- what the reports folder holds, read by check.py's users
 examples/bridge_touch/README.md -- the example's own instructions, beside its sources
-examples/content_boundary/README.md -- the example's own instructions, beside its sources
-examples/frame_programs/README.md -- the example's own instructions, beside its sources
 examples/framebuffer_panel/README.md -- the example's own instructions; agrees with docs/user/running-on-a-framebuffer.md
 examples/link_page/README.md -- installed with the example (CMakeLists.txt install(FILES))
 examples/reference/README.md -- the example's own instructions, beside its sources
@@ -29,6 +27,7 @@ include/gui_forms/platform/README.md -- the platform headers' contract notes, be
 src/surface/README.md -- the native hosts' source map, beside them
 tools/compat_capture/README.md -- the tool's own usage, beside it
 tools/d15_rewrite/README.md -- the tool's own usage, beside it
+tools/emsdk-patches/README.md -- the patch folder's own rules and startup study, beside the patches; docs/user/running-in-a-browser.md links it
 tools/house_policy_check/README.md -- the tool's own usage; agrees with docs/dev/tools-check.md
 tools/linux_vm/README.md -- the tool's own usage; agrees with docs/dev/tools-measure.md
 tools/one_display/release_exhibit.md -- written by tools/one_display/one_display.py --exhibit
@@ -40,4 +39,6 @@ tools/sequence_checks/stream_invariants.md -- the checks' own invariants, beside
 tools/stxc_passes/README.md -- the passes' own usage; docs/dev/tools-check.md links it
 tools/stxc_passes/fixtures/cond_init/README.md -- the fixture's own notes
 tools/stxc_passes/fixtures/conversions/README.md -- the fixture's own notes
+tools/stxc_passes/fixtures/managed_profile/README.md -- the fixture's own notes
+tools/stxc_passes/fixtures/special_members/README.md -- the fixture's own notes
 tools/winforms_catalogue/README.md -- written with the catalogue by generate_catalogue.py

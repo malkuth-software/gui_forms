@@ -65,10 +65,14 @@ threads share one WebAssembly memory, a `SharedArrayBuffer`.
   and the waits for a dialog's answer block here, as they do on a desktop.
 - **The browser's main thread** holds the DOM, the canvas element, input,
   resize, visibility, the clipboard, the choosers and the page's fetches.
-  It never waits on the program: it posts each DOM event as a record into
-  the window manager's input queue (the `gf_web_post_*` exports), and it
+  It never waits on the program: it posts each DOM event as a portable
+  input record ({src}`src/host/surface/input/surface_input.hpp`) into the
+  window manager's input queue (the `gf_web_post_*` exports), and it
   answers the program's calls (`gf_web_js_*`), which Emscripten proxies to
-  it. A call that only asks for something (a present on the legacy path,
+  it. No wait of any kind runs on it: the event loop's, a nested modal
+  loop's, a dialog's answer, a futex and a pool's join all wait on the
+  program's thread or the pool's. For the same reason STXlib has no I/O
+  backend on the web. A call that only asks for something (a present on the legacy path,
   display frames, a cursor, pointer capture, the text-input caret, full
   screen) is proxied without waiting; one that needs an answer or must run
   inside the user's gesture (`open_url`, a chooser, the clipboard write,
@@ -79,13 +83,20 @@ threads share one WebAssembly memory, a `SharedArrayBuffer`.
   start routine returns with the runtime kept alive, so its worker sits in
   the browser's event loop and never blocks: every step it takes is a
   callback, woken by the present record's doorbell or by its own animation
-  frame.
+  frame. Its own `gf_web_js_*` calls run on its thread, not the main
+  thread's.
 - **The shared pool**, STXlib's threads, runs a frame's split raster and
   picture decoding.
 
 The program and the presenter hand frames to each other through one present
 record, a fixed block of shared memory with atomic words. No frame travels in
 a message.
+
+The canvas is the one surface of GUI.Forms' own window manager
+([GUI.Forms' window manager](the-window-manager.md)), the manager the
+framebuffer host uses too. `WebSurfaceHost` supplies the surface, the input
+queue and the present call; the manager does the windows, frames, states,
+focus, modal blocking and compositing.
 
 This section and the next describe the `presenter` variant, the one a
 browser with worker-owned WebGL2 canvases gets;
@@ -220,7 +231,8 @@ For tests, the page's query forces a variant and a wake:
 `gf-present=presenter|page-paced|bitmap|legacy` and `gf-wake=notify|proxied`.
 In the page's console, `gfFrameStats()` reads the frame measurements in the
 present record, `gfFrameRing()` the last 64 presents (when each was handed
-over, released and drawn, its rectangles and moves), `gfMemory()` the wasm
+over, released and drawn, its rectangles and moves, and the window manager's
+host scrolls in that compose), `gfMemory()` the wasm
 memory, the break, dlmalloc's heap, the surface and each thread's stack
 (`gfMemory(true)` also counts the pages written), and `gfFrameTest('lose', ms)`
 loses the WebGL context for `ms`.
@@ -243,7 +255,8 @@ preload of the loader the moment `shell.js` runs, in parallel with the
 isolation check and `page.json`; the asset packs follow `page.json`. An app's
 page can also preload the module from its head
 (`<link rel="preload" as="fetch" crossorigin>`), so its download starts with
-the page itself. A program that links
+the page itself. A declared version that differs from `page.json`'s is set
+aside, and its download is wasted. A program that links
 `-sPTHREAD_POOL_DELAY_LOAD=1` starts `main` as soon as its own worker has the
 module, while the rest of the pool loads behind it.
 
@@ -281,7 +294,8 @@ present record and the dialog tickets assume it.
   STXlib's allocator. On wasm32 it reserves 16 MiB regions from the top of the
   heap, and a block larger than 14 MiB takes a mapping of its own sized to it.
   Memory above the heap's top is already zero, so a region zeroes only ranges
-  that were written and released. C code's `malloc` is Emscripten's.
+  that were written and released. C code's `malloc` is Emscripten's own;
+  there is no mimalloc on the web.
 - **Thread stacks.** STXlib starts each of its threads with a 1 MiB stack on
   wasm32. A thread STXlib does not start, such as the presenter, takes the
   program's `DEFAULT_PTHREAD_STACK_SIZE`.
@@ -301,28 +315,51 @@ rather than imitating it, and gives a program the page's own services:
 - **Links.** `HostServices::open_url` with a `HostUrlPlacement`: `new_view`
   opens a tab (`noopener`), `this_view` replaces the page. It runs inside the
   press that asked for it, so the browser allows it.
-- **Files of the site, on demand.** `gui_forms::request_page_file` asks for a
-  file relative to the page and never waits; the page fetches it and retries
-  a failure on a timer (250 ms, doubling to 60 s). An arrival lays out every
-  window again; `SurfaceRoot::request_page_file` hands the file to its
-  control's callback and lays out no window.
-  `await_page_file` waits for one before the first window.
+- **Files of the site, on demand.** `gui_forms::request_page_file`
+  ({src}`include/gui_forms/platform/page_files.hpp`) asks for a file relative
+  to the page and never waits; the page's main thread fetches it and retries
+  a failure on a timer (250 ms, doubling to 60 s), writing each failure to
+  the console. The arrival is stored, then posted to the window manager as a
+  font group's is, and every window lays out again
+  (`ApplicationResources::relayout_for_arrived_content`), so text that fell
+  back is shaped again. `SurfaceRoot::request_page_file` hands the file to
+  its control's callback and lays out no window. `await_page_file` waits for
+  an arrival before the first window; the wait is on the arrival, not on a
+  fetch.
 - **Forms to the site.** `post_page_form` posts urlencoded fields to a path of
   the site without waiting, and `page_form_answer` reads the status, the final
   URL and the body.
+- **Interface fonts.** The bundled interface fonts are in `/gui_forms/fonts`
+  of the program's file system, from the page's required font groups, which
+  load before `main`; `GUI_FORMS_FONT_DIR` names another directory. Lazy font
+  groups (`"fonts"` in `page.json`) load afterwards, and the program is told
+  of each once its sentinel file exists; every window then lays out again. A
+  face looked up before its group arrived stays missing for the run: the font
+  set keeps the failed lookup.
 - **Fonts on demand.** With `GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND` the
-  fallback faces stay out of the module; the font set fetches a face the
-  first time text needs a character only it covers, and checks it against the
-  manifest's size and SHA-256 before using it.
+  fallback faces stay out of the module: the site carries them in
+  `gui_forms/fonts/` (the files `GUI_FORMS_ON_DEMAND_FONT_FILES` lists), and
+  the font set asks for one with `request_page_file` the first time text
+  needs a character only it covers. The coverage tables are compiled in, so
+  nothing is fetched until such text appears. Until the face arrives the
+  text draws missing-glyph boxes; the face is checked against the manifest's
+  size and SHA-256 before it is used.
 - **Files and saving.** Opening uses the browser's chooser or a drop on the
-  canvas: chosen files appear in the program's file system under
-  `/web/files/`, dropped ones under `/web/drops/`. A save writes under
-  `/web/save/` and goes to the file the save chooser picked, or downloads.
+  canvas: chosen files are copied into the program's file system under
+  `/web/files/<request>/`, dropped ones under `/web/drops/<n>/`. A save
+  returns a path under `/web/save/<request>/`; when the program closes the
+  file it wrote there, the page writes it to the file the browser's save
+  chooser picked (`showSaveFilePicker`, where the browser offers it), or
+  starts a download. A page has no folder chooser, so the folder dialog is
+  the window manager's own: a modal window listing the program's file
+  system. Message boxes are drawn in the canvas by the host.
   `"persist"` in `page.json` names a directory that is kept in IndexedDB,
   saved every 30 s and when the page hides or closes.
-- **The clipboard.** Pasted text reaches the program with its paste key;
-  writes go to the system clipboard where the browser allows it, and
-  otherwise stay within the page.
+- **The clipboard.** A browser grants no synchronous read, so the page keeps
+  the text of every paste event and of the program's own writes. A paste key
+  waits for its paste event, so the program reads the pasted text when it
+  handles the key. Writes go to `navigator.clipboard.writeText`; where the
+  browser refuses, the copy stays within the page.
 - **Moving content.** Content that moves on its own clock (a map, a scene,
   an animation) is rendered offscreen and handed in whole, through a
   [content surface](content-surfaces.md), a [live surface](live-surfaces.md)
@@ -370,14 +407,19 @@ desktop's file system and shell give.
 ## Where it lives
 
 - {src}`src/host/web/` — the platform-neutral rules: the present record
-  ({src}`src/host/web/page/web_present.hpp`), the input values, the dialogs.
+  ({src}`src/host/web/page/web_present.hpp`), the input values, the dialogs,
+  and `WebSurfaceHost` ({src}`src/host/web/application/web_surface_host.hpp`).
 - {src}`src/surface/web/application/web_host.cpp` — the program half: the
   surface host, the presenter thread, publish and release.
-- {src}`src/surface/web/page/web_host.js` — the page half: the listeners,
-  the proxied calls, the presenter, its variants and the console helpers.
+- {src}`src/surface/web/page/web_host.js` — the page half, an Emscripten
+  `--js-library`: the listeners, the proxied calls, the presenter, its
+  variants and the console helpers.
+- {src}`src/surface/web/page/web_page_exports.cpp` — the `gf_web_post_*`
+  exports through which the page posts DOM events to the program.
 - {src}`src/host/surface/manager/surface_manager.cpp` — the window manager's
   turn, the draw gate, compose and `present_from`.
-- {src}`web/paint/shell.js` — the page shell.
+- {src}`web/paint/shell.js` — the page shell, Plan Paint's, served at
+  malkuthsoft.com/paint.
 - {src}`cmake/emscripten.cmake` — the toolchain file.
 
 ## See also
