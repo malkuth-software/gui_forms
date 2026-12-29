@@ -10,6 +10,26 @@
 
 ### Breaking changes
 
+- Debug and trace switches are words of one variable,
+  `GUI_FORMS_DIAGNOSTICS` (`GUI_FORMS_DIAGNOSTICS=invalidation,press`).
+  The separate `GUI_FORMS_TRACE*`, `GUI_FORMS_DEBUG_*`, `GUI_DRAWING_TRACE_*`,
+  `GUI_DRAWING_NO_BORROW`, `GUI_FORMS_NO_ITEM_PIECES`,
+  `GUI_FORMS_PUBLISHED_CHECKING`, `GUI_FORMS_IMMEDIATE_PRESENTING` and
+  `GUI_FORMS_MCP_DIAGNOSTICS` variables are no longer read. The list of
+  every word and variable is in Debugging.
+- `GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR` is no longer read: no variable ends
+  a program. `GUI_FORMS_DIAGNOSTICS=allocator` prints which allocator
+  `operator new` is, and `tools/check_allocator_startup.py` and
+  `tools/check_mcp_launch.py --require-library-allocator` judge that line.
+- `--` ends GUI.Forms' options: an argument after it is the program's,
+  and `--` is never an option's value.
+- A `--theme` or `GUI_FORMS_THEME_SHEET` request stands only under
+  `UserThemePolicy::replaces_program_sheet`, as the user theme; under
+  `layered` and `refused` it is ignored by policy.
+- `stxlib::PeerRefusal::other_privilege`: a local endpoint refuses a peer of
+  the same user at another privilege (another integrity level on Windows,
+  another effective group on Linux, macOS and BSD); the automation's attach
+  socket says so on standard error.
 - **`MaterialColourFilter` is no longer made implicitly from a
   `MaterialColourMatrix`**, because making one allocates. Write
   `material.colour_filter = gf::MaterialColourFilter(matrix);` where a
