@@ -309,9 +309,9 @@ struct ControlChildBinding final {
     std::string mode{};
     // `on-change` or `on-validate`.
     std::string update{};
-    // The named converter (`converter="<name>"`), one C++ identifier the
-    // program registers (FormConverters, or the owner's member); empty
-    // for none.
+    // The named converter (`converter="<name>"`), one C++ identifier: the
+    // composite is made with it (FormConverters, or the owner's member in
+    // generated code); empty for none.
     std::string converter{};
     ControlSource source{};
 };

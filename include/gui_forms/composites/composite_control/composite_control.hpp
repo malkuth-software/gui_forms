@@ -109,20 +109,29 @@ namespace gui_forms {
 
 // The compiled, immutable definition of one composite type (internal).
 struct CompositeDefinition;
-// A named converter (gui_forms/binding/form_binding/form_binding.hpp).
+// A named converter and a table of them
+// (gui_forms/binding/form_binding/form_binding.hpp).
 class FormConverter;
+class FormConverters;
 
 // One control type a composite's children may name, besides the base
 // (user_control): its registered name and how to make one. A definition
 // loaded at run time names the types its document uses; the generated
 // header names them for the build.
 // A type whose objects take a Command (a button's bind(Command&)) also
-// names how to bind one, for a child bound to a command property.
+// names how to bind one, for a child bound to a command property. A
+// composite type (a generated class) also names its definition and how to
+// make one with the converters its child bindings name: a composite made
+// as a child of another is made with its parent's FormConverters.
 using CompositeChildCreator = Component::Ptr (*)(StableId stable_id);
+using CompositeChildConvertingCreator = Component::Ptr (*)(StableId stable_id, const FormConverters& converters);
+using CompositeChildDefinition = std::shared_ptr<const CompositeDefinition> (*)();
 using CompositeChildCommandBinder = void (*)(Component& owner, Command& command);
 struct GUI_FORMS_API CompositeChildType final {
     std::string_view name{};
     CompositeChildCreator create{};
+    CompositeChildConvertingCreator create_converted{};
+    CompositeChildDefinition definition{};
     CompositeChildCommandBinder bind_command{};
 };
 
@@ -130,6 +139,15 @@ struct GUI_FORMS_API CompositeChildType final {
 template <typename ControlType>
 [[nodiscard]] Component::Ptr create_composite_child(StableId stable_id) {
     std::shared_ptr<ControlType> made = make_control<ControlType>(std::move(stable_id));
+    Component::Ptr component = std::move(made);
+    return component;
+}
+
+// The creator of a composite type with converters, for
+// CompositeChildType::create_converted.
+template <typename ControlType>
+[[nodiscard]] Component::Ptr create_converted_composite_child(StableId stable_id, const FormConverters& converters) {
+    std::shared_ptr<ControlType> made = make_control<ControlType>(std::move(stable_id), converters);
     Component::Ptr component = std::move(made);
     return component;
 }
@@ -150,6 +168,10 @@ template <typename ControlType>
     CompositeChildType type{};
     type.name = name;
     type.create = &create_composite_child<ControlType>;
+    if constexpr (requires { ControlType::shared_definition(); }) {
+        type.create_converted = &create_converted_composite_child<ControlType>;
+        type.definition = &ControlType::shared_definition;
+    }
     if constexpr (requires(ControlType& control, Command& command) { control.bind(command); }) {
         type.bind_command = &bind_composite_child_command<ControlType>;
     }
@@ -261,8 +283,18 @@ class GUI_FORMS_API CompositeControl : public UserControl {
 public:
     static constexpr bool initialize_tree_after_construction = true;
 
-    // Throws std::invalid_argument for a null definition.
+    // Throws std::invalid_argument for a null definition, and for one whose
+    // child bindings name a converter (`converter="<name>"`): those take
+    // the constructor below.
     CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition);
+    // The same, each converter a child binding names taken from
+    // `converters` before the children are made: the composite's value goes
+    // to the child through its format and comes back through its parse.
+    // Throws std::invalid_argument, naming it, for a converter `converters`
+    // does not give (a load reports it as E819). The converters are
+    // borrowed: each must outlive the composite or be disposed first.
+    CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition,
+                     const FormConverters& converters);
     ~CompositeControl() override;
     // Makes the children and their bindings (make_control calls it once,
     // after construction). Throws std::invalid_argument when a child is
@@ -288,16 +320,6 @@ public:
     // first. Throws std::invalid_argument for an unknown property or one of
     // another kind.
     void bind_command(std::string_view name, Command* command);
-
-    // Registers `converter` under `name`, the converter a child `bind`
-    // names (`converter="<name>"`): the composite's value goes to the child
-    // through its format and comes back through its parse. A binding whose
-    // converter is not registered takes the standard conversion (the
-    // child's own) until it is; registering writes the bound children
-    // again.
-    // Borrowed: the converter must outlive the composite or be disposed
-    // first. Throws std::invalid_argument for a name registered before.
-    void register_converter(std::string name, FormConverter& converter);
 
     // A child by its local ID (`title` for `@title`); null when none.
     [[nodiscard]] Control::Ptr child(std::string_view local_id) const;
@@ -543,12 +565,12 @@ private:
     stxlib::Optional<std::size_t> reading_binding_{};
     // Roving focus: the child (children_ index) Tab enters at.
     std::optional<std::size_t> roving_{};
-    // The registered converters (register_converter), by name; borrowed.
-    struct NamedConverter final {
-        std::string name{};
-        FormConverter* converter{};
-    };
-    std::vector<NamedConverter> converters_{};
+    // Each child binding's converter (definition child_bindings order),
+    // null for a binding that names none; borrowed.
+    std::vector<FormConverter*> binding_converters_{};
+    // The table the composite was made with, which a composite among its
+    // children is made with in turn; the converters are borrowed.
+    std::shared_ptr<const FormConverters> converters_{};
 };
 
 } // namespace gui_forms

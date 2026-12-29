@@ -343,11 +343,14 @@ private:
     // The window's title and client size, as static constants.
     void write_window_constants(std::string& out) const;
     // Makes every object in document order, adding each control to its
-    // parent, then defines the spans.
-    void write_objects(std::string& out, ObjectAccess access) const;
+    // parent, then defines the spans. A composite whose child bindings name
+    // converters is made with them, each the member of that name under
+    // `sources` (`owner.`, `model.`).
+    void write_objects(std::string& out, ObjectAccess access, const std::string& sources) const;
     // The same, each stable ID under the scope the generated code names
     // `id_scope` (initialize_component's parameter); none when it is empty.
-    void write_objects(std::string& out, ObjectAccess access, std::string_view id_scope) const;
+    void write_objects(std::string& out, ObjectAccess access, std::string_view id_scope,
+                       const std::string& sources) const;
     // The pairs, runs and lead scopes (gui-study items 18 to 20).
     void write_operators(std::string& out, ObjectAccess access) const;
     // Sets or binds each property in document order, reading the sources
@@ -631,6 +634,12 @@ void FormGenerator::write_includes(std::string& out) const {
     }
     headers.insert("gui_forms/binding/value/binding_value.hpp");
     headers.insert("gui_forms/control.hpp");
+    // A composite made with converters (FormConverters).
+    for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
+        if (!type_of(index).composite_converters.empty()) {
+            headers.insert("gui_forms/binding/form_binding/form_binding.hpp");
+        }
+    }
     for (const FormProperty& property : model_.properties) {
         if (property.binding) {
             headers.insert("gui_forms/binding/form_binding/form_binding.hpp");
@@ -750,7 +759,7 @@ void FormGenerator::write_initialize(std::string& out) const {
     out += "    // std::invalid_argument when a scoped ID is not a valid stable ID.\n";
     out += "    void initialize_component(Owner& owner, std::string_view id_scope) {\n";
     out += "        " + name + " made{};\n";
-    write_objects(out, ObjectAccess::through_made, "id_scope");
+    write_objects(out, ObjectAccess::through_made, "id_scope", "owner.");
     write_values(out, ObjectAccess::through_made, "owner.");
     if (!binds()) {
         out += "        static_cast<void>(owner);\n";
@@ -791,14 +800,22 @@ bool FormGenerator::binds() const noexcept {
             return true;
         }
     }
+    // A composite's converters are members of the owner, as a binding's
+    // sources are.
+    for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
+        if (!type_of(index).composite_converters.empty()) {
+            return true;
+        }
+    }
     return false;
 }
 
-void FormGenerator::write_objects(std::string& out, ObjectAccess access) const {
-    write_objects(out, access, std::string_view{});
+void FormGenerator::write_objects(std::string& out, ObjectAccess access, const std::string& sources) const {
+    write_objects(out, access, std::string_view{}, sources);
 }
 
-void FormGenerator::write_objects(std::string& out, ObjectAccess access, const std::string_view id_scope) const {
+void FormGenerator::write_objects(std::string& out, ObjectAccess access, const std::string_view id_scope,
+                                  const std::string& sources) const {
     for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
         // A form root is the window; a derived control's root is the class,
         // unless the class composes it.
@@ -808,12 +825,21 @@ void FormGenerator::write_objects(std::string& out, ObjectAccess access, const s
         const FormObject& object = model_.objects[index];
         const FormSchemaType& type = type_of(index);
         const std::string pointer = object_pointer(index, access);
-        if (type.holds_children && !id_scope.empty()) {
-            out += "        " + pointer + " = gui_forms::make_control<" + type.cpp_type + ">(gui_forms::scoped_stable_id(" +
-                   std::string(id_scope) + ", " + string_literal(object.stable_id) + "));\n";
+        const std::string stable_id = id_scope.empty()
+            ? "gui_forms::StableId(" + string_literal(object.stable_id) + ")"
+            : "gui_forms::scoped_stable_id(" + std::string(id_scope) + ", " + string_literal(object.stable_id) + ")";
+        if (type.holds_children && !type.composite_converters.empty()) {
+            // The converters exist before the composite makes its children.
+            out += "        {\n";
+            out += "            gui_forms::FormConverters converters{};\n";
+            for (const std::string& converter : type.composite_converters) {
+                out += "            converters.add(" + string_literal(converter) + ", " + sources + converter + ");\n";
+            }
+            out += "            " + pointer + " = gui_forms::make_control<" + type.cpp_type + ">(" + stable_id +
+                   ", converters);\n";
+            out += "        }\n";
         } else if (type.holds_children) {
-            out += "        " + pointer + " = gui_forms::make_control<" + type.cpp_type +
-                   ">(gui_forms::StableId(" + string_literal(object.stable_id) + "));\n";
+            out += "        " + pointer + " = gui_forms::make_control<" + type.cpp_type + ">(" + stable_id + ");\n";
         } else {
             out += "        " + pointer + " = gui_forms::detail::make_library_shared<" + type.cpp_type + ">();\n";
         }
@@ -1092,10 +1118,11 @@ void FormGenerator::write_derived_window(std::string& out) const {
     write_window_constants(out);
     out += "    // A window of the current application (a test window without one).\n";
     out += "    " + std::string(bound ? "explicit " : "") + name + "(" + model_parameter + ") : " + name +
-           "(make_objects()" + model_argument + ") {}\n";
+           "(make_objects(" + std::string(bound ? "model" : "") + ")" + model_argument + ") {}\n";
     out += "    // A window of `application`.\n";
     out += "    " + std::string(bound ? "" : "explicit ") + name + "(gui_forms::Application& application" +
-           model_after + ") : " + name + "(application, make_objects()" + model_argument + ") {}\n\n";
+           model_after + ") : " + name + "(application, make_objects(" + std::string(bound ? "model" : "") + ")" +
+           model_argument + ") {}\n\n";
     out += "private:\n";
     out += "    // The objects, made before the window that shows their root.\n";
     out += "    struct Objects final {\n";
@@ -1103,9 +1130,9 @@ void FormGenerator::write_derived_window(std::string& out) const {
         out += "        std::shared_ptr<" + type_of(index).cpp_type + "> " + member(index) + "{};\n";
     }
     out += "    };\n\n";
-    out += "    [[nodiscard]] static Objects make_objects() {\n";
+    out += "    [[nodiscard]] static Objects make_objects(" + model_parameter + ") {\n";
     out += "        Objects made{};\n";
-    write_objects(out, ObjectAccess::through_made);
+    write_objects(out, ObjectAccess::through_made, "model.");
     out += "        return made;\n";
     out += "    }\n\n";
     std::string members{};
@@ -1183,7 +1210,7 @@ void FormGenerator::write_derived_control(std::string& out) const {
     out += "    // first, when its type has one.\n";
     out += "    void initialize_control_tree() {\n";
     out += "        initialize_base_tree<" + base + ">(*this);\n";
-    write_objects(out, ObjectAccess::as_members);
+    write_objects(out, ObjectAccess::as_members, "model_.");
     write_values(out, ObjectAccess::as_members, "model_.");
     write_export(out, "gui_forms::Control::shared_from_this()", "model_.");
     out += "    }\n\n";
@@ -1232,7 +1259,7 @@ void FormGenerator::write_composed_control(std::string& out) const {
     out += "    // The objects, made and set; the root has the document's stable ID.\n";
     out += "    [[nodiscard]] static " + name + " make(" + (bound ? model + "& model" : "") + ") {\n";
     out += "        " + name + " made{};\n";
-    write_objects(out, ObjectAccess::through_made);
+    write_objects(out, ObjectAccess::through_made, "model.");
     write_values(out, ObjectAccess::through_made, "model.");
     write_export(out, "made." + root, "model.");
     out += "        return made;\n";

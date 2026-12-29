@@ -39,6 +39,8 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -62,6 +64,23 @@ public:
     virtual void format(BindingConvertEvent& event);
     virtual void parse(BindingConvertEvent& event);
 };
+
+// Named converters, by the name a `converter="<name>"` writes: what a
+// run-time load's field bindings take (load_form) and what a composite is
+// made with (CompositeControl), as generated code takes the owner's member
+// `<name>`. Caller-owned and borrowed for the call; each converter must
+// outlive the controls bound through it, or be disposed first.
+class GUI_FORMS_API FormConverters final : public LibraryAllocated {
+public:
+    // Adds `converter` under `name`. A name added before, or one that is
+    // not one C++ identifier, is std::invalid_argument, adding nothing.
+    void add(std::string name, FormConverter& converter);
+    // The converter added under `name`, or null.
+    [[nodiscard]] FormConverter* find(std::string_view name) const noexcept;
+
+private:
+    struct NamedFormConverter final {
+        std::string name{};
 
 // When a two-way binding of a text field writes the control's text back
 // (owner ruling FD-6 R1): when the control validates (`on_validate`, the

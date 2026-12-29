@@ -215,6 +215,8 @@
 namespace gui_forms {
 // A composite control's compiled definition (control_language).
 struct CompositeDefinition;
+// Named converters (gui_forms/binding/form_binding/form_binding.hpp).
+class FormConverters;
 // A command (gui_forms/commands/command/command.hpp, a control-level
 // class): the core binds it by reference only, through the binder each
 // type that takes one provides.
@@ -226,6 +228,10 @@ namespace gui_forms::form_language {
 // Makes a fresh object of one type for the loader (load_form): a named
 // function per type, made from the templates below.
 using FormObjectCreator = Component::Ptr (*)(StableId stable_id);
+// The same for a composite type whose child bindings name converters (a
+// generated class among a composite's children): made with the load's
+// FormConverters.
+using FormConvertingCreator = Component::Ptr (*)(StableId stable_id, const FormConverters& converters);
 
 // Defines a span on an object of a type that holds spans, for the loader:
 // a named function per type, made from the template below.
@@ -246,9 +252,11 @@ using FormCommandBinder = void (*)(Component& owner, Command& command);
 using FormNamedCommandBinder = void (*)(Component& owner, std::string_view property, Command& command);
 
 // Makes a composite control from a definition loaded at run time (cp34):
-// one function for every such type, the definition its context.
+// one function for every such type, the definition its context, with the
+// load's named converters, which the composite's child bindings take
+// before its children are made.
 using FormCompositeCreator = Component::Ptr (*)(const std::shared_ptr<const CompositeDefinition>& definition,
-                                                StableId stable_id);
+                                                StableId stable_id, const FormConverters& converters);
 
 // The control a document's child objects go into, for a type whose
 // children go into a slot (FormChildPlacement::slot); null when the object
@@ -354,10 +362,18 @@ struct FormSchemaType final {
     // How the loader makes one; none for a type a document may describe
     // but the loader cannot make.
     FormObjectCreator create{};
+    // Takes the place of create when set: a composite type made with the
+    // load's converters (composite_converters lists the names it needs).
+    FormConvertingCreator create_converted{};
     // A composite type loaded at run time (cp34) is made from its
     // definition instead: by create_composite, when both are set.
     std::shared_ptr<const CompositeDefinition> composite{};
     FormCompositeCreator create_composite{};
+    // The converter names a composite type's child bindings write
+    // (`converter="<name>"`), each once: a load needs each in its
+    // FormConverters (E819 otherwise), generated code the owner's member;
+    // for create_composite and create_converted alike.
+    std::vector<std::string> composite_converters{};
     // Where a document's children of an object of the type go, and, for
     // a slot, how the loader and the generated code find it (the
     // generator writes `slot()`).

@@ -28,6 +28,7 @@
 #include <string>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace gui_forms {
 
@@ -180,10 +181,18 @@ void CompositeControl::make_children() {
     const form_language::FormSources sources{};
     form_language::LoadedForm loaded{};
     theme_language::ThemeDiagnosticList diagnostics{};
+    // A composite among the children is made with this one's converters.
     const form_language::FormLoadOutcome outcome =
-        form_language::load_form(source, definition.schema, model, sources, loaded, diagnostics);
-    // The definition compiled this document against this schema, so a
-    // refusal is a defect of the run time, not of the document.
+        form_language::load_form(source, definition.schema, model, sources, *converters_, loaded, diagnostics);
+    // A converter a nested composite names and this one was not made with
+    // refuses the make, naming it (E819 in a load).
+    for (const theme_language::ThemeDiagnostic& record : diagnostics.records()) {
+        if (record.code == theme_language::DiagnosticCode::form_binding_source_refused) {
+            throw std::invalid_argument("CompositeControl: " + record.detail);
+        }
+    }
+    // The definition compiled this document against this schema, so any
+    // other refusal is a defect of the run time, not of the document.
     if (outcome != form_language::FormLoadOutcome::loaded || loaded.root == nullptr) {
         throw std::logic_error("CompositeControl: the definition's children could not be made");
     }
@@ -432,30 +441,11 @@ void CompositeControl::child_changed(const std::size_t binding) {
     static_cast<void>(write_property(declared.source, value));
 }
 
-void CompositeControl::register_converter(std::string name, FormConverter& converter) {
-    for (const NamedConverter& registered : converters_) {
-        if (registered.name == name) {
-            throw std::invalid_argument("CompositeControl: a converter's name is registered twice");
-        }
-    }
-    NamedConverter entry{};
-    entry.name = std::move(name);
-    entry.converter = &converter;
-    converters_.push_back(std::move(entry));
-    write_bound_children(stxlib::Optional<std::size_t>::none());
-}
-
 BindingValue CompositeControl::converted(const std::size_t binding, BindingValue value, const bool to_child) {
     const CompositeChildBinding& declared = (*definition_).child_bindings[binding];
-    if (declared.converter.empty()) {
-        return value;
-    }
-    FormConverter* found = nullptr;
-    for (const NamedConverter& registered : converters_) {
-        if (registered.name == declared.converter) {
-            found = registered.converter;
-        }
-    }
+    FormConverter* const found = binding_converters_[binding];
+    // A binding without a converter, or one whose converter was disposed,
+    // takes the standard conversion.
     if (found == nullptr || !(*found).is_alive()) {
         return value;
     }
@@ -652,12 +642,28 @@ CompositeLoadResult load_composite_definition(const std::string_view file, const
         if (type.name.empty() || type.create == nullptr) {
             throw std::invalid_argument("load_composite_definition: a child type without a name or a creator");
         }
-        const Component::Ptr prototype = (*type.create)(StableId(std::string("prototype")));
+        // A composite type's prototype is described, never shown: each
+        // converter it names is the base, which converts nothing, declared
+        // before the prototype so that it outlives it.
+        std::vector<std::string> converter_names{};
+        if (type.definition != nullptr && type.create_converted != nullptr) {
+            converter_names = composite_converter_names(*(*type.definition)());
+        }
+        FormConverter unconverted{};
+        FormConverters prototype_converters{};
+        for (const std::string& name : converter_names) {
+            prototype_converters.add(name, unconverted);
+        }
+        const Component::Ptr prototype = type.create_converted != nullptr
+            ? (*type.create_converted)(StableId(std::string("prototype")), prototype_converters)
+            : (*type.create)(StableId(std::string("prototype")));
         if (prototype == nullptr) {
             throw std::invalid_argument("load_composite_definition: a creator made nothing");
         }
         form_language::FormSchemaType described = form_language::describe_form_type(std::string(type.name), *prototype);
         described.create = type.create;
+        described.create_converted = type.create_converted;
+        described.composite_converters = std::move(converter_names);
         described.places_by_bounds = form_catalog::form_places_by_bounds(type.name);
         described.opens_as_overlay = form_catalog::form_opens_as_overlay(type.name);
         // A composite child (a generated class) takes the definition's

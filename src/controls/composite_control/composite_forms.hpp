@@ -15,7 +15,9 @@
 #include "../../core/form_language/form_model/form_model.hpp"
 
 #include <memory>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace gui_forms {
 
@@ -28,10 +30,14 @@ namespace gui_forms {
 [[nodiscard]] form_language::FormSchemaType composite_form_type(
     const std::shared_ptr<const CompositeDefinition>& definition);
 
+// The converter names `definition`'s child bindings write
+// (`converter="<name>"`), each once, in document order.
+[[nodiscard]] std::vector<std::string> composite_converter_names(const CompositeDefinition& definition);
+
 // The loader's creator and slot finder for composites (FormSchemaType::
 // create_composite, find_slot).
 [[nodiscard]] Component::Ptr create_composite_form_object(const std::shared_ptr<const CompositeDefinition>& definition,
-                                                          StableId stable_id);
+                                                          StableId stable_id, const FormConverters& converters);
 [[nodiscard]] Control::Ptr find_composite_slot(Control& owner);
 // The loader's binder of a composite's command property (FormSchemaType::
 // bind_named_command).

@@ -40,7 +40,16 @@
 // negative controls: a rule on an interaction that never happens
 // (`cancelled(@field)`) stays at 0, a single click does not activate a
 // two-click composite, and a shifted arrow does not rove.
+//
+// Gate class 4: a composite's converters exist before its children. A
+// child binding that names a converter writes the child through it from
+// the first write; a make without that converter is refused, naming it.
+// Its negative control: a binding that names none keeps the standard
+// conversion. A composite made as a child of another is made with its
+// parent's converters, so its bindings resolve the same way, and a parent
+// made without the name the nested one needs is refused, naming it.
 
+#include <gui_forms/binding/form_binding/form_binding.hpp>
 #include <gui_forms/composites/composite_control/composite_control.hpp>
 #include <gui_forms/controls/button.hpp>
 #include <gui_forms/controls/check_box.hpp>
@@ -544,6 +553,135 @@ void test_composite_declared_features_run() {
     require(counter(*probe, "activations") == 1.0, "a double click activates a two-click composite once");
 }
 
+// --- Gate class 4: a composite's converters exist before its children ------
+
+std::string converter_probe_document() {
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                       "<control xmlns=\"urn:gui-forms:control:1\" name=\"converter-probe\" version=\"1.0\" "
+                       "base=\"user-control\" family=\"panel\">\n"
+                       "  <property name=\"caption\" kind=\"text\" default=\"plain\"/>\n"
+                       "  <children>\n"
+                       "    <text-box id=\"@shown\" bounds=\"0 0 100 24\">\n"
+                       "      <bind property=\"text\" to=\"self.caption\" mode=\"one-way\" converter=\"marked\"/>\n"
+                       "    </text-box>\n"
+                       "    <text-box id=\"@plain\" bounds=\"0 30 100 24\">\n"
+                       "      <bind property=\"text\" to=\"self.caption\" mode=\"one-way\"/>\n"
+                       "    </text-box>\n"
+                       "  </children>\n"
+                       "</control>\n";
+    return text;
+}
+
+// Marks the text it formats, so the gate can tell it ran.
+class MarkingConverter final : public FormConverter {
+public:
+    void format(BindingConvertEvent& event) override {
+        const std::string* const text = std::get_if<std::string>(&event.value);
+        if (text != nullptr) {
+            event.value = BindingValue{"[" + *text + "]"};
+            event.handled = true;
+        }
+    }
+};
+
+// A typed composite, as gui_forms_add_control generates one: its document
+// is converter_probe_document, and it names its definition, so a composite
+// among whose children it is makes it with its own converters.
+class NestedConverterProbe final : public CompositeControl {
+public:
+    explicit NestedConverterProbe(StableId stable_id) : CompositeControl(std::move(stable_id), shared_definition()) {}
+    NestedConverterProbe(StableId stable_id, const FormConverters& converters)
+        : CompositeControl(std::move(stable_id), shared_definition(), converters) {}
+
+    [[nodiscard]] static std::shared_ptr<const CompositeDefinition> shared_definition() {
+        constexpr std::array<CompositeChildType, 1> child_types{composite_child_type<TextBox>("text_box")};
+        const CompositeLoadResult loaded =
+            load_composite_definition("converter-probe.control", converter_probe_document(), child_types);
+        if (!loaded) {
+            throw std::logic_error("the nested converter probe is refused");
+        }
+        return loaded.definition;
+    }
+};
+
+std::string outer_probe_document() {
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                       "<control xmlns=\"urn:gui-forms:control:1\" name=\"outer-probe\" version=\"1.0\" "
+                       "base=\"user-control\" family=\"panel\">\n"
+                       "  <children>\n"
+                       "    <converter-probe id=\"@inner\" bounds=\"0 0 120 60\"/>\n"
+                       "  </children>\n"
+                       "</control>\n";
+    return text;
+}
+
+std::string child_text(const CompositeControl& probe, const std::string_view local_id) {
+    const Control::Ptr shown = probe.child(local_id);
+    require(shown != nullptr, "the converter probe has its child " + std::string(local_id));
+    const std::optional<BindingValue> value = (*shown).property_value("text");
+    const std::string* const text = value ? std::get_if<std::string>(&*value) : nullptr;
+    require(text != nullptr, "the child " + std::string(local_id) + " has a text");
+    return *text;
+}
+
+void test_composite_converters_precede_children() {
+    constexpr std::array<CompositeChildType, 1> child_types{composite_child_type<TextBox>("text_box")};
+    const CompositeLoadResult loaded =
+        load_composite_definition("converter-probe.control", converter_probe_document(), child_types);
+    std::string refusals{};
+    for (const std::string& line : loaded.diagnostics) {
+        refusals += "\n  " + line;
+    }
+    require(static_cast<bool>(loaded), "the converter probe loads" + refusals);
+
+    MarkingConverter marking{};
+    FormConverters converters{};
+    converters.add("marked", marking);
+    const std::shared_ptr<CompositeControl> probe =
+        make_control<CompositeControl>(StableId("gate.converter-probe"), loaded.definition, converters);
+    require(child_text(*probe, "shown") == "[plain]", "the first write goes through the converter");
+    (*probe).set_property_value("caption", BindingValue{std::string("next")});
+    require(child_text(*probe, "shown") == "[next]", "a later write goes through the converter");
+    // Negative control: a binding that names no converter is not marked.
+    require(child_text(*probe, "plain") == "next", "a binding without a converter is converted");
+
+    bool refused = false;
+    try {
+        static_cast<void>(make_control<CompositeControl>(StableId("gate.converter-refused"), loaded.definition));
+    } catch (const std::invalid_argument& refusal) {
+        refused = std::string_view(refusal.what()).find("no converter named marked") != std::string_view::npos;
+    }
+    require(refused, "a make without the converter its binding names is refused, naming it");
+
+    // Nested: the outer composite names no converter of its own; its child
+    // composite takes the outer one's table.
+    constexpr std::array<CompositeChildType, 1> outer_types{
+        composite_child_type<NestedConverterProbe>("converter_probe")};
+    const CompositeLoadResult outer =
+        load_composite_definition("outer-probe.control", outer_probe_document(), outer_types);
+    std::string outer_refusals{};
+    for (const std::string& line : outer.diagnostics) {
+        outer_refusals += "\n  " + line;
+    }
+    require(static_cast<bool>(outer), "the outer probe loads" + outer_refusals);
+    const std::shared_ptr<CompositeControl> nesting =
+        make_control<CompositeControl>(StableId("gate.outer-probe"), outer.definition, converters);
+    const std::shared_ptr<CompositeControl> inner =
+        std::dynamic_pointer_cast<CompositeControl>((*nesting).child("inner"));
+    require(inner != nullptr, "the outer probe has its composite child inner");
+    require(child_text(*inner, "shown") == "[plain]", "a nested composite's binding takes its parent's converter");
+    require(child_text(*inner, "plain") == "plain", "a nested binding without a converter is converted");
+    // Negative control: an outer composite made without the name its
+    // nested one needs is refused, naming it.
+    bool nested_refused = false;
+    try {
+        static_cast<void>(make_control<CompositeControl>(StableId("gate.outer-refused"), outer.definition));
+    } catch (const std::invalid_argument& refusal) {
+        nested_refused = std::string_view(refusal.what()).find("no converter named marked") != std::string_view::npos;
+    }
+    require(nested_refused, "an outer make without its nested composite's converter is refused, naming it");
+}
+
 } // namespace
 
 int main() {
@@ -553,6 +691,7 @@ int main() {
         test_the_check_finds_a_relayout_per_event();
         test_composite_triggers_fire_on_self_and_children();
         test_composite_declared_features_run();
+        test_composite_converters_precede_children();
     } catch (const std::exception& error) {
         std::cerr << "layout_events_gate: " << error.what() << '\n';
         return EXIT_FAILURE;
