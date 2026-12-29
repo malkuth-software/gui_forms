@@ -47,9 +47,24 @@ concurrency:
 # run on the NUC: macOS, Windows, arm64 and the Linux jobs that stay on
 # GitHub. The skipped native (...) / build jobs report success, so the
 # required checks do not wait (native-platform.yml).
+#
+# A documentation-only pull request (changes, below) runs house-style and
+# docs on GitHub's ubuntu-24.04, never queued behind builds on the NUC: every
+# required check then reports on GitHub-hosted runners, and the pull request
+# merges on them with no admin merge (owner, 2026-12-29). Only docs_only ==
+# 'true' moves them; a failed or skipped classification leaves them where
+# they run today, with every check.
 jobs:
+  # After changes, whatever its result (!cancelled()): a changes job that
+  # failed leaves docs_only empty, so house-style runs on its usual runner
+  # and checks everything; it never skips and so never passes unchecked.
+  # Every step is Python over the tree (no build and no compiled tool), so a
+  # documentation-only pull request runs them all, as a fork's does on the
+  # same runner.
   house-style:
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.changes.outputs.docs_only == 'true' && 'ubuntu-24.04' || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04') }}
     defaults:
       run:
         working-directory: gui_forms
@@ -328,11 +343,14 @@ jobs:
   # path is documentation no test reads (tools/ci_docs_only.py), the four
   # native jobs report success without building (their build job is
   # skipped), the engine gate passes without comparing and no deployment job
-  # runs; house-style and docs still check the change. Merge groups, pushes
-  # and dispatches always build in full, as does any failure to
+  # runs; house-style and docs still check the change, on ubuntu-24.04
+  # (owner, 2026-12-29: a docs merge needs no admin merge). Merge groups,
+  # pushes and dispatches always build in full, as does any failure to
   # classify. The whole history, so the pull request's merge base is known.
+  # Always on GitHub's ubuntu-24.04: a checkout and one Python call, in a
+  # public repository, which no NUC queue should hold.
   changes:
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
@@ -353,10 +371,14 @@ jobs:
   # without building it again (tools/ci_tree_receipt.py); the job still
   # reports success under its own name. A manual run always builds.
   # After house-style: a failed house-style skips it, and house-style's own
-  # failure is the report.
+  # failure is the report. After changes, whatever its result: only
+  # house-style's success gates it (a failed changes runs it on its usual
+  # runner, with the full build). On ubuntu-24.04 for a documentation-only
+  # pull request, where the Sphinx build is the check itself.
   docs:
-    needs: house-style
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    needs: [changes, house-style]
+    if: ${{ !cancelled() && needs.house-style.result == 'success' }}
+    runs-on: ${{ needs.changes.outputs.docs_only == 'true' && 'ubuntu-24.04' || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04') }}
     steps:
       - uses: actions/checkout@v4
         with:

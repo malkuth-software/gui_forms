@@ -34,6 +34,17 @@ Linux build host, whose result `macos-15` runs). Each job:
    at once, without waiting for the other platforms, and the test cache to
    the `test-cache-<sha>` pre-release.
 
+A pull request is documentation only when every path it changes is documentation that no test reads
+(`tools/ci_docs_only.py`). Such a pull request merges on its required checks alone, with no admin merge:
+
+- `changes` classifies it on GitHub's `ubuntu-24.04`;
+- `house-style` and `docs` check it there, with the Sphinx build as the docs check;
+- the four `native (...) / build` checks report success without building;
+- `state-machine-gate` passes at once there, and its tools shards skip.
+
+None of these checks waits for the Linux build host. Code pull requests, merge groups, pushes to `main`,
+manual runs, and any pull request that cannot be classified run every check as before.
+
 The tests do not run in this repository's jobs. They live in
 [gui_forms_tests](https://github.com/malkuth-software/gui_forms_tests), build
 against the test cache of the commit their `gui_forms.lock` names, and run in
