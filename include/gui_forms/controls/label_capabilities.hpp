@@ -37,9 +37,7 @@ struct LabelFontCapability {
     static void assign(LabelFontCapability& capability, stxlib::Optional<FontSpec> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.font), incoming);
-        if (!capability.font.replace(std::move(incoming))) {
-            return;
-        }
+        if (!capability.font.replace(std::move(incoming))) return;
         control.written(std::as_const(capability.font));
     }
 };
@@ -52,9 +50,7 @@ struct LabelAlignmentCapability {
     static void assign(LabelAlignmentCapability& capability, HorizontalAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.alignment), incoming);
-        if (!capability.alignment.replace(std::move(incoming))) {
-            return;
-        }
+        if (!capability.alignment.replace(std::move(incoming))) return;
         control.written(std::as_const(capability.alignment));
     }
 };
@@ -67,9 +63,7 @@ struct LabelVerticalAlignmentCapability {
     static void assign(LabelVerticalAlignmentCapability& capability, VerticalAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.vertical_alignment), incoming);
-        if (!capability.vertical_alignment.replace(std::move(incoming))) {
-            return;
-        }
+        if (!capability.vertical_alignment.replace(std::move(incoming))) return;
         control.written(std::as_const(capability.vertical_alignment));
     }
 };
@@ -82,9 +76,7 @@ struct LabelTextWrappingCapability {
     static void assign(LabelTextWrappingCapability& capability, TextWrapping incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_wrapping), incoming);
-        if (!capability.text_wrapping.replace(std::move(incoming))) {
-            return;
-        }
+        if (!capability.text_wrapping.replace(std::move(incoming))) return;
         control.written(std::as_const(capability.text_wrapping));
     }
 };
@@ -97,9 +89,7 @@ struct LabelMaximumLinesCapability {
     static void assign(LabelMaximumLinesCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.maximum_lines), incoming);
-        if (!capability.maximum_lines.replace(std::move(incoming))) {
-            return;
-        }
+        if (!capability.maximum_lines.replace(std::move(incoming))) return;
         control.written(std::as_const(capability.maximum_lines));
     }
 };
@@ -112,9 +102,7 @@ struct LabelTextStyleRoleCapability {
     static void assign(LabelTextStyleRoleCapability& capability, TextStyleRole incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_style_role), incoming);
-        if (!capability.text_style_role.replace(std::move(incoming))) {
-            return;
-        }
+        if (!capability.text_style_role.replace(std::move(incoming))) return;
         control.written(std::as_const(capability.text_style_role));
     }
 };
@@ -127,25 +115,8 @@ struct LabelLineSpacingCapability {
     static void assign(LabelLineSpacingCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.line_spacing), incoming);
-        if (!capability.line_spacing.replace(std::move(incoming))) {
-            return;
-        }
+        if (!capability.line_spacing.replace(std::move(incoming))) return;
         control.written(std::as_const(capability.line_spacing));
-    }
-};
-
-// The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged. Finite (std::invalid_argument).
-template <typename Declaring>
-struct LabelRotationCapability {
-    PropertyCell<double, LabelRotationCapability<Declaring>> rotation{0.0};
-
-    static void assign(LabelRotationCapability& capability, double incoming) {
-        Declaring& control = static_cast<Declaring&>(capability);
-        control.prepare_write(std::as_const(capability.rotation), incoming);
-        if (!capability.rotation.replace(std::move(incoming))) {
-            return;
-        }
-        control.written(std::as_const(capability.rotation));
     }
 };
 
@@ -157,9 +128,7 @@ struct LabelTextCaseTransformCapability {
     static void assign(LabelTextCaseTransformCapability& capability, TextCaseTransform incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_case_transform), incoming);
-        if (!capability.text_case_transform.replace(std::move(incoming))) {
-            return;
-        }
+        if (!capability.text_case_transform.replace(std::move(incoming))) return;
         control.written(std::as_const(capability.text_case_transform));
     }
 };
@@ -172,10 +141,21 @@ struct LabelUseMnemonicCapability {
     static void assign(LabelUseMnemonicCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.use_mnemonic), incoming);
-        if (!capability.use_mnemonic.replace(std::move(incoming))) {
-            return;
-        }
+        if (!capability.use_mnemonic.replace(std::move(incoming))) return;
         control.written(std::as_const(capability.use_mnemonic));
+    }
+};
+
+// The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged. Finite (std::invalid_argument).
+template <typename Declaring>
+struct LabelRotationCapability {
+    PropertyCell<double, LabelRotationCapability<Declaring>> rotation{0.0};
+
+    static void assign(LabelRotationCapability& capability, double incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        control.prepare_write(std::as_const(capability.rotation), incoming);
+        if (!capability.rotation.replace(std::move(incoming))) return;
+        control.written(std::as_const(capability.rotation));
     }
 };
 
