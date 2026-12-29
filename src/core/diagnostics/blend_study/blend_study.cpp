@@ -228,7 +228,7 @@ void append_blend_study_log(const std::string_view window, const std::uint64_t f
             const std::string_view path =
                 gui_forms::detail::start_value(gui_forms::detail::StartVariable::blend_study_log);
             if (!path.empty()) {
-                const std::u8string utf8(reinterpret_cast<const char8_t*>(path.data()), path.size());
+                const std::u8string utf8(path.begin(), path.end());
                 stxlib::OperationResult<stxlib::File> opened =
                     platform::open_file(std::filesystem::path(utf8), stxlib::FileMode::append);
                 if (opened.succeeded()) {

@@ -17,7 +17,7 @@ static gui_forms::detail::BundledFontLocation bundle_font_location() {
         const std::string_view override_path =
             gui_forms::detail::start_value(gui_forms::detail::StartVariable::font_directory);
         candidates[0].directory = std::filesystem::path(
-            std::u8string(reinterpret_cast<const char8_t*>(override_path.data()), override_path.size()));
+            std::u8string(override_path.begin(), override_path.end()));
     }
 #endif
     candidates[1].source = gui_forms::BundledFontSource::source_tree;
