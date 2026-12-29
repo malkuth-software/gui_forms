@@ -16,14 +16,14 @@ extern std::atomic<bool> published_checking_flag;
 
 namespace {
 
-// Whether GUI_FORMS_PUBLISHED_CHECKING was set when the library's statics
-// were made: how the whole suite is run with published checking on. A
+// Whether GUI_FORMS_DIAGNOSTICS named published-checking when the library's
+// statics were made: how the whole suite is run with published checking on. A
 // high-integrity build reads no environment variable.
 bool published_checking_from_environment() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    const bool checking = gui_forms::detail::environment_value("GUI_FORMS_PUBLISHED_CHECKING") != nullptr;
+    const bool checking = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::published_checking);
     return checking;
 #endif
 }

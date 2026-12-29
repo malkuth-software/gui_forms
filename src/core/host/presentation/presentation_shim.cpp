@@ -162,22 +162,6 @@ bool present_list_names(std::string_view list, std::string_view word) noexcept {
 
 namespace {
 
-// GUI_FORMS_PRESENT's value; empty when the variable is unset.
-std::string_view present_policy_value() noexcept {
-#if defined(GUI_FORMS_HIGH_INTEGRITY)
-    // A high-integrity build reads no environment variable
-    // (cmake/HighIntegrity.cmake): the policy names nothing, so every window
-    // presents on the copy path.
-    return {};
-#else
-    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_PRESENT");
-    if (value == nullptr) {
-        return {};
-    }
-    return std::string_view(value);
-#endif
-}
-
 // Prints present_direct_retired_warning the first time it is called in the
 // process; later calls print nothing.
 void warn_direct_retired() noexcept {
@@ -198,8 +182,17 @@ PresentPolicy present_policy_from_list(std::string_view list) noexcept {
     return policy;
 }
 
+// GUI_FORMS_PRESENT, read now (a LiveVariable: tests switch it between
+// windows). A high-integrity build reads no environment variable
+// (cmake/HighIntegrity.cmake): the policy names nothing, so every window
+// presents on the copy path.
 PresentPolicy present_policy_from_environment() noexcept {
-    const PresentPolicy policy = present_policy_from_list(present_policy_value());
+#if defined(GUI_FORMS_HIGH_INTEGRITY)
+    const PresentPolicy policy = present_policy_from_list(std::string_view{});
+#else
+    const gui_forms::detail::LiveValue value(gui_forms::detail::LiveVariable::present);
+    const PresentPolicy policy = present_policy_from_list(value.view());
+#endif
     if (policy.direct_named) {
         warn_direct_retired();
     }

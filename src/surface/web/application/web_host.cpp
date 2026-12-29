@@ -331,10 +331,11 @@ std::filesystem::path web_fonts_directory() {
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     std::filesystem::path directory("/gui_forms/fonts");
 #else
-    const char* override_path = gui_forms::detail::environment_value("GUI_FORMS_FONT_DIR");
+    const std::string_view override_path =
+        gui_forms::detail::start_value(gui_forms::detail::StartVariable::font_directory);
     std::filesystem::path directory =
-        override_path != nullptr && override_path[0] != '\0' ? std::filesystem::path(override_path)
-                                                             : std::filesystem::path("/gui_forms/fonts");
+        !override_path.empty() ? std::filesystem::path(std::string(override_path))
+                               : std::filesystem::path("/gui_forms/fonts");
 #endif
     if (!platform::names_directory(directory)) {
         directory.clear();

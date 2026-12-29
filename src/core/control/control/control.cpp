@@ -80,7 +80,7 @@ namespace gui_forms {
 
 namespace {
 
-// A debugging aid behind GUI_FORMS_TRACE_DISPOSE=1 in a debug build: each
+// A debugging aid behind GUI_FORMS_DIAGNOSTICS=dispose in a debug build: each
 // control's dispose records its stack, and the DisposedError a later
 // mutation raises names the control, that stack and the mutating one.
 // Release and high-integrity builds trace nothing (a high-integrity build
@@ -89,8 +89,7 @@ bool dispose_trace_requested() noexcept {
 #if defined(NDEBUG) || defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_TRACE_DISPOSE");
-    const bool requested = value != nullptr && value[0] != '\0' && !(value[0] == '0' && value[1] == '\0');
+    const bool requested = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::dispose);
     return requested;
 #endif
 }

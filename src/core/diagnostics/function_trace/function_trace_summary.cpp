@@ -187,7 +187,7 @@ FunctionTraceSummary summarize_function_trace() {
 
 std::string function_trace_text(const FunctionTraceSummary& summary, const std::size_t limit) {
     if (!summary.tracing) {
-        return "not tracing: launch with GUI_FORMS_TRACE=1, in a build whose compiler traces\n";
+        return "not tracing: launch with GUI_FORMS_DIAGNOSTICS=functions, in a build whose compiler traces\n";
     }
     std::array<char, 200U> line{};
     static_cast<void>(std::snprintf(line.data(), line.size(),

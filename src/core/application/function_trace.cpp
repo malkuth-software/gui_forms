@@ -1,10 +1,9 @@
 #include "function_trace.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include <stxlib/tracing.hpp>
 
 #include <cstdio>
-#include <cstdlib>
-#include <string_view>
 
 namespace gui_forms::detail {
 
@@ -12,15 +11,14 @@ namespace gui_forms::detail {
 namespace {
 
 bool begin_trace_if_asked() noexcept {
-    const char* const asked = std::getenv("GUI_FORMS_TRACE");
-    if (asked == nullptr || std::string_view(asked) != "1") {
+    if (!diagnostic_on(Diagnostic::functions)) {
         return false;
     }
     const bool began = stxlib::trace::begin_trace();
     if (!began) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(
-            std::fputs("GUI.Forms: GUI_FORMS_TRACE=1, but function tracing did not start\n", stderr));
+            std::fputs("GUI.Forms: GUI_FORMS_DIAGNOSTICS=functions, but function tracing did not start\n", stderr));
     }
     return began;
 }

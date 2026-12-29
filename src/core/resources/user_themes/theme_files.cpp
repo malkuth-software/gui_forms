@@ -1,12 +1,12 @@
 #include "../../collections/vector.hpp"
 #include "theme_files.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include "../../../platform/library_files.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
 
 #include <stxlib/casts.hpp>
 #include <stxlib/desktop.hpp>
-#include <stxlib/environment.hpp>
 #include <stxlib/error.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/path.hpp>
@@ -65,27 +65,28 @@ struct EntryPathOrder final {
     }
 };
 
-// The variable `name`'s value as UTF-8, or empty: STXlib's environment
-// (stxlib/environment.hpp), which reads the wide block on Windows and
-// serializes with every other reader. An unset, unreadable or non-UTF-8
+// The variable's value as UTF-8, or empty, through the launch
+// configuration (gui_forms/detail/environment.hpp): HOME read now, the
+// others as the process started. An unset, unreadable or non-UTF-8
 // variable reads as empty. A high-integrity build reads no environment
 // variable (cmake/HighIntegrity.cmake): always empty, so there is no
 // configuration folder and no GUI_FORMS_THEME_SHEET request.
-std::string environment(std::string_view name) {
+std::string environment(const gui_forms::detail::StartVariable variable) {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
-    static_cast<void>(name);
+    static_cast<void>(variable);
     return std::string{};
 #else
-    const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(name);
-    if (checked.failed()) {
-        return std::string{};
-    }
-    const stxlib::OperationResult<stxlib::Utf8String> value =
-        stxlib::read_variable(*checked.value(), stxlib::maximum_environment_bytes);
-    if (value.failed()) {
-        return std::string{};
-    }
-    std::string made = platform::standard_text_copy((*value.value()).view());
+    std::string made(gui_forms::detail::start_value(variable));
+    return made;
+#endif
+}
+
+std::string home_environment() {
+#if defined(GUI_FORMS_HIGH_INTEGRITY)
+    return std::string{};
+#else
+    const gui_forms::detail::LiveValue home(gui_forms::detail::LiveVariable::home);
+    std::string made(home.view());
     return made;
 #endif
 }
@@ -281,20 +282,20 @@ std::string join_path(std::string_view folder, std::string_view relative) {
 
 std::string program_configuration_folder(std::string_view program) {
 #if defined(__APPLE__)
-    const std::string home = environment("HOME");
+    const std::string home = home_environment();
     if (home.empty()) {
         return std::string{};
     }
     std::string base = join_path(home, "Library/Application Support");
 #elif defined(_WIN32)
-    std::string base = environment("APPDATA");
+    std::string base = environment(gui_forms::detail::StartVariable::app_data);
     if (base.empty()) {
         return std::string{};
     }
 #else
-    std::string base = environment("XDG_CONFIG_HOME");
+    std::string base = environment(gui_forms::detail::StartVariable::xdg_config_home);
     if (base.empty()) {
-        const std::string home = environment("HOME");
+        const std::string home = home_environment();
         if (home.empty()) {
             return std::string{};
         }
@@ -305,8 +306,8 @@ std::string program_configuration_folder(std::string_view program) {
     return folder;
 }
 
-std::string environment_value(std::string_view name) {
-    std::string value = environment(name);
+std::string theme_sheet_environment_value() {
+    std::string value = environment(gui_forms::detail::StartVariable::theme_sheet);
     return value;
 }
 

@@ -82,7 +82,7 @@ struct AutomationSettings final {
     std::size_t maximum_batch_steps{512U};
     // The diagnostics inspect sections (versions, frame, parts) serve in a
     // release build: the launch opted in (--mcp-diagnostics or
-    // GUI_FORMS_MCP_DIAGNOSTICS=1). A debug build serves them regardless
+    // GUI_FORMS_DIAGNOSTICS=mcp). A debug build serves them regardless
     // (diagnostic_sections.hpp).
     bool diagnostics{};
     // The frame's instance name in dotted paths (frame_paths.hpp): a path

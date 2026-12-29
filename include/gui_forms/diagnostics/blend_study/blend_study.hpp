@@ -40,8 +40,8 @@
 // study off (gui_forms_tests tools/blend_study.py runs each workload both ways).
 //
 // Switched at run time: the process switch (set_blend_study_default, read
-// at first from the environment variable GUI_FORMS_DEBUG_BLEND) and a
-// window's own setting (Window::set_blend_study). GUI_FORMS_DEBUG_BLEND
+// at first from the environment variable GUI_FORMS_DIAGNOSTICS=blend) and a
+// window's own setting (Window::set_blend_study). GUI_FORMS_DIAGNOSTICS=blend
 // unset, empty or "0" is off; "depth" shows the overdraw heat map, "blend"
 // the blended-against-copied heat map, and any other value counts only.
 
@@ -132,7 +132,7 @@ struct GUI_FORMS_API BlendStudySnapshot final {
     BlendFrameCounters totals{};
 };
 
-// GUI_FORMS_DEBUG_BLEND's request (see the top of this file).
+// GUI_FORMS_DIAGNOSTICS=blend's request (see the top of this file).
 [[nodiscard]] GUI_FORMS_API BlendStudyMode blend_study_requested_by_environment() noexcept;
 // The process switch every window without a setting of its own follows; on
 // the first read it is the environment's request. Any thread.

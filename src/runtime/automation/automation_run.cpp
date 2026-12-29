@@ -4,10 +4,12 @@
 #include "../../controls/automation/skills/model_skills.hpp"
 
 #include "../../core/application/application_state.hpp"
+#include "../../core/application/library_options.hpp"
 #include "../../core/host/session/session_directory.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/allocation/library_memory/program_allocator.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "gui_forms/automation/marks/automation_marks.hpp"
 #include "../../controls/automation/marks/automation_marks_internal.hpp"
 #include "gui_forms/components/business_card/business_card.hpp"
@@ -16,7 +18,6 @@
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/desktop.hpp>
-#include <stxlib/environment.hpp>
 #include <stxlib/path.hpp>
 #include <stxlib/process.hpp>
 #include <stxlib/result.hpp>
@@ -48,23 +49,6 @@ namespace {
 // The longest a driver sleeps before looking at its stop again.
 constexpr std::chrono::milliseconds stop_slice{10};
 
-#if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
-// The variable `name`'s value, or empty (unset, unreadable or not UTF-8).
-std::string environment_value(const std::string_view name) {
-    const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(name.data(), name.size());
-    if (checked.failed()) {
-        return std::string{};
-    }
-    const stxlib::OperationResult<stxlib::Utf8String> value =
-        stxlib::read_variable(*checked.value(), stxlib::maximum_environment_bytes);
-    if (value.failed()) {
-        return std::string{};
-    }
-    const stxlib::TextView read = (*value.value()).view();
-    std::string made(read.data(), static_cast<std::size_t>(read.count()));
-    return made;
-}
-#endif
 
 // Letters and digits of `text`, lowercased.
 std::string identity_part(std::string_view text) {
@@ -252,9 +236,15 @@ bool read_launch_argument(std::string_view argument, const std::string* next, Au
     return false;
 }
 
+// Reads GUI.Forms' options up to `--` (library_options.hpp): nothing at or
+// after it is GUI.Forms', and `--` is never an option's value.
 void read_launch_arguments(const std::vector<std::string>& arguments, AutomationLaunch& launch) {
     for (std::size_t index = 0U; index < arguments.size(); ++index) {
-        const std::string* const next = index + 1U < arguments.size() ? &arguments[index + 1U] : nullptr;
+        if (gui_forms::detail::ends_library_options(arguments[index])) {
+            return;
+        }
+        const bool next_valued = index + 1U < arguments.size() && !gui_forms::detail::ends_library_options(arguments[index + 1U]);
+        const std::string* const next = next_valued ? &arguments[index + 1U] : nullptr;
         if (read_launch_argument(arguments[index], next, launch)) {
             ++index;
         }
@@ -279,14 +269,14 @@ AutomationLaunch read_automation_launch() {
     // What a program took from its argv first (on macOS the process's own
     // arguments are that argv, edited in place).
     read_launch_arguments(detail::taken_mcp_arguments(), launch);
-    const std::string variable = environment_value("GUI_FORMS_MCP");
+    const std::string_view variable = gui_forms::detail::start_value(gui_forms::detail::StartVariable::mcp);
     if (variable == "shared") {
         launch.shared = true;
     }
     if (variable == "fcfs") {
         launch.fcfs = true;
     }
-    if (environment_value("GUI_FORMS_MCP_DIAGNOSTICS") == "1") {
+    if (gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::mcp)) {
         launch.diagnostics = true;
     }
     // Both asked: shared, the launch that asks the user.
@@ -1446,7 +1436,7 @@ bool attach_wanted(const AutomationLaunch& launch) {
     if (!launch.shared && !launch.fcfs && !launch.appearance_review) {
         return false;
     }
-    const bool wanted = environment_value("GUI_FORMS_MCP_ATTACH") != "0";
+    const bool wanted = gui_forms::detail::start_value(gui_forms::detail::StartVariable::mcp_attach) != "0";
     return wanted;
 #else
     static_cast<void>(launch);
@@ -1461,25 +1451,26 @@ namespace {
 // The AutomationRunScope objects open now (AutomationRunScope).
 constinit std::atomic<std::int32_t> open_scopes{0};
 
-// The CI smokes' startup check (tools/check_mcp_launch.py
-// --require-library-allocator): with GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR=1,
-// a program whose operator new is not STXlib's allocator
-// (gui_forms_use_library_allocator, gui_forms::detail::program_allocator)
-// says so and exits with status 70 before its window opens.
-void require_library_allocator_if_asked() {
+// The CI smokes' allocator check (tools/check_allocator_startup.py,
+// tools/check_mcp_launch.py --require-library-allocator): with
+// GUI_FORMS_DIAGNOSTICS=allocator, the run says on standard error, once,
+// before its window opens, whether the program's operator new is STXlib's
+// allocator (gui_forms_use_library_allocator,
+// gui_forms::detail::program_allocator): "GUI.Forms: allocator: library"
+// or "GUI.Forms: allocator: program". It only reports: the check judges
+// the line, and no switch in the environment ever ends a program.
+void report_allocator_if_asked() noexcept {
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
-    if (environment_value("GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR") != "1") {
+    if (!gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::allocator)) {
         return;
     }
-    if (gui_forms::detail::program_allocator() == gui_forms::detail::ProgramAllocator::replaced) {
-        return;
-    }
+    const bool library = gui_forms::detail::program_allocator() == gui_forms::detail::ProgramAllocator::replaced;
     // Nowhere to report a failed write to standard error.
-    static_cast<void>(std::fputs("GUI.Forms: GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR=1, but this program's operator new is not STXlib's "
-                                 "allocator (gui_forms_use_library_allocator)\n",
+    static_cast<void>(std::fputs(library ? "GUI.Forms: allocator: library\n"
+                                         : "GUI.Forms: allocator: program (operator new is not STXlib's allocator; "
+                                           "gui_forms_use_library_allocator)\n",
                                  stderr));
     static_cast<void>(std::fflush(stderr));
-    std::_Exit(70);
 #endif
 }
 
@@ -1533,7 +1524,9 @@ void require_library_allocator_if_asked() {
                                    "                  serve inspect's diagnostics (versions, frame, parts) in a\n"
                                    "                  release build; a debug build always serves them\n"
                                    "  --help          print this and exit\n"
-                                   "GUI_FORMS_MCP_ATTACH=0 turns the socket off; GUI_FORMS_MCP_DIAGNOSTICS=1 is\n"
+                                   "  --              end GUI.Forms' options: every argument after it is the\n"
+                                   "                  program's (prog -- --help gives it a file named --help)\n"
+                                   "GUI_FORMS_MCP_ATTACH=0 turns the socket off; GUI_FORMS_DIAGNOSTICS=mcp is\n"
                                    "--mcp-diagnostics.\n"
                                    "\n"
                                    "More: https://gui-forms.readthedocs.io/user/talk-to-a-program.html\n",
@@ -1606,7 +1599,7 @@ AutomationRunScope::AutomationRunScope() {
         return;
     }
     outermost_ = true;
-    require_library_allocator_if_asked();
+    report_allocator_if_asked();
     const AutomationLaunch launch = read_automation_launch();
     if (launch.print_help) {
         print_help_and_exit();

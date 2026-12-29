@@ -22,7 +22,7 @@
 // Gating: the sections are always listed, so the tool list is the same in
 // every build. A debug build serves them; a release build answers that
 // diagnostics are off unless the launch opted in (--mcp-diagnostics or
-// GUI_FORMS_MCP_DIAGNOSTICS=1, AutomationSettings::diagnostics).
+// GUI_FORMS_DIAGNOSTICS=mcp, AutomationSettings::diagnostics).
 
 #include "../tools/automation_tools.hpp"
 

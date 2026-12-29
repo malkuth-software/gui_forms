@@ -502,10 +502,10 @@ private:
     const bool& source_closed_;
 };
 
-// GUI_FORMS_TRACE_DROP set: each call OLE makes on a window's drop target,
-// and what the window answered, as one line on standard error. Read once.
+// GUI_FORMS_DIAGNOSTICS=drop: each call OLE makes on a window's drop
+// target, and what the window answered, as one line on standard error.
 bool drop_traced() noexcept {
-    static const bool traced = gui_forms::detail::environment_value("GUI_FORMS_TRACE_DROP") != nullptr;
+    static const bool traced = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::drop);
     return traced;
 }
 

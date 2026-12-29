@@ -70,9 +70,10 @@ enum class FileOutcome : std::uint8_t {
 // the environment; empty where the environment names none.
 [[nodiscard]] std::string program_configuration_folder(std::string_view program);
 
-// The environment variable `name`'s value as UTF-8 (STXlib's
-// read_variable); empty where it is unset, unreadable or not UTF-8.
-[[nodiscard]] std::string environment_value(std::string_view name);
+// GUI_FORMS_THEME_SHEET's value as the process started (the launch
+// configuration, gui_forms/detail/environment.hpp); empty where it is
+// unset, unreadable or not UTF-8, and in a high-integrity build.
+[[nodiscard]] std::string theme_sheet_environment_value();
 
 // The running program's own file as an absolute UTF-8 path (STXlib's
 // current_executable: Windows, the process's module; Linux, /proc/self/exe;

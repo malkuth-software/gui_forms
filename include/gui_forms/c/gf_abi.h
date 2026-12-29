@@ -3024,7 +3024,7 @@ typedef struct gf_diagnostics_table {
      * own. set_invalidation_overlay sets the process switch (enabled 0 or
      * 1), which every window without a setting of its own follows from its
      * next damage; it starts as the environment variable
-     * GUI_FORMS_DEBUG_INVALIDATION asks (set, not empty and not "0").
+     * GUI_FORMS_DIAGNOSTICS=invalidation-overlay asks.
      * invalidation_overlay reads it into enabled. Any thread.
      * GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null
      * output.

@@ -18,13 +18,11 @@
 namespace gui_forms::host {
 namespace {
 
-// The environment variable `name`, or empty when unset.
-std::string_view environment_text(const char* name) {
-    const char* value = gui_forms::detail::environment_value(name);
-    if (value == nullptr) {
-        return {};
-    }
-    const std::string_view text{value};
+// The environment variable's value now (the program or its tests may set
+// the locale while it runs), or empty when unset.
+std::string environment_text(const gui_forms::detail::LiveVariable variable) {
+    const gui_forms::detail::LiveValue value(variable);
+    std::string text(value.view());
     return text;
 }
 
@@ -93,17 +91,18 @@ void append_language_list(std::string_view list, std::vector<std::string>& langu
 // message locale itself (LC_ALL, else LC_MESSAGES, else LANG).
 std::vector<std::string> posix_message_languages() {
     std::vector<std::string> languages;
-    std::string message(environment_text("LC_ALL"));
+    std::string message(environment_text(gui_forms::detail::LiveVariable::locale_all));
     if (message.empty()) {
-        message = environment_text("LC_MESSAGES");
+        message = environment_text(gui_forms::detail::LiveVariable::locale_messages);
     }
     if (message.empty()) {
-        message = environment_text("LANG");
+        message = environment_text(gui_forms::detail::LiveVariable::lang);
     }
     if (normalize_language_tag(message).empty()) {
         return languages;
     }
-    append_language_list(environment_text("LANGUAGE"), languages);
+    const std::string language = environment_text(gui_forms::detail::LiveVariable::language);
+    append_language_list(language, languages);
     languages.push_back(message);
     return languages;
 }
@@ -133,8 +132,10 @@ std::string posix_locale_name(const std::string_view lc_all, const std::string_v
 }
 
 std::optional<HostLocale> read_posix_locale() {
-    const std::string name =
-        posix_locale_name(environment_text("LC_ALL"), environment_text("LC_TIME"), environment_text("LANG"));
+    const std::string all = environment_text(gui_forms::detail::LiveVariable::locale_all);
+    const std::string time = environment_text(gui_forms::detail::LiveVariable::locale_time);
+    const std::string lang = environment_text(gui_forms::detail::LiveVariable::lang);
+    const std::string name = posix_locale_name(all, time, lang);
     if (name.empty()) {
         return std::nullopt;
     }

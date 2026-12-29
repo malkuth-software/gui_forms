@@ -15,7 +15,7 @@
 // presented again from the raster, not painted again.
 //
 // Switched at run time: the process switch (set_invalidation_overlay_default,
-// read at first from the environment variable GUI_FORMS_DEBUG_INVALIDATION),
+// read at first from the environment variable GUI_FORMS_DIAGNOSTICS=invalidation-overlay),
 // a window's own setting (Window::set_invalidation_overlay), the C ABI
 // (diagnostics.set_invalidation_overlay) and the Gallery's diagnostics
 // panel. Off, a window holds no overlay and pays one relaxed atomic load a
@@ -109,7 +109,7 @@ struct GUI_FORMS_API InvalidationOutlineStyle final {
 // "scroll copy", "live surface", "external".
 [[nodiscard]] GUI_FORMS_API std::string_view invalidation_cause_name(InvalidationCause cause) noexcept;
 
-// Whether GUI_FORMS_DEBUG_INVALIDATION asks for the overlay: set, and
+// Whether GUI_FORMS_DIAGNOSTICS=invalidation-overlay asks for the overlay: named, and
 // neither empty nor "0".
 [[nodiscard]] GUI_FORMS_API bool invalidation_overlay_requested_by_environment() noexcept;
 // The process switch every window without a setting of its own follows; on

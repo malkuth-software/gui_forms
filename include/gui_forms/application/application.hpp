@@ -499,7 +499,7 @@ public:
     // the program ends. It is the process switch
     // (set_invalidation_overlay_default), so windows opened later follow it
     // too; it starts as
-    // GUI_FORMS_DEBUG_INVALIDATION asks. A window applies a change from
+    // GUI_FORMS_DIAGNOSTICS=invalidation-overlay asks. A window applies a change from
     // its next damage or paint. Any thread.
     void set_invalidation_overlay(bool enabled) noexcept;
     [[nodiscard]] bool invalidation_overlay() const noexcept;

@@ -91,7 +91,7 @@ std::size_t register_model_inspect_sections(ToolRegistry& tools) {
     }
     if (tools.add_inspect_section("trace",
                                   "the program's functions by the time each took itself, with calls, total and longest "
-                                  "time, over the newest events of every thread; for a run launched with GUI_FORMS_TRACE=1",
+                                  "time, over the newest events of every thread; for a run launched with GUI_FORMS_DIAGNOSTICS=functions",
                                   &string_section<&trace_section>, nullptr) == ToolRegistration::added) {
         added = added + 1U;
     }
