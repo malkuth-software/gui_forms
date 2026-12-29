@@ -5,10 +5,12 @@
 //
 // `version="<major>.<minor>"` is the type's contract: within one major
 // version, part, state, property, event and command names are only added,
-// never renamed or removed, and a property's kind never changes. The build
-// writes `<name>.control.lock` from the model, the lock is committed with
-// the document, and a later build checks the model against it, as the ABI
-// manifest checks its append-only tables.
+// never renamed or removed, and a property's kind never changes. The lock,
+// `<name>.control.lock` beside the document, is written from the model
+// (write_control_lock) and committed with it; the form compiler checks the
+// model against it on every compile of the document (--control), as the ABI
+// manifest checks its append-only tables. No build step writes it: a new
+// entry is added to the committed lock by hand or from write_control_lock.
 //
 // The lock is text, one entry per line, in the model's document order:
 //

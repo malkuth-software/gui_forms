@@ -69,8 +69,10 @@ addToLibrary({
       return Math.min(ratio, GFRegion.maximumScale);
     },
 
-    // The options of a page or window listener: the instance's signal, so
-    // that stop removes it.
+    // The options of every listener of the instance (the page's, the
+    // window's, each canvas's and the text input's): the instance's signal,
+    // so that silence removes them all. A canvas left in its element after
+    // stop (gf-stale) then takes no press into the stopped program.
     listenerOptions(options) {
       if (!GFRegion.listening) return options || {};
       return Object.assign({}, options || {}, { signal: GFRegion.listening.signal });
@@ -133,16 +135,17 @@ addToLibrary({
       try {
         wait = _gf_region_turn();
       } catch (error) {
-        // The program stopped (an abort, a fail-fast): no more turns.
-        GFRegion.ended = true;
+        // The program stopped (an abort, a fail-fast): no more turns, and
+        // no more records into it.
+        GFRegion.silence();
         throw error;
       } finally {
         GFRegion.inTurn = false;
       }
       GFRegion.drawDirty();
       if (wait === -2) {
-        GFRegion.ended = true;
         GFRegion.quit = true;
+        GFRegion.silence();
         return;
       }
       if (wait === 0 || GFRegion.framesWanted) {
@@ -361,12 +364,12 @@ addToLibrary({
       restart();
     },
 
-    // Ends this instance: no more turns, no listener of the page's or the
-    // window's, the input element gone, and each window's canvas gone too,
-    // except a bound window's, which stays in its element, as drawn, until
-    // the next instance's window there has drawn (reveal) or staleLimit
-    // passes from that instance's start (expireStale). Nothing of the program runs after it.
-    stop() {
+    // Ends what reaches the program: no turn, timer, frame request,
+    // listener or observer of the instance runs again. The program's
+    // windows stay as drawn. A program that stopped (an abort, a fail-fast,
+    // the end of its run) and an instance that stops for a restart both end
+    // here, so neither takes a record after it.
+    silence() {
       GFRegion.ended = true;
       GFRegion.halted = true;
       if (GFRegion.frameRequest) cancelAnimationFrame(GFRegion.frameRequest);
@@ -380,6 +383,15 @@ addToLibrary({
       GFRegion.scaleQuery = null;
       if (GFRegion.listening) GFRegion.listening.abort();
       if (GFRegion.observer) GFRegion.observer.disconnect();
+    },
+
+    // Ends this instance: no more turns, no listener of the instance's
+    // (silence), the input element gone, and each window's canvas gone too,
+    // except a bound window's, which stays in its element, as drawn, until
+    // the next instance's window there has drawn (reveal) or staleLimit
+    // passes. Nothing of the program runs after it.
+    stop() {
+      GFRegion.silence();
       if (GFRegion.input) {
         GFRegion.input.remove();
         GFRegion.input = null;
@@ -496,13 +508,13 @@ addToLibrary({
         const copies = GFRegion.copies;
         GFRegion.turnNow();
         if (GFRegion.copies !== copies || !GFRegion.browserKeeps(event)) event.preventDefault();
-      });
+      }, GFRegion.listenerOptions());
       input.addEventListener('keyup', (event) => {
         if (event.isComposing || event.keyCode === 229) return;
         GFRegion.flushPaste();
         GFRegion.postKey(false, event);
         if (!GFRegion.browserKeeps(event)) event.preventDefault();
-      });
+      }, GFRegion.listenerOptions());
       input.addEventListener('input', (event) => {
         if (event.isComposing || GFRegion.composing) return;
         const text = input.value;
@@ -512,19 +524,19 @@ addToLibrary({
           return;
         }
         if (text !== '') GFRegion.postString((pointer) => _gf_web_post_text(pointer, 0), text);
-      });
-      input.addEventListener('compositionstart', () => { GFRegion.composing = true; });
+      }, GFRegion.listenerOptions());
+      input.addEventListener('compositionstart', () => { GFRegion.composing = true; }, GFRegion.listenerOptions());
       input.addEventListener('compositionupdate', (event) => {
         GFRegion.postString((pointer) => _gf_web_post_text(pointer, 1), event.data || '');
-      });
+      }, GFRegion.listenerOptions());
       input.addEventListener('compositionend', (event) => {
         GFRegion.composing = false;
         GFRegion.skipInput = true;
         input.value = '';
         const text = event.data || '';
         GFRegion.postString((pointer) => _gf_web_post_text(pointer, text === '' ? 1 : 0), text);
-      });
-      input.addEventListener('copy', (event) => event.preventDefault());
+      }, GFRegion.listenerOptions());
+      input.addEventListener('copy', (event) => event.preventDefault(), GFRegion.listenerOptions());
       // The page's copy made for the program (gf_region_js_write_clipboard),
       // wherever the focus is.
       document.addEventListener('copy', (event) => {
@@ -534,16 +546,16 @@ addToLibrary({
         event.preventDefault();
         event.stopImmediatePropagation();
       }, GFRegion.listenerOptions({ capture: true }));
-      input.addEventListener('cut', (event) => event.preventDefault());
+      input.addEventListener('cut', (event) => event.preventDefault(), GFRegion.listenerOptions());
       input.addEventListener('paste', (event) => {
         const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
         GFRegion.clipboard = text;
         GFRegion.postString(_gf_web_post_clipboard, text);
         GFRegion.flushPaste();
         event.preventDefault();
-      });
-      input.addEventListener('focus', () => _gf_web_post_focus(1));
-      input.addEventListener('blur', () => _gf_web_post_focus(0));
+      }, GFRegion.listenerOptions());
+      input.addEventListener('focus', () => _gf_web_post_focus(1), GFRegion.listenerOptions());
+      input.addEventListener('blur', () => _gf_web_post_focus(0), GFRegion.listenerOptions());
     },
 
     // Uploads one rectangle of the raster at `pixels` into the texture.

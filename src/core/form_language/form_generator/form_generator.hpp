@@ -49,7 +49,8 @@
 //   buttons. A derived window whose form sizes to content calls
 //   size_client_to_content() at the end of its constructor; a document
 //   class's owner calls it on the window it makes.
-// - Style blocks are not applied by the loader yet, and not generated.
+// - A style block is refused when the model is read (E810), so none
+//   reaches the generator.
 //
 // The output is deterministic: the same document, schema and options give
 // the same bytes, with LF line ends, written in the house style.

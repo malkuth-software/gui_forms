@@ -538,6 +538,28 @@ jobs:
           else
             python gui_forms/tools/ci_build.py --jobs 4 --test-cache .ci/test-cache $gates
           fi
+      # The forms of the projects that pin GUI.Forms, at their default
+      # branches' heads, through this commit's installed form compiler
+      # (tools/check_downstream_forms.py, with its negative control): a
+      # language rule that refuses one fails here, not in that project's
+      # build after its pin moves. Read only; nothing of theirs is built.
+      - name: Check the pinning projects' forms
+        if: steps.build.outcome == 'success' && inputs.platform == 'linux-x64'
+        run: |
+          python gui_forms/tools/check_downstream_forms.py fetch --into "$RUNNER_TEMP/downstream"
+          python gui_forms/tools/check_downstream_forms.py check \
+            --compiler .build/native-linux-x64/gui-forms-sdk/bin/gui_forms_form_compiler \
+            --root "$RUNNER_TEMP/downstream" --scratch "$RUNNER_TEMP/downstream-forms"
+      # The language compilers' class tests (tools/test_language_compilers.py):
+      # each class of defect the language references found, through the
+      # installed form compiler and theme check, with a negative control each.
+      - name: Test the language compilers
+        if: steps.build.outcome == 'success' && inputs.platform == 'linux-x64'
+        run: |
+          python gui_forms/tools/test_language_compilers.py \
+            --form-compiler .build/native-linux-x64/gui-forms-sdk/bin/gui_forms_form_compiler \
+            --theme-check .build/native-linux-x64/gui-forms-sdk/bin/gui_forms_theme_check \
+            --scratch "$RUNNER_TEMP/language-classes"
       # The tree the deferred gates read: its compilation database,
       # generated headers, fetched sources and ninja's records, at the same
       # paths, with the stx package's headers and the C++ runtime's; no
@@ -812,6 +834,7 @@ jobs:
           overwrite: true
           path: |
             .build/native-${{ inputs.platform }}/installed-reference-examples/Testing/Temporary/LastTest.log
+            .build/native-${{ inputs.platform }}/installed-gate/Testing/Temporary/LastTest.log
             .build/native-${{ inputs.platform }}/gui-forms/.ninja_log
             .build/native-${{ inputs.platform }}/gui-forms/build-output.log
             .build/native-${{ inputs.platform }}/gui-forms/build-clock.json

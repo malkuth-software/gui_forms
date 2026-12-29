@@ -976,12 +976,13 @@ bool Translator::place(const Widget& widget, const TypeRule& type, const Geometr
     if (flow()) {
         // A widget with no natural size (a picture, an active area) keeps
         // its DF size as its item style's width and height (a child of a
-        // flex panel takes no bounds, E822); the rest measure themselves,
-        // and the flex panels place them.
+        // flex panel takes no bounds, E822), scaled to pixels as the placed
+        // layout's bounds are (scaled); the rest measure themselves, and the
+        // flex panels place them.
         const bool natural = type.control != "picture_box" && type.type != "A661_ACTIVE_AREA";
         if (!natural) {
-            const XmlAttribute size{"item-style", "width: " + std::to_string(extent.width) + "px; height: " +
-                                                      std::to_string(extent.height) + "px"};
+            const XmlAttribute size{"item-style", "width: " + scaled(extent.width) + "px; height: " +
+                                                      scaled(extent.height) + "px"};
             // The id is the element's first attribute, written before the rules and placement run.
             // index: the size goes after the id, its first attribute.
             element.attributes.insert(element.attributes.begin() + 1, size);

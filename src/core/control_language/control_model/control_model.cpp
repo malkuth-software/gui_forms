@@ -9,6 +9,7 @@
 #include "../../../platform/stxlib_bridge.hpp"
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
 #include <algorithm>
@@ -18,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <iterator>
 #include <system_error>
 #include <utility>
 
@@ -71,10 +73,16 @@ constexpr stx::Array<AffectsWord, 6> affects_words = {{
 
 // The semantic states a <semantics states="..."> list may name, as
 // SemanticState spells them in kebab case.
-constexpr stx::Array<std::string_view, 14> semantic_state_words = {
-    "enabled", "visible",           "focusable", "focused",   "selected", "checked",   "mixed",
-    "read-only", "expanded", "busy", "protected-content", "invalid", "checkable", "multiselectable",
+// Every one of semantic_states (semantic_types.hpp), in its order.
+constexpr stx::Array<std::string_view, 15> semantic_state_words = {
+    "enabled",   "visible",  "focusable", "focused",           "selected", "checked",
+    "mixed",     "read-only", "expanded", "busy",              "protected-content", "invalid",
+    "checkable", "multiselectable", "required",
 };
+// A state added to SemanticState and not here would compile and be refused
+// in every document (E905), as `required` was.
+static_assert(semantic_state_words.size() == std::size(semantic_states),
+              "every semantic state needs its word in semantic_state_words");
 
 // The rule triggers of an <on> (design note 3.8); a child's typed
 // interaction by its schema name is admitted besides these.

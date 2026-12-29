@@ -143,12 +143,14 @@
 // - relief: `for="<id>"`.
 // The ids are the container's direct children's (`around` and a fold's
 // target may also name an earlier well of the container). Lengths are
-// the form's: `width`, `depth` and `outset` in px, em, rem or % (a depth in
-// no %); `classes` gives the theme its classes. E824 refuses an absolute
+// the form's: `width`, `depth` and `outset` in px, em, rem, dpx (whole
+// device pixels) or % (a depth in no %), a spacing name (`related`, its fixed
+// length) or a bare 0 (read_geometry_length); `classes` gives the theme its
+// classes. E824 refuses an absolute
 // coordinate (x, y, left, top, right, bottom, bounds, height, points, or a
 // fold end written as numbers), a placement the kind or the container does
 // not admit, a reference to anything but a child, and an unknown
-// attribute; a repeated name is E805.
+// attribute; a repeated name is E806.
 //
 // Operators (gui-study items 18 to 20): two reserved elements relate the
 // objects inside them, and are no objects themselves: no `id`, no member
@@ -226,6 +228,11 @@ using FormGeometryDefiner = GeometryOutcome (*)(Component& owner, const Geometry
 // bind(Command&)), for the loader: a named function per type, made from
 // the template below.
 using FormCommandBinder = void (*)(Component& owner, Command& command);
+
+// Binds a Command to a named command property of an object (a composite's
+// `<property kind="command">`, CompositeControl::bind_command), for the
+// loader.
+using FormNamedCommandBinder = void (*)(Component& owner, std::string_view property, Command& command);
 
 // Makes a composite control from a definition loaded at run time (cp34):
 // one function for every such type, the definition its context.
@@ -306,6 +313,13 @@ struct FormSchemaType final {
     // bindable `command` property of kind object (form_command_slot_name),
     // which a document may only bind.
     FormCommandBinder bind_command{};
+    // The type's named command properties (a composite's declared
+    // `kind="command"` properties, registered names), each listed as a
+    // bindable property of kind object that a document may only bind, and
+    // how the loader binds one; the generated code calls bind_command(name,
+    // &source) on the object.
+    std::vector<std::string> command_properties{};
+    FormNamedCommandBinder bind_named_command{};
     // The interactions' registered names: `checked_changed`.
     std::vector<std::string> interactions{};
     // How the loader makes one; none for a type a document may describe
@@ -462,6 +476,16 @@ void share_form_lead_column(Control& owner, std::shared_ptr<void>& column) {
 // Lists the `command` slot of a type that takes a Command, unless the type
 // already describes a property of that name.
 void add_form_command_slot(FormSchemaType& type);
+
+// Lists the named command property `name` (a registered name) of a type,
+// bound only, as the `command` slot is.
+void add_form_command_property(FormSchemaType& type, std::string name);
+
+// Whether a document binds `property` of `type` to a Command: the type's
+// `command` slot, or one of its named command properties.
+[[nodiscard]] bool form_command_bound(const FormSchemaType& type, std::string_view property) noexcept;
+// Whether `property` is one of the type's named command properties.
+[[nodiscard]] bool form_named_command(const FormSchemaType& type, std::string_view property) noexcept;
 
 // A control or component type described from a fresh prototype, with its
 // creator (and its span definer, for a type that holds spans, and its

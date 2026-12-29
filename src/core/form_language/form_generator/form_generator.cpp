@@ -56,6 +56,28 @@ constexpr stx::Array<std::string_view, 97> cpp_keywords{{
     "assert",
 }};
 
+// The names a generated class declares or calls unqualified itself
+// (write_class, write_window, write_initialize, write_derived_control,
+// write_composed), sorted: a stable ID whose member spelling is one of them
+// would redeclare it, or hide a base member the class calls, and the header
+// would not compile. A name added to a generated class goes here too. A
+// derived window also calls the window's root() (refused there alone, as
+// `root` is a common ID).
+constexpr stx::Array<std::string_view, 15> generated_member_names{{
+    "attach_buttons",       "initialize",          "initialize_base_tree",
+    "initialize_component", "initialize_control_tree", "initialize_tree_after_construction",
+    "make",                 "make_objects",
+    "root_control",         "set_accept_button",   "set_cancel_button",
+    "size_client_to_content", "window_client_size", "window_sizes_to_content",
+    "window_title",
+}};
+
+bool is_generated_member(std::string_view name) {
+    const stx::Array<std::string_view, 15>::const_iterator found =
+        std::find(generated_member_names.begin(), generated_member_names.end(), name);
+    return found != generated_member_names.end();
+}
+
 bool is_keyword(std::string_view name) {
     // `assert` is a macro, not a keyword; it is listed so that no member
     // shadows it. The list is short enough for a linear scan.
@@ -415,6 +437,12 @@ void FormGenerator::check_objects() {
             report(object.position, object.stable_id, {},
                    "the stable ID does not spell a C++ member (it starts with a digit, holds a reserved double underscore "
                    "or is a keyword)");
+            continue;
+        }
+        const bool window_root = name == "root" && form_root_ && options_.derived;
+        if (is_generated_member(name) || window_root || name == options_.class_name) {
+            report(object.position, object.stable_id, {},
+                   "the member " + name + " is one the generated class declares itself");
             continue;
         }
         const std::pair<std::unordered_map<std::string, std::size_t>::iterator, bool> inserted =
@@ -877,6 +905,11 @@ void FormGenerator::write_binding(std::string& out, const FormProperty& property
         : "gui_forms::PropertyBindingDirection::one_way";
     if (type.bind_command != nullptr && property_name == form_command_slot_name) {
         out += "        " + object + ".bind(" + source + ");\n";
+        return;
+    }
+    // A composite's command property: the generated class's own binder.
+    if (form_named_command(type, property_name)) {
+        out += "        " + object + ".bind_command(" + string_literal(property_name) + ", &" + source + ");\n";
         return;
     }
     if (!binding.field.empty()) {

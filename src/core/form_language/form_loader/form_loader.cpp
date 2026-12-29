@@ -393,6 +393,7 @@ void FormLoader::bind_property(const FormProperty& property, const PropertyDescr
     }
     const FormSchemaType& type = schema_.types[object.schema_type];
     const bool command_slot = type.bind_command != nullptr && descriptor.name == form_command_slot_name;
+    const bool named_command = !command_slot && form_named_command(type, descriptor.name);
     // The source's alternative the binding needs, by its form.
     bool matched = false;
     try {
@@ -401,6 +402,12 @@ void FormLoader::bind_property(const FormProperty& property, const PropertyDescr
             matched = command != nullptr;
             if (matched) {
                 (*type.bind_command)(control, **command);
+            }
+        } else if (named_command) {
+            Command* const* command = std::get_if<Command*>(found);
+            matched = command != nullptr && type.bind_named_command != nullptr;
+            if (matched) {
+                (*type.bind_named_command)(control, descriptor.name, **command);
             }
         } else if (!binding.field.empty()) {
             const std::shared_ptr<BindingSource>* records = std::get_if<std::shared_ptr<BindingSource>>(found);

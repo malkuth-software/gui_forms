@@ -1,0 +1,449 @@
+// Gate class: an event lays nothing out unless it changes structure.
+//
+// The retained-mode rule: a window lays out on change, never per event. A
+// pointer move, a wheel turn or a key that changes no structure (hover, a
+// focus move, a key a control ignores) runs no measure or arrange pass; a
+// property that changes a control's size runs exactly one of each, however
+// many writes went into it before the window settled. Pocket Reference hung
+// from an imperative relayout on every event; a stock control that
+// invalidates its layout from an input handler is the same fault inside
+// GUI.Forms, and every app that pins this tree would inherit it.
+//
+// The scene is one panel of stock controls (Button, CheckBox, TextBox and an
+// auto-sized Label). Each phase starts from a settled window with its
+// activity metrics reset, and settles after every event (lay out, paint the
+// damage), so a pass any event asked for is counted.
+//
+// The negative control is the same script over the same scene with one
+// control added that invalidates its layout from its pointer and key
+// handlers: the check must count passes for each kind of event.
+//
+// Gate class 2: a composite's rules hear every event they name, on itself
+// and on its children. A `.control` rule's trigger names `self` or a
+// `@child`; the checker admits every pointer and focus trigger on both,
+// and `activated` on both. Each must fire: before the fix, a pointer or
+// focus trigger on a child, and `activated(self)`, compiled and never
+// fired, and a geometry function given a child read an empty box. The
+// probe counts each trigger on itself and on child `go` in a property of
+// its own, then presses, turns the wheel over and focuses each in turn.
+// Its negative controls: child `idle` hears nothing and its counters stay
+// 0, and a part boxed on the region is not the part boxed on `go`. The
+// probe is also `tab-stop="no"`, which a self focus target once lost.
+
+#include <gui_forms/composites/composite_control/composite_control.hpp>
+#include <gui_forms/controls/button.hpp>
+#include <gui_forms/controls/check_box.hpp>
+#include <gui_forms/controls/label.hpp>
+#include <gui_forms/controls/panel.hpp>
+#include <gui_forms/controls/text_box.hpp>
+#include <gui_forms/dirty.hpp>
+#include <gui_forms/window.hpp>
+
+#include <array>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace {
+
+using namespace gui_forms;
+
+void require(const bool condition, const std::string& message) {
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
+}
+
+class NullPainter final : public Painter {
+public:
+    void save() override {}
+    void restore() override {}
+    void translate(Point) override {}
+    void clip_rect(Rect) override {}
+    void fill_rect(Rect, Color) override {}
+    void stroke_rect(Rect, Color, double) override {}
+    void draw_line(Point, Point, Color, double) override {}
+    void draw_text_utf8(Point, std::string_view, FontSpec, Color) override {}
+    void draw_image(ImageId, Rect, double) override {}
+};
+
+// The fault, on purpose: a control that asks for a layout from every
+// pointer move, wheel turn and key it receives.
+class RelayoutPerEvent final : public Control {
+public:
+    explicit RelayoutPerEvent(StableId stable_id) : Control(std::move(stable_id)) {
+        focusable = true;
+    }
+
+    void on_pointer_bubble(PointerEvent& event) override {
+        Control::on_pointer_bubble(event);
+        const bool moved = event.action == PointerAction::move;
+        const bool turned = event.action == PointerAction::wheel;
+        if (moved || turned) {
+            invalidate(Dirty::measure | Dirty::arrange);
+        }
+    }
+
+    void on_key_bubble(KeyEvent& event) override {
+        Control::on_key_bubble(event);
+        invalidate(Dirty::measure | Dirty::arrange);
+    }
+};
+
+struct Scene {
+    std::shared_ptr<Panel> root{};
+    std::shared_ptr<Button> button{};
+    std::shared_ptr<CheckBox> check{};
+    std::shared_ptr<TextBox> text{};
+    std::shared_ptr<Label> label{};
+    std::shared_ptr<RelayoutPerEvent> offender{};
+    std::unique_ptr<Window> window{};
+    std::vector<Control::Ptr> targets{};
+};
+
+// The passes one phase ran.
+struct Passes {
+    std::uint64_t measures{};
+    std::uint64_t arranges{};
+};
+
+std::string passes_text(const Passes& passes) {
+    return std::to_string(passes.measures) + " measure, " + std::to_string(passes.arranges) + " arrange";
+}
+
+bool laid_nothing_out(const Passes& passes) {
+    return passes.measures == 0U && passes.arranges == 0U;
+}
+
+bool laid_out_once(const Passes& passes) {
+    return passes.measures == 1U && passes.arranges == 1U;
+}
+
+bool laid_something_out(const Passes& passes) {
+    return passes.measures > 0U || passes.arranges > 0U;
+}
+
+void settle(Window& window) {
+    NullPainter painter{};
+    window.perform_layout();
+    const DamageRegion damage = window.take_damage();
+    if (!damage.empty()) {
+        static_cast<void>(window.paint(painter, damage.bounds()));
+    }
+}
+
+Scene make_scene(const bool with_offender) {
+    Scene scene{};
+    scene.root = make_control<Panel>(StableId("gate.layout.root"));
+    scene.button = make_control<Button>(StableId("gate.layout.button"), "Apply");
+    (*scene.button).set_requested_bounds(Rect{10.0, 10.0, 100.0, 30.0});
+    scene.check = make_control<CheckBox>(StableId("gate.layout.check"), "Keep");
+    (*scene.check).set_requested_bounds(Rect{10.0, 50.0, 140.0, 24.0});
+    scene.text = make_control<TextBox>(StableId("gate.layout.text"), "some text");
+    (*scene.text).set_requested_bounds(Rect{10.0, 84.0, 200.0, 28.0});
+    scene.label = make_control<Label>(StableId("gate.layout.label"), "Ready");
+    (*scene.label).set_requested_bounds(Rect{10.0, 122.0, 120.0, 24.0});
+    (*scene.label).auto_size = true;
+    (*scene.root).add_child(scene.button);
+    (*scene.root).add_child(scene.check);
+    (*scene.root).add_child(scene.text);
+    (*scene.root).add_child(scene.label);
+    scene.targets.push_back(scene.button);
+    scene.targets.push_back(scene.check);
+    scene.targets.push_back(scene.text);
+    scene.targets.push_back(scene.label);
+    if (with_offender) {
+        scene.offender = make_control<RelayoutPerEvent>(StableId("gate.layout.offender"));
+        (*scene.offender).set_requested_bounds(Rect{10.0, 156.0, 120.0, 30.0});
+        (*scene.root).add_child(scene.offender);
+        scene.targets.push_back(scene.offender);
+    }
+    scene.window = std::make_unique<Window>(scene.root, Size{320.0, 200.0});
+    settle(*scene.window);
+    return scene;
+}
+
+Point centre_of(const Control& control) {
+    const Rect bounds = control.absolute_bounds();
+    return Point{bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0};
+}
+
+void begin_phase(Window& window) {
+    settle(window);
+    window.reset_activity_metrics();
+}
+
+Passes end_phase(Window& window) {
+    const MetricsSnapshot metrics = window.metrics_snapshot();
+    Passes passes{};
+    passes.measures = metrics.measure_passes;
+    passes.arranges = metrics.arrange_passes;
+    return passes;
+}
+
+void send_pointer(Window& window, const PointerAction action, const Point position) {
+    PointerEvent event{};
+    event.action = action;
+    event.position = position;
+    event.pointer_id = 1U;
+    if (action == PointerAction::wheel) {
+        event.wheel_delta = Point{0.0, -1.0};
+    }
+    static_cast<void>(window.dispatch_pointer(event));
+    settle(window);
+}
+
+void send_key(Window& window, const std::uint32_t key, const Modifier modifiers) {
+    static_cast<void>(window.dispatch_key(KeyEvent{KeyAction::down, key, modifiers}));
+    settle(window);
+    static_cast<void>(window.dispatch_key(KeyEvent{KeyAction::up, key, modifiers}));
+    settle(window);
+}
+
+// The pointer crosses every control and moves within each.
+Passes pointer_phase(Scene& scene) {
+    Window& window = *scene.window;
+    begin_phase(window);
+    for (const Control::Ptr& target : scene.targets) {
+        const Point centre = centre_of(*target);
+        send_pointer(window, PointerAction::move, centre);
+        send_pointer(window, PointerAction::move, Point{centre.x + 3.0, centre.y + 1.0});
+    }
+    send_pointer(window, PointerAction::move, Point{300.0, 190.0});
+    return end_phase(window);
+}
+
+// One wheel turn over every control; none of them has anything to scroll.
+Passes wheel_phase(Scene& scene) {
+    Window& window = *scene.window;
+    begin_phase(window);
+    for (const Control::Ptr& target : scene.targets) {
+        send_pointer(window, PointerAction::wheel, centre_of(*target));
+    }
+    return end_phase(window);
+}
+
+// Keys that change no structure: a modifier alone, an arrow on a control
+// that has no use for it, and Tab, which moves the focus (paint only).
+Passes key_phase(Scene& scene) {
+    Window& window = *scene.window;
+    Control::Ptr first = scene.button;
+    if (scene.offender) {
+        first = scene.offender;
+    }
+    static_cast<void>(window.request_focus(first));
+    begin_phase(window);
+    send_key(window, PhysicalKey::left_shift, Modifier::none);
+    send_key(window, PhysicalKey::down, Modifier::none);
+    send_key(window, PhysicalKey::tab, Modifier::none);
+    send_key(window, PhysicalKey::tab, Modifier::none);
+    return end_phase(window);
+}
+
+// One write that changes the auto-sized label's size.
+Passes property_phase(Scene& scene) {
+    Window& window = *scene.window;
+    begin_phase(window);
+    (*scene.label).text = "Ready to apply every change";
+    settle(window);
+    return end_phase(window);
+}
+
+// Three such writes before the window settles: still one pass.
+Passes writes_phase(Scene& scene) {
+    Window& window = *scene.window;
+    begin_phase(window);
+    (*scene.label).text = "One";
+    (*scene.label).text = "One and two";
+    (*scene.label).text = "One, two and three writes";
+    settle(window);
+    return end_phase(window);
+}
+
+void test_events_lay_nothing_out() {
+    Scene scene = make_scene(false);
+    const Passes pointer = pointer_phase(scene);
+    require(laid_nothing_out(pointer), "pointer moves over stock controls ran " + passes_text(pointer));
+    const Passes wheel = wheel_phase(scene);
+    require(laid_nothing_out(wheel), "wheel turns over stock controls ran " + passes_text(wheel));
+    const Passes keys = key_phase(scene);
+    require(laid_nothing_out(keys), "keys that change no structure ran " + passes_text(keys));
+}
+
+void test_a_change_lays_out_once() {
+    Scene scene = make_scene(false);
+    const Passes property = property_phase(scene);
+    require(laid_out_once(property), "a size-changing property ran " + passes_text(property) + ", not 1 and 1");
+    const Passes writes = writes_phase(scene);
+    require(laid_out_once(writes), "three writes before one settle ran " + passes_text(writes) + ", not 1 and 1");
+}
+
+// The negative control: the same script must count the offender's passes.
+void test_the_check_finds_a_relayout_per_event() {
+    Scene scene = make_scene(true);
+    const Passes pointer = pointer_phase(scene);
+    require(laid_something_out(pointer), "the check missed a control that lays out per pointer move");
+    const Passes wheel = wheel_phase(scene);
+    require(laid_something_out(wheel), "the check missed a control that lays out per wheel turn");
+    const Passes keys = key_phase(scene);
+    require(laid_something_out(keys), "the check missed a control that lays out per key");
+}
+
+// --- Gate class 2: a composite's triggers ----------------------------------
+
+// The triggers a rule may name, each counted on `self` and on `@go` (and
+// on `@idle`, which no event reaches) in a property `<trigger><subject>`.
+constexpr std::array<std::string_view, 7> probe_triggers{
+    "click", "mouse-down", "mouse-up", "mouse-wheel", "activated", "focus-gained", "focus-lost",
+};
+constexpr std::array<std::string_view, 3> probe_subjects{"self", "go", "idle"};
+
+// A property name for one trigger on one subject: letters only, so its
+// registered spelling is the same.
+std::string counter_name(const std::string_view trigger, const std::string_view subject) {
+    std::string name{};
+    for (const char character : trigger) {
+        if (character != '-') {
+            name.push_back(character);
+        }
+    }
+    name.append(subject);
+    return name;
+}
+
+std::string probe_document() {
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                       "<control xmlns=\"urn:gui-forms:control:1\" name=\"trigger-probe\" version=\"1.0\" "
+                       "base=\"user-control\" family=\"panel\">\n";
+    for (const std::string_view trigger : probe_triggers) {
+        for (const std::string_view subject : probe_subjects) {
+            text += "  <property name=\"" + counter_name(trigger, subject) + "\" kind=\"number\" default=\"0\"/>\n";
+        }
+    }
+    text += "  <part name=\"over-go\" role=\"label\" box=\"inset(@go, 0)\"/>\n"
+            "  <part name=\"whole\" role=\"label\" box=\"inset(region, 0)\"/>\n"
+            "  <children>\n"
+            "    <button id=\"@go\" text=\"Go\" bounds=\"100 10 80 30\"/>\n"
+            "    <button id=\"@idle\" text=\"Idle\" bounds=\"100 50 80 30\"/>\n"
+            "  </children>\n"
+            "  <focus target=\"self\" tab-stop=\"no\"/>\n";
+    for (const std::string_view trigger : probe_triggers) {
+        for (const std::string_view subject : probe_subjects) {
+            const std::string target = subject == "self" ? std::string("self") : "@" + std::string(subject);
+            text += "  <on trigger=\"" + std::string(trigger) + "(" + target + ")\"><step property=\"" +
+                    counter_name(trigger, subject) + "\" by=\"1\"/></on>\n";
+        }
+    }
+    text += "</control>\n";
+    return text;
+}
+
+double counter(const CompositeControl& probe, const std::string& name) {
+    const std::optional<BindingValue> value = probe.property_value(name);
+    if (!value) {
+        throw std::runtime_error("the probe has no property " + name);
+    }
+    const double* const held = std::get_if<double>(&*value);
+    if (held == nullptr) {
+        throw std::runtime_error("the probe's property " + name + " is not a number");
+    }
+    return *held;
+}
+
+void press(Window& window, const Point position) {
+    PointerEvent down{};
+    down.action = PointerAction::down;
+    down.button = PointerButton::primary;
+    down.position = position;
+    down.pointer_id = 1U;
+    static_cast<void>(window.dispatch_pointer(down));
+    PointerEvent up = down;
+    up.action = PointerAction::up;
+    static_cast<void>(window.dispatch_pointer(up));
+    settle(window);
+}
+
+void test_composite_triggers_fire_on_self_and_children() {
+    constexpr std::array<CompositeChildType, 1> child_types{composite_child_type<Button>("button")};
+    const std::string document = probe_document();
+    const CompositeLoadResult loaded = load_composite_definition("trigger-probe.control", document, child_types);
+    std::string refusals{};
+    for (const std::string& line : loaded.diagnostics) {
+        refusals += "\n  " + line;
+    }
+    require(static_cast<bool>(loaded), "the trigger probe loads" + refusals);
+    const std::shared_ptr<CompositeControl> probe =
+        make_control<CompositeControl>(StableId("gate.trigger-probe"), loaded.definition);
+    (*probe).set_requested_bounds(Rect{0.0, 0.0, 200.0, 100.0});
+    Window window(probe, Size{200.0, 100.0});
+    settle(window);
+    const Control::Ptr go = (*probe).child("go");
+    require(go != nullptr, "the probe has its child go");
+    // `tab-stop="no"` on a self focus target: focusable, skipped by Tab.
+    require((*probe).focusable.read() && !(*probe).tab_stop.read(), "the probe is focusable and no tab stop");
+
+    const Point on_self{20.0, 20.0};
+    const Point on_go = centre_of(*go);
+    press(window, on_self);
+    press(window, on_go);
+    send_pointer(window, PointerAction::wheel, on_self);
+    send_pointer(window, PointerAction::wheel, on_go);
+    static_cast<void>(window.request_focus(probe));
+    settle(window);
+    static_cast<void>(window.request_focus(go));
+    settle(window);
+    static_cast<void>(window.request_focus(probe));
+    settle(window);
+
+    std::string silent{};
+    std::string heard_idle{};
+    for (const std::string_view trigger : probe_triggers) {
+        for (const std::string_view subject : probe_subjects) {
+            const std::string name = counter_name(trigger, subject);
+            const double count = counter(*probe, name);
+            const bool idle = subject == "idle";
+            if (!idle && count < 1.0) {
+                silent += " " + std::string(trigger) + "(" + std::string(subject) + ")";
+            }
+            if (idle && count != 0.0) {
+                heard_idle += " " + std::string(trigger) + "(@idle)";
+            }
+        }
+    }
+    require(silent.empty(), "rules that never fired:" + silent);
+    // Negative control: the counters count only what happened.
+    require(heard_idle.empty(), "rules fired for a child no event reached:" + heard_idle);
+
+    // A geometry function over a child reads the child's box, in the
+    // composite's coordinates.
+    const Rect over_go = (*probe).part_bounds("over-go");
+    const Rect go_box = (*go).arranged_bounds();
+    require(over_go.width > 0.0 && over_go == go_box, "a part boxed on @go has go's box");
+    // Negative control: a part boxed on the region is another box.
+    require(!((*probe).part_bounds("whole") == go_box), "the part check tells the region from the child");
+}
+
+} // namespace
+
+int main() {
+    try {
+        test_events_lay_nothing_out();
+        test_a_change_lays_out_once();
+        test_the_check_finds_a_relayout_per_event();
+        test_composite_triggers_fire_on_self_and_children();
+    } catch (const std::exception& error) {
+        std::cerr << "layout_events_gate: " << error.what() << '\n';
+        return EXIT_FAILURE;
+    }
+    std::cout << "layout_events_gate: passed\n";
+    return EXIT_SUCCESS;
+}

@@ -19,6 +19,7 @@
 
 #include <stxlib/optional.hpp>
 #include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -76,6 +77,32 @@ struct CompositeChildRule final {
     CompositeControl* control;
     std::size_t rule;
     void operator()() const { CompositeInstanceAccess::child_property_fired(*control, rule); }
+};
+
+// The child events the rules naming one child listen to.
+struct ChildTriggers final {
+    bool activated{};
+    bool click{};
+    bool mouse_down{};
+    bool mouse_up{};
+    bool mouse_wheel{};
+    bool focus{};
+
+    void add(const CompositeTrigger trigger) noexcept {
+        switch (trigger) {
+        case CompositeTrigger::activated: activated = true; break;
+        case CompositeTrigger::click: click = true; break;
+        case CompositeTrigger::mouse_down: mouse_down = true; break;
+        case CompositeTrigger::mouse_up: mouse_up = true; break;
+        case CompositeTrigger::mouse_wheel: mouse_wheel = true; break;
+        case CompositeTrigger::focus_gained:
+        case CompositeTrigger::focus_lost: focus = true; break;
+        case CompositeTrigger::changed:
+        case CompositeTrigger::child_property_changed:
+        case CompositeTrigger::key:
+        default: break;
+        }
+    }
 };
 
 // An expression's value as a property write takes it; none for no value.
@@ -203,22 +230,42 @@ void CompositeControl::make_children() {
     // subscription per child that has any. A button's activation is its
     // clicked event, raised by a click, the keyboard, a mnemonic, a
     // semantic press and perform_click alike (its click event follows the
-    // mouse only); another control's is its click.
+    // mouse only); another control's is its click. The pointer and focus
+    // rules that name a child (`click(@go)`, `focus-gained(@field)`) follow
+    // the child's own events, one subscription per event a rule names.
     for (std::size_t index = 0U; index < children_.size(); ++index) {
-        bool activates = false;
+        ChildTriggers triggers{};
         for (const CompositeRuleDefinition& rule : definition.rules) {
-            if (rule.trigger == CompositeTrigger::activated && rule.child == children_[index].local_id) {
-                activates = true;
+            if (rule.child == children_[index].local_id) {
+                triggers.add(rule.trigger);
             }
         }
-        if (!activates) {
-            continue;
+        Control& target = *children_[index].control;
+        if (triggers.activated) {
+            ButtonBase* const button = dynamic_cast<ButtonBase*>(&target);
+            if (button != nullptr) {
+                on((*button).clicked(), *this, &CompositeControl::child_activated, index);
+            } else {
+                on(target.click(), *this, &CompositeControl::child_activated, index);
+            }
         }
-        ButtonBase* const button = dynamic_cast<ButtonBase*>(children_[index].control.get());
-        if (button != nullptr) {
-            on((*button).clicked(), *this, &CompositeControl::child_activated, index);
-        } else {
-            on((*children_[index].control).click(), *this, &CompositeControl::child_activated, index);
+        if (triggers.click) {
+            on(target.click(), *this, &CompositeControl::child_clicked, index);
+        }
+        if (triggers.mouse_down) {
+            on(target.mouse_down(), *this, &CompositeControl::child_mouse, index,
+               static_cast<std::uint8_t>(CompositeTrigger::mouse_down));
+        }
+        if (triggers.mouse_up) {
+            on(target.mouse_up(), *this, &CompositeControl::child_mouse, index,
+               static_cast<std::uint8_t>(CompositeTrigger::mouse_up));
+        }
+        if (triggers.mouse_wheel) {
+            on(target.mouse_wheel(), *this, &CompositeControl::child_mouse, index,
+               static_cast<std::uint8_t>(CompositeTrigger::mouse_wheel));
+        }
+        if (triggers.focus) {
+            on(target.focus_observed(), *this, &CompositeControl::child_focus, index);
         }
     }
 }
@@ -308,6 +355,40 @@ void CompositeControl::child_activated(const std::size_t child_index) {
     }
     const std::string local = children_[child_index].local_id;
     CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::activated, local, std::nullopt, 0.0);
+}
+
+void CompositeControl::child_clicked(const std::size_t child_index) {
+    if (child_index >= children_.size()) {
+        return;
+    }
+    const std::string local = children_[child_index].local_id;
+    CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::click, local, std::nullopt, 0.0);
+}
+
+// The child's press and release fire for the primary button only, and its
+// wheel in notches, as the composite's own (composite_control.cpp).
+void CompositeControl::child_mouse(const std::size_t child_index, const std::uint8_t trigger,
+                                   const MouseEventArgs& arguments) {
+    if (child_index >= children_.size()) {
+        return;
+    }
+    const CompositeTrigger fired = static_cast<CompositeTrigger>(trigger);
+    const bool wheel = fired == CompositeTrigger::mouse_wheel;
+    if (!wheel && arguments.button != PointerButton::primary) {
+        return;
+    }
+    const double notches = wheel ? CompositeInstanceAccess::wheel_notches(arguments) : 0.0;
+    const std::string local = children_[child_index].local_id;
+    CompositeInstanceAccess::fire_trigger(*this, fired, local, std::nullopt, notches);
+}
+
+void CompositeControl::child_focus(const std::size_t child_index, const bool gained) {
+    if (child_index >= children_.size()) {
+        return;
+    }
+    const CompositeTrigger fired = gained ? CompositeTrigger::focus_gained : CompositeTrigger::focus_lost;
+    const std::string local = children_[child_index].local_id;
+    CompositeInstanceAccess::fire_trigger(*this, fired, local, std::nullopt, 0.0);
 }
 
 void CompositeControl::child_property_fired(const std::size_t rule) {

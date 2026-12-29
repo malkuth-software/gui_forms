@@ -754,6 +754,12 @@ ObjectIndex ModelBuilder::read_object(const std::uint32_t index, std::optional<O
     }
     if (stable_id.empty()) {
         report(DiagnosticCode::form_root_invalid, start, {}, {}, "an object needs an id");
+    } else if (!valid_stable_id(stable_id)) {
+        // Every stable ID the run time makes satisfies valid_stable_id, and
+        // a generated header spells it as a StableIdLiteral, checked when
+        // the program compiles: the document is refused here instead.
+        report(DiagnosticCode::form_value_invalid, start, stable_id, std::string(form_identity_attribute),
+               "a stable ID is '.'-separated segments of lowercase letters and digits joined by single '-'");
     } else if (!identities_.insert(stable_id).second) {
         report(DiagnosticCode::form_identity_repeated, start, stable_id, {}, std::string(stable_id));
     }
@@ -1395,8 +1401,8 @@ void ModelBuilder::read_geometry(std::uint32_t index, GeometryKind kind, ObjectI
             const std::optional<LengthPercentage> length = read_geometry_length(written, member != "depth");
             if (!length) {
                 report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member,
-                       member == "depth" ? "one length in px, em, rem or dpx"
-                                         : "one length in px, em, rem, % or dpx");
+                       member == "depth" ? "one length in px, em, rem or dpx, a spacing name or 0"
+                                         : "one length in px, em, rem, % or dpx, a spacing name or 0");
                 valid = false;
                 continue;
             }
@@ -2234,7 +2240,7 @@ std::optional<FormBinding> ModelBuilder::read_binding(std::uint32_t index, const
         }
     }
     // The source's form against the property.
-    const bool command_slot = type.bind_command != nullptr && descriptor.name == form_command_slot_name;
+    const bool command_slot = form_command_bound(type, descriptor.name);
     if (command_slot) {
         if (attributes.field || attributes.mode) {
             report(DiagnosticCode::form_binding_invalid, start, stable_id, written,
@@ -2558,6 +2564,34 @@ void add_form_command_slot(FormSchemaType& type) {
     slot.readable = false;
     slot.serialization_visibility = PropertySerializationVisibility::hidden;
     type.properties.push_back(std::move(slot));
+}
+
+void add_form_command_property(FormSchemaType& type, std::string name) {
+    for (const PropertyDescriptor& existing : type.properties) {
+        if (existing.name == name) {
+            return;
+        }
+    }
+    PropertyDescriptor property{name, BindingValueKind::object, "Behavior",
+                                "The Command the property names: bound only.", std::nullopt, Dirty::none};
+    property.readable = false;
+    property.serialization_visibility = PropertySerializationVisibility::hidden;
+    type.properties.push_back(std::move(property));
+    type.command_properties.push_back(std::move(name));
+}
+
+bool form_named_command(const FormSchemaType& type, const std::string_view property) noexcept {
+    for (const std::string& named : type.command_properties) {
+        if (named == property) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool form_command_bound(const FormSchemaType& type, const std::string_view property) noexcept {
+    const bool slot = type.bind_command != nullptr && property == form_command_slot_name;
+    return slot || form_named_command(type, property);
 }
 
 FormSchemaType describe_form_type(std::string name, const Component& prototype) {

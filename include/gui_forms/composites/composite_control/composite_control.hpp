@@ -279,7 +279,8 @@ public:
     bool perform(std::string_view name);
     [[nodiscard]] bool command_enabled(std::string_view name) const;
 
-    // Binds `command` to the command-kind property `name`: the children
+    // Binds `command` to the command-kind property `name` (as the document
+    // writes it, or its registered snake_case name): the children
     // that bind that property take it, and <invoke> runs it. Borrowed: the
     // command must outlive the composite or be unbound (a null command)
     // first. Throws std::invalid_argument for an unknown property or one of
@@ -319,6 +320,8 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
     [[nodiscard]] Ptr focus_target() const override;
+    [[nodiscard]] bool mnemonic_matches(char32_t character) const noexcept override;
+    bool process_mnemonic_self(char32_t character) override;
     bool begin_keyboard_drag() override;
 
 protected:
@@ -434,6 +437,12 @@ private:
     void write_bound_children(stxlib::Optional<std::size_t> changed);
     void child_changed(std::size_t binding);
     void child_activated(std::size_t child);
+    // A child's pointer or focus event, for the rules that name the child:
+    // `trigger` is the rule's trigger (CompositeTrigger, which this header
+    // cannot name).
+    void child_clicked(std::size_t child);
+    void child_mouse(std::size_t child, std::uint8_t trigger, const MouseEventArgs& arguments);
+    void child_focus(std::size_t child, bool gained);
     void child_property_fired(std::size_t rule);
 
     // The look (composite_control.cpp).

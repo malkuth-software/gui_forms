@@ -15,6 +15,7 @@
 #include "../../core/form_language/form_model/form_model.hpp"
 
 #include <memory>
+#include <string_view>
 
 namespace gui_forms {
 
@@ -32,5 +33,8 @@ namespace gui_forms {
 [[nodiscard]] Component::Ptr create_composite_form_object(const std::shared_ptr<const CompositeDefinition>& definition,
                                                           StableId stable_id);
 [[nodiscard]] Control::Ptr find_composite_slot(Control& owner);
+// The loader's binder of a composite's command property (FormSchemaType::
+// bind_named_command).
+void bind_composite_form_command(Component& owner, std::string_view property, Command& command);
 
 } // namespace gui_forms

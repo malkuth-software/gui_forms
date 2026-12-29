@@ -2577,7 +2577,7 @@ bool read_declaration_value(ValueReader& reader, PropertyId property, LayoutStyl
     if (gap && reader.value_tokens.size() >= 3U && is_function(reader, 0U, reader.value_tokens.size(), "var")) {
         // Within maximum_detail_bytes, which a diagnostic's detail is cut to.
         return refuse(reader, DiagnosticCode::value_form_not_admitted, 0U,
-                      "a theme sets no gap: write it in the form in px, em or rem");
+                      "a theme sets no gap: write a length or spacing name in the form");
     }
     if (!refuse_left_out_forms(reader)) {
         return false;
