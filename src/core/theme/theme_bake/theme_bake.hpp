@@ -24,9 +24,12 @@
 // primitives, no stock icon replacements and no application font families:
 // the writer refuses a theme that has any.
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
+#include "../../theme_language/value/theme_value.hpp"
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -51,6 +54,10 @@ struct ThemeBakeWrite final {
 // that drops a field.
 [[nodiscard]] ThemeBakeWrite write_theme_bake(ThemeDefinition definition,
                                               std::size_t default_field = theme_bake_every_field);
+// Writes `definition` and, after it, the palette section: the palette the
+// theme's compilation resolved (its ThemeSourceRecord's, base sheet and
+// packages), which an inline style's role() reads against the baked theme.
+[[nodiscard]] ThemeBakeWrite write_theme_bake(ThemeDefinition definition, const theme_language::RolePalette& palette);
 [[nodiscard]] ThemeBakeWrite write_rule_sheet_bake(ThemeRuleSheet sheet,
                                                    std::size_t default_field = theme_bake_every_field);
 
@@ -59,6 +66,21 @@ struct ThemeBakeWrite final {
 // this engine version.
 [[nodiscard]] bool read_theme_bake(std::span<const std::byte> bytes, ThemeDefinition& definition);
 [[nodiscard]] bool read_rule_sheet_bake(std::span<const std::byte> bytes, ThemeRuleSheet& sheet);
+// As above, with the palette section into `palette`. A bake written before
+// the section (or by write_theme_bake without a palette) reads as an empty
+// palette, and the theme made from it refuses an inline role() (E415), as
+// such a theme always did.
+[[nodiscard]] bool read_theme_bake(std::span<const std::byte> bytes, ThemeDefinition& definition,
+                                   theme_language::RolePalette& palette);
+
+// The theme a bake holds: Theme::create of its definition, keeping the
+// record an inline style's role() reads, the palette and the definition's
+// application roles, as a compiled theme keeps it.
+[[nodiscard]] std::shared_ptr<const Theme> theme_from_bake(const ThemeDefinition& definition,
+                                                           const theme_language::RolePalette& palette);
+// The palette `theme` keeps for inline styles (empty for a theme made from a
+// definition alone): what a bake of it writes.
+[[nodiscard]] const theme_language::RolePalette& theme_palette(const Theme& theme) noexcept;
 
 // The key a built-in theme's bake is carried under (BakedTheme::key): its id,
 // with "/color" for GUI.Theme's Color mode.

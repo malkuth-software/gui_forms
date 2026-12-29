@@ -16,6 +16,9 @@
 //   gui_forms_theme_check --bake <file> --familiar <id> [--mode depth|color]
 //                         --inline-style <css file> --control <control id>
 //                         [--stable-id <id>]
+//   gui_forms_theme_check --bake <file> --theme-bake <theme bake>
+//                         --inline-style <css file> --control <control id>
+//                         [--stable-id <id>]
 //   gui_forms_theme_check --bake <file> [--base ...] [--library <directory>]...
 //                         [--controls <declarations file>]... <package directory>...
 //
@@ -31,6 +34,11 @@
 // Control::set_inline_style(text) would at run time, and writes the
 // style's rule sheet bake to <file> and, to <file>.bound, 1 where the
 // style is compiled against the theme's names (theme bound), else 0.
+//
+// With --theme-bake in place of --familiar, the inline style is compiled
+// against the theme a FIXED_THEME program makes from that theme bake
+// (theme_from_bake: its definition and the palette written after it), as
+// the program compiles it at run time.
 //
 // With --bake and package directories in place of --familiar (a program's
 // own package, gui_forms_add_theme BASE under FIXED_THEME) it compiles the
@@ -140,6 +148,8 @@ struct Arguments final {
     std::string inline_style{};
     std::string control{};
     std::string stable_id{};
+    // --theme-bake: a theme bake the inline style compiles against.
+    std::string theme_bake{};
 };
 
 // The program's declarations the check compiles with (--controls): each
@@ -174,6 +184,8 @@ void print_usage() {
                  "       gui_forms_theme_check --depth --familiar <id>\n"
                  "       gui_forms_theme_check --bake <file> --familiar <id> [--mode depth|color]\n"
                  "                             [--inline-style <css file> --control <control id> [--stable-id <id>]]\n"
+                 "       gui_forms_theme_check --bake <file> --theme-bake <theme bake>\n"
+                 "                             --inline-style <css file> --control <control id> [--stable-id <id>]\n"
                  "       gui_forms_theme_check --bake <file> [--base ...] [--library <package directory>]...\n"
                  "                             [--controls <declarations file>]... <package directory>...\n";
 }
@@ -238,6 +250,9 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
         } else if (word == "--control" && has_value) {
             ++index;
             arguments.control = words[index];
+        } else if (word == "--theme-bake" && has_value) {
+            ++index;
+            arguments.theme_bake = words[index];
         } else if (word == "--stable-id" && has_value) {
             ++index;
             arguments.stable_id = words[index];
@@ -255,8 +270,13 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
         if (arguments.depth || styled != !arguments.control.empty()) {
             return std::nullopt;
         }
-        // A built-in theme, or the program's packages: one or the other.
-        const bool built_in = !arguments.familiar.empty();
+        // A theme bake takes an inline style, and no built-in theme.
+        if (!arguments.theme_bake.empty() && (!styled || !arguments.familiar.empty())) {
+            return std::nullopt;
+        }
+        // A built-in theme (or a theme bake), or the program's packages: one
+        // or the other.
+        const bool built_in = !arguments.familiar.empty() || !arguments.theme_bake.empty();
         if (built_in == !arguments.packages.empty()) {
             return std::nullopt;
         }
@@ -268,7 +288,8 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
         }
         return arguments;
     }
-    if (!arguments.inline_style.empty() || !arguments.control.empty() || !arguments.stable_id.empty()) {
+    if (!arguments.inline_style.empty() || !arguments.control.empty() || !arguments.stable_id.empty() ||
+        !arguments.theme_bake.empty()) {
         return std::nullopt;
     }
     if (arguments.packages.empty() && !arguments.depth) {
@@ -607,33 +628,25 @@ std::int32_t bake_packages(const Arguments& arguments) {
     return write_bytes(arguments.bake, made.written.bytes) ? exit_valid : exit_usage;
 }
 
-// --bake: the theme's definition, or the inline style's rule sheet, written
-// as a bake.
-std::int32_t bake(const Arguments& arguments) {
-    if (!arguments.packages.empty()) {
-        return bake_packages(arguments);
+// The theme a FIXED_THEME program makes from the theme bake at `path`; null,
+// with one line, when it cannot be read.
+std::shared_ptr<const gui_forms::Theme> baked_theme(const std::string& path) {
+    const std::optional<std::string> bytes = read_file(path);
+    gui_forms::ThemeDefinition definition{};
+    gui_forms::theme_language::RolePalette palette{};
+    const bool read =
+        bytes && gui_forms::detail::read_theme_bake(std::as_bytes(std::span<const char>(*bytes)), definition, palette);
+    if (!read) {
+        std::cerr << path << ": not a theme bake this engine reads\n";
+        return nullptr;
     }
-    const std::shared_ptr<const gui_forms::Theme> theme = bake_source(arguments);
-    if (theme == nullptr) {
-        std::cerr << arguments.familiar << ": no built-in theme of that name, or it did not build\n";
-        return exit_usage;
-    }
-    if (arguments.inline_style.empty()) {
-        gui_forms::ThemeDefinition definition = (*theme).definition();
-        // A fixed theme keeps its accent: it does not follow the host's.
-        definition.accent_seeding.follows_host = false;
-        const gui_forms::detail::ThemeBakeWrite written = gui_forms::detail::write_theme_bake(definition);
-        if (!written.refusal.empty()) {
-            std::cerr << arguments.familiar << ": cannot be baked: " << written.refusal << '\n';
-            return exit_refused;
-        }
-        gui_forms::ThemeDefinition read{};
-        if (!gui_forms::detail::read_theme_bake(written.bytes, read) || !(read == definition)) {
-            std::cerr << arguments.familiar << ": its bake does not read back as the theme it was written from\n";
-            return exit_refused;
-        }
-        return write_bytes(arguments.bake, written.bytes) ? exit_valid : exit_usage;
-    }
+    std::shared_ptr<const gui_forms::Theme> theme = gui_forms::detail::theme_from_bake(definition, palette);
+    return theme;
+}
+
+// --bake --inline-style: the style's rule sheet, compiled against `theme`
+// for the stock control named, written as a bake with its .bound flag.
+std::int32_t bake_inline_style(const Arguments& arguments, const gui_forms::Theme& theme) {
     const std::optional<std::string> text = read_file(arguments.inline_style);
     if (!text) {
         std::cerr << arguments.inline_style << ": cannot be read\n";
@@ -654,7 +667,7 @@ std::int32_t bake(const Arguments& arguments) {
     gui_forms::ThemeRuleSheet sheet{};
     bool bound = false;
     const bool compiled = gui_forms::detail::compile_inline_style_sheet(*text, *anatomy, arguments.stable_id, file,
-                                                                       *theme, diagnostics, sheet, bound);
+                                                                       theme, diagnostics, sheet, bound);
     const bool warned = print_diagnostics(diagnostics);
     if (!compiled || (arguments.warnings_as_errors && warned)) {
         return exit_refused;
@@ -674,6 +687,48 @@ std::int32_t bake(const Arguments& arguments) {
     }
     const std::array<std::byte, 1> flag{bound ? std::byte{'1'} : std::byte{'0'}};
     return write_bytes(arguments.bake + ".bound", flag) ? exit_valid : exit_usage;
+}
+
+// --bake: the theme's definition, or the inline style's rule sheet, written
+// as a bake.
+std::int32_t bake(const Arguments& arguments) {
+    if (!arguments.packages.empty()) {
+        return bake_packages(arguments);
+    }
+    if (!arguments.theme_bake.empty()) {
+        const std::shared_ptr<const gui_forms::Theme> baked = baked_theme(arguments.theme_bake);
+        if (baked == nullptr) {
+            return exit_usage;
+        }
+        return bake_inline_style(arguments, *baked);
+    }
+    const std::shared_ptr<const gui_forms::Theme> theme = bake_source(arguments);
+    if (theme == nullptr) {
+        std::cerr << arguments.familiar << ": no built-in theme of that name, or it did not build\n";
+        return exit_usage;
+    }
+    if (arguments.inline_style.empty()) {
+        gui_forms::ThemeDefinition definition = (*theme).definition();
+        // A fixed theme keeps its accent: it does not follow the host's.
+        definition.accent_seeding.follows_host = false;
+        // With the palette its compilation resolved, which an inline style's
+        // role() reads against the baked theme.
+        const gui_forms::theme_language::RolePalette& palette = gui_forms::detail::theme_palette(*theme);
+        const gui_forms::detail::ThemeBakeWrite written = gui_forms::detail::write_theme_bake(definition, palette);
+        if (!written.refusal.empty()) {
+            std::cerr << arguments.familiar << ": cannot be baked: " << written.refusal << '\n';
+            return exit_refused;
+        }
+        gui_forms::ThemeDefinition read{};
+        gui_forms::theme_language::RolePalette read_palette{};
+        if (!gui_forms::detail::read_theme_bake(written.bytes, read, read_palette) || !(read == definition) ||
+            read_palette.roles != palette.roles) {
+            std::cerr << arguments.familiar << ": its bake does not read back as the theme it was written from\n";
+            return exit_refused;
+        }
+        return write_bytes(arguments.bake, written.bytes) ? exit_valid : exit_usage;
+    }
+    return bake_inline_style(arguments, *theme);
 }
 
 } // namespace

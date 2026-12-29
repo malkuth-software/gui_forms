@@ -63,7 +63,8 @@ compiler or the run time left out, or a refusal with no detail):
   own line (B25); a records element's rows and a value without content still read.
 - inline_roles: an inline style compiled against a built-in theme (--familiar) reads
   role() from that theme's palette, its packages' included (B26); a role the palette
-  does not declare is still E415.
+  does not declare is still E415. inline_roles_from_bake: the same against the theme
+  made from gui-theme's theme bake (--theme-bake), whose palette the bake carries.
 
 Usage:
   python3 -B tools/test_language_compilers.py --form-compiler PATH --theme-check PATH
@@ -690,17 +691,26 @@ FIXTURE_ROWS: str = ('  <value name="autosave" value="true"/>\n'
                      '    <row values="C-1 12"/>\n    <row id="late" values="\'C-2 (late)\' 40"/>\n  </records>\n')
 
 
-def inline_roles(tools: Tools, refused: tuple[str, ...], admitted: tuple[str, ...]) -> list[str]:
+def inline_roles(tools: Tools, refused: tuple[str, ...], admitted: tuple[str, ...],
+                 from_bake: bool = False) -> list[str]:
     """Each inline style of a button, baked against gui-theme: a refused one is E415, an
-    admitted one compiles."""
+    admitted one compiles. With `from_bake`, against the theme a FIXED_THEME program makes
+    from gui-theme's theme bake (--theme-bake), the palette read back from the bake."""
     style: Path = tools.path('probe.inline.css')
     bake: Path = tools.path('probe.inline.bake')
+    against: list[str] = ['--familiar', 'gui-theme']
     findings: list[str] = []
+    if from_bake:
+        theme_bake: Path = tools.path('probe.theme.bake')
+        made: Run = run_tool([str(tools.theme_check), '--bake', str(theme_bake), '--familiar', 'gui-theme'], None)
+        if made.status != 0:
+            return [f'gui-theme does not bake: {made.errors.strip()}']
+        against = ['--theme-bake', str(theme_bake)]
     text: str
     for text in refused + admitted:
         style.write_text(text, encoding='utf-8')
-        run: Run = run_tool([str(tools.theme_check), '--bake', str(bake), '--familiar', 'gui-theme',
-                             '--inline-style', str(style), '--control', 'button'], None)
+        run: Run = run_tool([str(tools.theme_check), '--bake', str(bake)] + against +
+                            ['--inline-style', str(style), '--control', 'button'], None)
         if text in refused and 'E415' not in run.codes():
             findings.append(f'a role the theme does not declare is not E415: {text!r}: {run.errors.strip()}')
         if text in admitted and (run.status != 0 or 'E415' in run.codes()):
@@ -853,6 +863,8 @@ def main() -> int:
         expect_found('fixture_elements', lambda: fixture_elements(tools, ((FIXTURE_ROWS, 3),), ()))
         expect_clean('inline_roles', lambda: inline_roles(tools, (INLINE_UNDECLARED,), INLINE_ROLES))
         expect_found('inline_roles', lambda: inline_roles(tools, (INLINE_ROLES[1],), ()))
+        expect_clean('inline_roles_from_bake', lambda: inline_roles(tools, (INLINE_UNDECLARED,), INLINE_ROLES, True))
+        expect_found('inline_roles_from_bake', lambda: inline_roles(tools, (INLINE_ROLES[1],), (), True))
         expect_clean('bind_options', lambda: bind_options(tools, True))
         expect_clean('bind_options_need_field', lambda: bind_options(tools, False))
         for failure in failures:
