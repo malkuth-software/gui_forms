@@ -63,6 +63,9 @@
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include "stxlib/rounding.hpp"
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+#include "stxlib/fixed_region.hpp"
+#endif
 
 #include <stxlib/conv.hpp>
 #include <stxlib/files.hpp>
@@ -2318,6 +2321,10 @@ SkiaRaster::SkiaRaster() : impl_(std::make_unique<Impl>()) {
     static const bool skia_process_scope = install_skia_process_scope();
     static_cast<void>(skia_process_scope);
     SkGraphics::Init();
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+    // The resource cache's limit, from the block's budget (skia_cache_bytes).
+    static_cast<void>(SkGraphics::SetResourceCacheTotalByteLimit(stxlib::fixed_region_usage().budget / 16U));
+#endif
     // The keeper's generators (drawing plan sub-plan 11), for keepers made
     // from here on; one stateless maker for the process.
     detail::install_paint_product_maker(&skia_paint_product_maker());
@@ -7340,5 +7347,14 @@ void shutdown_skia_library() {
 void restart_skia_library() {
     SkGraphics::Restart();
 }
+
+SkiaCacheBytes skia_cache_bytes() noexcept {
+    SkiaCacheBytes bytes{};
+    bytes.used = SkGraphics::GetResourceCacheTotalBytesUsed();
+    bytes.limit = SkGraphics::GetResourceCacheTotalByteLimit();
+    return bytes;
+}
+
+void purge_skia_caches() noexcept { SkGraphics::PurgeResourceCache(); }
 
 } // namespace gui_forms::render

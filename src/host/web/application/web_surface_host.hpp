@@ -112,6 +112,18 @@ inline constexpr std::size_t web_memory_census_doubles = 20U;
 // before any, or without one).
 void web_memory_census(double* out) noexcept;
 
+// A one-shot memory dump, as text, into `out` (at most capacity - 1 bytes
+// and a terminating zero; the length written, without it): where the fixed
+// region's bytes in use are, by owner. STXlib's: per size class its pages'
+// bytes, live bytes and pages; the pages of one block; each mapping of its
+// own; the regions' committed tables, idle units and free runs, with the
+// longest (stxlib::fixed_region_census). GUI.Forms': the window manager's
+// caches, stx_skia's resource cache and its limit, the sealed font faces
+// and the surface. For a page to call when it asks (gfMemoryDump), never
+// per frame: the census walks every region. Empty where the build has no
+// fixed region.
+std::size_t web_memory_dump(char* out, std::size_t capacity) noexcept;
+
 // Notes that the page posted an input record (the frame-record ring's
 // input_at): the first since the last present is kept.
 void note_web_input() noexcept;

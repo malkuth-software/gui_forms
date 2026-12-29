@@ -13,6 +13,8 @@
 
 #if defined(GUI_FORMS_WEB_STATIC)
 #include <stxlib/fixed_region.hpp>
+#include "../../../core/resources/fonts/bundled_font_set.hpp"
+#include "../../../render/skia/raster/skia_raster.hpp"
 #endif
 
 #include <algorithm>
@@ -192,6 +194,98 @@ void web_memory_census(double* out) noexcept {
 #else
     static_cast<void>(out);
 #endif
+}
+
+namespace {
+
+#if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+// A byte count in KiB, rounded down, for the dump.
+void add_kib(std::string& text, const std::size_t bytes) {
+    text += std::to_string(bytes / 1024U);
+    text += " KiB";
+}
+
+void add_line(std::string& text, const std::string_view name, const std::size_t bytes) {
+    text += name;
+    text += ' ';
+    add_kib(text, bytes);
+    text += '\n';
+}
+
+// web_memory_dump's text.
+[[nodiscard]] std::string memory_dump_text() {
+    stxlib::FixedRegionCensus census{};
+    stxlib::fixed_region_census(census);
+    const stxlib::FixedRegionUsage usage = stxlib::fixed_region_usage();
+    std::string text;
+    add_line(text, "fixed region: budget", usage.budget);
+    add_line(text, "  committed", usage.committed);
+    add_line(text, "  in use", usage.in_use);
+    add_line(text, "  in use at most", usage.in_use_peak);
+    add_line(text, "  latest refused request", usage.refused_last);
+    text += "stxlib: " + std::to_string(census.regions) + " regions\n";
+    add_line(text, "  region tables", census.region_table_bytes);
+    add_line(text, "  idle units", census.idle_bytes);
+    add_line(text, "  free runs", census.free_run_bytes);
+    add_line(text, "  longest free run", census.longest_free_run);
+    text += "  class block pages page-bytes live-bytes\n";
+    std::size_t page_total = 0U;
+    for (std::size_t row = 0U; row < stxlib::FixedRegionCensus::classes; ++row) {
+        if (census.class_pages[row] == 0U) continue;
+        page_total += census.class_page_bytes[row];
+        const bool singletons = row + 1U == stxlib::FixedRegionCensus::classes;
+        text += singletons ? std::string("  one-block") : "  " + std::to_string(row);
+        text += ' ';
+        text += singletons ? std::string("-") : std::to_string(census.class_block_bytes[row]);
+        text += ' ';
+        text += std::to_string(census.class_pages[row]);
+        text += ' ';
+        add_kib(text, census.class_page_bytes[row]);
+        text += ' ';
+        add_kib(text, census.class_live_bytes[row]);
+        text += '\n';
+    }
+    add_line(text, "  pages in all", page_total);
+    text += "  mappings: " + std::to_string(census.mappings) + ", ";
+    add_kib(text, census.mapping_total);
+    for (std::size_t index = 0U; index < census.mappings && index < stxlib::FixedRegionCensus::mappings_listed;
+         ++index) {
+        text += index == 0U ? ": " : ", ";
+        add_kib(text, census.mapping_bytes[index]);
+    }
+    text += '\n';
+    const surface_detail::SurfaceCacheBytes caches = surface_detail::surface_cache_bytes();
+    const render::SkiaCacheBytes skia = render::skia_cache_bytes();
+    text += "gui_forms:\n";
+    add_line(text, "  part rasters", caches.part_rasters);
+    add_line(text, "  finish tiles", caches.finish_tiles);
+    add_line(text, "  shared bakes", caches.shared_bakes);
+    add_line(text, "  skia resource cache", skia.used);
+    add_line(text, "  skia resource cache limit", skia.limit);
+    add_line(text, "  sealed font faces", gui_forms::detail::SealedFontFace::held_bytes());
+    add_line(text, "  surface",
+             static_cast<std::size_t>(present_record.width) * static_cast<std::size_t>(present_record.height) * 4U);
+    return text;
+}
+#endif
+
+} // namespace
+
+std::size_t web_memory_dump(char* const out, const std::size_t capacity) noexcept {
+    if (out == nullptr || capacity == 0U) return 0U;
+    std::size_t length = 0U;
+#if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+    try {
+        const std::string text = memory_dump_text();
+        length = std::min(text.size(), capacity - 1U);
+        std::copy_n(text.data(), length, out);
+    } catch (...) {
+        // Refused memory itself: an empty dump.
+        length = 0U;
+    }
+#endif
+    out[length] = '\0';
+    return length;
 }
 
 void note_web_input() noexcept {

@@ -11,6 +11,7 @@
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
 #include "../../../core/surface_root/access/surface_frame_access.hpp"
+#include "../../../render/skia/raster/skia_raster.hpp"
 #include "../../../render/skia/raster/skia_splash_bake.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/metrics/font_sources/bundled_font_sources.hpp"
@@ -2200,6 +2201,9 @@ void Runtime::yield_caches_to_pressure() noexcept {
             gui_forms::detail::SurfaceFrameAccess::yield_caches_to_pressure(*window.entry.model);
         }
     }
+    // stx_skia's resource cache (decoded images, mipmaps, masks) is made
+    // again from what the windows draw.
+    gui_forms::render::purge_skia_caches();
 }
 
 void Runtime::prepare_compose_retry() noexcept {
