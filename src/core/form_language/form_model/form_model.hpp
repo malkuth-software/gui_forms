@@ -32,7 +32,15 @@
 //   a property whose default is a text collection (`items="AM FM"`); an
 //   item that holds whitespace or begins with a quote is a string (see
 //   Strings below): `items="AM 'Wide FM'"`;
-// - image, object and other collections: not yet expressible (E999).
+// - image: the name of an image resource of the application
+//   (ApplicationResources::icon; icon_identifier_valid: segments of
+//   lowercase letters, digits and dashes joined by `.`), held in the model
+//   as that text; the loader (FormSources::use_resources, else the current
+//   Application's resources) and the generated code
+//   (gui_forms::form_image_resource) resolve it when the object is made,
+//   and a name no resource holds is E811 at load and a throw from
+//   initialize_component;
+// - object and other collections: not yet expressible (E999).
 // The other kinds' words and numbers are separated by whitespace, as
 // before: `bounds="16 16 300 28"`, `anchor="top right"`.
 //
@@ -75,8 +83,11 @@
 //   way for what the user changes through the control, one way otherwise.
 // - `update`: `on-change` or `on-validate` (the default) chooses when a
 //   two-way text property bound to a field writes back.
-// - `converter` is reserved for a named converter: refused (E999) until
-//   converters exist, so that no interim meaning ships.
+// - `converter`: one C++ identifier naming a FormConverter
+//   (form_binding.hpp) that converts the field's value to the property's
+//   and back: the owner's member for generated code (`owner.<converter>`),
+//   or the name a run-time load's FormConverters gives (E819 when it gives
+//   none). It needs `field` (E818 otherwise).
 // Any other attribute is E818. `<bind property="command" to="<source>"/>`
 // binds a button's Command (a type whose FormSchemaType::bind_command is
 // set; commands are state), by its source alone. The form root's window
@@ -250,6 +261,16 @@ using FormSlotFinder = Control::Ptr (*)(Control& owner);
 // Throws what the collection refuses.
 using FormChildAdopter = bool (*)(Control& owner, const Control::Ptr& child);
 
+// Checks a `style` or an `item_style` (`property`, registered name) written
+// in a document on an object of a CSS layout panel's type, or on a child of
+// one whose registered type is `child_type`, as the panel's run-time write
+// would (E831): the layout style reader's diagnostics go to `diagnostics`;
+// with none, the answer is the panel's refusal, empty when it admits the
+// style. Makes no control; any thread.
+using FormStyleCheck = std::string (*)(std::string_view property, std::string_view text,
+                                       std::string_view child_type,
+                                       theme_language::ThemeDiagnosticList& diagnostics);
+
 // How the loader lowers the operators (gui-study items 18 to 20) onto an
 // object of a type that lays them out (ContainerControl): a pair, a run,
 // and a lead column shared through `column`, which the first container of
@@ -299,6 +320,14 @@ struct FormSchemaType final {
     // reserved attribute `placement="absolute"` (Placement above). Set by
     // the catalog for the containers that do.
     bool places_by_bounds{};
+    // How the model checks the type's `style` and its children's
+    // `item_style` (E831); none for a type that is no CSS layout panel. Set
+    // by the catalog.
+    FormStyleCheck check_style{};
+    // Whether an object of the type opens as an overlay (a popup, a menu,
+    // a drop-down): a composite's `<open>` and `<close>` take such a child
+    // alone. Set by the catalog (form_opens_as_overlay).
+    bool opens_as_overlay{};
     // Whether objects of the type hold `span` blocks (HoldsGridSpans), and
     // how the loader defines one.
     bool holds_spans{};
@@ -637,6 +666,8 @@ struct FormBinding final {
     PropertyBindingDirection direction{PropertyBindingDirection::one_way};
     // When a two-way field binding writes back; on_validate unless written.
     FormUpdateTrigger trigger{FormUpdateTrigger::on_validate};
+    // The named converter (`converter`), or empty for none.
+    std::string converter{};
     // Its `bind` element's node in FormSyntax::document().
     std::uint32_t element{};
 };

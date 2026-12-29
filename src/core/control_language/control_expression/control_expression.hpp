@@ -15,7 +15,7 @@
 //   sum        := product { ("+" | "-") product }
 //   product    := unary { ("*" | "/") unary }
 //   unary      := "not" unary | "-" unary | primary
-//   primary    := number [unit] | string | word [ "(" arguments ")" ]
+//   primary    := number | string | word [ "(" arguments ")" ]
 //               | "@" word [ "." word ] | "self" "." word
 //               | "(" expression ")"
 //   arguments  := [ expression { "," expression } ]
@@ -23,8 +23,9 @@
 // - A word is kebab case: a lowercase letter, then lowercase letters,
 //   digits and single hyphens (`step-up`, `align-inline`). So an operator
 //   `-` is written with space around it (`calc(0 - step)`).
-// - A number is digits with an optional fraction, and an optional unit of
-//   lowercase letters written against it (`8`, `0.5`, `90ms`, `1px`).
+// - A number is digits with an optional fraction (`8`, `0.5`): logical
+//   pixels or a plain number. Letters written against it (`8px`, `90ms`)
+//   are refused: a number takes no unit.
 // - A string is quoted as a form document's strings are
 //   (form_model.hpp, read_form_string): `''`, `'Wide FM'`.
 // - `not` written before `(` is the call `not(...)`; written before
@@ -52,7 +53,7 @@ inline constexpr std::size_t maximum_expression_instructions = 64U;
 inline constexpr std::size_t maximum_expression_depth = 16U;
 
 enum class ExpressionNodeKind : std::uint8_t {
-    // `text` is the number as written, without its unit; `unit` the unit.
+    // `text` is the number as written.
     number,
     // `text` is the decoded string.
     string,
@@ -97,7 +98,6 @@ struct ExpressionNode final {
     ExpressionOperator operation{ExpressionOperator::none};
     std::string text{};
     std::string member{};
-    std::string unit{};
     // Into ParsedExpression::arguments: the operands of a call or an
     // operator, in order.
     std::uint32_t first_argument{};

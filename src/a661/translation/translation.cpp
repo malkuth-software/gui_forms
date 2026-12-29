@@ -56,8 +56,9 @@ enum class Rule : std::uint8_t {
     horizontal_alignment,
     // A661_LEFT, A661_CENTER, A661_RIGHT to middle-left, middle-center, middle-right.
     content_alignment,
-    // A661_LEFT_TO_RIGHT, or A661_RIGHT_TO_LEFT as right-to-left; a vertical
-    // orientation is refused.
+    // A661_LEFT_TO_RIGHT as written nothing, A661_RIGHT_TO_LEFT as
+    // right-to-left, A661_BOTTOM_TO_TOP as a vertical track bar and
+    // A661_TOP_TO_BOTTOM as a reversed vertical one (slider_attributes).
     slider_orientation,
     // NextFocusedWidget: AddressEntry::next_focus.
     next_focus,
@@ -65,8 +66,6 @@ enum class Rule : std::uint8_t {
     recorded,
     // Refused unless written as the rule's `accepted` literal.
     accepted_only,
-    // Refused unless a decimal equal to zero.
-    zero_only,
     // An array property to a text collection property (items).
     entries,
     // An array property kept in the address table.
@@ -141,7 +140,7 @@ constexpr std::array<PropertyRule, 15> label_rules{{
     position_y,
     size_x,
     size_y,
-    {"RotationAngle", Rule::zero_only},
+    {"RotationAngle", Rule::number, "rotation"},
     style_set,
     maximum_string_length,
     {"MotionAllowed", Rule::recorded},
@@ -434,12 +433,29 @@ constexpr std::array<TypeRule, 14> type_rules{{
     case Rule::next_focus:
     case Rule::recorded:
     case Rule::accepted_only:
-    case Rule::zero_only:
     case Rule::entries:
     case Rule::recorded_array:
         return std::nullopt;
     }
     return std::nullopt;
+}
+
+// The tokens Rule::slider_orientation gives, and the track bar attributes
+// each writes: right-to-left (the horizontal bar mirrored), vertical (the
+// minimum at the bottom) and vertical reversed (the minimum at the top).
+constexpr std::string_view slider_right_to_left = "right-to-left";
+constexpr std::string_view slider_vertical = "vertical";
+constexpr std::string_view slider_vertical_reversed = "vertical-reversed";
+
+void slider_attributes(const std::string_view token, XmlElement& element) {
+    if (token == slider_right_to_left) {
+        element.attributes.push_back(XmlAttribute{"right-to-left", "yes"});
+        return;
+    }
+    element.attributes.push_back(XmlAttribute{"orientation", "vertical"});
+    if (token == slider_vertical_reversed) {
+        element.attributes.push_back(XmlAttribute{"reversed", "true"});
+    }
 }
 
 // A registered name in the form's spelling: each '_' becomes '-'.
@@ -800,8 +816,7 @@ bool Translator::apply_rules(const Widget& widget, const TypeRule& type, XmlElem
         case Rule::horizontal_alignment:
         case Rule::content_alignment:
         case Rule::slider_orientation:
-        case Rule::accepted_only:
-        case Rule::zero_only: {
+        case Rule::accepted_only: {
             bool value_refused = false;
             values[found] = attribute_value(property, rule, value_refused);
             refused = refused || value_refused;
@@ -840,6 +855,10 @@ bool Translator::apply_rules(const Widget& widget, const TypeRule& type, XmlElem
     // The bounds first (place adds them), then each rule's value.
     for (std::size_t index = 0U; index < rules.size(); ++index) {
         if (!values[index].has_value()) {
+            continue;
+        }
+        if (rules[index].rule == Rule::slider_orientation) {
+            slider_attributes(*values[index], element);
             continue;
         }
         element.attributes.push_back(XmlAttribute{kebab(rules[index].property), std::move(*values[index])});
@@ -901,14 +920,22 @@ std::optional<std::string> Translator::attribute_value(const Property& property,
         return std::nullopt;
     }
     case Rule::slider_orientation:
+        // The orientation's token; slider_attributes writes its attributes.
         if (property.value == "A661_LEFT_TO_RIGHT") {
             return std::nullopt;
         }
         if (property.value == "A661_RIGHT_TO_LEFT") {
-            return std::string("yes");
+            return std::string(slider_right_to_left);
+        }
+        if (property.value == "A661_BOTTOM_TO_TOP") {
+            return std::string(slider_vertical);
+        }
+        if (property.value == "A661_TOP_TO_BOTTOM") {
+            return std::string(slider_vertical_reversed);
         }
         refuse(RefusalCode::unsupported_value, property.position, property.name,
-               "a vertical slider needs a vertical track bar");
+               "only A661_LEFT_TO_RIGHT, A661_RIGHT_TO_LEFT, A661_BOTTOM_TO_TOP and A661_TOP_TO_BOTTOM have a "
+               "track bar orientation");
         refused = true;
         return std::nullopt;
     case Rule::accepted_only:
@@ -919,16 +946,6 @@ std::optional<std::string> Translator::attribute_value(const Property& property,
                "only " + std::string(rule.accepted) + " is translated");
         refused = true;
         return std::nullopt;
-    case Rule::zero_only: {
-        const std::optional<double> number = detail::parse_decimal(property.value);
-        if (number.has_value() && *number == 0.0) {
-            return std::nullopt;
-        }
-        refuse(RefusalCode::unsupported_value, property.position, property.name,
-               "a rotated widget needs a rotation container");
-        refused = true;
-        return std::nullopt;
-    }
     case Rule::identity:
     case Rule::position_x:
     case Rule::position_y:

@@ -17,6 +17,11 @@
 //   control's data_bindings() (Binding), with the direction and the
 //   update trigger mapped onto its DataSourceUpdateMode.
 // - A Command: the button's own bind(Command&), called directly.
+// - A named converter (`converter="<name>"` on a field binding): a
+//   FormConverter, passed to bind_form_field, converts the field's value to
+//   the property's and back.
+// - An image (`image="<name>"`): form_image_resource resolves the name to
+//   an image of the application's resources when the object is made.
 //
 // Every call is UI-thread only and validates before it changes anything:
 // an unknown or unbindable property, a kind the source cannot carry, a two
@@ -24,8 +29,10 @@
 // throws std::invalid_argument and leaves the control as it was.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/binding/types/binding_contract_types.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/binding/value/binding_value_kind/binding_value_kind.hpp"
+#include "gui_forms/component.hpp"
 #include "gui_forms/value.hpp"
 
 #include <cstdint>
@@ -35,8 +42,26 @@
 
 namespace gui_forms {
 
+class ApplicationResources;
 class BindingSource;
 class Control;
+
+// A named converter of a form's field binding (`converter="<name>"`): the
+// program derives one and gives it as the owner's member `<name>` (the
+// generated code) or under `<name>` in a run-time load's FormConverters.
+// `format` turns the field's value into the property's kind on its way to
+// the control (Binding::format), `parse` the property's back on its way to
+// the field (Binding::parse); each sets the event's value and `handled`, or
+// leaves it unhandled for the standard conversion. The base converts
+// nothing. A Component, so the binding's subscriptions end with it; it must
+// outlive the bound control or be disposed first. UI thread.
+class GUI_FORMS_API FormConverter : public Component {
+public:
+    FormConverter() = default;
+    ~FormConverter() override;
+    virtual void format(BindingConvertEvent& event);
+    virtual void parse(BindingConvertEvent& event);
+};
 
 // When a two-way binding of a text field writes the control's text back
 // (owner ruling FD-6 R1): when the control validates (`on_validate`, the
@@ -82,5 +107,16 @@ void bind_form_value(Control& target, std::string_view property, Value<T>& sourc
 // record. `trigger` matters only for a two-way binding.
 GUI_FORMS_API void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source,
                      std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger);
+// The same, the value converted by `converter` both ways (FormConverter).
+GUI_FORMS_API void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source,
+                     std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger,
+                     FormConverter& converter);
+
+// The image resource `name` of `resources` (ApplicationResources::icon), or
+// of the current Application's resources: what a form's `image="<name>"`
+// is when the object is made. std::invalid_argument naming it when no
+// resource holds that name (or there are no resources). UI thread.
+[[nodiscard]] GUI_FORMS_API ImageId form_image_resource(const ApplicationResources& resources, std::string_view name);
+[[nodiscard]] GUI_FORMS_API ImageId form_image_resource(std::string_view name);
 
 } // namespace gui_forms

@@ -14,8 +14,9 @@ Classes:
   a stable ID (E812), and every name a generated header declares at class scope is in
   that list (form_generator.cpp generated_member_names).
 - alias_kinds: an alias property's generated accessors have its target's kind.
-- run_calls: a set, toggle or step of an undeclared property in a command's run is
-  refused (E999), as the action element's is.
+- run_calls: a set, toggle or step in a command's run reaches a declared property or one
+  of the base's (`enabled`, `visible`); a name that is neither is refused (E999), as the
+  action element's is.
 - semantic_states: every SemanticState word is admitted in <semantics states> (no E905).
 - control_lock: a .control document is checked against its committed lock (E923).
 - composite_commands: every command property of every demo composite is bound from a
@@ -27,6 +28,37 @@ Classes:
 - named_colours: the band colours take a named color, as every color position does.
 - primitive_parameters: a selected primitive's border and corner-radius are its own
   parameters, read with its kinds, not the material's properties.
+
+The language limits fixed on 2026-12-29 (each a feature the checker admitted and the
+compiler or the run time left out, or a refusal with no detail):
+- expression_units: a number in an expression takes no letters (E924, `a number takes
+  no unit`).
+- function_arity: every function takes its Functions table's argument counts; another
+  count is E924 (`<function> takes <counts> arguments`).
+- engine_inputs: an engine input word is E909 in every expression place, an action
+  list and a condition alike.
+- alias_targets: an alias of a child's object or collection property is E922.
+- raise_payloads: raising an event that declares a payload is E922.
+- overlay_targets: <open> and <close> take a child whose type opens as an overlay; any
+  other child is E918.
+- child_interactions: a trigger names an interaction of a child's type
+  (`committed(@field)`); a name no type raises is refused.
+- drag_grids: a drag's grid is one positive number (E922 otherwise).
+- localizable_text: a localizable text property's generated write carries
+  GUI_FORMS_LOCALIZABLE.
+- layout_styles: a style or item-style a CSS layout panel refuses is E831 when the form
+  compiles, each reader diagnostic with its code and place.
+- value_ranges: a value outside its property's declared range is E807 (`outside
+  <minimum> to <maximum>`).
+- base_members: with --derived, a member spelling a public member of the base class is
+  E812 (`the member <name> hides <Base>::<name>`).
+- schema_content_values: every --schema property lists `content_value`.
+- stucco_primitives: gradient-stucco in a rule that selects another primitive than
+  material is W107.
+- fixture_checks: --fixture --check reports a fixture value its bound property cannot
+  take (E819) and writes nothing.
+- bind_options: `converter` on a field binding compiles and is passed to the generated
+  bind_form_field; without a field it is E818; `image` takes a resource name.
 
 Usage:
   python3 -B tools/test_language_compilers.py --form-compiler PATH --theme-check PATH
@@ -403,6 +435,240 @@ def primitive_parameters(tools: Tools, select: bool) -> list[str]:
     return findings
 
 
+# --- the language limits of 2026-12-29 ---------------------------------------------
+
+def command_control(enabled: str, run: str = 'toggle(flag)') -> str:
+    return (CONTROL_HEAD.format(name='expression-probe') +
+            '  <property name="flag" kind="boolean" default="false"/>\n'
+            f'  <command name="flip" enabled="{enabled}" run="{run}"/>\n'
+            '</control>\n')
+
+
+def expression_refusals(tools: Tools, refused: tuple[tuple[str, str], ...], admitted: tuple[str, ...],
+                        code: str, detail: str) -> list[str]:
+    """Each (enabled, run) pair in `refused` is `code` with `detail`; each admitted
+    condition compiles."""
+    findings: list[str] = []
+    for enabled, run_text in refused:
+        run: Run = compile_control(tools, command_control(enabled, run_text))
+        if code not in run.codes() or detail not in run.errors:
+            findings.append(f'enabled="{enabled}" run="{run_text}" is not {code} ({detail}): {run.errors.strip()}')
+    for enabled in admitted:
+        run = compile_control(tools, command_control(enabled))
+        if run.status != 0:
+            findings.append(f'enabled="{enabled}" is refused: {run.errors.strip()}')
+    return findings
+
+
+def child_control(declarations: str, children: str) -> str:
+    return (CONTROL_HEAD.format(name='child-probe') + declarations +
+            '  <children>\n' + children + '  </children>\n'
+            '</control>\n')
+
+
+def control_refusals(tools: Tools, refused: tuple[str, ...], admitted: tuple[str, ...], code: str) -> list[str]:
+    """Each control document in `refused` is `code`; each in `admitted` compiles."""
+    findings: list[str] = []
+    for document in refused:
+        run: Run = compile_control(tools, document)
+        if code not in run.codes():
+            findings.append(f'a document is not {code}: {run.errors.strip()}\n{document}')
+    for document in admitted:
+        run = compile_control(tools, document)
+        if run.status != 0:
+            findings.append(f'a document is refused: {run.errors.strip()}\n{document}')
+    return findings
+
+
+def alias_document(target: str) -> str:
+    return child_control(f'  <property name="shown" alias="@box.{target}"/>\n',
+                         '    <combo-box id="@box" dock="fill"/>\n')
+
+
+def raise_document(payload: bool) -> str:
+    event: str = '<event name="moved" payload="number"/>' if payload else '<event name="moved"/>'
+    return child_control(f'  {event}\n  <on trigger="click(@go)"><raise event="moved"/></on>\n',
+                         '    <button id="@go" text="Go" dock="fill"/>\n')
+
+
+def overlay_document(target: str) -> str:
+    return child_control(f'  <on trigger="click(@go)"><open target="@{target}"/></on>\n'
+                         f'  <on trigger="click(@menu)"><close target="@{target}"/></on>\n',
+                         '    <button id="@go" text="Go" dock="top"/>\n'
+                         '    <drop-down-button id="@menu" text="Menu" dock="fill"/>\n')
+
+
+def interaction_document(interaction: str) -> str:
+    return child_control('  <property name="commits" kind="number" default="0"/>\n'
+                         f'  <on trigger="{interaction}(@field)"><step property="commits" by="1"/></on>\n',
+                         '    <text-box id="@field" text="x" dock="fill"/>\n')
+
+
+def child_interactions(tools: Tools, refused: tuple[str, ...], admitted: tuple[str, ...]) -> list[str]:
+    findings: list[str] = []
+    for interaction in refused:
+        run: Run = compile_control(tools, interaction_document(interaction))
+        if run.status == 0:
+            findings.append(f'{interaction}(@field) names no interaction of text-box and is admitted')
+    for interaction in admitted:
+        run = compile_control(tools, interaction_document(interaction))
+        if run.status != 0:
+            findings.append(f'{interaction}(@field) is refused: {run.errors.strip()}')
+    return findings
+
+
+def drag_document(grid: str) -> str:
+    return (CONTROL_HEAD.format(name='drag-probe') +
+            '  <property name="level" kind="number" default="0" range="low high"/>\n'
+            '  <property name="low" kind="number" default="0"/>\n'
+            '  <property name="high" kind="number" default="100"/>\n'
+            '  <part name="track" role="track" box="inset(region, 0)"/>\n'
+            '  <part name="thumb" role="thumb" box="inset(track, 0) width(10)" hit="box" press="drag">\n'
+            '    <drag kind="value" mode="commit" axis="inline" range="start-of(track) end-of(track)"\n'
+            f'          maps-to="level" grid="{grid}"/>\n'
+            '  </part>\n'
+            '</control>\n')
+
+
+def localizable_document(localizable: bool) -> str:
+    marked: str = ' localizable="yes"' if localizable else ''
+    return (CONTROL_HEAD.format(name='text-probe') +
+            f'  <property name="caption" kind="text" default=""{marked}/>\n'
+            '</control>\n')
+
+
+def localizable_text(tools: Tools, localizable: bool) -> list[str]:
+    run: Run = compile_control(tools, localizable_document(localizable))
+    if run.status != 0:
+        return [f'the text probe does not compile: {run.errors.strip()}']
+    if 'GUI_FORMS_LOCALIZABLE(caption)' not in run.output:
+        return ['write_caption does not carry GUI_FORMS_LOCALIZABLE(caption)']
+    return []
+
+
+def panel_form(style: str, item_style: str) -> str:
+    return (FORM_HEAD + '<form xmlns="urn:gui-forms:form:1" id="probe.window" text="Probe">\n'
+            f'  <flex-panel id="probe.root" style="{style}">\n'
+            f'    <button id="go" text="A" item-style="{item_style}"/>\n'
+            '  </flex-panel>\n'
+            '</form>\n')
+
+
+def layout_styles(tools: Tools, refused: tuple[tuple[str, str], ...],
+                  admitted: tuple[tuple[str, str], ...]) -> list[str]:
+    findings: list[str] = []
+    for style, item_style in refused:
+        run: Run = compile_form(tools, panel_form(style, item_style), ['--check'])
+        if 'E831' not in run.codes():
+            findings.append(f'style="{style}" item-style="{item_style}" is not E831: {run.errors.strip()}')
+    for style, item_style in admitted:
+        run = compile_form(tools, panel_form(style, item_style))
+        if run.status != 0:
+            findings.append(f'style="{style}" item-style="{item_style}" is refused: {run.errors.strip()}')
+    return findings
+
+
+def range_form(value: str) -> str:
+    return (FORM_HEAD + '<form xmlns="urn:gui-forms:form:1" id="probe.window" text="Probe">\n'
+            '  <flex-panel id="probe.root">\n'
+            f'    <track-bar id="level" minimum="0" maximum="10" value="{value}"/>\n'
+            '  </flex-panel>\n'
+            '</form>\n')
+
+
+def value_ranges(tools: Tools, refused: tuple[str, ...], admitted: tuple[str, ...]) -> list[str]:
+    findings: list[str] = []
+    for value in refused:
+        run: Run = compile_form(tools, range_form(value), ['--check'])
+        if 'E807' not in run.codes() or 'outside 0 to 10' not in run.errors:
+            findings.append(f'value="{value}" outside 0 to 10 is not E807: {run.errors.strip()}')
+    for value in admitted:
+        run = compile_form(tools, range_form(value))
+        if run.status != 0:
+            findings.append(f'value="{value}" is refused: {run.errors.strip()}')
+    return findings
+
+
+def base_members(tools: Tools, refused: tuple[str, ...], admitted: tuple[str, ...]) -> list[str]:
+    findings: list[str] = []
+    for identity in refused:
+        run: Run = compile_form(tools, probe_form(identity), ['--derived', '--check'])
+        if 'E812' not in run.codes() or 'hides Window::' not in run.errors:
+            findings.append(f'stable ID {identity!r} hides a Window member and is not E812: {run.errors.strip()}')
+    for identity in admitted:
+        run = compile_form(tools, probe_form(identity), ['--derived'])
+        if run.status != 0:
+            findings.append(f'stable ID {identity!r} is refused with --derived: {run.errors.strip()}')
+    return findings
+
+
+def schema_content_values(tools: Tools, key: str) -> list[str]:
+    output: Path = tools.path('schema.json')
+    run: Run = run_tool([str(tools.form_compiler), '--schema', '--output', str(output)], output)
+    if run.status != 0:
+        return [f'--schema fails: {run.errors.strip()}']
+    schema: dict[str, object] = json.loads(run.output)
+    findings: list[str] = []
+    for entry in schema.get('types', []):
+        for property_entry in entry.get('properties', []):
+            if not isinstance(property_entry.get(key), bool):
+                findings.append(f"{entry['name']}.{property_entry['name']} lists no {key}")
+    return findings[:5]
+
+
+def stucco_primitives(tools: Tools, sheet: str) -> list[str]:
+    run, ignored = check_theme(tools, sheet)
+    if not any('W107' in line and 'gradient-stucco' in line for line in run.errors.splitlines()):
+        return [f'gradient-stucco on another primitive is admitted: {run.errors.strip()}']
+    return []
+
+
+FIXTURE_FORM: str = (FORM_HEAD + '<form xmlns="urn:gui-forms:form:1" id="probe.window" text="Probe">\n'
+                     '  <flex-panel id="probe.root">\n'
+                     '    <check-box id="auto" text="Auto"><bind property="checked" to="autosave"/></check-box>\n'
+                     '  </flex-panel>\n'
+                     '</form>\n')
+
+
+def fixture_checks(tools: Tools, value: str, refused: bool) -> list[str]:
+    document: Path = tools.path('probe.form')
+    document.write_text(FIXTURE_FORM, encoding='utf-8')
+    fixture: Path = document.with_suffix('.fixture')
+    fixture.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<fixture xmlns="urn:gui-forms:fixture:1">\n'
+                       f'  <value name="autosave" value="{value}"/>\n</fixture>\n', encoding='utf-8')
+    before: set[str] = {path.name for path in document.parent.iterdir()}
+    run: Run = run_tool([str(tools.form_compiler), str(document), '--fixture', str(fixture), '--check'], None)
+    after: set[str] = {path.name for path in document.parent.iterdir()}
+    findings: list[str] = []
+    if after != before:
+        findings.append(f'--fixture --check wrote {sorted(after - before)}')
+    if refused and 'E819' not in run.codes():
+        findings.append(f'the fixture value {value!r} for a boolean is not E819: {run.errors.strip()}')
+    if not refused and run.status != 0:
+        findings.append(f'the fixture value {value!r} is refused: {run.errors.strip()}')
+    return findings
+
+
+def bind_form(attributes: str) -> str:
+    return (FORM_HEAD + '<form xmlns="urn:gui-forms:form:1" id="probe.window" text="Probe">\n'
+            '  <flex-panel id="probe.root">\n'
+            f'    <text-box id="name"><bind property="text" to="records" {attributes}/></text-box>\n'
+            '  </flex-panel>\n'
+            '</form>\n')
+
+
+def bind_options(tools: Tools, with_field: bool) -> list[str]:
+    field: str = 'field="name" ' if with_field else ''
+    run: Run = compile_form(tools, bind_form(field + 'converter="upper"'), ['--derived', '--model', 'probe::Model'])
+    if not with_field:
+        return [] if 'E818' in run.codes() else [f'a converter without a field is not E818: {run.errors.strip()}']
+    if run.status != 0:
+        return [f'a converter on a field binding is refused: {run.errors.strip()}']
+    if 'owner.upper' not in run.output and 'upper);' not in run.output:
+        return ['the generated bind_form_field does not pass the converter']
+    return []
+
+
 # --- running them --------------------------------------------------------------
 
 def main() -> int:
@@ -438,9 +704,10 @@ def main() -> int:
         expect_found('generated_members', lambda: generated_members(tools, reserved[:1] + ['save_button']))
         expect_clean('alias_kinds', lambda: alias_kinds(tools, 'text', {'ticked': 'bool', 'caption': 'std::string'}))
         expect_found('alias_kinds', lambda: alias_kinds(tools, 'text', {'caption': 'bool'}))
-        expect_clean('run_calls', lambda: run_calls(tools, ('toggle(enabled)', 'set(visible, false)'),
-                                                    ('toggle(flag)', 'set(flag, true)')))
-        expect_found('run_calls', lambda: run_calls(tools, ('toggle(flag)',), ()))
+        expect_clean('run_calls', lambda: run_calls(tools, ('toggle(no-such-flag)', 'set(no-such-flag, false)'),
+                                                    ('toggle(flag)', 'set(flag, true)', 'toggle(enabled)',
+                                                     'set(visible, false)')))
+        expect_found('run_calls', lambda: run_calls(tools, ('toggle(enabled)',), ()))
         expect_clean('semantic_states', lambda: semantic_states(tools, words))
         expect_found('semantic_states', lambda: semantic_states(tools, words + ['no-such-state']))
         expect_clean('control_lock', lambda: control_lock(tools, lock))
@@ -462,6 +729,59 @@ def main() -> int:
         expect_found('named_colours', lambda: named_colours(tools, 'window { band-color: 12px; }\n'))
         expect_clean('primitive_parameters', lambda: primitive_parameters(tools, True))
         expect_found('primitive_parameters', lambda: primitive_parameters(tools, False))
+        no_unit: str = 'a number takes no unit'
+        expect_clean('expression_units', lambda: expression_refusals(
+            tools, (('less(8px, 9)', 'toggle(flag)'), ('less(1, 2)', 'set(flag, less(2em, 3))')),
+            ('less(8, 9)',), 'E924', no_unit))
+        expect_found('expression_units', lambda: expression_refusals(
+            tools, (('less(8, 9)', 'toggle(flag)'),), (), 'E924', no_unit))
+        expect_clean('function_arity', lambda: expression_refusals(
+            tools, (('less(1)', 'toggle(flag)'), ('not(flag, flag)', 'toggle(flag)')),
+            ('less(1, 2)', 'not(flag)'), 'E924', 'arguments'))
+        expect_found('function_arity', lambda: expression_refusals(
+            tools, (('less(1, 2)', 'toggle(flag)'),), (), 'E924', 'arguments'))
+        engine: str = 'is an engine input'
+        expect_clean('engine_inputs', lambda: expression_refusals(
+            tools, (('less(pointer-x, 1)', 'toggle(flag)'), ('less(1, 2)', 'set(flag, less(time, 3))')),
+            ('less(1, 2)',), 'E909', engine))
+        expect_found('engine_inputs', lambda: expression_refusals(
+            tools, (('less(1, 2)', 'set(flag, less(1, 3))'),), (), 'E909', engine))
+        expect_clean('alias_targets', lambda: control_refusals(
+            tools, (alias_document('items'),), (alias_document('text'),), 'E922'))
+        expect_found('alias_targets', lambda: control_refusals(tools, (), (alias_document('items'),), 'E922'))
+        expect_clean('raise_payloads', lambda: control_refusals(
+            tools, (raise_document(True),), (raise_document(False),), 'E922'))
+        expect_found('raise_payloads', lambda: control_refusals(tools, (raise_document(False),), (), 'E922'))
+        expect_clean('overlay_targets', lambda: control_refusals(
+            tools, (overlay_document('go'),), (overlay_document('menu'),), 'E918'))
+        expect_found('overlay_targets', lambda: control_refusals(tools, (overlay_document('menu'),), (), 'E918'))
+        expect_clean('child_interactions', lambda: child_interactions(
+            tools, ('no-such-interaction',), ('committed', 'cancelled')))
+        expect_found('child_interactions', lambda: child_interactions(tools, ('committed',), ()))
+        expect_clean('drag_grids', lambda: control_refusals(
+            tools, (drag_document('0'), drag_document('-5')), (drag_document('5'),), 'E922'))
+        expect_found('drag_grids', lambda: control_refusals(tools, (drag_document('5'),), (), 'E922'))
+        expect_clean('localizable_text', lambda: localizable_text(tools, True))
+        expect_found('localizable_text', lambda: localizable_text(tools, False))
+        expect_clean('layout_styles', lambda: layout_styles(
+            tools, (('float: left', ''), ('', 'display: grid'), ('flex-direction: sideways', '')),
+            (('flex-direction: column', 'flex: 1'),)))
+        expect_found('layout_styles', lambda: layout_styles(tools, (('flex-direction: column', ''),), ()))
+        expect_clean('value_ranges', lambda: value_ranges(tools, ('11', '-1'), ('0', '10', '5')))
+        expect_found('value_ranges', lambda: value_ranges(tools, ('5',), ()))
+        expect_clean('base_members', lambda: base_members(tools, ('resize', 'set-scale'), ('go', 'save-button')))
+        expect_found('base_members', lambda: base_members(tools, ('save-button',), ()))
+        expect_clean('schema_content_values', lambda: schema_content_values(tools, 'content_value'))
+        expect_found('schema_content_values', lambda: schema_content_values(tools, 'no_such_key'))
+        expect_clean('stucco_primitives', lambda: stucco_primitives(
+            tools, 'button::part(face) { primitive: pill-plate; gradient-stucco: 2px; }\n'))
+        expect_found('stucco_primitives', lambda: stucco_primitives(
+            tools, 'button::part(face) { primitive: material; gradient-stucco: 2px; }\n'))
+        expect_clean('fixture_checks', lambda: fixture_checks(tools, 'sometimes', True))
+        expect_found('fixture_checks', lambda: fixture_checks(tools, 'true', True))
+        expect_clean('fixture_checks_admit', lambda: fixture_checks(tools, 'true', False))
+        expect_clean('bind_options', lambda: bind_options(tools, True))
+        expect_clean('bind_options_need_field', lambda: bind_options(tools, False))
         for failure in failures:
             print(failure, file=sys.stderr)
         return 1 if failures else 0

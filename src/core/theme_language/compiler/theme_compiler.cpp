@@ -2991,6 +2991,17 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
                    property_ + ": a geometry object's lengths are the form's");
             continue;
         }
+        // The dither of a gradient's transitions is the material
+        // primitive's alone: a rule that selects another primitive (a
+        // plate, a well) would carry it to a primitive that never reads it.
+        if (folded_ == "gradient-stucco" && selection.selects) {
+            const std::string_view selected =
+                selection.primitive == nullptr ? built_in_primitive_name : (*selection.primitive).descriptor().name;
+            if (selected != material_primitive_name) {
+                report(DiagnosticCode::property_not_admitted, property, "gradient-stucco: only material draws it");
+                continue;
+            }
+        }
         if (kind == PropertyClass::custom && registered_anywhere(token_text(property))) {
             style_nodes_.push_back(static_cast<std::uint32_t>(child));
         }

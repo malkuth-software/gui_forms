@@ -316,6 +316,12 @@ enum class DiagnosticCode : std::uint16_t {
     // An operator attribute whose value names an object of the document:
     // no operator names another control.
     form_operator_reference = 830,
+    // A `style` or an `item-style` a CSS layout panel refuses, found by the
+    // form model with the layout style reader and the panel's admitted set
+    // (FormSchemaType::check_style): one per reader diagnostic, detailed
+    // `<code name> at <line>:<column> (<property>): <detail>`, or the panel's
+    // `does not admit ...`. A style a program sets at run time stays E811.
+    form_layout_style_refused = 831,
     // E9xx composite-control documents (cp34, the composite-control language,
     // design note 5.3): the document is refused, every defect reported.
     // A composite-control document (`.control`) that is not XML of the bounded subset: the detail

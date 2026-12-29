@@ -309,8 +309,10 @@ struct ControlChildBinding final {
     std::string mode{};
     // `on-change` or `on-validate`.
     std::string update{};
-    // A reserved converter, refused (E999).
-    bool converter{};
+    // The named converter (`converter="<name>"`), one C++ identifier the
+    // program registers (FormConverters, or the owner's member); empty
+    // for none.
+    std::string converter{};
     ControlSource source{};
 };
 

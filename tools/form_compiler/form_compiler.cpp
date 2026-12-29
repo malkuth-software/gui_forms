@@ -13,6 +13,15 @@
 //   gui_forms_form_compiler <document.settings> --settings --class <Name> --output <header>
 //                           --form <settings.form> [--namespace <a::b>] [--form-root <id>]
 //                           [--form-source <member>] [--check]
+//   gui_forms_form_compiler <document.form> --fixture <fixture file> --check
+//                           [--type <description>]... [--composite <description>]...
+//
+// With --fixture the document is a mockup's form and the file its fixture
+// (form_fixture.hpp): both are read as a mockup load reads them, the
+// fixture is checked against the form's model (check_form_fixture), and
+// its refusals (E807 and the others of its reading, E819 against the form)
+// are reported as the load would report them. It writes nothing, so
+// --check is required and there is no --class or --output.
 //
 // With --settings the document is a settings schema
 // (src/core/form_language/settings_schema): the header holds its typed
@@ -61,6 +70,7 @@
 #include "../../src/core/control_language/control_generator/control_generator.hpp"
 #include "../../src/core/control_language/control_lock/control_lock.hpp"
 #include "../../src/core/control_language/control_model/control_model.hpp"
+#include "../../src/core/form_language/form_fixture/form_fixture.hpp"
 #include "../../src/core/form_language/form_generator/form_generator.hpp"
 #include "../../src/core/form_language/form_model/form_model.hpp"
 #include "../../src/core/form_language/form_schema_export/form_schema_export.hpp"
@@ -123,6 +133,8 @@ struct Arguments final {
     bool settings{};
     std::string form_output{};
     gui_forms::form_language::SettingsGeneratorOptions settings_options{};
+    // A mockup fixture to check against the document (--fixture).
+    std::string fixture{};
 };
 
 void print_usage() {
@@ -140,7 +152,10 @@ void print_usage() {
                  "                               [--controls <declarations file>]... [--check]\n"
                  "       gui_forms_form_compiler <document.settings> --settings --class <Name> --output <header>\n"
                  "                               --form <settings.form> [--namespace <a::b>] [--form-root <id>]\n"
-                 "                               [--form-source <member>] [--check]\n";
+                 "                               [--form-source <member>] [--check]\n"
+                 "       gui_forms_form_compiler <document.form> --fixture <fixture file> --check\n"
+                 "                               [--type <name>,<class>,<base>,<header>]...\n"
+                 "                               [--composite <document>,<class>,<header>]...\n";
 }
 
 // The command line as views. The elements before argc are never null; one
@@ -168,6 +183,9 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
             arguments.schema = true;
         } else if (word == "--settings") {
             arguments.settings = true;
+        } else if (word == "--fixture" && has_value) {
+            ++index;
+            arguments.fixture = words[index];
         } else if (word == "--form" && has_value) {
             ++index;
             arguments.form_output = words[index];
@@ -225,6 +243,19 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
     // --controls is the schema mode's.
     if (!arguments.controls.empty()) {
         return std::nullopt;
+    }
+    // A fixture check reads a form and a fixture, generates nothing and
+    // writes nothing.
+    if (!arguments.fixture.empty()) {
+        const bool alone = arguments.check && !arguments.input.empty() && arguments.output.empty() &&
+                           arguments.options.class_name.empty() && !arguments.control && !arguments.settings &&
+                           !arguments.options.derived && arguments.options.namespace_name.empty() &&
+                           arguments.options.model_header.empty() && !arguments.options.export_document &&
+                           arguments.form_output.empty();
+        if (!alone) {
+            return std::nullopt;
+        }
+        return arguments;
     }
     // A settings schema names no types and makes no form class of its own;
     // --form and the form options are its alone.
@@ -431,6 +462,35 @@ std::int32_t compile_settings(const Arguments& arguments) {
     return status;
 }
 
+// A mockup's fixture checked against its form (--fixture); returns the exit
+// status. The form is read as a mockup reads it (handlers admitted).
+std::int32_t check_fixture(const Arguments& arguments, const ThemeSource& source, const FormSchema& schema) {
+    const std::optional<std::string> fixture_text = read_file(arguments.fixture);
+    if (!fixture_text) {
+        std::cerr << arguments.fixture << ": cannot be read\n";
+        return exit_usage;
+    }
+    ThemeSource fixture_source{};
+    fixture_source.file = arguments.fixture;
+    fixture_source.text = *fixture_text;
+    ThemeDiagnosticList diagnostics{};
+    gui_forms::form_language::FormFixture fixture{};
+    const gui_forms::form_language::FormFixtureOutcome read =
+        gui_forms::form_language::read_form_fixture(fixture_source, fixture, diagnostics);
+    gui_forms::form_language::FormModelOptions options{};
+    options.admit_handlers = true;
+    FormSyntax syntax{};
+    FormModel model{};
+    const FormModelOutcome built =
+        gui_forms::form_language::read_form_model(source, syntax, schema, options, model, diagnostics);
+    bool clean = read == gui_forms::form_language::FormFixtureOutcome::read && built == FormModelOutcome::model_built;
+    if (clean) {
+        clean = gui_forms::form_language::check_form_fixture(fixture_source, fixture, schema, model, diagnostics);
+    }
+    print_diagnostics(diagnostics);
+    return clean ? exit_done : exit_refused;
+}
+
 // Reads, checks and generates; returns the exit status.
 std::int32_t compile(const Arguments& arguments) {
     // A settings schema needs no form schema: it names no control.
@@ -483,6 +543,10 @@ std::int32_t compile(const Arguments& arguments) {
             }
         }
         declared.push_back(std::move(read.declarations));
+    }
+    if (!arguments.fixture.empty()) {
+        const std::int32_t status = check_fixture(arguments, source, schema);
+        return status;
     }
     std::string generated{};
     bool made = false;

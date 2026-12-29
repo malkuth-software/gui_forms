@@ -8,6 +8,7 @@
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -612,6 +613,107 @@ void FixtureReader::report(DiagnosticCode code, SourcePosition position, std::st
 }
 
 } // namespace
+
+namespace {
+
+// One E819 of the fixture check, at `position` of the fixture.
+void report_fixture(const theme_language::ThemeSource& source, const SourcePosition position, std::string rule,
+                    std::string property, std::string detail, theme_language::ThemeDiagnosticList& diagnostics) {
+    ThemeDiagnostic diagnostic{};
+    diagnostic.code = DiagnosticCode::form_binding_source_refused;
+    diagnostic.file = std::string(source.file);
+    diagnostic.position = position;
+    diagnostic.rule = std::move(rule);
+    diagnostic.property = std::move(property);
+    diagnostic.detail = std::move(detail);
+    diagnostics.add(std::move(diagnostic));
+}
+
+// Whether the fixture text `text` reads as `kind`, through the one
+// conversion path the mockup reads it with (as_type).
+bool readable_as(const std::string& text, const BindingValueKind kind) {
+    const BindingValue written{text};
+    if (kind == BindingValueKind::boolean) {
+        const bool read = as_type(written, types::boolean).has_value();
+        return read;
+    }
+    if (kind == BindingValueKind::signed_integer) {
+        const bool read = as_type(written, types::int32).has_value();
+        return read;
+    }
+    const bool read = as_type(written, types::float64).has_value();
+    return read;
+}
+
+// Whether `stable_id` names an object of `model` whose type is a control's
+// (one that holds children; components do not).
+bool names_control(const FormSchema& schema, const FormModel& model, const std::string& stable_id) {
+    for (const FormObject& object : model.objects) {
+        if (object.stable_id == stable_id && object.schema_type < schema.types.size() &&
+            schema.types[object.schema_type].holds_children) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Every `shown-in` of `shown_in`, written at `position`, that names no
+// control of the form.
+bool check_shown_in(const theme_language::ThemeSource& source, const std::vector<std::string>& shown_in,
+                    const SourcePosition position, const FormSchema& schema, const FormModel& model,
+                    theme_language::ThemeDiagnosticList& diagnostics) {
+    bool clean = true;
+    for (const std::string& stable_id : shown_in) {
+        if (!names_control(schema, model, stable_id)) {
+            report_fixture(source, position, stable_id, "shown-in", "shown-in names no control of the form",
+                           diagnostics);
+            clean = false;
+        }
+    }
+    return clean;
+}
+
+} // namespace
+
+bool check_form_fixture(const theme_language::ThemeSource& source, const FormFixture& fixture,
+                        const FormSchema& schema, const FormModel& model,
+                        theme_language::ThemeDiagnosticList& diagnostics) {
+    bool clean = true;
+    // Each fixture value a scalar binding reads, once per name, as the
+    // mockup makes its Value: the first binding's property kind.
+    std::vector<std::string> checked{};
+    for (const FormProperty& property : model.properties) {
+        if (!property.binding || !(*property.binding).field.empty()) {
+            continue;
+        }
+        const FormBinding& binding = *property.binding;
+        const PropertyDescriptor& descriptor = form_property_descriptor(schema, model, property);
+        const FormSchemaType& type = schema.types[model.objects[property.object.value].schema_type];
+        const bool command_slot = type.bind_command != nullptr && descriptor.name == form_command_slot_name;
+        const bool scalar = descriptor.kind == BindingValueKind::boolean ||
+                            descriptor.kind == BindingValueKind::signed_integer ||
+                            descriptor.kind == BindingValueKind::number;
+        if (command_slot || !scalar || std::find(checked.begin(), checked.end(), binding.source) != checked.end()) {
+            continue;
+        }
+        checked.push_back(binding.source);
+        for (const FixtureValue& value : fixture.values) {
+            if (value.name == binding.source && !readable_as(value.text, descriptor.kind)) {
+                report_fixture(source, value.position, value.name, "value",
+                               "the value " + value.text + " is not of the kind the bound property takes",
+                               diagnostics);
+                clean = false;
+            }
+        }
+    }
+    for (const FixtureRecords& records : fixture.records) {
+        clean = check_shown_in(source, records.shown_in, records.position, schema, model, diagnostics) && clean;
+    }
+    for (const FixtureTree& tree : fixture.trees) {
+        clean = check_shown_in(source, tree.shown_in, tree.position, schema, model, diagnostics) && clean;
+    }
+    return clean;
+}
 
 FormFixtureOutcome read_form_fixture(const theme_language::ThemeSource& source, FormFixture& fixture,
                                      theme_language::ThemeDiagnosticList& diagnostics) {

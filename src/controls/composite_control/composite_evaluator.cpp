@@ -390,6 +390,25 @@ CompositeValue CompositeEvaluator::evaluate_call(const CompositeExpression& expr
     if (name == "at") {
         return number_value(number_of(evaluate_word(argument_name(expression, node, 0U))));
     }
+    if (name == "at-fraction") {
+        // The property's value as a fraction of its declared range, from 0
+        // at the range's start to 1 at its end; 0 for a property without a
+        // range, or with an empty or inverted one.
+        const std::string_view target = argument_name(expression, node, 0U);
+        const double value = number_of(evaluate_word(target));
+        double fraction = 0.0;
+        for (const control_language::CompositePropertyDefinition& property : definition_.properties) {
+            if (property.name != target || property.range.parsed.terms.size() != 2U) {
+                continue;
+            }
+            const double low = evaluate(property.range, property.range.parsed.terms[0]).number;
+            const double high = evaluate(property.range, property.range.parsed.terms[1]).number;
+            if (high > low) {
+                fraction = std::clamp((value - low) / (high - low), 0.0, 1.0);
+            }
+        }
+        return number_value(fraction);
+    }
     if (name == "state") {
         return boolean_value(subject_state("self", argument_name(expression, node, 0U)));
     }
@@ -575,6 +594,11 @@ void CompositeEvaluator::evaluate_geometry(const Rect client, CompositeControl::
 }
 
 // recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 480 bytes per level
+Rect CompositeEvaluator::box(const CompositeExpression& box, const Rect client) const {
+    const Rect evaluated = evaluate_box(box, client);
+    return evaluated;
+}
+
 Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect client) const {
     Rect current = client;
     Rect reference = client;

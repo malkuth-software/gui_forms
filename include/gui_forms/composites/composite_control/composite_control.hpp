@@ -109,6 +109,8 @@ namespace gui_forms {
 
 // The compiled, immutable definition of one composite type (internal).
 struct CompositeDefinition;
+// A named converter (gui_forms/binding/form_binding/form_binding.hpp).
+class FormConverter;
 
 // One control type a composite's children may name, besides the base
 // (user_control): its registered name and how to make one. A definition
@@ -287,6 +289,16 @@ public:
     // another kind.
     void bind_command(std::string_view name, Command* command);
 
+    // Registers `converter` under `name`, the converter a child `bind`
+    // names (`converter="<name>"`): the composite's value goes to the child
+    // through its format and comes back through its parse. A binding whose
+    // converter is not registered takes the standard conversion (the
+    // child's own) until it is; registering writes the bound children
+    // again.
+    // Borrowed: the converter must outlive the composite or be disposed
+    // first. Throws std::invalid_argument for a name registered before.
+    void register_converter(std::string name, FormConverter& converter);
+
     // A child by its local ID (`title` for `@title`); null when none.
     [[nodiscard]] Control::Ptr child(std::string_view local_id) const;
     // The slot a form's content goes into; null without one.
@@ -341,6 +353,13 @@ protected:
     void on_mouse_move(MouseEventArgs& arguments) override;
     void on_mouse_leave() override;
     void on_mouse_click(MouseEventArgs& arguments) override;
+    // `activation="two-click"` or `"standard"`: a double click fires
+    // `activated(self)` (the composite then takes double clicks).
+    void on_mouse_double_click(MouseEventArgs& arguments) override;
+    // `roving="arrows"`: an arrow key a child left unhandled moves focus to
+    // the previous or next focusable child in document order (inline
+    // arrows mirrored under right-to-left).
+    void on_key_bubble(KeyEvent& event) override;
     void on_mouse_wheel(MouseEventArgs& arguments) override;
     void on_preview_key_down(PreviewKeyDownEventArgs& arguments) override;
     void on_key_down(KeyEventArgs& arguments) override;
@@ -396,6 +415,11 @@ private:
         double range_end{};
         double frame_value{};
         bool planned{};
+        // A placement's drop targets and a reorder's slots, in the window's
+        // coordinates, as the last plan gave them (the tracker borrows them
+        // for the plan call; kept so a replan reuses the storage).
+        std::vector<DragTarget> targets{};
+        std::vector<Rect> slots{};
     };
 
     void ensure_geometry() const;
@@ -444,6 +468,28 @@ private:
     void child_mouse(std::size_t child, std::uint8_t trigger, const MouseEventArgs& arguments);
     void child_focus(std::size_t child, bool gained);
     void child_property_fired(std::size_t rule);
+    // Writes binding `binding`'s child from its source (a declared
+    // property, or the base type's), and follows a base property's change.
+    void write_bound_child(std::size_t binding);
+    void base_property_changed(std::size_t binding);
+    // `value` through the binding's converter toward the child (format, to
+    // the child property's kind) or back (parse); as it is without one, or
+    // while the one it names is not registered.
+    [[nodiscard]] BindingValue converted(std::size_t binding, BindingValue value, bool to_child);
+    // Roving focus (composite_children.cpp): the focusable children in
+    // document order, the one Tab enters at, making `child` that one (the
+    // only tab stop among them), and moving focus by `step` (-1 or +1).
+    [[nodiscard]] bool focusable_child(std::size_t child) const;
+    [[nodiscard]] std::optional<std::size_t> roving_child() const;
+    void rove_to(std::optional<std::size_t> child);
+    bool rove_focus(int step);
+    // A child's typed interaction (`committed(@field)`) was raised: fires
+    // rule `rule`. The payload is not read (a rule reads properties).
+    template <typename... Arguments>
+    void child_interaction_raised(const std::size_t rule, Arguments... arguments) {
+        (static_cast<void>(arguments), ...);
+        fire(rule, 0.0);
+    }
 
     // The look (composite_control.cpp).
     void apply_look();
@@ -495,6 +541,14 @@ private:
     // composite: write_bound_children skips only that binding, so the other
     // children still follow the change.
     stxlib::Optional<std::size_t> reading_binding_{};
+    // Roving focus: the child (children_ index) Tab enters at.
+    std::optional<std::size_t> roving_{};
+    // The registered converters (register_converter), by name; borrowed.
+    struct NamedConverter final {
+        std::string name{};
+        FormConverter* converter{};
+    };
+    std::vector<NamedConverter> converters_{};
 };
 
 } // namespace gui_forms

@@ -59,6 +59,9 @@ public:
     [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
     [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
     void on_paint(Painter& painter, Rect local_damage) override;
+    // Control's outsets, grown to the rectangle bounding the box turned by
+    // `rotation` about its centre, which holds the turned text's ink.
+    [[nodiscard]] Insets visual_outsets() const noexcept override;
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
@@ -134,7 +137,7 @@ private:
     // property_codemod begin Label (tools/property_families/label.json; generated, do not edit)
 public:
     // Label's property table: Control's entries, then its own.
-    static constexpr std::size_t label_property_count = Control::control_property_count + 6U;
+    static constexpr std::size_t label_property_count = Control::control_property_count + 7U;
     [[nodiscard]] static const std::array<PropertyEntry, label_property_count>& label_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 
@@ -158,6 +161,7 @@ private:
     friend struct LabelLineSpacingCapability<Label>;
     friend struct LabelTextCaseTransformCapability<Label>;
     friend struct LabelUseMnemonicCapability<Label>;
+    friend struct LabelRotationCapability<Label>;
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     void prepare_write(const decltype(text)& cell, std::string& incoming);
     void written(const decltype(text)& cell);
@@ -180,6 +184,8 @@ private:
     void written(const decltype(text_case_transform)& cell);
     void prepare_write(const decltype(use_mnemonic)& cell, bool& incoming);
     void written(const decltype(use_mnemonic)& cell);
+    void prepare_write(const decltype(rotation)& cell, double& incoming);
+    void written(const decltype(rotation)& cell);
     // property_codemod end Label
 };
 

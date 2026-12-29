@@ -14,9 +14,11 @@
 
 #include "gui_forms/control.hpp"
 #include "gui_forms/layout/spacing/spacing.hpp"
+#include "gui_forms/resources/application_resources/application_resources.hpp"
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -347,6 +349,7 @@ struct BindAttributes final {
     std::optional<std::uint32_t> field{};
     std::optional<std::uint32_t> mode{};
     std::optional<std::uint32_t> update{};
+    std::optional<std::uint32_t> converter{};
 };
 
 class ModelBuilder final {
@@ -422,6 +425,22 @@ private:
     // FormModelOptions::admit_handlers.
     void read_handler(std::string_view written, std::string_view value, std::size_t name_offset, ObjectIndex owner,
                       const FormSchemaType& type, FormModel& scratch);
+    // E807 for each written number outside its property's declared range
+    // (PropertyDescriptor::range's bounds); a bound naming another property
+    // of the object reads that property's written value, else its default.
+    void check_ranges(const FormModel& scratch);
+    // The number `name` (registered) holds on `object`: written, else its
+    // descriptor's default; none for a property that holds no number.
+    [[nodiscard]] std::optional<double> object_number(const FormModel& scratch, ObjectIndex object,
+                                                      std::string_view name) const;
+    // E831 for a `style` written on a CSS layout panel (`type`) or an
+    // `item_style` on its child (`parent_type`'s), each refusal the
+    // panel's check reports (FormSchemaType::check_style) at the attribute
+    // (`name_offset`, `written`): false when any was reported.
+    [[nodiscard]] bool layout_style_admitted(const FormSchemaType& type, const FormSchemaType* parent_type,
+                                             FormPropertyProvider provider, const PropertyDescriptor& descriptor,
+                                             std::string_view text, std::size_t name_offset,
+                                             std::string_view stable_id, std::string_view written);
     // Makes the attribute's value the one the value readers read: its
     // tokens, its text and where it was written. False, with an E807
     // reported, when the theme tokenizer finds a lexical defect in it.
@@ -570,6 +589,7 @@ bool ModelBuilder::run(FormModel& scratch) {
                "the root declares xmlns=\"" + std::string(form_namespace) + "\"");
     }
     read_objects(root, scratch);
+    check_ranges(scratch);
     check_form_root(scratch);
     check_spans(scratch);
     check_geometry(scratch);
@@ -1754,6 +1774,21 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
             report(DiagnosticCode::form_value_invalid, value_start(index, attribute), stable_id, written, {});
             return;
         }
+        if (!layout_style_admitted(type, parent_type, provider, descriptor, text, name_offset, stable_id, written)) {
+            return;
+        }
+    } else if (descriptor.kind == BindingValueKind::image) {
+        // An image resource of the application by its name (form_model.hpp,
+        // Images), held as that text; the loader and the generated code
+        // resolve it when the object is made.
+        const std::string_view name = xml_trimmed(text);
+        if (!icon_identifier_valid(name)) {
+            report(DiagnosticCode::form_value_invalid, value_start(index, attribute), stable_id, written,
+                   "an image is named by its resource name: segments of lowercase letters, digits and dashes "
+                   "joined by '.'");
+            return;
+        }
+        reading.value = BindingValue{std::string(name)};
     } else if (descriptor.kind == BindingValueKind::collection) {
         reading = text_collection_value(text, descriptor, index, attribute);
     } else {
@@ -1782,6 +1817,147 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
     }
     record.value = std::move(*reading.value);
     scratch.properties.push_back(std::move(record));
+}
+
+namespace {
+
+// A number property's value as a double; none for any other value.
+std::optional<double> number_of_value(const BindingValue& value) noexcept {
+    if (const double* const real = std::get_if<double>(&value)) {
+        return *real;
+    }
+    if (const std::int64_t* const signed_integer = std::get_if<std::int64_t>(&value)) {
+        return static_cast<double>(*signed_integer);
+    }
+    if (const std::uint64_t* const unsigned_integer = std::get_if<std::uint64_t>(&value)) {
+        return static_cast<double>(*unsigned_integer);
+    }
+    return std::nullopt;
+}
+
+// A bound as the detail writes it: shortest round-trip form.
+std::string bound_text(const double bound) {
+    std::array<char, 32> buffer{};
+    const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), bound);
+    const std::string text(buffer.data(), written.ptr);
+    return text;
+}
+
+} // namespace
+
+std::optional<double> ModelBuilder::object_number(const FormModel& scratch, const ObjectIndex object,
+                                                  const std::string_view name) const {
+    for (const FormProperty& property : scratch.properties) {
+        if (property.object.value != object.value || property.provider != FormPropertyProvider::object_type ||
+            property.binding.has_value()) {
+            continue;
+        }
+        const PropertyDescriptor& descriptor = form_property_descriptor(schema_, scratch, property);
+        if (descriptor.name == name) {
+            const std::optional<double> written = number_of_value(property.value);
+            return written;
+        }
+    }
+    const FormSchemaType& type = schema_.types[scratch.objects[object.value].schema_type];
+    for (const PropertyDescriptor& descriptor : type.properties) {
+        if (descriptor.name == name && descriptor.default_value.has_value()) {
+            const std::optional<double> fallback = number_of_value(*descriptor.default_value);
+            return fallback;
+        }
+    }
+    return std::nullopt;
+}
+
+void ModelBuilder::check_ranges(const FormModel& scratch) {
+    for (const FormProperty& property : scratch.properties) {
+        if (property.binding.has_value()) {
+            continue;
+        }
+        const std::optional<double> value = number_of_value(property.value);
+        if (!value.has_value()) {
+            continue;
+        }
+        const PropertyDescriptor& descriptor = form_property_descriptor(schema_, scratch, property);
+        const PropertyRangeBounds* const bounds = descriptor.range.bounds();
+        if (bounds == nullptr || *value == (*bounds).none) {
+            continue;
+        }
+        // The bounds as they apply to this object: a named property's value
+        // stands for the numeric bound it names.
+        double minimum = (*bounds).minimum;
+        double maximum = (*bounds).maximum;
+        bool maximum_exclusive = (*bounds).maximum_exclusive;
+        if (!(*bounds).minimum_property.empty()) {
+            const std::optional<double> named = object_number(scratch, property.object, (*bounds).minimum_property);
+            if (named.has_value()) {
+                minimum = std::max(minimum, *named);
+            }
+        }
+        if (!(*bounds).maximum_property.empty() && !(*bounds).read_against_count) {
+            const std::optional<double> named = object_number(scratch, property.object, (*bounds).maximum_property);
+            if (named.has_value() && *named <= maximum) {
+                maximum = *named;
+                maximum_exclusive = (*bounds).maximum_property_exclusive;
+            }
+        }
+        const bool below = (*bounds).minimum_exclusive ? *value <= minimum : *value < minimum;
+        const bool above = maximum_exclusive ? *value >= maximum : *value > maximum;
+        if (!below && !above) {
+            continue;
+        }
+        const std::string_view stable_id = scratch.objects[property.object.value].stable_id;
+        std::string written = descriptor.name;
+        std::replace(written.begin(), written.end(), '_', '-');
+        report_at(DiagnosticCode::form_value_invalid, property.position, stable_id, written,
+                  "outside " + bound_text(minimum) + " to " + bound_text(maximum));
+    }
+}
+
+bool ModelBuilder::layout_style_admitted(const FormSchemaType& type, const FormSchemaType* parent_type,
+                                         const FormPropertyProvider provider, const PropertyDescriptor& descriptor,
+                                         const std::string_view text, const std::size_t name_offset,
+                                         const std::string_view stable_id, const std::string_view written) {
+    // A panel's own `style`, or the `item_style` its child writes.
+    FormStyleCheck check{};
+    std::string_view child_type{};
+    if (provider == FormPropertyProvider::object_type && descriptor.name == "style") {
+        check = type.check_style;
+    } else if (provider == FormPropertyProvider::parent_type && descriptor.name == "item_style" &&
+               parent_type != nullptr) {
+        check = (*parent_type).check_style;
+        child_type = type.name;
+    }
+    if (check == nullptr) {
+        return true;
+    }
+    theme_language::ThemeDiagnosticList diagnostics{};
+    const std::string refusal = check(descriptor.name, text, child_type, diagnostics);
+    const std::span<const ThemeDiagnostic> records = diagnostics.records();
+    for (const ThemeDiagnostic& diagnostic : records) {
+        std::string detail(theme_language::diagnostic_code_name(diagnostic.code));
+        detail.append(" at ");
+        detail.append(std::to_string(diagnostic.position.line.value));
+        detail.push_back(':');
+        detail.append(std::to_string(diagnostic.position.column.value));
+        if (!diagnostic.property.empty()) {
+            detail.append(" (");
+            detail.append(diagnostic.property);
+            detail.push_back(')');
+        }
+        if (!diagnostic.detail.empty()) {
+            detail.append(": ");
+            detail.append(diagnostic.detail);
+        }
+        report(DiagnosticCode::form_layout_style_refused, name_offset, stable_id, written, std::move(detail));
+    }
+    if (!records.empty()) {
+        return false;
+    }
+    if (!refusal.empty()) {
+        report(DiagnosticCode::form_layout_style_refused, name_offset, stable_id, written, refusal);
+        return false;
+    }
+    return true;
 }
 
 bool ModelBuilder::load_value(std::uint32_t index, std::uint32_t attribute, std::string_view text,
@@ -2073,12 +2249,10 @@ void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenName
         } else if (name == form_bind_update_attribute) {
             attributes.update = attribute;
         } else if (name == form_bind_converter_attribute) {
-            report(DiagnosticCode::not_yet_built, attribute_offset(index, attribute), stable_id, name,
-                   "a named converter");
-            valid = false;
+            attributes.converter = attribute;
         } else {
             report(DiagnosticCode::form_binding_option_invalid, attribute_offset(index, attribute), stable_id, name,
-                   "a bind writes property, to, field, mode and update");
+                   "a bind writes property, to, field, mode, update and converter");
             valid = false;
         }
     }
@@ -2238,6 +2412,25 @@ std::optional<FormBinding> ModelBuilder::read_binding(std::uint32_t index, const
                    "update applies to a two-way binding");
             return std::nullopt;
         }
+    }
+    // A named converter (FormConverter): one C++ identifier, the owner's
+    // member the generated code passes, or the name a run-time load's
+    // FormConverters gives; it converts a record field's value, so it
+    // needs a field.
+    if (attributes.converter) {
+        const std::string_view converter = detail::xml_attribute_value(document_, element, *attributes.converter);
+        const std::size_t converter_offset = value_start(index, *attributes.converter);
+        if (!cpp_identifier(converter)) {
+            report(DiagnosticCode::form_binding_option_invalid, converter_offset, stable_id, written,
+                   "a converter is named by one C++ identifier");
+            return std::nullopt;
+        }
+        if (binding.field.empty()) {
+            report(DiagnosticCode::form_binding_option_invalid, converter_offset, stable_id, written,
+                   "a converter converts a record field's value: bind a BindingSource field");
+            return std::nullopt;
+        }
+        binding.converter = std::string(converter);
     }
     // The source's form against the property.
     const bool command_slot = form_command_bound(type, descriptor.name);

@@ -17,6 +17,7 @@
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
+#include "../form_style_check.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 #include "../out_of_flow.hpp"
 #include "gui_forms/layout/geometry/geometry_access.hpp"
@@ -756,13 +757,15 @@ BindingValue GridPanel::style_property() const {
     return BindingValue{std::move(text)};
 }
 
-// Every value is checked before the first setter runs, so a refused style
-// leaves the grid as it was.
-void GridPanel::set_style_property(const BindingValue& value) {
-    require_mutable();
-    constexpr std::string_view name = "GridPanel.style";
+namespace {
+
+constexpr std::string_view grid_style_name = "GridPanel.style";
+
+// Throws naming what a grid container's style does not admit: the one rule
+// the run-time write and the form's checker apply.
+void require_grid_style(const LayoutStyle& read) {
+    constexpr std::string_view name = grid_style_name;
     const LayoutStyle base{};
-    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), base, name);
     LayoutStyle kept = base;
     kept.grid.template_columns = read.grid.template_columns;
     kept.grid.template_rows = read.grid.template_rows;
@@ -791,6 +794,39 @@ void GridPanel::set_style_property(const BindingValue& value) {
     if (!admitted) {
         throw std::invalid_argument("GridPanel.style holds a value grids do not admit");
     }
+}
+
+} // namespace
+
+std::string layout_style_property::grid_panel_style_check(std::string_view property, std::string_view text,
+                                                          std::string_view,
+                                                          theme_language::ThemeDiagnosticList& diagnostics) {
+    const bool item = property == "item_style";
+    const std::optional<LayoutStyle> read =
+        read_reporting(text, LayoutStyle{}, item ? item_style_name : grid_style_name, diagnostics);
+    if (!read.has_value()) {
+        return {};
+    }
+    try {
+        if (item) {
+            static_cast<void>(item_layout_from(*read, GridItemLayout{}));
+        } else {
+            require_grid_style(*read);
+        }
+    } catch (const std::invalid_argument& refusal) {
+        std::string refused = refusal_text(refusal);
+        return refused;
+    }
+    return {};
+}
+
+// Every value is checked before the first setter runs, so a refused style
+// leaves the grid as it was.
+void GridPanel::set_style_property(const BindingValue& value) {
+    require_mutable();
+    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), LayoutStyle{}, grid_style_name);
+    require_grid_style(read);
+    const GridContainerStyle& grid = read.grid;
     template_columns = grid.template_columns;
     template_rows = grid.template_rows;
     auto_flow = grid.auto_flow;

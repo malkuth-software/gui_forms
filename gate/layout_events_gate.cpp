@@ -29,6 +29,17 @@
 // Its negative controls: child `idle` hears nothing and its counters stay
 // 0, and a part boxed on the region is not the part boxed on `go`. The
 // probe is also `tab-stop="no"`, which a self focus target once lost.
+//
+// Gate class 3: what a composite document declares runs. Each language
+// limit fixed on 2026-12-29 was a feature the checker admitted and the
+// run time left out; the probe exercises one of each kind: an expression
+// function (`at-fraction`), an alias of the composite's own property, a
+// write to a property of the base (`causes-validation`), a trigger on an
+// interaction of a child's type (`committed(@field)`), roving focus
+// (`roving="arrows"`) and the activation setting (`two-click`). Its
+// negative controls: a rule on an interaction that never happens
+// (`cancelled(@field)`) stays at 0, a single click does not activate a
+// two-click composite, and a shifted arrow does not rove.
 
 #include <gui_forms/composites/composite_control/composite_control.hpp>
 #include <gui_forms/controls/button.hpp>
@@ -36,6 +47,7 @@
 #include <gui_forms/controls/label.hpp>
 #include <gui_forms/controls/panel.hpp>
 #include <gui_forms/controls/text_box.hpp>
+#include <gui_forms/events/input_events/input_events.hpp>
 #include <gui_forms/dirty.hpp>
 #include <gui_forms/window.hpp>
 
@@ -432,6 +444,106 @@ void test_composite_triggers_fire_on_self_and_children() {
     require(!((*probe).part_bounds("whole") == go_box), "the part check tells the region from the child");
 }
 
+// --- Gate class 3: a composite's declared features run ---------------------
+
+std::string language_probe_document() {
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                       "<control xmlns=\"urn:gui-forms:control:1\" name=\"language-probe\" version=\"1.0\" "
+                       "base=\"user-control\" family=\"panel\">\n"
+                       "  <property name=\"low\" kind=\"number\" default=\"0\"/>\n"
+                       "  <property name=\"high\" kind=\"number\" default=\"200\"/>\n"
+                       "  <property name=\"level\" kind=\"number\" default=\"50\" range=\"low high\"/>\n"
+                       "  <property name=\"echo\" alias=\"level\"/>\n"
+                       "  <property name=\"share\" kind=\"number\" default=\"0\"/>\n"
+                       "  <property name=\"commits\" kind=\"number\" default=\"0\"/>\n"
+                       "  <property name=\"cancels\" kind=\"number\" default=\"0\"/>\n"
+                       "  <property name=\"activations\" kind=\"number\" default=\"0\"/>\n"
+                       "  <children>\n"
+                       "    <text-box id=\"@field\" text=\"x\" accepts-enter=\"true\" bounds=\"100 10 80 24\"/>\n"
+                       "    <button id=\"@go\" text=\"Go\" bounds=\"100 40 80 30\"/>\n"
+                       "    <button id=\"@next\" text=\"Next\" bounds=\"100 74 80 30\"/>\n"
+                       "  </children>\n"
+                       "  <focus target=\"child(@go)\" roving=\"arrows\" activation=\"two-click\"/>\n"
+                       "  <on trigger=\"click(@go)\"><set property=\"share\" to=\"at-fraction(level)\"/>"
+                       "<toggle property=\"causes-validation\"/></on>\n"
+                       "  <on trigger=\"committed(@field)\"><step property=\"commits\" by=\"1\"/></on>\n"
+                       "  <on trigger=\"cancelled(@field)\"><step property=\"cancels\" by=\"1\"/></on>\n"
+                       "  <on trigger=\"activated(self)\"><step property=\"activations\" by=\"1\"/></on>\n"
+                       "</control>\n";
+    return text;
+}
+
+void click_count_press(Window& window, const Point position, const std::uint32_t clicks) {
+    PointerEvent down{};
+    down.action = PointerAction::down;
+    down.button = PointerButton::primary;
+    down.position = position;
+    down.pointer_id = 1U;
+    down.click_count = clicks;
+    static_cast<void>(window.dispatch_pointer(down));
+    PointerEvent up = down;
+    up.action = PointerAction::up;
+    static_cast<void>(window.dispatch_pointer(up));
+    settle(window);
+}
+
+void test_composite_declared_features_run() {
+    constexpr std::array<CompositeChildType, 2> child_types{composite_child_type<Button>("button"),
+                                                            composite_child_type<TextBox>("text_box")};
+    const CompositeLoadResult loaded =
+        load_composite_definition("language-probe.control", language_probe_document(), child_types);
+    std::string refusals{};
+    for (const std::string& line : loaded.diagnostics) {
+        refusals += "\n  " + line;
+    }
+    require(static_cast<bool>(loaded), "the language probe loads" + refusals);
+    const std::shared_ptr<CompositeControl> probe =
+        make_control<CompositeControl>(StableId("gate.language-probe"), loaded.definition);
+    (*probe).set_requested_bounds(Rect{0.0, 0.0, 200.0, 110.0});
+    Window window(probe, Size{200.0, 110.0});
+    settle(window);
+    const Control::Ptr field = (*probe).child("field");
+    const Control::Ptr go = (*probe).child("go");
+    const Control::Ptr next = (*probe).child("next");
+    require(field != nullptr && go != nullptr && next != nullptr, "the language probe has its children");
+
+    // A self alias is its target: the same value both ways.
+    require(counter(*probe, "echo") == 50.0, "the alias echo reads level");
+    (*probe).set_property_value("echo", BindingValue{80.0});
+    require(counter(*probe, "level") == 80.0, "a write to the alias echo is a write to level");
+    (*probe).set_property_value("level", BindingValue{50.0});
+
+    // at-fraction and a base write, from one click on @go.
+    require(counter(*probe, "share") == 0.0, "share starts at 0");
+    const bool validating = (*probe).causes_validation.read();
+    press(window, centre_of(*go));
+    require(counter(*probe, "share") == 0.25, "at-fraction(level) is level's fraction of low to high");
+    require((*probe).causes_validation.read() != validating, "toggle reaches the base's causes-validation");
+
+    // A typed interaction of a child: Enter commits the field.
+    static_cast<void>(window.request_focus(field));
+    settle(window);
+    send_key(window, PhysicalKey::enter, Modifier::none);
+    require(counter(*probe, "commits") == 1.0, "committed(@field) fired once");
+    // Negative control: an interaction that did not happen fired nothing.
+    require(counter(*probe, "cancels") == 0.0, "cancelled(@field) fired for nothing");
+
+    // Roving focus: Down from @go reaches @next; a shifted Down does not move.
+    static_cast<void>(window.request_focus(go));
+    settle(window);
+    send_key(window, PhysicalKey::down, Modifier::none);
+    require(window.focused_control() == next, "Down roves from go to next");
+    send_key(window, PhysicalKey::up, Modifier::shift);
+    require(window.focused_control() == next, "a shifted arrow does not rove");
+
+    // two-click: a single click does not activate; a double click does.
+    const Point on_self{20.0, 80.0};
+    click_count_press(window, on_self, 1U);
+    require(counter(*probe, "activations") == 0.0, "a single click activates a two-click composite");
+    click_count_press(window, on_self, 2U);
+    require(counter(*probe, "activations") == 1.0, "a double click activates a two-click composite once");
+}
+
 } // namespace
 
 int main() {
@@ -440,6 +552,7 @@ int main() {
         test_a_change_lays_out_once();
         test_the_check_finds_a_relayout_per_event();
         test_composite_triggers_fire_on_self_and_children();
+        test_composite_declared_features_run();
     } catch (const std::exception& error) {
         std::cerr << "layout_events_gate: " << error.what() << '\n';
         return EXIT_FAILURE;

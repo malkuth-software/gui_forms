@@ -124,4 +124,17 @@ enum class FormFixtureOutcome : std::uint8_t {
 [[nodiscard]] FormFixtureOutcome read_form_fixture(const theme_language::ThemeSource& source, FormFixture& fixture,
                                                    theme_language::ThemeDiagnosticList& diagnostics);
 
+struct FormModel;
+struct FormSchema;
+
+// Checks `fixture`, read from `source`, against `model` (built against
+// `schema` with handlers admitted, as a mockup builds it), reporting what a
+// mockup load would (E819 form_binding_source_refused): a value bound to a
+// scalar property that its kind cannot take, and a `shown-in` naming no
+// control of the form. Makes no control and writes nothing (the form
+// compiler's `--fixture --check`). Whether nothing was reported.
+[[nodiscard]] bool check_form_fixture(const theme_language::ThemeSource& source, const FormFixture& fixture,
+                                      const FormSchema& schema, const FormModel& model,
+                                      theme_language::ThemeDiagnosticList& diagnostics);
+
 } // namespace gui_forms::form_language

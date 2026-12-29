@@ -121,6 +121,14 @@ struct RangeControlOrientationCapability {
     }
 };
 
+// Orientation as a property value; defined beside RangeControl's table.
+template <>
+struct PropertyValueTraits<Orientation> {
+    static PropertyType type();
+    static BindingValue to_binding(Orientation value);
+    static Orientation from_binding(const BindingValue& value);
+};
+
 // Every RangeControl capability, in the order the declaring class takes them.
 template <typename Declaring>
 struct RangeControlCapabilities : public RangeControlValueCapability<Declaring>,
