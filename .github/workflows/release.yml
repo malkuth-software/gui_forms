@@ -94,6 +94,7 @@ jobs:
           path: gui_forms
       - uses: ./gui_forms/.github/actions/harness-checkout
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        id: python
         with:
           python-version: '3.12'
       - name: Test the packaging tools
@@ -106,6 +107,7 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_sdk_cross.py
           python3 -B -m unittest discover -s ../template_harness/harness -p test_prune_cache_releases.py
       - name: Select one tested publication version
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         id: version
         env:
           PUBLISH_REQUESTED: ${{ inputs.publish }}
@@ -117,6 +119,7 @@ jobs:
       # LINUX_X64_RUNNER is unset (.github/actions/macos-cross). The deployment
       # job runs nothing it builds, so no Mac takes part.
       - name: Choose the platforms
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         id: platforms
         env:
           PLATFORM: ${{ inputs.platform }}
@@ -540,7 +543,7 @@ jobs:
       # which the reference caches cover). Published per commit on a push to main or to
       # a checkpoint branch, as the native jobs publish theirs.
       - name: Pack the deployment test cache
-        if: steps.decide.outputs.skip != 'true'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && (steps.decide.outputs.skip != 'true') }}
         run: python gui_forms/tools/test_cache.py pack --build-dir "$BUILD_DIR" --platform "${{ matrix.platform }}" --kind programs --output .ci/test-cache
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.decide.outputs.skip != 'true'
@@ -641,7 +644,7 @@ jobs:
       # (pyguiforms' wheels): one archive per platform, on pull requests too, as
       # a workflow artifact only; the release does not publish it.
       - name: Package the C ABI library
-        if: steps.decide.outputs.skip != 'true'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && (steps.decide.outputs.skip != 'true') }}
         run: |
           extra=""
           if [ "${{ matrix.platform }}" = macos-arm64 ]; then extra="--runtime $GUI_FORMS_LLVM_RUNTIME"; fi

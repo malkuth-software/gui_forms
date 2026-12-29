@@ -622,7 +622,7 @@ jobs:
       # run's seconds. Skipped when the build was reused: no objects.
       - name: Optimisation lint of the library objects (spill and reload passes)
         id: opt-lint
-        if: inputs.platform == 'macos-arm64' && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (inputs.platform == 'macos-arm64' && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true') }}
         run: |
           python3 -B gui_forms/tools/opt_lint/opt_lint.py run --build .build/native-macos-arm64/gui-forms \
             --scope library --jobs 3 --out .ci/opt-lint \
@@ -652,7 +652,7 @@ jobs:
           python3 -B gui_forms/tools/opt_lint/opt_lint.py check --json .ci/opt-lint/opt_lint.json \
             --baseline gui_forms/tools/opt_lint/baseline.txt --passes unwind --facts .ci/opt-lint-facts/noexcept.facts.gz
       - name: Prove one compression and PNG implementation in the link map
-        if: steps.promotion.outputs.reused != 'true' && (steps.reuse.outputs.reused != 'true')
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (steps.promotion.outputs.reused != 'true' && (steps.reuse.outputs.reused != 'true')) }}
         run: |
           # Every static archive the toolkit links, the stx package's (stx_skia,
           # the stx libraries, STXlib) among them: no C zlib, FreeType gzip or libpng
@@ -668,7 +668,7 @@ jobs:
       # Windows SDK file; and every DLL the tree built, the C ABI DLL among
       # them, imports Windows system DLLs only (no ucrtbase.dll, no api-ms-win-crt-*).
       - name: Prove the Windows build read only the own runtime
-        if: steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && runner.os == 'Windows'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && runner.os == 'Windows') }}
         run: python gui_forms/tools/own_runtime.py evidence --build .build/native-${{ inputs.platform }}/gui-forms --dlls .build/native-${{ inputs.platform }}/gui-forms
       # A package this job built is kept for the runs after it whenever its
       # stamp exists, whatever the build and tests did after it (owner,
