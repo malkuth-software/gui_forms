@@ -131,11 +131,10 @@ segment      = run { "-" run }
   name, an uppercase or `_` spelling included, is E802 with the name as
   written in the detail.
 - **The stable ID.** `id` is required on every object (E801 `an object
-  needs an id`) and unique in the document (E803). The model reads it as
-  written. A stable ID that is not `stable-id` above (an uppercase letter,
-  an underscore) passes the model, then fails where the control is made:
-  the generated header does not compile (`StableIdLiteral` is checked when
-  the program compiles) and a run-time load refuses it (E811).
+  needs an id`) and unique in the document (E803). A stable ID that is not
+  `stable-id` above (an uppercase letter, an underscore, an empty segment)
+  is E807 (`a stable ID is '.'-separated segments of lowercase letters and
+  digits joined by single '-'`).
 - **Text.** An object holds no text: only whitespace and comments between
   its children (E821 `an object holds no text`).
 - **Children.** A control holds children; a component holds none, and an
@@ -155,11 +154,13 @@ children, its interactions and where its children go (`self`, `slot`,
 ([the generated code](form-generated-code.md#gui_forms_add_form_schema)),
 with the application's own `TYPES` and `COMPOSITES`. Each type's `element`
 is the name a document writes; every other name in it is snake_case, which a
-document writes in kebab case (`tab_index` is `tab-index`). The schema does
-not say which enumerations are flags, which properties are content values,
-or which way a binding flows by default: those are on
-[Form values](form-values.md#enumeration), [Form values](form-values.md#content-values)
-and [below](#bind). The control schema page,
+document writes in kebab case (`tab_index` is `tab-index`). Each property
+also says whether it is `readable`, its default binding direction
+(`binding`: `one_way` or `two_way`, [below](#bind)), whether its
+enumeration is `flags` ([Form values](form-values.md#enumeration)) and
+whether it is a `content_value` ([Form values](form-values.md#content-values)).
+A command property (kind `object`, `readable` false) is bound only, to a
+Command. The control schema page,
 [schema.md](../controls/generated/schema.md), lists the same types' property
 names, snake_case, from the run-time registry.
 
@@ -259,7 +260,7 @@ binds one property and holds nothing (E809). See [Bind](#bind).
 | `field` | no | | a field of the records of a `BindingSource` `to` names; not empty | E817 empty, or on a Command |
 | `mode` | no | the property's | `one-way` or `two-way` | E818 another value; `two-way` on a one-way property; E817 on a Command |
 | `update` | no | `on-validate` | `on-change` or `on-validate` | E818 another value; on anything but a two-way text property bound to a field |
-| `converter` | no | | reserved | E999 |
+| `converter` | no | | the name of a converter the program registers: one C++ identifier; only with `field` | E818 not one identifier, or without `field`; at run time E819 `no converter named <name>` when the load has none of that name |
 
 Any other attribute is E818.
 
@@ -352,12 +353,13 @@ admits its own set ({src}`src/controls/scrollable_control/container_control/flex
 `grid_panel.cpp`, `block_panel.cpp`). [The CSS containers](layout.md#the-css-containers)
 describes what they do.
 
-**They are checked when the control is made, not when the document
-compiles.** The form compiler reads `style` and `item-style` as text, so
-`--check` passes a declaration the panel refuses. The generated
-`initialize_component` (or the derived class's constructor or `make`)
-throws `std::invalid_argument` then, and a run-time load reports E811 with
-the same text as its detail.
+**They are checked when the document is read**, by the same reader and
+the same admitted sets the panel applies: a declaration the reader or the
+panel refuses is E831 (`form_layout_style_refused`) at the attribute, from
+the form compiler (`--check` included) and from a run-time load alike
+([E831](#e831-form_layout_style_refused)). A style a program sets at run
+time (`set_property_value("style", ...)`) is checked when it is set and
+throws `std::invalid_argument`.
 
 ### The declaration list
 
@@ -384,7 +386,7 @@ declaration is ever ignored:
 | a property the reader does not know, a custom property (`--x`) or a vendor prefix | `unknown_property` (W101) |
 | `float`, `clear`, `grid`, `grid-template`, `grid-gap`, `grid-row-gap`, `grid-column-gap`, `writing-mode`, `direction`, `columns`, `column-count`, `column-width`, `column-span`, `column-fill`, `contain`, `container`, `container-type`, `container-name`, `z-index`, `visibility`, `overflow`, `overflow-x`, `overflow-y`, `white-space`, `justify-tracks` | `property_not_admitted` (W107) |
 | `row-rule`, `column-rule` | `property_not_admitted`, naming `<seam gaps="rows"/>` or `<seam gaps="columns"/>` |
-| `var()`, `env()`, `attr()`, `!important`, a value that is only `inherit`, `initial`, `unset`, `revert` or `revert-layer` | `value_form_not_admitted` (E405); a `var()` in a gap names its replacement: `a theme sets no gap: write it in the form in px, em or rem` |
+| `var()`, `env()`, `attr()`, `!important`, a value that is only `inherit`, `initial`, `unset`, `revert` or `revert-layer` | `value_form_not_admitted` (E405); a `var()` in a gap names its replacement: `a theme sets no gap: write a length or spacing name in the form` |
 | `position: fixed` or `sticky`; a two-keyword `display`; `display` keywords such as `flow-root`, `table` or `list-item` | `value_form_not_admitted` (E405) |
 | `display` in a panel's `style`, and in an item style other than the values its panel admits below | refused by the panel |
 | `padding` and its longhands, in either attribute | refused by every panel: padding is the control's `padding` attribute |
@@ -496,22 +498,21 @@ names inside an automatic repeat`), and so is a `[name]` in
 The line strut and the font are the panel's own properties, not
 declarations.
 
-### The refusal at load
+### The refusal
 
-A style the reader refuses throws, and a load reports as E811's detail,
-`<Panel>.<property> refuses its style` followed by each diagnostic as
-`; <code name> at <line>:<column> (<property>): <detail>`, the position
-inside the attribute's text: `FlexPanel.style refuses its style;
-property_not_admitted at 1:1 (float)`. A declaration the reader admits and
-the panel does not gives `<Panel>.<property> does not admit <the
-declarations>; <guidance>`, for example `GridPanel.style does not admit
-grid-template-areas: ...; define spans with span blocks and place children
-with their area and cell properties` and `FlexPanel.item_style does not
-admit padding-top: 4px; ...; the child's margin lengths are its own
-margin`. The `<property>` is `style` or `item_style`.
+A declaration the reader refuses is one E831 per diagnostic, at the
+attribute, whose detail is `<code name> at <line>:<column> (<property>)`,
+the position inside the attribute's text: `property_not_admitted at 1:1
+(float)`. A declaration the reader admits and the panel does not is one
+E831 whose detail is `does not admit <the declarations>; <guidance>`, for
+example `does not admit grid-template-areas: ...; define spans with span
+blocks and place children with their area and cell properties` and `does
+not admit padding-top: 4px; the child's margin lengths are its own
+margin`.
 
-A value the reader admits and the panel's own check does not is thrown
-with one of these texts, each a `std::invalid_argument`:
+A value the reader admits and the panel's own check does not is E831 with
+one of these texts as its detail (and, for a style a program sets at run
+time, the `std::invalid_argument` thrown):
 
 | Text | For |
 |---|---|
@@ -524,8 +525,8 @@ with one of these texts, each a `std::invalid_argument`:
 | `FlexPanel display: contents is for a FlexPanel, GridPanel or BlockPanel child`, and its `GridPanel` form | `display: contents` on any other child |
 
 A literal negative `flex-grow` or `flex-shrink` (`flex-grow: -1`) is
-refused by the reader itself, `value_out_of_range` (E403), before the item
-check.
+refused by the reader itself, `value_out_of_range` (E403) in the E831
+detail, before the item check.
 
 ## Bind
 
@@ -551,6 +552,7 @@ describe the sources.
 | any other kind | none | E817 `no Value carries this property's kind: bind a BindingSource field` | |
 | any kind | written | a `std::shared_ptr<gui_forms::BindingSource>`; the field of its current record | `bind_form_field(control, "text", owner.people, std::string("name"), direction, trigger)` |
 | `command` | not admitted (E817) | a `gui_forms::Command` | `(*control).bind(owner.save)` |
+| a composite's `kind="command"` property | not admitted (E817) | a `gui_forms::Command` | `(*control).bind_command("action_command", &owner.manage)` |
 
 A `Value` of another type than the kind's does not compile. An unsigned
 integer, a text and an enumeration bind only through a field.
@@ -559,11 +561,11 @@ integer, a text and an enumeration bind only through a field.
 value the user changes through the control, one way otherwise.
 `mode="one-way"` narrows a two-way default; `mode="two-way"` restates it,
 and on a one-way property is E818 `two-way applies to a property the user
-edits through the control`. The form schema does not publish the
-direction. It is the property's table spec in C++
-(`.binding_direction = PropertyBindingDirection::two_way`), and a document
-can test it: `mode="two-way"` compiles only on a two-way property. In the
-stock schema the two-way properties are exactly these:
+edits through the control`. The form schema publishes the direction as
+each property's `binding` (`one_way` or `two_way`); in C++ it is the
+property's table spec (`.binding_direction =
+PropertyBindingDirection::two_way`). In the stock schema the two-way
+properties are exactly these:
 
 | Element | Two-way property |
 |---|---|
@@ -582,8 +584,19 @@ validates, `on-change` on every edit. `update` on a Value binding, on a
 non-text property, or with `mode="one-way"` is E818.
 
 **The command.** A type that takes a Command lists a bindable `command`
-property; it is bound by its source alone (`field` or `mode` is E817), and
-an attribute `command="..."` is E999.
+property, and a composite lists each of its `kind="command"` properties
+declared `bindable="one-way"` (`action-command`). Each is bound by its source
+alone (`field` or `mode` is E817), to a `gui_forms::Command`; an attribute
+`command="..."` is E999. The generated code calls `(*control).bind(owner.x)`
+for the `command` slot and `(*control).bind_command("action_command",
+&owner.x)` for a composite's, by the property's registered name.
+
+**The converter.** `converter="<name>"` on a field binding passes the
+value through a `gui_forms::FormConverter` (its `format` toward the
+control, its `parse` back for a two-way binding): in generated code the
+owner's or model's member `<name>`, at a run-time load the `FormConverters`
+given to the load (E819 `no converter named <name>` when it has none). A
+converter on a binding without `field` is E818.
 
 **Not bound.** The `form` root's four attributes and the properties a
 parent provides are never bound (E817). A property is either set or bound,
@@ -598,8 +611,9 @@ property's, or refused by its field source is E819
 Every defect is reported, and a refused document generates nothing. The
 column is that of an element's `<`, an attribute's name, or the offending
 word inside a value; for a `bind`, that of its element or of the
-attribute value at fault. Codes E801 to E830 are form documents (there
-is no E808); E999 refuses a form the language reserves.
+attribute value at fault. Codes E801 to E831 are form documents (there
+is no E808); E999 refuses a value no document writes (an object or a
+collection that is not text).
 
 | Code | Name | Refused |
 |---|---|---|
@@ -609,7 +623,7 @@ is no E808); E999 refuses a form the language reserves.
 | E804 | `form_property_unknown` | an attribute or a `bind`'s `property` naming nothing; an unknown `span` attribute |
 | E805 | `form_property_read_only` | a property the type does not let a document set |
 | E806 | `form_member_repeated` | a property set or bound twice; a span name or geometry name repeated in one container |
-| E807 | `form_value_invalid` | a value its kind does not admit; a `span`'s or geometry element's value; `lead-scope`; a `form` button naming nothing |
+| E807 | `form_value_invalid` | a value its kind does not admit, or outside the property's declared range; a stable ID that is not one; a `span`'s or geometry element's value; `lead-scope`; a `form` button naming nothing |
 | E809 | `form_children_not_admitted` | an element inside a type that holds none; a `span` outside a grid; anything inside a `bind` or `span` |
 | E810 | `form_style_block` | a `style` element |
 | E811 | `form_load_refused` | at run time: an object, child, value, span, geometry or operator a made object refuses |
@@ -632,7 +646,8 @@ is no E808); E999 refuses a form the language reserves.
 | E828 | `form_operator_placement` | a pair or a run in a container without tracks for it |
 | E829 | `form_operator_nesting` | an operator inside an operator, but a pair in a run |
 | E830 | `form_operator_reference` | an operator attribute naming an object |
-| E999 | `not_yet_built` | a `converter`; an image, object or non-text collection value |
+| E831 | `form_layout_style_refused` | a `style` or `item-style` declaration the layout reader or the panel refuses |
+| E999 | `not_yet_built` | an object or non-text collection value written as an attribute |
 
 ### E801 `form_root_invalid`
 
@@ -822,6 +837,21 @@ e807span.form:4:3: error: E807 form_value_invalid: g anchor: a span needs an anc
 e807span.form:5:17: error: E807 form_value_invalid: a cell: two cell numbers, row column
 ```
 
+**`e807id.form`**
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<panel xmlns="urn:gui-forms:form:1" id="p">
+  <label id="Name_Label"/>
+  <label id="name..label"/>
+</panel>
+```
+
+```text
+e807id.form:3:3: error: E807 form_value_invalid: Name_Label id: a stable ID is '.'-separated segments of lowercase letters and digits joined by single '-'
+e807id.form:4:3: error: E807 form_value_invalid: name..label id: a stable ID is '.'-separated segments of lowercase letters and digits joined by single '-'
+```
+
 ### E809 `form_children_not_admitted`
 
 Detail: the parent's type; `<type> holds no spans`; `a bind holds no
@@ -881,9 +911,8 @@ e810.form:3:3: error: E810 form_style_block: p: move its rules to the project th
 Reported only by a run-time load (`check_form_document` does not make
 objects; `load_form_document_window`, `load_form_document_controls` and
 `FormMockup` do), never by the form compiler. The detail is the refusal:
-the exception a made object throws (a layout declaration refused, as in
-[The refusal at load](#the-refusal-at-load); a stable ID that is not one),
-or `the root is not a control`, `<type> has no creator`, `<type> has no
+the exception a made object throws (an image no resource holds), or `the
+root is not a control`, `<type> has no creator`, `<type> has no
 slot for children`, `the container refuses the span`, `the container
 refuses the geometry`, `<type> lays out no pairs`, `<type> lays out no runs`, `properties are set on
 controls only`. Nothing loaded is kept. In generated code the same
@@ -897,9 +926,11 @@ member); `the stable ID does not spell a C++ member (it starts with a
 digit, holds a reserved double underscore or is a keyword)`; `<type> has no
 C++ spelling for the generator`; `the binding's source <to> is a reserved
 spelling`; `the form binds: a derived class needs its model type
-(gui_forms_add_form MODEL)`; `the root is not a control`. A stable ID that
-spells a member the generator writes itself is not E812 and fails to
-compile ([the generated code](form-generated-code.md#members-and-their-names)).
+(gui_forms_add_form MODEL)`; `the root is not a control`; `the member
+<name> is one the generated class declares itself` (a stable ID spelling
+`initialize-component`, `root-control`, `make` and the rest, [the generated
+code](form-generated-code.md#members-and-their-names)); with `--derived` and
+a derived (not composed) root, `the member <name> hides <Base>::<name>`.
 
 **`e812.form`**
 
@@ -910,7 +941,6 @@ compile ([the generated code](form-generated-code.md#members-and-their-names)).
   <label id="settings-ok"/>
   <label id="2nd"/>
   <label id="class"/>
-  <label id="a__b"/>
 </panel>
 ```
 
@@ -918,7 +948,6 @@ compile ([the generated code](form-generated-code.md#members-and-their-names)).
 e812.form:4:3: error: E812 form_generation_refused: settings-ok: the member settings_ok is also settings.ok's
 e812.form:5:3: error: E812 form_generation_refused: 2nd: the stable ID does not spell a C++ member (it starts with a digit, holds a reserved double underscore or is a keyword)
 e812.form:6:3: error: E812 form_generation_refused: class: the stable ID does not spell a C++ member (it starts with a digit, holds a reserved double underscore or is a keyword)
-e812.form:7:3: error: E812 form_generation_refused: a__b: the stable ID does not spell a C++ member (it starts with a digit, holds a reserved double underscore or is a keyword)
 ```
 
 **`e812b.form`**
@@ -939,6 +968,25 @@ e812b.form:4:23: error: E812 form_generation_refused: a checked: the binding's s
 e812b.form:5:23: error: E812 form_generation_refused: b checked: the binding's source a__b is a reserved spelling
 e812b.form:6:23: error: E812 form_generation_refused: c checked: the binding's source class is a reserved spelling
 ```
+
+**`e812c.form`**, compiled as a document class:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<panel xmlns="urn:gui-forms:form:1" id="p">
+  <label id="initialize-component"/>
+  <label id="root-control"/>
+</panel>
+```
+
+```text
+e812c.form:3:3: error: E812 form_generation_refused: initialize-component: the member initialize_component is one the generated class declares itself
+e812c.form:4:3: error: E812 form_generation_refused: root-control: the member root_control is one the generated class declares itself
+```
+
+With `--derived`, a member may not hide one of the class it derives from:
+`<label id="padding"/>` in a `user-control` root gives `the member padding
+hides UserControl::padding`.
 
 ### E813 `form_presentation_property`
 
@@ -1109,7 +1157,7 @@ e818.form:7:58: error: E818 form_binding_option_invalid: b text: mode is one-way
 e818.form:10:75: error: E818 form_binding_option_invalid: c text: update applies to a two-way binding
 e818.form:13:48: error: E818 form_binding_option_invalid: d checked: update applies to a text property bound to a field
 e818.form:16:60: error: E818 form_binding_option_invalid: e text: update is on-change or on-validate
-e818.form:19:52: error: E818 form_binding_option_invalid: f format: a bind writes property, to, field, mode and update
+e818.form:19:52: error: E818 form_binding_option_invalid: f format: a bind writes property, to, field, mode, update and converter
 ```
 
 ### E819 `form_binding_source_refused`
@@ -1411,24 +1459,41 @@ An operator attribute any of whose words is a stable ID of the document.
 e830.form:3:9: error: E830 form_operator_reference: g lead: an operator names no control: its members are the objects inside it
 ```
 
+### E831 `form_layout_style_refused`
+
+Detail: one reader diagnostic, or the panel's refusal ([The
+refusal](#the-refusal)).
+
+**`e831.form`**
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<flex-panel xmlns="urn:gui-forms:form:1" id="f" style="float: left">
+  <label id="a" item-style="padding-top: 4px"/>
+</flex-panel>
+```
+
+```text
+e831.form:2:49: error: E831 form_layout_style_refused: f style: property_not_admitted at 1:1 (float)
+e831.form:3:17: error: E831 form_layout_style_refused: a item-style: does not admit padding-top: 4px; the child's margin lengths are its own margin
+```
+
 ### E999 `not_yet_built`
 
-Details: `a named converter`; `a value of this kind`
-([Form values](form-values.md#images-objects-and-other-collections)).
+Detail: `a value of this kind`
+([Form values](form-values.md#objects-and-other-collections)).
 
 **`e999.form`**
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
-  <text-box id="a">
-    <bind property="text" to="people" field="name" converter="upper"/>
-  </text-box>
+  <button id="a" command="save"/>
 </panel>
 ```
 
 ```text
-e999.form:4:52: error: E999 not_yet_built: a converter: a named converter
+e999.form:3:27: error: E999 not_yet_built: a command: a value of this kind
 ```
 
 ## Complete examples
@@ -1755,6 +1820,7 @@ gui_forms_form_compiler composite.form --class Doc --output composite_form.hpp \
 <?xml version="1.0" encoding="UTF-8"?>
 <flex-panel xmlns="urn:gui-forms:form:1" id="storage" style="flex-direction: column; row-gap: group">
   <card-with-action id="storage.card" title="Storage" action-text="Manage">
+    <bind property="action-command" to="manage"/>
     <label id="storage.used" text="12 GB of 64 GB used"/>
   </card-with-action>
 </flex-panel>
@@ -1762,5 +1828,7 @@ gui_forms_form_compiler composite.form --class Doc --output composite_form.hpp \
 
 A composite's properties are those its document declares, set or bound as
 its document admits: `card-with-action` declares `title` and `action-text`
-without `bindable`, so binding either is E817, and its `action-command`, a
-`kind="command"` property, is not a form property (E804).
+`bindable="one-way"`, and its `action-command`, a `kind="command"` property,
+binds to a `gui_forms::Command` (the generated code calls
+`bind_command("action_command", &owner.manage)`). A property declared
+without `bindable` is E817 in a `bind`.

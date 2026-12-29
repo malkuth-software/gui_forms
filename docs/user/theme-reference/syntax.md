@@ -286,6 +286,9 @@ part-rule     = selector-list "{" declarations "}" ;
 
 `gui_forms_theme_check --bake <file> --familiar <id> --inline-style <css file> --control <control id> [--stable-id <id>]`
 compiles an inline style against a built-in theme.
+`--theme-bake <theme bake>` in place of `--familiar <id>` compiles it against a baked
+theme. A baked theme keeps its resolved palette, light and dark, so `role()` gives the
+same colours as against the theme it was baked from.
 
 ```css
 /* inline style of a button */
@@ -294,11 +297,11 @@ opacity: 0.95;
   background-color: #f0f0f0;
 }
 :state(danger)::part(label) {
-  color: role(signal-on-paper foreground);
+  color: role(ink-on-paper foreground);
 }
 ```
 
-Refused: a declaration after a block, E203 at `scale` (line 3, column 1).
+Refused: a declaration after a block, E203 at `scale` (line 4, column 1).
 
 ```css
 /* inline style of a button */
@@ -307,7 +310,7 @@ opacity: 0.95;
 scale: 1.02;
 ```
 
-Refused: an at-rule, E206 at `@media` (line 1, column 1).
+Refused: an at-rule, E206 at `@media` (line 2, column 1).
 
 ```css
 /* inline style of a button */
@@ -357,7 +360,8 @@ import = "@import" string ";" ;
 | E604 | the installed package's manifest has another hash than the one pinned |
 | E605 | a package imports itself through any chain |
 
-Valid (with `demo/themes/gost_paints` installed, `--library`):
+Valid (with `demo/themes/gost_paints` installed, `--library`, and the package's manifest
+pinning it in `imports`):
 
 ```css
 @import "gost-paints";
@@ -399,7 +403,7 @@ first item.
 
 | Diagnostic | When |
 |---|---|
-| E207 | not the first item, or a second header |
+| E207 | not the first item, a second header, or a header in a package's sheet: a package's manifest carries these fields |
 | E201 | anything in the prelude |
 | E401 `a descriptor's value is one string` | a value that is not one string, or one with `!important` |
 | E401 `an engine bound as ">=0.3"` | an `engine` value of another form |
@@ -474,7 +478,7 @@ feature      = "(" feature-name ":" feature-value ")" ;
 A control's look depends on its states and facts, never on its size, so that one
 resolution serves layout and painting: every size test is refused.
 
-The theme check prints these with the label of the rule before the @media block.
+A diagnostic of the prelude names the block: `(in @media <prelude>)`.
 
 Valid:
 
@@ -496,7 +500,7 @@ Refused: `not`.
 ```
 
 ```text
-sheet.theme.css:1:8: error E405 value_form_not_admitted: not
+sheet.theme.css:1:8: error E405 value_form_not_admitted: not (in @media not (forced-colors: active))
 ```
 
 Refused: a size test.
@@ -508,7 +512,7 @@ Refused: a size test.
 ```
 
 ```text
-sheet.theme.css:1:9: error E305 size_test_not_admitted: min-width
+sheet.theme.css:1:9: error E305 size_test_not_admitted: min-width (in @media (min-width: 600px))
 ```
 
 Refused: a range form.
@@ -520,7 +524,7 @@ Refused: a range form.
 ```
 
 ```text
-sheet.theme.css:1:20: error E405 value_form_not_admitted: a media range
+sheet.theme.css:1:20: error E405 value_form_not_admitted: a media range (in @media (resolution >= 2dppx))
 ```
 
 Refused: a resolution without a unit.
@@ -532,7 +536,7 @@ Refused: a resolution without a unit.
 ```
 
 ```text
-sheet.theme.css:1:25: error E402 value_wrong_kind: a resolution in dppx or x
+sheet.theme.css:1:25: error E402 value_wrong_kind: a resolution in dppx or x (in @media (min-resolution: 2))
 ```
 
 Skipped with a warning: an unknown feature.
@@ -544,7 +548,7 @@ Skipped with a warning: an unknown feature.
 ```
 
 ```text
-sheet.theme.css:1:9: warning W105 unknown_media_feature: hover
+sheet.theme.css:1:9: warning W105 unknown_media_feature: hover (in @media (hover: hover))
 ```
 
 ### @keyframes

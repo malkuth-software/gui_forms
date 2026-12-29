@@ -155,15 +155,19 @@ mantissa = digit { digit } [ "." digit { digit } ] | "." digit { digit }
 ```
 
 One CSS number token: no unit, no percent sign, no comma, no expression.
-C++: `double`. A property's declared range is not checked when the
-document is read.
+C++: `double`. A value outside the property's declared range, where its
+descriptor declares one, is E807 (`outside <minimum> to <maximum>`). A bound
+the range takes from another property (a track bar's `minimum` and
+`maximum`) is that property's written value, or its default; a side with no
+bound prints its numeric limit (`1.7976931348623157e+308`). A bound value is
+not checked.
 
 | Valid | |
 |---|---|
 | `<numeric-up-down id="a" value="2.5"/>` | |
 | `<numeric-up-down id="a" maximum="1e3"/>` | |
 | `<numeric-up-down id="a" increment=".25"/>` | |
-| `<numeric-up-down id="a" value="-4"/>` | |
+| `<numeric-up-down id="a" minimum="-10" value="-4"/>` | |
 
 | Refused | Diagnostic |
 |---|---|
@@ -381,9 +385,10 @@ right", .value = 9`.
 (`no_wrap` is `no-wrap`). The control schema page
 ([schema.md](../controls/generated/schema.md)) gives property names only.
 
-**Whether an enumeration is flags** is published by neither schema. It is
-the `flags` member of the property's enumeration in C++, the third value
-of its `PropertyEnumerationSpec` (`{"anchor_styles", ..., true}` in
+**Whether an enumeration is flags** is the property's `flags` in the
+`--schema` output; in C++ it is the `flags` member of the property's
+enumeration, the third value of its `PropertyEnumerationSpec`
+(`{"anchor_styles", ..., true}` in
 {src}`src/core/control/control/control.cpp`). In the stock schema exactly
 one enumeration is flags: `anchor`. Every other refuses a second word.
 
@@ -544,19 +549,39 @@ A refusal inside a collection points at the item's first character, or at
 the value's first character when XML rewrote the value. E815's detail is
 the escape as written.
 
-## Images, objects and other collections
+## Image
+
+```text
+image = resource-name           (* a stable-id-shaped name: "logo", "toolbar.save" *)
+```
+
+An `image` property names an image resource of the application
+(`ApplicationResources`), resolved when the object is made. C++: the
+`gui_forms::ImageId` of that resource. A name no resource holds is E811 at
+a run-time load, and a throw from `initialize_component`.
+
+| Valid | |
+|---|---|
+| `<picture-box id="a" image="logo"/>` | |
+| `<picture-box id="a" image="toolbar.save"/>` | |
+
+| Refused | Diagnostic |
+|---|---|
+| `image="Logo.png"` | `3:30: error: E807 form_value_invalid: a image: an image is named by its resource name: segments of lowercase letters, digits and dashes joined by '.'` |
+
+## Objects and other collections
 
 ```text
 (* no form *)
 ```
 
-An `image` property, an `object` property, and a collection whose default
-is not a collection of text cannot be written in a document: E999, detail
-`a value of this kind`. No stock collection is of that last sort.
+An `object` property and a collection whose default is not a collection of
+text are not written as attributes: E999, detail `a value of this kind`. A
+`command` is bound ([below](#command)). No stock collection is of that last
+sort.
 
 | Refused | Diagnostic |
 |---|---|
-| `<picture-box id="a" image="logo"/>` | `3:30: error: E999 not_yet_built: a image: a value of this kind` |
 | `<button id="a" command="save"/>` | `3:27: error: E999 not_yet_built: a command: a value of this kind` |
 
 ## Command
@@ -569,7 +594,9 @@ A type that takes a Command lists a `command` property of kind object. It
 is only bound, by its source alone, to a `gui_forms::Command` member of the
 owner ([bind](form-language.md#bind)); an attribute is E999, above. The
 stock types that take one are `button`, `button-base`, `check-box`,
-`drop-down-button`, `link-label`, `radio-button` and `toggle-switch`.
+`drop-down-button`, `link-label`, `radio-button` and `toggle-switch`. A
+composite's `kind="command"` property declared `bindable="one-way"` is bound
+the same way (`<bind property="action-command" to="manage"/>`).
 
 | Valid | |
 |---|---|
@@ -584,8 +611,8 @@ value**, a value the control shows as its content rather than as its look.
 The rule is the property descriptor's `content_value` flag
 ({src}`include/gui_forms/binding/value/binding_value.hpp`), set in the
 property's table spec (`.content_value = true`) and in its property family
-file under {src}`tools/property_families/`. The `--schema` JSON does not
-carry it.
+file under {src}`tools/property_families/`. The `--schema` JSON carries it
+as each property's `content_value`.
 
 The content values:
 
@@ -620,8 +647,9 @@ The form compiler refuses `default="yes"` on a `.control` boolean,
 `.settings` bool, `#36c` on a `.settings` color and `+2` on its integer, and
 admits `1e3` and `.5` for a `.settings` number. The fixture column is read
 from {src}`src/core/form_language/form_fixture/form_fixture.cpp` and
-{src}`src/core/binding/value/binding_value.cpp`; a fixture is checked only
-when a mockup loads it. The `.control` language, including which property
+{src}`src/core/binding/value/binding_value.cpp`; a fixture is checked when
+a mockup loads it and by `gui_forms_form_compiler <form> --fixture <file>
+--check` ([Mockups](mockups.md)). The `.control` language, including which property
 names may hold a color, is the [control language reference](control-language.md);
 settings are [Settings schemas](settings-schema.md), and fixtures
 [Mockups](mockups.md).

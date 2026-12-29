@@ -90,7 +90,7 @@ tool-strip > button.toolbar-key::part(face) {
 button:state(danger)::part(label) { color: role(key-ink foreground); }
 
 /* 4. A primitive whose parameter follows the pointer. */
-check-box::part(indicator) {
+button.toolbar-key::part(face) {
   primitive: bulge;
   amplitude: clamp(0, var(--pointer-x) / 16px, 1);
 }

@@ -159,8 +159,7 @@ An empty file, or one holding only white space, is an empty fixture.
   children, is E802: under the root, in `records`, in `tree` and in `item`
   (an element inside an `item` that is not an `item` is skipped with its
   content and reported).
-- A `value` and a `row` do not read their children: an element inside one is
-  neither reported nor used.
+- A `value` and a `row` hold nothing: an element inside one is E802.
 - No element holds text (E821).
 
 ### Names and IDs
@@ -264,13 +263,23 @@ form compiler refuses (E816):
 - A handler written on a `form` root is never observed: the `form` element
   makes no object of its own.
 
+### Checking a fixture at build time
+
+```text
+gui_forms_form_compiler <document.form> --fixture <document.fixture> --check
+```
+
+reads the fixture against the form's model, as a mockup load does, and
+reports its refusals (E80x, E815, E819) in the form compiler's format; it
+writes nothing.
+
 ### Refusals
 
 | Code | Refused |
 |---|---|
 | E821 | XML outside the reader's subset, a missing or wrong `xmlns`, or text inside an element |
 | E801 | a root other than `fixture` |
-| E802 | an element the format does not have where it reads children |
+| E802 | an element the format does not have where it reads children; an element inside a `value` or a `row` |
 | E804 | an attribute the element does not have, an attribute on the root other than `xmlns` |
 | E803 | a source's name used twice, a row's `id` used twice in its record set, an item's `id` used twice in the fixture |
 | E807 | a missing attribute, a name that is not an identifier, a column the format does not have, a value its column cannot take, more values than columns, an unclosed quote, an `expanded` other than `true` or `false` |

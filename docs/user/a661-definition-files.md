@@ -96,7 +96,7 @@ Every other property is kept as written; the translation reads it
 | flag (`Enable`, `Visible`, `LegendRemoved`) | `A661_TRUE`, `A661_FALSE` | `true`, `1`, `TRUE` |
 | selection state (`CheckButtonState`, `InnerState`) | `A661_SELECTED`, `A661_UNSELECTED` | `A661_TRUE` |
 | alignment (`Alignment`, where translated) | `A661_LEFT`, `A661_CENTER`, `A661_RIGHT` | any other: `unsupported_value` |
-| slider orientation (`Orientation`) | `A661_LEFT_TO_RIGHT`, `A661_RIGHT_TO_LEFT` | a vertical orientation: `unsupported_value` |
+| slider orientation (`Orientation`) | `A661_LEFT_TO_RIGHT`, `A661_RIGHT_TO_LEFT`, `A661_BOTTOM_TO_TOP`, `A661_TOP_TO_BOTTOM` | any other: `invalid_value` |
 
 ### Refusal codes
 
@@ -116,7 +116,7 @@ Every other property is kept as written; the translation reads it
 | `child_not_admitted` | reader | a child widget inside a type that holds none |
 | `unsupported_widget_type` | translation | a type whose status is not translated |
 | `unsupported_property` | translation | a property, or an array property, the type does not take; a `prop` for an array property or an `arrayprop` for a scalar one |
-| `unsupported_value` | translation | a value the form cannot express: a rotated label, a vertical slider, a shown legend, an alignment other than left, center or right |
+| `unsupported_value` | translation | a value the form cannot express: a shown legend, an alignment other than left, center or right |
 
 ### A complete DF
 
@@ -279,8 +279,8 @@ entry validation).
 
 The translation writes nothing for a definition with refusals, a widget
 type that is not translated, a property its type does not have, or a value
-the form cannot express (a rotated label, a vertical slider, a numeric
-edit box with its legend shown). Every refusal is reported together.
+the form cannot express (a numeric edit box with its legend shown, an
+alignment other than left, center or right). Every refusal is reported together.
 
 ### What each translated type admits
 
@@ -312,12 +312,12 @@ a form property and are not parameters.
 |---|---|---|---|
 | `A661_PANEL` | `panel` | `WidgetIdent`, `Enable`, `Visible`, `PosX`, `PosY`, `SizeX`, `SizeY`, `StyleSet` | |
 | `A661_BASIC_CONTAINER` | `panel` | `WidgetIdent`, `Enable`, `Visible`, `PosX`, `PosY`; no size: it extends to its parent's far edges | |
-| `A661_LABEL` | `label`, `auto-size="false"` | `WidgetIdent`, `Visible`, `PosX`, `PosY`, `SizeX`, `SizeY`, `StyleSet`, `LabelString`; `Alignment` → `alignment` (`start`, `center`, `end`); `RotationAngle` only as a decimal equal to 0; recorded: `Anonymous`, `MaxStringLength`, `MotionAllowed`, `Font`, `ColorIndex` | |
+| `A661_LABEL` | `label`, `auto-size="false"` | `WidgetIdent`, `Visible`, `PosX`, `PosY`, `SizeX`, `SizeY`, `StyleSet`, `LabelString`; `Alignment` → `alignment` (`start`, `center`, `end`); `RotationAngle` → `rotation` (degrees, the text turned about the box's center; the box and the layout are unchanged, and the painted outsets grow to the turned text); recorded: `Anonymous`, `MaxStringLength`, `MotionAllowed`, `Font`, `ColorIndex` | |
 | `A661_PUSH_BUTTON` | `button`, `auto-size="false"` | the shared set, `LabelString`; `Alignment` → `text-alignment` (`middle-left`, `middle-center`, `middle-right`); recorded: `MaxStringLength`, `AutomaticFocusMotion`, `EntryValidation` | `A661_EVT_SELECTION` |
 | `A661_PICTURE_PUSH_BUTTON` | `button`, `auto-size="false"` | as `A661_PUSH_BUTTON`; recorded also: `PictureReference`, `PicturePosition` | `A661_EVT_SELECTION` |
 | `A661_CHECK_BUTTON` | `check-box`, `auto-size="false"` | the shared set, `LabelString`; `CheckButtonState` → `checked`; `Alignment` → `text-alignment`; recorded: `MaxStringLength`, `AutomaticFocusMotion`, `PicturePosition`, `EntryValidation` | `A661_EVT_STATE_CHANGE` |
 | `A661_TOGGLE_BUTTON` | `check-box`, `auto-size="false"` | the shared set; `String` → `text`; `InnerState` → `checked`; `Alignment` → `text-alignment`; recorded: `MaxStringLength`, `AlternateFlag`, `AutomaticFocusMotion`, `AlternateString`, `EntryValidation` | `A661_EVT_STATE_CHANGE` |
-| `A661_SLIDER` | `track-bar` | the shared set; `MinValue` → `minimum`, `MaxValue` → `maximum`, `Value` → `value`, `MajorTickInterval` → `tick-frequency`; `Orientation` `A661_RIGHT_TO_LEFT` → `right-to-left="yes"`; recorded: `ShowMajorLabels`, `Alignment`, `AutomaticFocusMotion`, `LsbMultiple`, `MinorTickMultiple`, `MajorTickReference`, `EntryValidation` | `A661_EVT_VALUE_CHANGE` |
+| `A661_SLIDER` | `track-bar` | the shared set; `MinValue` → `minimum`, `MaxValue` → `maximum`, `Value` → `value`, `MajorTickInterval` → `tick-frequency`; `Orientation` `A661_RIGHT_TO_LEFT` → `right-to-left="yes"`, `A661_BOTTOM_TO_TOP` → `orientation="vertical"` (a range control's), `A661_TOP_TO_BOTTOM` → `orientation="vertical" reversed="true"` (`reversed` is the track bar's); recorded: `ShowMajorLabels`, `Alignment`, `AutomaticFocusMotion`, `LsbMultiple`, `MinorTickMultiple`, `MajorTickReference`, `EntryValidation` | `A661_EVT_VALUE_CHANGE` |
 | `A661_COMBO_BOX` | `combo-box` | the shared set; `EntryList` (an `arrayprop`) → `items`; `SelectedEntry` → `selected-index`, less `first_entry_index` (−1 below it); recorded: `SelectingAreaWidth`, `SelectingAreaHeight`, `MaxNumberOfEntries`, `NumberOfEntries`, `MaxStringLength`, `OpeningEntry`, `Alignment`, `OpeningMode`, `AutomaticFocusMotion`, `EntryValidation` | `A661_EVT_SEL_ENTRY_CHANGE` |
 | `A661_EDIT_BOX_TEXT` | `text-box` | the shared set, `LabelString`; recorded: `StartCursorPos`, `MaxStringLength`, `AutomaticFocusMotion`, `ReportAllChanges`, `Alignment`, `EntryValidation` | the four edit box events |
 | `A661_EDIT_BOX_NUMERIC` | `numeric-up-down` | the shared set; `MinValue` → `minimum`, `MaxValue` → `maximum`, `Value` → `value`, `TicsFine` → `increment`; `Alignment` → `text-alignment` (`start`, `center`, `end`); `LegendRemoved` only as `A661_TRUE`; recorded: `TicsCoarse`, `LegendAreaSizeX`, `StartCursorPosByte`, `MaxFormatStringLength`, `MaxLegendStringLength`, `LegendPosition`, `AutomaticFocusMotion`, `ReportAllChanges`, `NumericKeyFlag`, `CyclicFlag`, `FormatString`, `LegendString`, `EntryValidation` | the four edit box events |
@@ -343,7 +343,7 @@ default with 0 meaning no entry, which is how the sample DFs write them.
 | Option | Value | The form |
 |---|---|---|
 | `layout` | `TranslationLayout::placed` (default) | each widget at its DF position and size, in absolute bounds: the DF's display reproduced; text that grows with the text scale is clipped by the DF's sizes |
-| `layout` | `TranslationLayout::flow` | the layers as flex columns and the containers as wrapping flex rows, in document order; a widget with a natural size (text, list, slider) takes it and follows the text scale; a picture or active area keeps its DF size. Positions are still checked |
+| `layout` | `TranslationLayout::flow` | the layers as flex columns and the containers as wrapping flex rows, in document order; a widget with a natural size (text, list, slider) takes it and follows the text scale; a picture or active area keeps its DF size, scaled by `pixels_per_unit` as the placed layout's bounds are, as its item style's `width` and `height`. Positions are still checked |
 | `root` | `TranslationRoot::form` (default) | a `form`, for `load_form_document_window` or the form compiler's window class |
 | `root` | `TranslationRoot::control` | the display panel alone (`a661.ua<A>.display`), for `load_form_document_controls`, to mount in a page or window the program already has |
 

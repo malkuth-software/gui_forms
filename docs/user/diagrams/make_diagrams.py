@@ -3149,7 +3149,7 @@ def language_pipeline():
     y = b1 + 46
     y = s.begin_band(y, 'THE BUILD CHECKS', col=INK, at_bottom=True)
     chk = [s.node(L + 12 + i * (w3 + 12), y, w3, t, sub, col, None) for i, (t, sub, col) in enumerate([
-        ('form compiler', ['grammar, names, values, bindings: E801 to E830, E999', 'writes <stem>_form.hpp'], ACC),
+        ('form compiler', ['grammar, names, values, bindings, layout declarations: E801 to E831, E999', 'writes <stem>_form.hpp'], ACC),
         ('form compiler --control', ['declarations, expressions, cross-checks: E900 to E925, W950', 'writes the composite class'], PUR),
         ('theme check', ['lexical, structure, selectors, values: E101 to E701, E999, W codes', 'compiles or bakes the package'], GRN)])]
     for d, c, col in zip(docs, chk, (ACC, PUR, GRN)):
@@ -3158,8 +3158,8 @@ def language_pipeline():
     y = b2 + 46
     y = s.begin_band(y, 'WHEN THE CONTROL IS MADE', col=INK, at_bottom=True)
     run = s.node(L + 12, y, R - L - 24, 'initialize_component, or the generated window\'s constructor',
-                 ['makes each object, sets its properties in document order, reads style and item-style (refused: E811), '
-                  'binds the sources (refused: E819)'], ACC)
+                 ['makes each object, sets its properties in document order, resolves images (refused: E811), '
+                  'binds the sources and converters (refused: E819)'], ACC)
     s.writes([(chk[0].r - 24, chk[0].b), (chk[0].r - 24, run.y)], ACC)
     s.writes([(chk[1].r - 24, chk[1].b), (chk[1].r - 24, run.y)], PUR)
     b3 = s.end_band(run.b + 12)
