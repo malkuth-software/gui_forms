@@ -787,8 +787,18 @@ public:
         if (scalars.size() != 2U) {
             return false;
         }
-        const bool composed = composes(face, scalars);
-        return composed;
+        // An application face STXlib refuses here is quarantined
+        // (require_face) and covers nothing; a bundled face's refusal is the
+        // engine's and propagates.
+        try {
+            const bool composed = composes(face, scalars);
+            return composed;
+        } catch (const std::runtime_error&) {
+            if (!app_font_family_number(family_of(face))) {
+                throw;
+            }
+            return false;
+        }
     }
 
     // Whether shaping the two scalars in `face` gives no missing glyph (STXlib composes a
@@ -803,7 +813,7 @@ public:
         stxlib::glyphs::TextRun run{};
         run.characters = stxlib::View<std::uint32_t>(coverage_scratch.characters.data(), coverage_scratch.characters.size());
         const stxlib::OperationStatus shaped = face.shaper.shape(run, coverage_scratch.glyphs);
-        require_stxlib(shaped, "STXlib refused a coverage shaping");
+        require_face(face, shaped, "STXlib refused a coverage shaping");
         for (const stxlib::glyphs::ShapedGlyph& glyph : coverage_scratch.glyphs) {
             if (glyph.glyph == 0U) {
                 return false;
@@ -812,13 +822,29 @@ public:
         return true;
     }
 
-    // Opens the face's shaper if it is not open. Throws as require_stxlib does.
+    // STXlib's answer for `face`, the one place a face's failure is decided:
+    // a refusal of an application family's face (not an allocation failure,
+    // which is the call's) quarantines the family here, so no later shaping,
+    // bounded or not, meets it again; then it throws as require_stxlib does.
+    static void require_face(const Face& face, const stxlib::OperationStatus& status, const char* const what) {
+        if (!status.succeeded()) {
+            const stxlib::ErrorRecord* const record = status.error();
+            const bool out_of_memory = record != nullptr && (*record).kind() == stxlib::ErrorKind::out_of_memory;
+            const FontFamilyId family = family_of(face);
+            if (!out_of_memory && app_font_family_number(family)) {
+                quarantine_app_font_family(family, AppFontQuarantine::shaping_failed);
+            }
+        }
+        require_stxlib(status, what);
+    }
+
+    // Opens the face's shaper if it is not open. Throws as require_face does.
     void open_shaper(Face& face) {
         if (face.shaper_open) {
             return;
         }
         const stxlib::OperationStatus opened = face.shaper.open((*face.typeface.typeface).typeface());
-        require_stxlib(opened, "STXlib refused a face's shaper");
+        require_face(face, opened, "STXlib refused a face's shaper");
         face.shaper_open = true;
     }
 
@@ -1083,7 +1109,7 @@ public:
         }
 #endif
         const stxlib::OperationStatus shaped = face.shaper.shape(run_text, scratch.glyphs);
-        require_stxlib(shaped, "STXlib shaping failed");
+        require_face(face, shaped, "STXlib shaping failed");
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
         if (take_failure(TextLayoutFailure::after_shape)) { throw std::bad_alloc(); }
         shape_timer.stop();
@@ -1873,6 +1899,9 @@ TextExtent TextShapeEngine::shape_in_workspace(const std::string_view utf8, cons
             workspace.forget_shaping();
             return refused_extent();
         } catch (...) {
+            // An application face STXlib refused is quarantined where it was
+            // refused (require_face), so the caller's next shaping of the
+            // text goes without it.
             workspace.forget_shaping();
             throw;
         }
