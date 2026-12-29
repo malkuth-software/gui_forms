@@ -52,7 +52,8 @@ public:
     // ic: dispatch_sequence, then dispatch_order, then the state refusal, then dispatch_lifecycle, then dispatch_size,
     // ic: then dispatch_scale. Fails wrong_thread (off the thread that constructed the session
     // ic: (HostDispatchError::wrong_thread)), unchanged; invalid_payload (a payload its own rules refuse: invalid UTF-8
-    // ic: text, input settings out of range, a stale compositor report), unchanged.
+    // ic: text, input settings out of range, a stale compositor report), unchanged; memory_refused (the delivery's
+    // ic: memory was refused: the event is dropped and the window's caches yield), unchanged.
     [[nodiscard]] HostDispatchResult dispatch(HostEvent event);
     // A model's input (notes:planning/studies/MCP_AUTOMATION_STUDY.md,
     // section 8.1): the automation core builds a pointer, key, text, hover
@@ -90,8 +91,13 @@ private:
     // modal and user input suppression), then delivery; shared by dispatch
     // and dispatch_model_input.
     HostDispatchResult admit(HostEvent& event, InputOrigin origin);
-    // Delivers an accepted event; dispatch calls it through the fail-fast
-    // boundary.
+    // admit, with a refusal recovered in place: a std::bad_alloc from the
+    // checks or the delivery (noted by the refusing gate, or thrown before
+    // it) drops the event, yields the window's caches and answers
+    // HostDispatchError::memory_refused.
+    HostDispatchResult admit_refusing(HostEvent& event, InputOrigin origin);
+    // Delivers an accepted event; dispatch calls it through the refusing
+    // fail-fast boundary (call_refusing_fast).
     void deliver(HostEvent& event, HostDispatchResult& result);
     void observe_pointer_capture(const PointerCaptureChange& change);
     void observe_modal_transition(const HostModalTransition& transition);

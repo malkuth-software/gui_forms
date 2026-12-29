@@ -27,6 +27,7 @@
 #include <exception>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 
 namespace gui_forms::detail {
 namespace {
@@ -420,7 +421,20 @@ stxlib::Operation operation_of(const GateSite site) noexcept {
     return operation;
 }
 
+// A refusal a refusing gate took on this thread and its turn has not yet
+// taken (note_memory_refused, take_memory_refused).
+thread_local bool memory_refused_on_thread = false;
+
 } // namespace
+
+void note_memory_refused() noexcept {
+    memory_refused_on_thread = true;
+}
+
+bool take_memory_refused() noexcept {
+    const bool noted = std::exchange(memory_refused_on_thread, false);
+    return noted;
+}
 
 void fail_fast_at_gate(const GateSite site) noexcept {
     // Named first, in one raw write, before the record or the reporter can

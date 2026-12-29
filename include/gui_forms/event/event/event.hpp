@@ -259,8 +259,9 @@ private:
         [[nodiscard]] bool connected() const noexcept override { return connected_; }
 
         // The handler is application code, called behind the fail-fast
-        // gate (gui_forms/detail/fail_fast_gate.hpp): an exception leaving it
-        // is reported and ends the process (site "event.handler"; a
+        // gate (gui_forms/detail/fail_fast_gate.hpp): a refusal leaving it is
+        // noted for the turn (call_object_refusing); any other exception is
+        // reported and ends the process (site "event.handler"; a
         // delegate's own thunk gates at "delegate.callback"), unless
         // `delivered` is set (emit_delivering), where a std::exception is
         // kept for the emitter. The gate allocates nothing.
@@ -283,7 +284,7 @@ private:
                 return;
             }
             if (delivered == nullptr) {
-                detail::call_object_failing_fast("event.handler", *local_callback, arguments...);
+                detail::call_object_refusing("event.handler", *local_callback, arguments...);
             } else {
                 detail::call_object_delivering("event.handler", *local_callback, *delivered, arguments...);
             }
@@ -349,7 +350,7 @@ private:
         // callable.
         void invoke(std::exception_ptr* const delivered, Arguments&... arguments) noexcept override {
             if (delivered == nullptr) {
-                detail::call_object_failing_fast("event.handler", *this, arguments...);
+                detail::call_object_refusing("event.handler", *this, arguments...);
             } else {
                 detail::call_object_delivering("event.handler", *this, *delivered, arguments...);
             }

@@ -36,6 +36,9 @@ patterns = [
     '\bfail_fast\s*\(',
     '\bcall_failing_fast\b',
     '\bcall_object_failing_fast\b',
+    '\bcall_refusing_fast\b',
+    '\bcall_object_refusing\b',
+    '\bnote_memory_refused\s*\(',
     '\bfail_fast_at_gate\s*\(',
     '\bstd::terminate\s*\(',
     '\babort\s*\(',
@@ -70,8 +73,9 @@ kind = "program_entry"
 #
 # Every function in these files is a gate edge except the gates' targets:
 # the call operators of FailingFastFunction, FailingFastMember,
-# FailingFastEmission, DeliveringCall and RelayingCall, which only forward
-# the call. A gate calls its target inside invoke_callback_classified, so
+# FailingFastEmission, DeliveringCall, RelayingCall and RefusingCall, which
+# only forward the call (RefusingCall notes a std::bad_alloc for the turn,
+# note_memory_refused: a refusal recovers in place, owner 2026-12-29). A gate calls its target inside invoke_callback_classified, so
 # what the target throws flows to that catch and stays modelled: the target
 # is not an edge, and its exceptions are not "leaving" anything.
 # DeliveringCall and RelayingCall keep a std::exception for the caller's
@@ -90,7 +94,7 @@ kind = "gate"
 # the function passing it.
 [[boundary]]
 path = "src/core/failure/fail_fast.hpp"
-function = "call_failing_fast"
+function = "call_(failing|refusing)_fast"
 kind = "gate"
 
 # The public header's gates take a callable object (a named function
@@ -102,7 +106,7 @@ kind = "gate"
 # operator handed to one is made behind that handler (H facts).
 [[boundary]]
 path = "include/gui_forms/detail/fail_fast_gate.hpp"
-function = "call_object_(failing_fast|delivering|relaying)"
+function = "call_object_(failing_fast|delivering|relaying|refusing)"
 kind = "gate"
 
 [[edge]]

@@ -3,6 +3,7 @@
 
 #include "gui_forms/window.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "../../surface_root/access/surface_frame_access.hpp"
 #include "../../surface_root/access/surface_host_access.hpp"
 #include "../../surface_root/access/surface_lifetime_access.hpp"
 #include "../../surface_root/access/surface_application_access.hpp"
@@ -17,6 +18,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 #include <sstream>
 #include <stxlib/casts.hpp>
 #include <stxlib/threads.hpp>
@@ -618,7 +620,7 @@ HostDispatchResult HostSession::dispatch(HostEvent event) {
         gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
-    result = admit(event, InputOrigin::user);
+    result = admit_refusing(event, InputOrigin::user);
     return result;
 }
 
@@ -746,7 +748,40 @@ HostDispatchResult HostSession::dispatch_model_input(HostEventPayload payload, s
         gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
-    result = admit(event, InputOrigin::model);
+    result = admit_refusing(event, InputOrigin::model);
+    return result;
+}
+
+HostDispatchResult HostSession::admit_refusing(HostEvent& event, const InputOrigin origin) {
+    // A refusal noted before this delivery is not this event's: it is kept
+    // for the turn that noted it.
+    const bool noted_before = detail::take_memory_refused();
+    HostDispatchResult result;
+    bool refused = false;
+    try {
+        result = admit(event, origin);
+    } catch (const std::bad_alloc&) {
+        refused = true;
+    }
+    refused = detail::take_memory_refused() || refused;
+    if (noted_before) {
+        detail::note_memory_refused();
+    }
+    if (refused) {
+        // A delivery whose memory is refused is dropped, not the run (owner,
+        // 2026-12-29): the window's caches give back what they hold, and it
+        // draws again at its next change. The host learns it from the error
+        // (the window manager drops the frame and retries a geometry record).
+        Window* const window = window_.get();
+        if (window != nullptr) {
+            SurfaceRoot& root = *window;
+            detail::SurfaceFrameAccess::yield_caches_to_pressure(root);
+        }
+        result = HostDispatchResult{};
+        // A refused close request keeps the window.
+        result.close_allowed = false;
+        result.error = HostDispatchError::memory_refused;
+    }
     return result;
 }
 
@@ -885,8 +920,9 @@ HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
     // portable host seam is where they meet the host's native callback, so
     // the delivery goes through the fail-fast boundary: an application
     // exception ends the process with a report and never unwinds into
-    // AppKit, Win32, X11 or Wayland frames.
-    gui_forms::detail::call_failing_fast("host_session.dispatch", &HostSession::deliver, *this, event, result);
+    // AppKit, Win32, X11 or Wayland frames. A refusal is not such an
+    // exception: the refusing gate notes it, and admit_refusing recovers.
+    gui_forms::detail::call_refusing_fast("host_session.dispatch", &HostSession::deliver, *this, event, result);
     return result;
 }
 

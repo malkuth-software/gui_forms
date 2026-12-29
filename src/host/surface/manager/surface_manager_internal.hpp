@@ -656,8 +656,9 @@ public:
     [[nodiscard]] bool surface_free() const noexcept { return !present_pending_ && !surface_inactive_; }
 private:
     void handle(SurfaceInputRecord& record);
-    // handle, a refusal handled (degrade on refusal): geometry tried again
-    // and owed, input dropped with the frame.
+    // handle, a refusal handled (degrade on refusal), thrown or noted by a
+    // refusing gate (a refused delivery): geometry tried again and owed,
+    // input dropped with the frame.
     void handle_refusing(SurfaceInputRecord& record);
     void handle_pointer(const SurfaceInputRecord& record);
     void handle_frame_press(const SurfaceInputRecord& record, const SurfaceDeskHit& hit);

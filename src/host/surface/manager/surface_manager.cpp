@@ -709,6 +709,12 @@ NativeWindow::~NativeWindow() {
 HostDispatchResult NativeWindow::dispatch(HostEventPayload payload) {
     ++sequence;
     const HostDispatchResult result = (*session).dispatch({sequence, now_ns(), std::move(payload)});
+    // The session recovered a refused delivery in place (the event dropped,
+    // the window's caches yielded); the turn that made the dispatch drops
+    // the frame and retries a geometry record (refused_while).
+    if (result.error == HostDispatchError::memory_refused) {
+        gui_forms::detail::note_memory_refused();
+    }
     return result;
 }
 
@@ -1237,30 +1243,76 @@ void NativeWindow::compose_overlay(DamageRegion& screen, double slack) {
     overlay_composed = true;
 }
 
+namespace {
+
+// The text a refusal is said with (Runtime::drop_refused_frames).
+constexpr const char refusal_text[] = "std::bad_alloc";
+
+// Whether a call's memory was refused, once it returned: `thrown` (a
+// std::bad_alloc reached the caller), or a refusal a refusing gate under it
+// noted (gui_forms::detail::note_memory_refused: an event's handler, the
+// host session's delivery). A refusal noted before the call (noted_before)
+// is not the call's: it is kept for the turn that noted it.
+bool settle_refusal(const bool noted_before, const bool thrown) noexcept {
+    const bool refused = gui_forms::detail::take_memory_refused() || thrown;
+    if (noted_before) {
+        gui_forms::detail::note_memory_refused();
+    }
+    return refused;
+}
+
+// Calls `(owner.*work)(arguments...)` and answers whether its memory was
+// refused (settle_refusal).
+template <typename Owner, typename... Parameters, typename... Arguments>
+bool refused_while(Owner& owner, void (Owner::*work)(Parameters...), Arguments&... arguments) {
+    const bool noted_before = gui_forms::detail::take_memory_refused();
+    bool thrown = false;
+    try {
+        (owner.*work)(arguments...);
+    } catch (const std::bad_alloc&) {
+        thrown = true;
+    }
+    const bool refused = settle_refusal(noted_before, thrown);
+    return refused;
+}
+
+// As refused_while for a member, for a function.
+template <typename... Parameters, typename... Arguments>
+bool refused_while(void (*work)(Parameters...), Arguments&... arguments) {
+    const bool noted_before = gui_forms::detail::take_memory_refused();
+    bool thrown = false;
+    try {
+        work(arguments...);
+    } catch (const std::bad_alloc&) {
+        thrown = true;
+    }
+    const bool refused = settle_refusal(noted_before, thrown);
+    return refused;
+}
+
+} // namespace
+
 // Every part of a window's turn may have its memory refused (the posted
-// work, a layout, a bake's framebuffer, the raster's resize, the draw): a
-// refused update first takes what the caches give back
-// (Runtime::yield_caches_to_pressure) and is made again once, the whole
-// window owed; refused again, its frame is dropped, not the run (degrade on
-// refusal), and the window draws again at the next change.
+// work, a layout, a bake's framebuffer, the raster's resize, the draw, a
+// handler the posted work calls): a refused update first takes what the
+// caches give back (Runtime::yield_caches_to_pressure) and is made again
+// once, the whole window owed; refused again, its frame is dropped, not the
+// run (degrade on refusal), and the window draws again at the next change.
 void NativeWindow::update() {
     if (closed) {
         return;
     }
-    try {
-        update_frame();
-    } catch (const std::bad_alloc&) {
-        runtime.yield_caches_to_pressure();
+    if (!refused_while(*this, &NativeWindow::update_frame)) {
+        return;
+    }
+    runtime.yield_caches_to_pressure();
+    drop_refused_frame();
+    if (closed) {
+        return;
+    }
+    if (refused_while(*this, &NativeWindow::update_frame)) {
         drop_refused_frame();
-        if (closed) {
-            return;
-        }
-        try {
-            update_frame();
-        } catch (const std::bad_alloc& error) {
-            drop_refused_frame();
-            runtime.drop_refused_frames(error.what());
-        }
+        runtime.drop_refused_frames(refusal_text);
     }
 }
 
@@ -1967,10 +2019,11 @@ void Runtime::show_cursor(CursorKind cursor) {
 }
 
 void Runtime::damage_surface() noexcept {
-    // Growing the damage list can only run out of memory: a defect, stopped
-    // at the gate.
+    // Growing the damage list can only run out of memory: a refusal, noted
+    // for the turn (which drops the frames and draws the whole surface
+    // again); anything else is a defect, stopped at the gate.
     const Rect whole{0.0, 0.0, extent.width, extent.height};
-    gui_forms::detail::call_failing_fast("surface.damage_surface", &DamageRegion::add, surface_damage_, whole);
+    gui_forms::detail::call_refusing_fast("surface.damage_surface", &DamageRegion::add, surface_damage_, whole);
     scene_request_.request();
 }
 
@@ -2137,7 +2190,8 @@ void Runtime::step() {
         records_.pop_front();
         gui_forms::detail::call_failing_fast("surface.input_record", &Runtime::handle_refusing, *this, record);
     }
-    gui_forms::detail::call_failing_fast("surface.touch_hold", &Runtime::service_touch_holds, *this);
+    // A touch hold's work may have its memory refused: noted for the turn.
+    gui_forms::detail::call_refusing_fast("surface.touch_hold", &Runtime::service_touch_holds, *this);
     advance_capsule();
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
     const FrameTime now = FrameClock::now();
@@ -3025,7 +3079,9 @@ SurfaceDeskHit Runtime::pointer_target(Point point) const noexcept {
     return hit;
 }
 
-// A record whose memory is refused (std::bad_alloc) never ends the run: the
+// A record whose memory is refused never ends the run, whether the refusal
+// is thrown here (std::bad_alloc) or the session's delivery was refused
+// (HostDispatchError::memory_refused, noted by NativeWindow::dispatch): the
 // caches give back what they hold and a geometry record (a resize, a
 // region's area, the safe insets), which is made the same however often it
 // is applied, is handled once more; refused again it is owed to the next
@@ -3035,26 +3091,24 @@ SurfaceDeskHit Runtime::pointer_target(Point point) const noexcept {
 void Runtime::handle_refusing(SurfaceInputRecord& record) {
     const bool geometry = record.kind == SurfaceInputKind::resize || record.kind == SurfaceInputKind::region ||
                           record.kind == SurfaceInputKind::safe_insets;
-    try {
-        handle(record);
-    } catch (const std::bad_alloc& refused) {
-        yield_caches_to_pressure();
-        if (!geometry) {
-            drop_refused_frames(refused.what());
-            return;
-        }
-        try {
-            handle(record);
-        } catch (const std::bad_alloc& error) {
-            try {
-                owed_records_.push_back(std::move(record));
-            } catch (const std::bad_alloc&) {
-                // Not even the record's place: a later one of its kind
-                // carries the geometry again.
-            }
-            drop_refused_frames(error.what());
-        }
+    if (!refused_while(*this, &Runtime::handle, record)) {
+        return;
     }
+    yield_caches_to_pressure();
+    if (!geometry) {
+        drop_refused_frames(refusal_text);
+        return;
+    }
+    if (!refused_while(*this, &Runtime::handle, record)) {
+        return;
+    }
+    try {
+        owed_records_.push_back(std::move(record));
+    } catch (const std::bad_alloc&) {
+        // Not even the record's place: a later one of its kind carries the
+        // geometry again.
+    }
+    drop_refused_frames(refusal_text);
 }
 
 void Runtime::handle(SurfaceInputRecord& record) {
@@ -3916,17 +3970,21 @@ std::int32_t begin_surface_run(SurfaceTurnRun& run, SurfaceHost& host, std::vect
     return 0;
 }
 
-// One turn of the run. A refusal (std::bad_alloc) that reaches the turn from
-// any path the windows and step do not handle themselves never ends the
-// run: the caches give back, the frames are dropped, and the windows draw
-// again at the next change. Every other exception ends the run as before.
+// A turn's work: the step, then the closed windows reclaimed.
+void step_and_reclaim(Runtime& runtime) {
+    runtime.step();
+    runtime.reclaim();
+}
+
+// One turn of the run. A refusal that reaches the turn from any path the
+// windows and step do not handle themselves (a std::bad_alloc thrown to
+// here, or one a refusing gate noted) never ends the run: the caches give
+// back, the frames are dropped, and the windows draw again at the next
+// change. Every other exception ends the run (owner, 2026-12-29).
 void step_refusing(Runtime& runtime) {
-    try {
-        runtime.step();
-        runtime.reclaim();
-    } catch (const std::bad_alloc& error) {
+    if (refused_while(&step_and_reclaim, runtime)) {
         runtime.yield_caches_to_pressure();
-        runtime.drop_refused_frames(error.what());
+        runtime.drop_refused_frames(refusal_text);
     }
 }
 

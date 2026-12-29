@@ -11,8 +11,9 @@ the caller's lifetime token and returns whether the caller survived.
 Findings, over src/ and include/ with comments and literals masked:
 - raw: a raw invocation of application code outside the primitive:
   `.emit(` and `.emit_delivering(` (an Event's handlers),
-  `call_object_failing_fast(` and `call_object_delivering(` (the handler
-  gate, which only the event, delegate and primitive internals call), and
+  `call_object_failing_fast(`, `call_object_refusing(` and
+  `call_object_delivering(` (the handler gate, which only the event,
+  delegate and primitive internals call), and
   `Control...Access::on_<name>(`, `::measure...(` and `::arrange(` (a
   control's overridable handler called through an access shim),
   `emit_failing_fast(` (an event raised behind the library's fail-fast
@@ -95,6 +96,7 @@ LEXEMES: re.Pattern[str] = re.compile(
 )
 RAW: re.Pattern[str] = re.compile(
     r"\.emit\s*\(|\.emit_delivering\s*\(|\bcall_object_failing_fast\s*\(|\bcall_object_delivering\s*\(|"
+    r"\bcall_object_refusing\s*\(|"
     r"\bemit_failing_fast\s*\(|\bcall_object_relaying\s*\(|"
     r"\bControl\w*Access::(?:on_\w+|arrange|measure\w*)\s*\("
 )

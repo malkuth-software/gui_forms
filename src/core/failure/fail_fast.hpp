@@ -128,6 +128,32 @@ Result call_failing_fast(const stxlib::Operation site, Result (Owner::*target)(P
     return stxlib::invoke_callback_classified(fail_fast_classifier, frame, call, arguments...);
 }
 
+// As call_failing_fast for a library entry that runs in a turn, whose
+// result is not used: a refusal (std::bad_alloc) from the target is noted on
+// the thread for the turn to recover (note_memory_refused,
+// gui_forms/detail/fail_fast_gate.hpp) and the call returns; any other
+// exception ends the process.
+template <typename Result, typename... Parameters, typename... Arguments>
+void call_refusing_fast(const stxlib::Operation site, Result (*target)(Parameters...),
+                        Arguments&&... arguments) noexcept {
+    ensure_fail_fast_reporter();
+    const FailingFastFunction<Result, Parameters...> function{target};
+    const RefusingCall<const FailingFastFunction<Result, Parameters...>> call{&function};
+    const stxlib::GateFrame frame{.operation = site};
+    stxlib::invoke_callback_classified(fail_fast_classifier, frame, call, arguments...);
+}
+
+// As call_refusing_fast, for a member function and its object.
+template <typename Result, typename Owner, typename... Parameters, typename... Arguments>
+void call_refusing_fast(const stxlib::Operation site, Result (Owner::*target)(Parameters...), Owner& owner,
+                        Arguments&&... arguments) noexcept {
+    ensure_fail_fast_reporter();
+    const FailingFastMember<Result, Owner, Parameters...> member{target, &owner};
+    const RefusingCall<const FailingFastMember<Result, Owner, Parameters...>> call{&member};
+    const stxlib::GateFrame frame{.operation = site};
+    stxlib::invoke_callback_classified(fail_fast_classifier, frame, call, arguments...);
+}
+
 // The fail-fast gate's target for an event's emission.
 template <typename EventType>
 struct FailingFastEmission final {
