@@ -2039,18 +2039,11 @@ struct ClosedRuntimeWindow final {
     }
 };
 
-// A window placed with the host and gone since: placed hidden as it is
-// found, once, then dropped from the placed list.
+// A window placed with the host and gone since.
 struct GonePlacement final {
     Runtime& runtime;
 
-    bool operator()(const HostWindowId placed) const {
-        if (runtime.window(placed) != nullptr) {
-            return false;
-        }
-        runtime.host.place_window(placed, Rect{}, false);
-        return true;
-    }
+    bool operator()(const HostWindowId placed) const noexcept { return runtime.window(placed) == nullptr; }
 };
 
 } // namespace
@@ -2058,7 +2051,17 @@ struct GonePlacement final {
 void Runtime::reclaim() {
     // The host never reads a window's raster (the surface holds copies), so
     // a closed runtime window goes at once.
-    if (std::erase_if(windows, ClosedRuntimeWindow{}) != 0U) {
+    // Newest first, one at a time. Each window leaves the list before it is
+    // let go of, so its destructor finds the list whole; the search starts
+    // again from the newest, since that destructor may change the list.
+    while (true) {
+        const std::vector<std::shared_ptr<NativeWindow>>::reverse_iterator found =
+            std::find_if(windows.rbegin(), windows.rend(), ClosedRuntimeWindow{});
+        if (found == windows.rend()) {
+            break;
+        }
+        const std::shared_ptr<NativeWindow> closing = std::move(*found);
+        windows.erase(std::next(found).base());
         scene_request_.request();
     }
 }
@@ -2874,7 +2877,16 @@ std::optional<Runtime::ComposeResult> Runtime::present_raster(std::uint32_t widt
 Runtime::ComposeResult Runtime::present_windows() {
     ComposeResult result = ComposeResult::nothing;
     // A window placed with the host and gone since is placed hidden, once.
-    static_cast<void>(std::erase_if(placed_windows_, GonePlacement{*this}));
+    // Newest first, each placed hidden once, then dropped from the list.
+    while (true) {
+        const std::vector<HostWindowId>::reverse_iterator found =
+            std::find_if(placed_windows_.rbegin(), placed_windows_.rend(), GonePlacement{*this});
+        if (found == placed_windows_.rend()) {
+            break;
+        }
+        host.place_window(*found, Rect{}, false);
+        placed_windows_.erase(std::next(found).base());
+    }
     const double slack = 1.0 / scale;
     for (std::size_t index = 0U; index < windows.size(); ++index) {
         NativeWindow& candidate = *windows[index];
