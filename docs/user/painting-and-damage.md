@@ -185,8 +185,8 @@ included. A capture at another scale records afresh at its own scale.
 
 | Switch | What it does | What it proves |
 |---|---|---|
-| `GUI_FORMS_PUBLISHED_CHECKING=1` | Compares every published sample, remembered variant, kept resolution, localized claim and part entry with a fresh answer; stops the process on a difference. A control drawn with no current description stops it too. | The kept answers equal what the control would answer now. |
-| `GUI_FORMS_IMMEDIATE_PRESENTING` (or `detail::set_retained_presenting(false)`) | The reference path: the draw walk runs each marked control's routines as it reaches it, records ahead before it decides its covers, and `paint_part` paints at once. | The retained frame issues the same calls and pixels (`gui_forms_retained_reference_tests`). |
+| `GUI_FORMS_DIAGNOSTICS=published-checking` | Compares every published sample, remembered variant, kept resolution, localized claim and part entry with a fresh answer; stops the process on a difference. A control drawn with no current description stops it too. | The kept answers equal what the control would answer now. |
+| `GUI_FORMS_DIAGNOSTICS=immediate-presenting` (or `detail::set_retained_presenting(false)`) | The reference path: the draw walk runs each marked control's routines as it reaches it, records ahead before it decides its covers, and `paint_part` paints at once. | The retained frame issues the same calls and pixels (`gui_forms_retained_reference_tests`). |
 | `detail::set_item_pieces(false)` | A `PartItemScope` is transparent: every row is drawn. | Kept rows draw what drawing them again draws. |
 | `GUI_FORMS_PARTIAL_PAINT_CHECK=1` (tests) | After each frame a test routes through it, the whole window is repainted into a scratch raster and compared with the raster the partial paint left. | The frame's region covers every pixel the frame changed. |
 

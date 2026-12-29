@@ -148,7 +148,7 @@ batch either way.
 
 | Switch | Proves |
 |---|---|
-| `GUI_FORMS_PUBLISHED_CHECKING=1` | Every published sample, remembered variant, kept resolution, localized claim and part entry equals a fresh answer; no control is drawn without a current description. |
-| `GUI_FORMS_IMMEDIATE_PRESENTING` | The retained frame issues the calls and pixels of the reference path, which runs routines as its walk reaches them. |
+| `GUI_FORMS_DIAGNOSTICS=published-checking` | Every published sample, remembered variant, kept resolution, localized claim and part entry equals a fresh answer; no control is drawn without a current description. |
+| `GUI_FORMS_DIAGNOSTICS=immediate-presenting` | The retained frame issues the calls and pixels of the reference path, which runs routines as its walk reaches them. |
 | `detail::set_item_pieces(false)` | Kept rows draw what drawing them again draws. |
 | `GUI_FORMS_PARTIAL_PAINT_CHECK=1` (tests) | The collected region covers every pixel a frame changed: a whole repaint into a scratch raster equals the partial paint. |
