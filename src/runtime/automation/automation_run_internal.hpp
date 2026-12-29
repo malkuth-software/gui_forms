@@ -303,7 +303,7 @@ struct McpStream final {
     void (*route)(void* context, const stxlib::io::StreamEvents& events) noexcept {nullptr};
 };
 
-class McpTransport final {
+class McpTransport final : public LibraryAllocated {
 public:
     // Claims standard input and output for MCP, so nothing the program
     // prints reaches them; null, with `error` set, when it cannot (no
@@ -366,7 +366,7 @@ private:
 // connection ends. Nothing is asked and nothing is resumed: every
 // connection acts on the program as the last one did
 // (AutomationRun::begin_attached).
-class AttachServer final {
+class AttachServer final : public LibraryAllocated {
 public:
     // Null, with `error` set, when the endpoint cannot listen. Says the
     // endpoint's address on standard error. `loop` outlives the server.
@@ -395,7 +395,7 @@ private:
 // Reads the command folder's lines on its own thread, one at a time, each
 // run as a console line (AutomationRun::console_line) as if it came on a
 // connection of its own, and queues its framed reply for `out`.
-class DoorServer final {
+class DoorServer final : public LibraryAllocated {
 public:
     // Null, with `error` set, when the thread cannot start.
     [[nodiscard]] static std::unique_ptr<DoorServer> start(AutomationRun& run, CommandDoor& door, std::string& error);

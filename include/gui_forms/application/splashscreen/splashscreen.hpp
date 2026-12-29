@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/resources/types/image_resource_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
@@ -75,7 +76,7 @@ struct GUI_FORMS_API SplashscreenResult final {
 // text and do nothing more. Each setter presents the new frame at once,
 // without a run loop. Main thread only (the thread that later runs the
 // application). Link GUIForms::Application for show.
-class GUI_FORMS_API Splashscreen final {
+class GUI_FORMS_API Splashscreen final : public LibraryAllocated {
 public:
     [[nodiscard]] static SplashscreenResult show(SplashscreenOptions options);
 

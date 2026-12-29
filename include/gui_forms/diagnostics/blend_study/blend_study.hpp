@@ -45,6 +45,7 @@
 // unset, empty or "0" is off; "depth" shows the overdraw heat map, "blend"
 // the blended-against-copied heat map, and any other value counts only.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/export/application_export.hpp"
 
@@ -170,7 +171,7 @@ enum class BlendWrite : std::uint8_t { copied, blended };
 // on). The kernels take device rectangles already inside the planes; the
 // window's walk of the frame's commands clips them (count_display_blend).
 // UI thread, as the window.
-class GUI_FORMS_API BlendStudyPlanes final {
+class GUI_FORMS_API BlendStudyPlanes final : public LibraryAllocated {
 public:
     // Starts a frame of `width` by `height` device pixels: sizes the planes
     // (reset to zero when the size changes; storage only grows), clears both

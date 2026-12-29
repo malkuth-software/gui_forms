@@ -1,9 +1,10 @@
 #include "drawing_platform.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_drawing::abi::platform {
 
 // No native surfaces here, so nothing to stage.
-struct SurfaceStaging final {};
+struct SurfaceStaging final : gui_forms::LibraryAllocated {};
 
 void SurfaceStagingRelease::operator()(SurfaceStaging* staging) const noexcept {
     delete staging;

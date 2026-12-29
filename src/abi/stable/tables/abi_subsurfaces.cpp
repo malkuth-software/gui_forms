@@ -121,7 +121,7 @@ thread_local AbiSubSurfaceContent* building_content = nullptr;
 // sub-surface alone, at the end of the loop's turn: it reads as failed, with
 // the exception's type and message as its failure text, and the UI thread's
 // next call about the host returns the failure.
-class AbiSubSurfaceContent final : public SubSurfaceContent {
+class AbiSubSurfaceContent final : public SubSurfaceContent, public gui_forms::LibraryAllocated {
 public:
     AbiSubSurfaceContent(const gf_callback& build, const ContentBudget budget, std::shared_ptr<FailureHome> failures)
         : failures_(std::move(failures)), build_(std::make_unique<CallbackBinding>(build)), budget_(budget),

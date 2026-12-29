@@ -21,6 +21,7 @@
 // A sample is `stream_count` doubles (x and y, or x and several y), stored
 // interleaved. Capacity and stream count are fixed at construction.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/plots/series_column/series_column.hpp"
 
@@ -107,7 +108,7 @@ private:
 // publishes them with release ordering. Owned by the producer's thread;
 // destroying it ends the lease, so another may be acquired. The channel
 // must outlive it.
-class GUI_FORMS_API SeriesWriteLease final {
+class GUI_FORMS_API SeriesWriteLease final : public LibraryAllocated {
 public:
     ~SeriesWriteLease();
     SeriesWriteLease(const SeriesWriteLease&) = delete;

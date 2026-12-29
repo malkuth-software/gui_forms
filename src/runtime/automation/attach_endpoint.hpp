@@ -56,6 +56,8 @@
 // compiles the platform file and attach_protocol.cpp with nothing else of
 // the library.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+
 #include <stxlib/io.hpp>
 #include <stxlib/threads.hpp>
 

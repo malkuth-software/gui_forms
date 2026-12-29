@@ -10,6 +10,7 @@
 #include "../services/appkit_relative_pointer.hpp"
 #include "macos_touch_source.hpp"
 #include "../../../host/touch/touch_hold_ring_dispatch.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
 #include <array>
@@ -289,7 +290,7 @@ namespace touch = gui_forms::host::touch_detail;
 
 // The hold wake's context: the view, observed. The timer owns it and
 // deletes it when the timer goes (release_touch_hold_work).
-struct TouchHoldWork final {
+struct TouchHoldWork final : gui_forms::LibraryAllocated {
     __weak GUIFormsView* view;
 };
 
@@ -884,7 +885,7 @@ touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchCon
     [self stopTouchHold];
     const std::uint64_t now = host_now_nanoseconds();
     const std::uint64_t left = deadline > now ? deadline - now : 0U;
-    TouchHoldWork* const work = new TouchHoldWork{self};
+    TouchHoldWork* const work = new TouchHoldWork{{}, self};
     CFRunLoopTimerContext context{0, work, nullptr, touch_hold_release, nullptr};
     const CFAbsoluteTime fire = CFAbsoluteTimeGetCurrent() + static_cast<double>(left) / 1'000'000'000.0;
     CFRunLoopTimerRef const timer =

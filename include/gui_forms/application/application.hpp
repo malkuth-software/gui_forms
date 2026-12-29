@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/host/types/host_types.hpp"
@@ -405,7 +406,7 @@ struct GUI_FORMS_API ApplicationCreateResult final {
 /// Link GUIForms::Application for `run` and `capabilities`; the rest is
 /// part of GUIForms::Core. Window models given to `run` are consumed even
 /// on failure. UI thread: every member but the tooltip switch and current().
-class GUI_FORMS_API Application final {
+class GUI_FORMS_API Application final : public LibraryAllocated {
 public:
     static constexpr std::size_t maximum_windows = 64U;
     // Makes the application and registers it as current: publishes the

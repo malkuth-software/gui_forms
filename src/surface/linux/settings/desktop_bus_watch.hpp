@@ -15,12 +15,13 @@
 // (linux_event_wait); the host asks take_changed after each serve and
 // reports every window's compositor state again when it says so. UI
 // thread only.
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../host/linux/settings/desktop_bus_parse.hpp"
 #include "../services/linux_desktop_bus.hpp"
 
 namespace gui_forms::host::linux_detail {
 
-class DesktopBusWatch final {
+class DesktopBusWatch final : public gui_forms::LibraryAllocated {
 public:
     // Asks at once; the calls wait in the connection until the bus names
     // us. The caller holds `bus` (LinuxDesktopBus::acquire) for the watch's

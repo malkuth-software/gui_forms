@@ -2,6 +2,7 @@
 // DockWorkspace. See gf_abi.h.
 
 #include "abi_tables.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../failure/abi_failure.hpp"
 #include "../registry/abi_registry.hpp"
@@ -111,7 +112,7 @@ using WorkspacePtr = std::shared_ptr<DockWorkspace>;
 // workspace; the factory delegate is bound to this object, which is never
 // destroyed while its workspace lives (the holder below prunes it only
 // after the workspace has gone, when no factory call can come).
-class WorkspaceContents final {
+class WorkspaceContents final : public gui_forms::LibraryAllocated {
 public:
     explicit WorkspaceContents(const WorkspacePtr& workspace) : workspace_(workspace) {}
     WorkspaceContents(const WorkspaceContents&) = delete;

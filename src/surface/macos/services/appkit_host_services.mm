@@ -527,7 +527,7 @@ HostPathDialogResult native_path_result(NSModalResponse response,
 // decision V2-1): a named context, adopted and deleted by a named
 // dispatch_function_t; the context keeps the panel or alert alive until the
 // work runs, as the replaced blocks did.
-struct PanelCancelWork final {
+struct PanelCancelWork final : gui_forms::LibraryAllocated {
     NSSavePanel* panel;
 };
 
@@ -542,7 +542,7 @@ void cancel_panel_on_main(void* context) {
     gui_forms::detail::call_failing_fast("macos.cancel_panel_on_main", &cancel_panel_steps, context);
 }
 
-struct AlertCancelWork final {
+struct AlertCancelWork final : gui_forms::LibraryAllocated {
     NSAlert* alert;
 };
 
@@ -684,7 +684,7 @@ void schedule_test_panel_cancel(NSSavePanel* panel, bool enabled) {
     if (!enabled) {
         return;
     }
-    PanelCancelWork* const work = new PanelCancelWork{panel};
+    PanelCancelWork* const work = new PanelCancelWork{{}, panel};
     dispatch_async_f(dispatch_get_main_queue(), work, &cancel_panel_on_main);
 }
 
@@ -711,7 +711,7 @@ void schedule_test_alert_cancel(NSAlert* alert, bool enabled) {
     if (!enabled) {
         return;
     }
-    AlertCancelWork* const work = new AlertCancelWork{alert};
+    AlertCancelWork* const work = new AlertCancelWork{{}, alert};
     dispatch_async_f(dispatch_get_main_queue(), work, &cancel_alert_on_main);
 }
 

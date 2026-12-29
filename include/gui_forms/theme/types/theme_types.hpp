@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
@@ -422,10 +423,10 @@ public:
     using Families = std::array<ControlRoleRecipes, control_visual_role_count>;
 
     // Allocates the families, value-initialized in place on the heap.
-    ControlRoleTable() : families_(std::make_unique<Families>()) {}
+    ControlRoleTable() : families_(detail::make_library_unique<Families>()) {}
     // A copy of an empty table is empty.
     ControlRoleTable(const ControlRoleTable& other)
-        : families_(other.empty() ? nullptr : std::make_unique<Families>(*other.families_)) {}
+        : families_(other.empty() ? nullptr : detail::make_library_unique<Families>(*other.families_)) {}
     ControlRoleTable(ControlRoleTable&& other) noexcept = default;
     // Copies every recipe into this table's existing storage, allocating
     // it first when this table is empty and `other` is not.
@@ -435,7 +436,7 @@ public:
         }
         if (families_ == nullptr) {
             if (!other.empty()) {
-                families_ = std::make_unique<Families>(*other.families_);
+                families_ = detail::make_library_unique<Families>(*other.families_);
             }
         } else {
             *families_ = other.families();
@@ -474,13 +475,13 @@ private:
     }
     [[nodiscard]] Families& held() {
         if (families_ == nullptr) {
-            families_ = std::make_unique<Families>();
+            families_ = detail::make_library_unique<Families>();
         }
         return *families_;
     }
 
     // Null only in an empty (moved-from) table.
-    std::unique_ptr<Families> families_;
+    LibraryUnique<Families> families_;
 };
 
 class Theme;
@@ -736,7 +737,7 @@ struct GUI_FORMS_API ThemeAccentSeeding final {
 // line (ControlRoleTable), so the definition itself is a small value, but
 // copying one still copies every recipe: pass it by reference, and let
 // Theme::create make the theme's own copy.
-struct GUI_FORMS_API ThemeDefinition final {
+struct GUI_FORMS_API ThemeDefinition final : public LibraryAllocated {
     std::string id{"windows-professional"};
     BasicControlStyle compatibility;
     ControlRoleTable roles;

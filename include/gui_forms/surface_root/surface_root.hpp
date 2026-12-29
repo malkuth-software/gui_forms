@@ -524,7 +524,7 @@ enum class ControlLookupError : std::uint8_t {
 // window with no override stores none: SurfaceRoot holds a null pointer
 // until the first, which allocates this record; clearing the last releases
 // it. A read is one branch: the field when set, else the owner's.
-struct GUI_FORMS_API WindowOverrides final {
+struct GUI_FORMS_API WindowOverrides final : public LibraryAllocated {
     // Presentation fields that win over the window's own settings.
     PresentationOverrides presentation{};
     // A theme for this window alone (immutable, shared by reference); null

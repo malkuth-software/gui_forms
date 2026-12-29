@@ -13,6 +13,7 @@
 #include <windows.h>
 
 #include "gui_forms/c/gf_abi.h"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -139,7 +140,7 @@ BITMAPINFO bitmap_info(std::uint32_t width, std::uint32_t height) {
 // copies the surface into before the bitmap. Owned by the bitmap's handle
 // record; its destructor (the one release, with the record) restores the
 // DC's first bitmap and deletes both objects.
-struct SurfaceStaging final {
+struct SurfaceStaging final : gui_forms::LibraryAllocated {
     HDC device{};
     HBITMAP dib{};
     HGDIOBJ previous{};

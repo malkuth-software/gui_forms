@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
@@ -281,7 +282,7 @@ struct GUI_FORMS_API ThemeRequestReport final {
 
 // A request held by resources until their first window
 // (ApplicationResources::hold_theme_request).
-struct GUI_FORMS_API DeferredThemeRequest final {
+struct GUI_FORMS_API DeferredThemeRequest final : public LibraryAllocated {
     ThemeRequest request{};
     ThemeRequestContext context{};
 };

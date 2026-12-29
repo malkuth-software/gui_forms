@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../program_part.hpp"
 #include "../pages/page_context.hpp"
 
@@ -67,7 +68,7 @@ struct BindingParts final {
 // GUI.Forms Controls' part of the Gallery: the document its three model
 // pages are declared in (demo/gallery_form_pages.form) with the rules that
 // act on them, and what the timing and values pages need the window for.
-class ControlsProgram final : public GalleryProgramPart {
+class ControlsProgram final : public GalleryProgramPart, public gui_forms::LibraryAllocated {
 public:
     explicit ControlsProgram(GalleryModel& model);
 

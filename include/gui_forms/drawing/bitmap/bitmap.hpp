@@ -48,7 +48,7 @@ struct GUI_FORMS_API BitmapDamageSnapshot final {
     [[nodiscard]] bool empty() const noexcept { return rectangles.empty(); }
 };
 
-class GUI_FORMS_API Bitmap final : public DrawingObject, public gui_forms::LibraryAllocated {
+class GUI_FORMS_API Bitmap final : public DrawingObject {
 public:
     static constexpr std::uint32_t maximum_dimension = 32768;
     static constexpr std::uint64_t maximum_pixels = 100'000'000ULL;

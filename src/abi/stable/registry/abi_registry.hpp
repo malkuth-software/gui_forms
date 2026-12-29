@@ -5,6 +5,7 @@
 // include/gui_forms/c/gf_abi.h ("Threads", "Callbacks") for the contract this
 // implements.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/c/gf_abi.h"
 
 #include "gui_forms/application.hpp"
@@ -153,7 +154,7 @@ ClientAnswer<Result> call_client(const CallbackFrame& frame, Result (GF_CALL* fu
 // client's to lose; the library has let go of the context either way.
 void release_client(std::string_view subject, void (GF_CALL* release)(void* context), void* context) noexcept;
 
-class CallbackBinding final {
+class CallbackBinding final : public gui_forms::LibraryAllocated {
 public:
     explicit CallbackBinding(const gf_callback& callback) noexcept;
     ~CallbackBinding();
@@ -220,7 +221,7 @@ struct PostedCall {
     ThreadDomain poster{};
 };
 
-class HandleRegistry final {
+class HandleRegistry final : public LibraryAllocated {
 public:
     HandleRegistry() noexcept = default;
     HandleRegistry(const HandleRegistry&) = delete;
@@ -431,12 +432,12 @@ private:
     // One object slot's let-go word: generation in the high 32 bits, domain
     // in the low (zero: the UI's, or no object). Written under the lock,
     // read without it.
-    struct ObjectWords {
+    struct ObjectWords : public gui_forms::LibraryAllocated {
         std::array<std::atomic<std::uint64_t>, object_word_chunk> words{};
     };
     // A release abandon_domain or a let-go object's release found the lock
     // busy for: finish_let_go makes it.
-    struct QueuedRelease {
+    struct QueuedRelease : public gui_forms::LibraryAllocated {
         gf_object object = 0U;
         QueuedRelease* next = nullptr;
     };

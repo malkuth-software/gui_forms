@@ -11,6 +11,7 @@
 // first frames.
 
 #include "gui_forms/graphics/graphics_scene/graphics_scene.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/lifetime_attributes.hpp"
 
 #include "../../core/raster/shaded_triangles/shaded_triangles.hpp"
@@ -78,7 +79,7 @@ struct Node final {
     bool drawn{};
 };
 
-struct GraphicsSceneState final {
+struct GraphicsSceneState final : public gui_forms::LibraryAllocated {
     stxlib::Vector<Node> nodes{};
     stxlib::Vector<std::uint32_t> free_slots{};
     stxlib::Vector<std::uint32_t> draw_order{};

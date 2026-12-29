@@ -47,6 +47,7 @@
 //
 // Execution: the root's thread only. Not copied, not moved.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 
 #include <stxlib/hash_map.hpp>
@@ -60,7 +61,7 @@
 
 namespace gui_forms::detail {
 
-class StyleRows final {
+class StyleRows final : public LibraryAllocated {
 public:
     // Kept rows, of both kinds together, before everything is cleared.
     static constexpr std::size_t maximum_rows = 2048U;

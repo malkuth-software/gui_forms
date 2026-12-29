@@ -20,6 +20,7 @@
 // returns (accessibility_run_deferred), so an action that opens a modal
 // loop never runs inside the bus's own dispatch.
 #include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/environment.hpp"
 #include "linux_accessibility.hpp"
 #include "../services/linux_desktop_bus.hpp"
@@ -133,7 +134,7 @@ bool operator<(const NodeKey& left, const NodeKey& right) {
     return left.virtual_child < right.virtual_child;
 }
 
-struct Object final {
+struct Object final : public gui_forms::LibraryAllocated {
     LinuxAccessibility::Impl* owner{nullptr};
     // Issued once per object, never reused: its path's last segment.
     std::uint64_t id{};

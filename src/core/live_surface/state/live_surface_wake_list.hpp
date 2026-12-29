@@ -1,5 +1,7 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -117,7 +119,7 @@ public:
     }
 
 private:
-    struct Node final {
+    struct Node final : LibraryAllocated {
         // count wakes in an array of room for at least that many.
         std::unique_ptr<std::shared_ptr<LiveSurfaceWake>[]> wakes{};
         std::size_t count{};

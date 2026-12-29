@@ -21,6 +21,7 @@
 // panel. Off, a window holds no overlay and pays one relaxed atomic load a
 // damage record and a paint.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
@@ -167,7 +168,7 @@ inline constexpr std::size_t maximum_overflow_outlines = 256U;
 
 // A window's live outlines. Owned by the window (SurfaceRoot), on its UI
 // thread; the host reads it there to composite.
-class GUI_FORMS_API InvalidationOverlay final {
+class GUI_FORMS_API InvalidationOverlay final : public LibraryAllocated {
 public:
     // Adds an outline presented at `at`; an empty or non-finite rectangle
     // adds none. The source is cut to maximum_invalidation_label bytes.
