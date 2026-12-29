@@ -286,6 +286,9 @@ part-rule     = selector-list "{" declarations "}" ;
 
 `gui_forms_theme_check --bake <file> --familiar <id> --inline-style <css file> --control <control id> [--stable-id <id>]`
 compiles an inline style against a built-in theme.
+`--theme-bake <theme bake>` in place of `--familiar <id>` compiles it against a baked
+theme. A baked theme keeps its resolved palette, light and dark, so `role()` gives the
+same colours as against the theme it was baked from.
 
 ```css
 /* inline style of a button */
