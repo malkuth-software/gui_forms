@@ -30,6 +30,14 @@ publishes as ``gf_schema_interaction.payload``, and into
 ``manifests/abi/interaction_fields.json``, the public map from the C++
 spelling to that text.
 
+It also writes the composite control's interaction catalog,
+``src/controls/composite_control/composite_interaction_catalog.hpp``: one
+connector per (declaring control type, interaction), for a composite's rule
+on a child's typed interaction (``committed(@field)``), which subscribes a
+forwarder that drops the payload and fires the rule
+(composite_interaction_forward.hpp). Only types derived from Control are
+listed: a composite's children are controls.
+
 ``python3 tools/abi_event_catalog.py`` writes the files; ``--check`` fails
 when one is stale.
 """
@@ -49,6 +57,7 @@ OUTPUT: Path = ROOT / 'src' / 'abi' / 'stable' / 'events' / 'abi_event_catalog.h
 FIELDS_OUTPUT: Path = ROOT / 'src' / 'abi' / 'stable' / 'schema' / 'abi_interaction_fields.hpp'
 FIELDS_MANIFEST: Path = ROOT / 'manifests' / 'abi' / 'interaction_fields.json'
 ORDER_MANIFEST: Path = ROOT / 'manifests' / 'abi' / 'interaction_order.json'
+COMPOSITE_OUTPUT: Path = ROOT / 'src' / 'controls' / 'composite_control' / 'composite_interaction_catalog.hpp'
 
 # The gf_value kind each hand-written field carries, as the schema spells
 # kinds (abi_event_fields.hpp's append_field overloads).
@@ -130,9 +139,9 @@ ENTRY = re.compile(r'\{\s*\.name\s*=\s*"([^"]+)",\s*\.payload\s*=\s*"([^"]*)",\s
 APPEND = re.compile(r'void ([\w:]+)::append_interactions\(std::vector<InteractionDeclaration>& interactions\) '
                     r'(?:const )?\{(.*?)\n\}', re.S)
 CLASS = re.compile(r'^(?:class|struct) (?:GUI_FORMS_API )?(\w+)(?: final)?\s*(?::\s*([^{;]*))?\{', re.M)
-# A name struct_body or enum_body could find in a header: every line that
-# opens one of their matches also matches this, so the headers it lists for a
-# name are the only ones those searches need to read.
+# A name struct_body, enum_body or class_accessors could find in a header:
+# every line that opens one of their matches also matches this, so the
+# headers it lists for a name are the only ones those searches need to read.
 DEFINITION = re.compile(r'^(?:struct (?:GUI_FORMS_API )?|enum class |class (?:GUI_FORMS_API )?)(\w+)', re.M)
 # A const getter of an accessor payload: `[[nodiscard]] Type name() const`,
 # the type maybe a const reference (read as the type itself).
@@ -190,6 +199,8 @@ class Catalog:
     # Each name a header may define as a struct or an enumeration: the
     # headers that may, in the headers' order (definition_index).
     definitions: dict[str, list[str]] = field(default_factory=dict)
+    # The declaring types derived from Control (Control included).
+    controls: set[str] = field(default_factory=set)
 
 
 def read_headers() -> dict[str, str]:
@@ -233,6 +244,15 @@ def find_classes(headers: dict[str, str]) -> tuple[dict[str, str], dict[str, str
             if first is not None:
                 base[name] = first.group(1).split('::')[-1]
     return where, base
+
+
+def derives_from_control(name: str, base: dict[str, str]) -> bool:
+    depth: int = 0
+    current: str = name
+    while current != 'Control' and current in base and depth < 32:
+        current = base[current]
+        depth += 1
+    return current == 'Control'
 
 
 def class_depth(name: str, base: dict[str, str]) -> int:
@@ -493,6 +513,8 @@ def build() -> Catalog:
             raise SystemExit(f'abi_event_catalog: no header defines {declaration.owner}')
         catalog.class_headers[declaration.owner] = where[declaration.owner]
         catalog.depth[declaration.owner] = class_depth(declaration.owner, base)
+        if declaration.owner not in HOSTED and derives_from_control(declaration.owner, base):
+            catalog.controls.add(declaration.owner)
         argument: str
         for argument in split_arguments(declaration.payload):
             resolve(catalog, headers, argument, declaration.mutable, declaration.owner + '.' + declaration.name)
@@ -600,16 +622,8 @@ def render(catalog: Catalog) -> str:
             lines.append('')
 
     lines.append('// One connector per (declaring type, interaction).')
-    ordered: list[Declaration] = sorted(catalog.declarations,
-                                        key=lambda item: (item.name, -catalog.depth[item.owner], item.owner))
-    seen: set[tuple[str, str]] = set()
-    unique: list[Declaration] = []
+    unique: list[Declaration] = unique_declarations(catalog)
     declaration: Declaration
-    for declaration in ordered:
-        key: tuple[str, str] = (declaration.owner, declaration.name)
-        if key not in seen:
-            seen.add(key)
-            unique.append(declaration)
     for declaration in unique:
         function: str = connector_name(declaration)
         lines.append(f'inline SubscriptionToken {function}(Component& source, const EventSink& sink) {{')
@@ -643,6 +657,64 @@ def render(catalog: Catalog) -> str:
     lines.append('}};')
     lines.append('')
     lines.append('} // namespace gui_forms::abi1')
+    lines.append('')
+    return '\n'.join(lines)
+
+
+def unique_declarations(catalog: Catalog) -> list[Declaration]:
+    """By interaction name, then the most derived declaring type first, each
+    (owner, name) once."""
+    ordered: list[Declaration] = sorted(catalog.declarations,
+                                        key=lambda item: (item.name, -catalog.depth[item.owner], item.owner))
+    seen: set[tuple[str, str]] = set()
+    unique: list[Declaration] = []
+    declaration: Declaration
+    for declaration in ordered:
+        key: tuple[str, str] = (declaration.owner, declaration.name)
+        if key not in seen:
+            seen.add(key)
+            unique.append(declaration)
+    return unique
+
+
+def render_composite(catalog: Catalog) -> str:
+    controls: list[Declaration] = [item for item in unique_declarations(catalog) if item.owner in catalog.controls]
+    lines: list[str] = [
+        '// Generated by `python3 tools/abi_event_catalog.py` from the interaction declarations',
+        '// in src. Do not edit; `--check` fails when stale. Included only by',
+        '// composite_children.cpp: a composite\'s rule on a child\'s typed interaction.',
+        '',
+        '#pragma once',
+        '',
+        '#include "composite_interaction_forward.hpp"',
+        '',
+    ]
+    header: str
+    for header in sorted({catalog.class_headers[item.owner] for item in controls}):
+        lines.append(f'#include "{header}"')
+    lines += ['', '#include <array>', '#include <cstddef>', '', 'namespace gui_forms {', '']
+    lines.append('// One connector per (declaring control type, interaction).')
+    declaration: Declaration
+    for declaration in controls:
+        function: str = connector_name(declaration)
+        lines.append(f'inline bool composite_{function}(Control& source, CompositeControl& control, '
+                     'std::size_t rule) {')
+        lines.append(f'    {declaration.owner}* typed = dynamic_cast<{declaration.owner}*>(&source);')
+        lines.append('    if (typed == nullptr) {')
+        lines.append('        return false;')
+        lines.append('    }')
+        lines.append(f'    subscribe_composite_interaction((*typed).{declaration.name}(), control, rule);')
+        lines.append('    return true;')
+        lines.append('}')
+        lines.append('')
+    lines.append('// By interaction name, then the most derived declaring type first.')
+    lines.append(f'inline constexpr std::array<CompositeInteractionConnector, {len(controls)}> '
+                 'composite_interaction_connectors{{')
+    for declaration in controls:
+        lines.append(f'    {{"{declaration.name}", &composite_{connector_name(declaration)}}},')
+    lines.append('}};')
+    lines.append('')
+    lines.append('} // namespace gui_forms')
     lines.append('')
     return '\n'.join(lines)
 
@@ -870,7 +942,8 @@ def main(argv: list[str]) -> int:
     mapped: dict[str, str] = payload_map(catalog)
     outputs: list[tuple[Path, str]] = [(args.out, text), (FIELDS_OUTPUT, render_fields(mapped)),
                                        (FIELDS_MANIFEST, render_manifest(mapped)),
-                                       (ORDER_MANIFEST, render_order(catalog))]
+                                       (ORDER_MANIFEST, render_order(catalog)),
+                                       (COMPOSITE_OUTPUT, render_composite(catalog))]
     path: Path
     content: str
     if args.check:

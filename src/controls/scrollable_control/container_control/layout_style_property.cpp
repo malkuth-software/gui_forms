@@ -52,6 +52,25 @@ LayoutStyle read(std::string_view text, const LayoutStyle& base, std::string_vie
     throw std::invalid_argument(message);
 }
 
+std::optional<LayoutStyle> read_reporting(std::string_view text, const LayoutStyle& base, std::string_view property,
+                                          theme_language::ThemeDiagnosticList& diagnostics) {
+    const theme_language::ThemeSource source{property, text};
+    layout_style::LayoutStyleReader reader{};
+    LayoutStyle style = base;
+    const layout_style::StyleReadOutcome outcome = reader.read_inline_style(source, style, diagnostics);
+    if (outcome == layout_style::StyleReadOutcome::applied && diagnostics.records().empty()) {
+        return style;
+    }
+    return std::nullopt;
+}
+
+std::string refusal_text(const std::invalid_argument& refusal) {
+    const std::string_view message = refusal.what();
+    const std::size_t admit = message.find("does not admit");
+    const std::string text(admit == std::string_view::npos ? message : message.substr(admit));
+    return text;
+}
+
 void require_admitted(const LayoutStyle& read, const LayoutStyle& kept, std::string_view property,
                       std::string_view guidance) {
     if (read == kept) {

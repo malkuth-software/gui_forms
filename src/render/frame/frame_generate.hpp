@@ -243,11 +243,10 @@ private:
     // Inside a shaped clip scope (drawn or captured): the batch indices of
     // the clips open around an item, outermost first, and of each one's end
     // item (scope_none where its scope is not closed); the sub-batch
-    // draw_scoped draws and its stale flags. Reused.
+    // draw_scoped draws. Reused.
     std::vector<std::size_t> open_clips_{};
     std::vector<std::size_t> open_clip_ends_{};
     std::vector<FrameBatchItem> scoped_items_{};
-    std::vector<std::uint8_t> scoped_stale_{};
 };
 
 // Whether the kernels draw `item` (a paint item of a batch at

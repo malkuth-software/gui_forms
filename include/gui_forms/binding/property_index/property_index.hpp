@@ -48,9 +48,10 @@ class GUI_FORMS_API RequestedIndex final {
 public:
     constexpr RequestedIndex() noexcept = default;
 
-    // A plain position is a request. Implicit, so `(*series).x_axis =
-    // std::uint32_t{1U};` and other writes of a number keep compiling (a
-    // recorded E5 verdict: the conversion does not change the meaning).
+    // A plain position is a request. Implicit because the conversion is total
+    // and lossless: every std::uint32_t is a valid request, kept as given, and
+    // whether the collection has that position is checked where it is read
+    // (within, within_or_first).
     constexpr RequestedIndex(std::uint32_t position) noexcept : position_(position) {}
 
     // The position as an index into a collection of `count` elements, or

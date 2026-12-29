@@ -13,6 +13,7 @@
 #include "../../platform/stxlib_bridge.hpp"
 #include "label_ic_checks.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
+#include "../../core/types/painter/text_turn.hpp"
 
 #include <algorithm>
 #include <array>
@@ -454,22 +455,70 @@ Label::TextLayout Label::layout_label_text_in(const std::string_view shown, Pain
 }
 
 // Each line is a label part placed by its baseline, in the theme's text
-// (disabled text while disabled) or the authored foreground (T4-1).
+// (disabled text while disabled) or the authored foreground (T4-1). A
+// turned label (`rotation`) lays its lines out as an unturned one does and
+// turns them together about the box's centre: each line's box is moved to
+// where the turn takes its centre, and the part's turn (PartPaint::
+// text_angle) turns the line about that centre, through the turn turned
+// text is drawn with (detail::text_turn_entries), so the moved centre and
+// the drawn run agree.
 void Label::paint_label_text(Painter& painter, const std::string_view shown) const {
     const FontSpec face = text_font(resolved_font());
     const TextLayout layout = layout_label_text(shown, &painter);
+    const double degrees = rotation.read();
+    const bool turned = degrees != 0.0;
+    const detail::TextTurnEntries turn = detail::text_turn_entries(degrees);
+    const Rect box = client_rectangle();
+    const Point centre{box.x + box.width * 0.5, box.y + box.height * 0.5};
     PartPaint line;
     line.family = ControlVisualRole::panel;
     line.role = PartRole::label;
     line.font = face;
     line.authored_foreground = fore_color.read();
+    line.text_angle = degrees;
     for (std::size_t index = 0; index < layout.lines.size(); ++index) {
         line.text = lend_paint_text(layout.lines[index]);
         // Each laid line is a piece of the label part (its declared
         // rectangle is the block), told apart by its line.
         line.key.set(PartKey{"label", {}, stxlib::Optional<std::size_t>::of(index)});
-        paint_text_part_at(painter, *this, line, layout.origins[index], layout.widths[index]);
+        Point origin = layout.origins[index];
+        if (turned) {
+            // The line box paint_text_part_at makes: from the baseline
+            // origin, the ascent above it and the line height down.
+            const Size measured = painter.measure_text_utf8(layout.lines[index], face);
+            const double line_height = std::max(measured.height, face.size * 1.2);
+            const double ascent = std::max(face.size, line_height * 0.82);
+            const double line_width = std::max(layout.widths[index], measured.width);
+            const double offset_x = origin.x + line_width * 0.5 - centre.x;
+            const double offset_y = origin.y - ascent + line_height * 0.5 - centre.y;
+            const double moved_x = offset_x * turn.cosine + offset_y * turn.sine;
+            const double moved_y = -offset_x * turn.sine + offset_y * turn.cosine;
+            origin = Point{origin.x + moved_x - offset_x, origin.y + moved_y - offset_y};
+            line.measured_text.set(measured);
+        }
+        paint_text_part_at(painter, *this, line, origin, layout.widths[index]);
     }
+}
+
+Insets Label::visual_outsets() const noexcept {
+    Insets outsets = Control::visual_outsets();
+    const double degrees = rotation.read();
+    if (degrees == 0.0) {
+        return outsets;
+    }
+    // The box turned about its centre: its bounding rectangle, through the
+    // turn the text is drawn with; one unit more for the run's edge pixels.
+    const detail::TextTurnEntries turn = detail::text_turn_entries(degrees);
+    const Rect box = client_rectangle();
+    const double turned_width = std::abs(box.width * turn.cosine) + std::abs(box.height * turn.sine);
+    const double turned_height = std::abs(box.width * turn.sine) + std::abs(box.height * turn.cosine);
+    const double across = std::max(0.0, (turned_width - box.width) * 0.5) + 1.0;
+    const double down = std::max(0.0, (turned_height - box.height) * 0.5) + 1.0;
+    outsets.left = std::max(outsets.left, across);
+    outsets.right = std::max(outsets.right, across);
+    outsets.top = std::max(outsets.top, down);
+    outsets.bottom = std::max(outsets.bottom, down);
+    return outsets;
 }
 
 namespace {
@@ -695,6 +744,18 @@ constexpr PropertySpec label_maximum_lines_spec{
     .assignable_member = true,
 };
 
+constexpr PropertySpec label_rotation_spec{
+    .name = "rotation",
+    .kind = BindingValueKind::number,
+    .category = "Appearance",
+    .description = "The text's turn in degrees, anticlockwise as seen, about the box's centre.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint,
+    .range = PropertyRange::finite(),
+    .bindable = false,
+    .assignable_member = true,
+};
+
 } // namespace
 
 PropertyType PropertyValueTraits<VerticalAlignment>::type() {
@@ -735,7 +796,7 @@ const std::array<PropertyEntry, Label::label_property_count>& Label::label_prope
          &origin_member_entry<Label, decltype(&Label::fore_color_property_origin), &Label::fore_color_property_origin>,
          nullptr},
     }};
-    static constexpr stx::Array<PropertyEntry, 6U> own{{
+    static constexpr stx::Array<PropertyEntry, 7U> own{{
         {"text", &describe_property<label_text_spec>,
          &read_cell_entry<Label, decltype(&Label::text), &Label::text>,
          &write_cell_entry<Label, decltype(&Label::text), &Label::text>,
@@ -764,6 +825,11 @@ const std::array<PropertyEntry, Label::label_property_count>& Label::label_prope
         {"maximum_lines", &describe_property<label_maximum_lines_spec>,
          &read_cell_entry<Label, decltype(&Label::maximum_lines), &Label::maximum_lines>,
          &write_cell_entry<Label, decltype(&Label::maximum_lines), &Label::maximum_lines>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"rotation", &describe_property<label_rotation_spec>,
+         &read_cell_entry<Label, decltype(&Label::rotation), &Label::rotation>,
+         &write_cell_entry<Label, decltype(&Label::rotation), &Label::rotation>,
          nullptr, nullptr, nullptr,
          nullptr},
     }};
@@ -859,6 +925,17 @@ void Label::prepare_write(const decltype(use_mnemonic)&, bool&) {
 
 void Label::written(const decltype(use_mnemonic)&) {
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
+}
+
+void Label::prepare_write(const decltype(rotation)&, double& incoming) {
+    require_mutable();
+    if (!std::isfinite(incoming)) {
+        throw std::invalid_argument("Label rotation must be finite");
+    }
+}
+
+void Label::written(const decltype(rotation)&) {
+    invalidate(Dirty::paint);
 }
 
 // property_codemod end Label

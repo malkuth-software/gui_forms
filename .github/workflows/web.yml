@@ -183,6 +183,7 @@ jobs:
           path: emsdk
           key: emsdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.emsdk.outputs.version }}-${{ hashFiles('gui_forms/tools/emsdk-patches/*.patch') }}
       - name: Install Ninja
+        id: ninja
         if: needs.host-tools.outputs.covered != 'true'
         run: sudo apt-get install -y --no-install-recommends ninja-build
       # Every emcc the steps start is given its Python by full path
@@ -191,10 +192,11 @@ jobs:
         if: needs.host-tools.outputs.covered != 'true'
         run: python3 -B -m unittest discover -s gui_forms/tools -p test_web_emsdk_python.py
       - name: Install emsdk
-        if: needs.host-tools.outputs.covered != 'true'
+        id: emsdk-install
+        if: ${{ !cancelled() && steps.ninja.outcome == 'success' && (needs.host-tools.outputs.covered != 'true') }}
         run: sh gui_forms/tools/web_ci.sh emsdk "$GITHUB_WORKSPACE/emsdk"
       - name: Build the browser host
-        if: needs.host-tools.outputs.covered != 'true'
+        if: ${{ !cancelled() && steps.emsdk-install.outcome == 'success' && (needs.host-tools.outputs.covered != 'true') }}
         run: sh gui_forms/tools/web_ci.sh web "$GITHUB_WORKSPACE/emsdk" "$GITHUB_WORKSPACE/.build/web-host-tools" "$GITHUB_WORKSPACE/.build/web"
       - uses: ./gui_forms/.github/actions/harness-checkout
         if: (github.event_name == 'pull_request' || github.event_name == 'merge_group')

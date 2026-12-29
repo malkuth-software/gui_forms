@@ -13,8 +13,9 @@
    distances. The program fills the navigation and the page area from the
    page list (src/controls/gallery_pages.cpp).
 
-   The Gallery's own pages are demo/gallery_form_pages.form, made apart
-   from the window so each control is attached once, in its page body.
+   The pages are the programs' own (demo/pages, demo/gallery_form_pages.form),
+   made apart from the window so each control is attached once, in its page
+   body.
 
    The form names no program code (owner ruling FD-6 R6): the program arms
    one window rule per interaction the Gallery answers (GalleryContext::

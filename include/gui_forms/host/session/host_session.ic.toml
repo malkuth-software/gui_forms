@@ -56,6 +56,7 @@ refusal_order = ["dispatch_sequence", "dispatch_order", "outside", "dispatch_lif
 fails = [
   { failure = "wrong_thread", when = "off the thread that constructed the session (HostDispatchError::wrong_thread)" },
   { failure = "invalid_payload", when = "a payload its own rules refuse: invalid UTF-8 text, input settings out of range, a stale compositor report" },
+  { failure = "memory_refused", when = "the delivery's memory was refused: the event is dropped and the window's caches yield" },
 ]
 
 [[call]]

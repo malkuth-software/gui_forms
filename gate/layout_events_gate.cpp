@@ -1,0 +1,734 @@
+// Gate class: an event lays nothing out unless it changes structure.
+//
+// The retained-mode rule: a window lays out on change, never per event. A
+// pointer move, a wheel turn or a key that changes no structure (hover, a
+// focus move, a key a control ignores) runs no measure or arrange pass; a
+// property that changes a control's size runs exactly one of each, however
+// many writes went into it before the window settled. Pocket Reference hung
+// from an imperative relayout on every event; a stock control that
+// invalidates its layout from an input handler is the same fault inside
+// GUI.Forms, and every app that pins this tree would inherit it.
+//
+// The scene is one panel of stock controls (Button, CheckBox, TextBox and an
+// auto-sized Label). Each phase starts from a settled window with its
+// activity metrics reset, and settles after every event (lay out, paint the
+// damage), so a pass any event asked for is counted.
+//
+// The negative control is the same script over the same scene with one
+// control added that invalidates its layout from its pointer and key
+// handlers: the check must count passes for each kind of event.
+//
+// Gate class 2: a composite's rules hear every event they name, on itself
+// and on its children. A `.control` rule's trigger names `self` or a
+// `@child`; the checker admits every pointer and focus trigger on both,
+// and `activated` on both. Each must fire: before the fix, a pointer or
+// focus trigger on a child, and `activated(self)`, compiled and never
+// fired, and a geometry function given a child read an empty box. The
+// probe counts each trigger on itself and on child `go` in a property of
+// its own, then presses, turns the wheel over and focuses each in turn.
+// Its negative controls: child `idle` hears nothing and its counters stay
+// 0, and a part boxed on the region is not the part boxed on `go`. The
+// probe is also `tab-stop="no"`, which a self focus target once lost.
+//
+// Gate class 3: what a composite document declares runs. Each language
+// limit fixed on 2026-12-29 was a feature the checker admitted and the
+// run time left out; the probe exercises one of each kind: an expression
+// function (`at-fraction`), an alias of the composite's own property, a
+// write to a property of the base (`causes-validation`), a trigger on an
+// interaction of a child's type (`committed(@field)`), roving focus
+// (`roving="arrows"`) and the activation setting (`two-click`). Its
+// negative controls: a rule on an interaction that never happens
+// (`cancelled(@field)`) stays at 0, a single click does not activate a
+// two-click composite, and a shifted arrow does not rove.
+//
+// Gate class 4: a composite's converters exist before its children. A
+// child binding that names a converter writes the child through it from
+// the first write; a make without that converter is refused, naming it.
+// Its negative control: a binding that names none keeps the standard
+// conversion. A composite made as a child of another is made with its
+// parent's converters, so its bindings resolve the same way, and a parent
+// made without the name the nested one needs is refused, naming it.
+
+#include <gui_forms/binding/form_binding/form_binding.hpp>
+#include <gui_forms/composites/composite_control/composite_control.hpp>
+#include <gui_forms/controls/button.hpp>
+#include <gui_forms/controls/check_box.hpp>
+#include <gui_forms/controls/label.hpp>
+#include <gui_forms/controls/panel.hpp>
+#include <gui_forms/controls/text_box.hpp>
+#include <gui_forms/events/input_events/input_events.hpp>
+#include <gui_forms/events/key_events/key_events.hpp>
+#include <gui_forms/events/mouse_events/mouse_events.hpp>
+#include <gui_forms/dirty.hpp>
+#include <gui_forms/window.hpp>
+
+#include <array>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace {
+
+using namespace gui_forms;
+
+void require(const bool condition, const std::string& message) {
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
+}
+
+class NullPainter final : public Painter {
+public:
+    void save() override {}
+    void restore() override {}
+    void translate(Point) override {}
+    void clip_rect(Rect) override {}
+    void fill_rect(Rect, Color) override {}
+    void stroke_rect(Rect, Color, double) override {}
+    void draw_line(Point, Point, Color, double) override {}
+    void draw_text_utf8(Point, std::string_view, FontSpec, Color) override {}
+    void draw_image(ImageId, Rect, double) override {}
+};
+
+// The fault, on purpose: a control that asks for a layout from every
+// pointer move, wheel turn and key it receives. It overrides the target
+// phase (on_mouse_move, on_mouse_wheel, on_key_down, on_key_up), which is
+// where the window delivers an event to the control under the pointer or
+// holding the focus; the bubble route (on_pointer_bubble, on_key_bubble)
+// runs on the target's ancestors only, so an offender there never hears
+// its own events. It counts what it received, so the check can tell a
+// missed delivery from a pass.
+class RelayoutPerEvent final : public Control {
+public:
+    explicit RelayoutPerEvent(StableId stable_id) : Control(std::move(stable_id)) {
+        focusable = true;
+    }
+
+    std::uint32_t moves_received{};
+    std::uint32_t wheels_received{};
+    std::uint32_t key_downs_received{};
+
+protected:
+    void on_mouse_move(MouseEventArgs& arguments) override {
+        ++moves_received;
+        invalidate(Dirty::measure | Dirty::arrange);
+        Control::on_mouse_move(arguments);
+    }
+
+    void on_mouse_wheel(MouseEventArgs& arguments) override {
+        ++wheels_received;
+        invalidate(Dirty::measure | Dirty::arrange);
+        Control::on_mouse_wheel(arguments);
+    }
+
+    void on_key_down(KeyEventArgs& arguments) override {
+        Control::on_key_down(arguments);
+        ++key_downs_received;
+        invalidate(Dirty::measure | Dirty::arrange);
+    }
+
+    void on_key_up(KeyEventArgs& arguments) override {
+        Control::on_key_up(arguments);
+        invalidate(Dirty::measure | Dirty::arrange);
+    }
+};
+
+struct Scene {
+    std::shared_ptr<Panel> root{};
+    std::shared_ptr<Button> button{};
+    std::shared_ptr<CheckBox> check{};
+    std::shared_ptr<TextBox> text{};
+    std::shared_ptr<Label> label{};
+    std::shared_ptr<RelayoutPerEvent> offender{};
+    std::unique_ptr<Window> window{};
+    std::vector<Control::Ptr> targets{};
+};
+
+// The passes one phase ran.
+struct Passes {
+    std::uint64_t measures{};
+    std::uint64_t arranges{};
+};
+
+std::string passes_text(const Passes& passes) {
+    return std::to_string(passes.measures) + " measure, " + std::to_string(passes.arranges) + " arrange";
+}
+
+bool laid_nothing_out(const Passes& passes) {
+    return passes.measures == 0U && passes.arranges == 0U;
+}
+
+bool laid_out_once(const Passes& passes) {
+    return passes.measures == 1U && passes.arranges == 1U;
+}
+
+bool laid_something_out(const Passes& passes) {
+    return passes.measures > 0U || passes.arranges > 0U;
+}
+
+void settle(Window& window) {
+    NullPainter painter{};
+    window.perform_layout();
+    const DamageRegion damage = window.take_damage();
+    if (!damage.empty()) {
+        static_cast<void>(window.paint(painter, damage.bounds()));
+    }
+}
+
+Scene make_scene(const bool with_offender) {
+    Scene scene{};
+    scene.root = make_control<Panel>(StableId("gate.layout.root"));
+    scene.button = make_control<Button>(StableId("gate.layout.button"), "Apply");
+    (*scene.button).set_requested_bounds(Rect{10.0, 10.0, 100.0, 30.0});
+    scene.check = make_control<CheckBox>(StableId("gate.layout.check"), "Keep");
+    (*scene.check).set_requested_bounds(Rect{10.0, 50.0, 140.0, 24.0});
+    scene.text = make_control<TextBox>(StableId("gate.layout.text"), "some text");
+    (*scene.text).set_requested_bounds(Rect{10.0, 84.0, 200.0, 28.0});
+    scene.label = make_control<Label>(StableId("gate.layout.label"), "Ready");
+    (*scene.label).set_requested_bounds(Rect{10.0, 122.0, 120.0, 24.0});
+    (*scene.label).auto_size = true;
+    (*scene.root).add_child(scene.button);
+    (*scene.root).add_child(scene.check);
+    (*scene.root).add_child(scene.text);
+    (*scene.root).add_child(scene.label);
+    scene.targets.push_back(scene.button);
+    scene.targets.push_back(scene.check);
+    scene.targets.push_back(scene.text);
+    scene.targets.push_back(scene.label);
+    if (with_offender) {
+        scene.offender = make_control<RelayoutPerEvent>(StableId("gate.layout.offender"));
+        (*scene.offender).set_requested_bounds(Rect{10.0, 156.0, 120.0, 30.0});
+        (*scene.root).add_child(scene.offender);
+        scene.targets.push_back(scene.offender);
+    }
+    scene.window = std::make_unique<Window>(scene.root, Size{320.0, 200.0});
+    settle(*scene.window);
+    return scene;
+}
+
+Point centre_of(const Control& control) {
+    const Rect bounds = control.absolute_bounds();
+    return Point{bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0};
+}
+
+void begin_phase(Window& window) {
+    settle(window);
+    window.reset_activity_metrics();
+}
+
+Passes end_phase(Window& window) {
+    const MetricsSnapshot metrics = window.metrics_snapshot();
+    Passes passes{};
+    passes.measures = metrics.measure_passes;
+    passes.arranges = metrics.arrange_passes;
+    return passes;
+}
+
+void send_pointer(Window& window, const PointerAction action, const Point position) {
+    PointerEvent event{};
+    event.action = action;
+    event.position = position;
+    event.pointer_id = 1U;
+    if (action == PointerAction::wheel) {
+        event.wheel_delta = Point{0.0, -1.0};
+    }
+    static_cast<void>(window.dispatch_pointer(event));
+    settle(window);
+}
+
+void send_key(Window& window, const std::uint32_t key, const Modifier modifiers) {
+    static_cast<void>(window.dispatch_key(KeyEvent{KeyAction::down, key, modifiers}));
+    settle(window);
+    static_cast<void>(window.dispatch_key(KeyEvent{KeyAction::up, key, modifiers}));
+    settle(window);
+}
+
+// The pointer crosses every control and moves within each.
+Passes pointer_phase(Scene& scene) {
+    Window& window = *scene.window;
+    begin_phase(window);
+    for (const Control::Ptr& target : scene.targets) {
+        const Point centre = centre_of(*target);
+        send_pointer(window, PointerAction::move, centre);
+        send_pointer(window, PointerAction::move, Point{centre.x + 3.0, centre.y + 1.0});
+    }
+    send_pointer(window, PointerAction::move, Point{300.0, 190.0});
+    return end_phase(window);
+}
+
+// One wheel turn over every control; none of them has anything to scroll.
+Passes wheel_phase(Scene& scene) {
+    Window& window = *scene.window;
+    begin_phase(window);
+    for (const Control::Ptr& target : scene.targets) {
+        send_pointer(window, PointerAction::wheel, centre_of(*target));
+    }
+    return end_phase(window);
+}
+
+// Keys that change no structure: a modifier alone, an arrow on a control
+// that has no use for it, and Tab, which moves the focus (paint only).
+Passes key_phase(Scene& scene) {
+    Window& window = *scene.window;
+    Control::Ptr first = scene.button;
+    if (scene.offender) {
+        first = scene.offender;
+    }
+    static_cast<void>(window.request_focus(first));
+    begin_phase(window);
+    send_key(window, PhysicalKey::left_shift, Modifier::none);
+    send_key(window, PhysicalKey::down, Modifier::none);
+    send_key(window, PhysicalKey::tab, Modifier::none);
+    send_key(window, PhysicalKey::tab, Modifier::none);
+    return end_phase(window);
+}
+
+// One write that changes the auto-sized label's size.
+Passes property_phase(Scene& scene) {
+    Window& window = *scene.window;
+    begin_phase(window);
+    (*scene.label).text = "Ready to apply every change";
+    settle(window);
+    return end_phase(window);
+}
+
+// Three such writes before the window settles: still one pass.
+Passes writes_phase(Scene& scene) {
+    Window& window = *scene.window;
+    begin_phase(window);
+    (*scene.label).text = "One";
+    (*scene.label).text = "One and two";
+    (*scene.label).text = "One, two and three writes";
+    settle(window);
+    return end_phase(window);
+}
+
+void test_events_lay_nothing_out() {
+    Scene scene = make_scene(false);
+    const Passes pointer = pointer_phase(scene);
+    require(laid_nothing_out(pointer), "pointer moves over stock controls ran " + passes_text(pointer));
+    const Passes wheel = wheel_phase(scene);
+    require(laid_nothing_out(wheel), "wheel turns over stock controls ran " + passes_text(wheel));
+    const Passes keys = key_phase(scene);
+    require(laid_nothing_out(keys), "keys that change no structure ran " + passes_text(keys));
+}
+
+void test_a_change_lays_out_once() {
+    Scene scene = make_scene(false);
+    const Passes property = property_phase(scene);
+    require(laid_out_once(property), "a size-changing property ran " + passes_text(property) + ", not 1 and 1");
+    const Passes writes = writes_phase(scene);
+    require(laid_out_once(writes), "three writes before one settle ran " + passes_text(writes) + ", not 1 and 1");
+}
+
+// The negative control: the same script must count the offender's passes.
+// Each phase first checks that the offender received the events the
+// script aims at it (two moves inside it, one wheel turn over it, and the
+// Shift and Down keys while it holds the focus), so a missed delivery
+// fails here and can never pass for a check that found nothing.
+void test_the_check_finds_a_relayout_per_event() {
+    Scene scene = make_scene(true);
+    const RelayoutPerEvent& offender = *scene.offender;
+    const Passes pointer = pointer_phase(scene);
+    require(offender.moves_received == 2U,
+            "the offender received " + std::to_string(offender.moves_received) + " pointer moves, not 2");
+    require(laid_something_out(pointer), "the check missed a control that lays out per pointer move");
+    const Passes wheel = wheel_phase(scene);
+    require(offender.wheels_received == 1U,
+            "the offender received " + std::to_string(offender.wheels_received) + " wheel turns, not 1");
+    require(laid_something_out(wheel), "the check missed a control that lays out per wheel turn");
+    const Passes keys = key_phase(scene);
+    require(offender.key_downs_received >= 2U,
+            "the offender received " + std::to_string(offender.key_downs_received) + " key downs, not 2 or more");
+    require(laid_something_out(keys), "the check missed a control that lays out per key");
+}
+
+// --- Gate class 2: a composite's triggers ----------------------------------
+
+// The triggers a rule may name, each counted on `self` and on `@go` (and
+// on `@idle`, which no event reaches) in a property `<trigger><subject>`.
+constexpr std::array<std::string_view, 7> probe_triggers{
+    "click", "mouse-down", "mouse-up", "mouse-wheel", "activated", "focus-gained", "focus-lost",
+};
+constexpr std::array<std::string_view, 3> probe_subjects{"self", "go", "idle"};
+
+// A property name for one trigger on one subject: letters only, so its
+// registered spelling is the same.
+std::string counter_name(const std::string_view trigger, const std::string_view subject) {
+    std::string name{};
+    for (const char character : trigger) {
+        if (character != '-') {
+            name.push_back(character);
+        }
+    }
+    name.append(subject);
+    return name;
+}
+
+std::string probe_document() {
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                       "<control xmlns=\"urn:gui-forms:control:1\" name=\"trigger-probe\" version=\"1.0\" "
+                       "base=\"user-control\" family=\"panel\">\n";
+    for (const std::string_view trigger : probe_triggers) {
+        for (const std::string_view subject : probe_subjects) {
+            text += "  <property name=\"" + counter_name(trigger, subject) + "\" kind=\"number\" default=\"0\"/>\n";
+        }
+    }
+    text += "  <part name=\"over-go\" role=\"label\" box=\"inset(@go, 0)\"/>\n"
+            "  <part name=\"whole\" role=\"label\" box=\"inset(region, 0)\"/>\n"
+            "  <children>\n"
+            "    <button id=\"@go\" text=\"Go\" bounds=\"100 10 80 30\"/>\n"
+            "    <button id=\"@idle\" text=\"Idle\" bounds=\"100 50 80 30\"/>\n"
+            "  </children>\n"
+            "  <focus target=\"self\" tab-stop=\"no\"/>\n";
+    for (const std::string_view trigger : probe_triggers) {
+        for (const std::string_view subject : probe_subjects) {
+            const std::string target = subject == "self" ? std::string("self") : "@" + std::string(subject);
+            text += "  <on trigger=\"" + std::string(trigger) + "(" + target + ")\"><step property=\"" +
+                    counter_name(trigger, subject) + "\" by=\"1\"/></on>\n";
+        }
+    }
+    text += "</control>\n";
+    return text;
+}
+
+double counter(const CompositeControl& probe, const std::string& name) {
+    const std::optional<BindingValue> value = probe.property_value(name);
+    if (!value) {
+        throw std::runtime_error("the probe has no property " + name);
+    }
+    const double* const held = std::get_if<double>(&*value);
+    if (held == nullptr) {
+        throw std::runtime_error("the probe's property " + name + " is not a number");
+    }
+    return *held;
+}
+
+void press(Window& window, const Point position) {
+    PointerEvent down{};
+    down.action = PointerAction::down;
+    down.button = PointerButton::primary;
+    down.position = position;
+    down.pointer_id = 1U;
+    static_cast<void>(window.dispatch_pointer(down));
+    PointerEvent up = down;
+    up.action = PointerAction::up;
+    static_cast<void>(window.dispatch_pointer(up));
+    settle(window);
+}
+
+void test_composite_triggers_fire_on_self_and_children() {
+    constexpr std::array<CompositeChildType, 1> child_types{composite_child_type<Button>("button")};
+    const std::string document = probe_document();
+    const CompositeLoadResult loaded = load_composite_definition("trigger-probe.control", document, child_types);
+    std::string refusals{};
+    for (const std::string& line : loaded.diagnostics) {
+        refusals += "\n  " + line;
+    }
+    require(static_cast<bool>(loaded), "the trigger probe loads" + refusals);
+    const std::shared_ptr<CompositeControl> probe =
+        make_control<CompositeControl>(StableId("gate.trigger-probe"), loaded.definition);
+    (*probe).set_requested_bounds(Rect{0.0, 0.0, 200.0, 100.0});
+    Window window(probe, Size{200.0, 100.0});
+    settle(window);
+    const Control::Ptr go = (*probe).child("go");
+    require(go != nullptr, "the probe has its child go");
+    // `tab-stop="no"` on a self focus target: focusable, skipped by Tab.
+    require((*probe).focusable.read() && !(*probe).tab_stop.read(), "the probe is focusable and no tab stop");
+
+    const Point on_self{20.0, 20.0};
+    const Point on_go = centre_of(*go);
+    press(window, on_self);
+    press(window, on_go);
+    send_pointer(window, PointerAction::wheel, on_self);
+    send_pointer(window, PointerAction::wheel, on_go);
+    static_cast<void>(window.request_focus(probe));
+    settle(window);
+    static_cast<void>(window.request_focus(go));
+    settle(window);
+    static_cast<void>(window.request_focus(probe));
+    settle(window);
+
+    std::string silent{};
+    std::string heard_idle{};
+    for (const std::string_view trigger : probe_triggers) {
+        for (const std::string_view subject : probe_subjects) {
+            const std::string name = counter_name(trigger, subject);
+            const double count = counter(*probe, name);
+            const bool idle = subject == "idle";
+            if (!idle && count < 1.0) {
+                silent += " " + std::string(trigger) + "(" + std::string(subject) + ")";
+            }
+            if (idle && count != 0.0) {
+                heard_idle += " " + std::string(trigger) + "(@idle)";
+            }
+        }
+    }
+    require(silent.empty(), "rules that never fired:" + silent);
+    // Negative control: the counters count only what happened.
+    require(heard_idle.empty(), "rules fired for a child no event reached:" + heard_idle);
+
+    // A geometry function over a child reads the child's box, in the
+    // composite's coordinates.
+    const Rect over_go = (*probe).part_bounds("over-go");
+    const Rect go_box = (*go).arranged_bounds();
+    require(over_go.width > 0.0 && over_go == go_box, "a part boxed on @go has go's box");
+    // Negative control: a part boxed on the region is another box.
+    require(!((*probe).part_bounds("whole") == go_box), "the part check tells the region from the child");
+}
+
+// --- Gate class 3: a composite's declared features run ---------------------
+
+std::string language_probe_document() {
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                       "<control xmlns=\"urn:gui-forms:control:1\" name=\"language-probe\" version=\"1.0\" "
+                       "base=\"user-control\" family=\"panel\">\n"
+                       "  <property name=\"low\" kind=\"number\" default=\"0\"/>\n"
+                       "  <property name=\"high\" kind=\"number\" default=\"200\"/>\n"
+                       "  <property name=\"level\" kind=\"number\" default=\"50\" range=\"low high\"/>\n"
+                       "  <property name=\"echo\" alias=\"level\"/>\n"
+                       "  <property name=\"share\" kind=\"number\" default=\"0\"/>\n"
+                       "  <property name=\"commits\" kind=\"number\" default=\"0\"/>\n"
+                       "  <property name=\"cancels\" kind=\"number\" default=\"0\"/>\n"
+                       "  <property name=\"activations\" kind=\"number\" default=\"0\"/>\n"
+                       "  <children>\n"
+                       "    <text-box id=\"@field\" text=\"x\" accepts-enter=\"true\" bounds=\"100 10 80 24\"/>\n"
+                       "    <button id=\"@go\" text=\"Go\" bounds=\"100 40 80 30\"/>\n"
+                       "    <button id=\"@next\" text=\"Next\" bounds=\"100 74 80 30\"/>\n"
+                       "  </children>\n"
+                       "  <focus target=\"child(@go)\" roving=\"arrows\" activation=\"two-click\"/>\n"
+                       "  <on trigger=\"click(@go)\"><set property=\"share\" to=\"at-fraction(level)\"/>"
+                       "<toggle property=\"causes-validation\"/></on>\n"
+                       "  <on trigger=\"committed(@field)\"><step property=\"commits\" by=\"1\"/></on>\n"
+                       "  <on trigger=\"cancelled(@field)\"><step property=\"cancels\" by=\"1\"/></on>\n"
+                       "  <on trigger=\"activated(self)\"><step property=\"activations\" by=\"1\"/></on>\n"
+                       "</control>\n";
+    return text;
+}
+
+void click_count_press(Window& window, const Point position, const std::uint32_t clicks) {
+    PointerEvent down{};
+    down.action = PointerAction::down;
+    down.button = PointerButton::primary;
+    down.position = position;
+    down.pointer_id = 1U;
+    down.click_count = clicks;
+    static_cast<void>(window.dispatch_pointer(down));
+    PointerEvent up = down;
+    up.action = PointerAction::up;
+    static_cast<void>(window.dispatch_pointer(up));
+    settle(window);
+}
+
+void test_composite_declared_features_run() {
+    constexpr std::array<CompositeChildType, 2> child_types{composite_child_type<Button>("button"),
+                                                            composite_child_type<TextBox>("text_box")};
+    const CompositeLoadResult loaded =
+        load_composite_definition("language-probe.control", language_probe_document(), child_types);
+    std::string refusals{};
+    for (const std::string& line : loaded.diagnostics) {
+        refusals += "\n  " + line;
+    }
+    require(static_cast<bool>(loaded), "the language probe loads" + refusals);
+    const std::shared_ptr<CompositeControl> probe =
+        make_control<CompositeControl>(StableId("gate.language-probe"), loaded.definition);
+    (*probe).set_requested_bounds(Rect{0.0, 0.0, 200.0, 110.0});
+    Window window(probe, Size{200.0, 110.0});
+    settle(window);
+    const Control::Ptr field = (*probe).child("field");
+    const Control::Ptr go = (*probe).child("go");
+    const Control::Ptr next = (*probe).child("next");
+    require(field != nullptr && go != nullptr && next != nullptr, "the language probe has its children");
+
+    // A self alias is its target: the same value both ways.
+    require(counter(*probe, "echo") == 50.0, "the alias echo reads level");
+    (*probe).set_property_value("echo", BindingValue{80.0});
+    require(counter(*probe, "level") == 80.0, "a write to the alias echo is a write to level");
+    (*probe).set_property_value("level", BindingValue{50.0});
+
+    // at-fraction and a base write, from one click on @go.
+    require(counter(*probe, "share") == 0.0, "share starts at 0");
+    const bool validating = (*probe).causes_validation.read();
+    press(window, centre_of(*go));
+    require(counter(*probe, "share") == 0.25, "at-fraction(level) is level's fraction of low to high");
+    require((*probe).causes_validation.read() != validating, "toggle reaches the base's causes-validation");
+
+    // A typed interaction of a child: Enter commits the field.
+    static_cast<void>(window.request_focus(field));
+    settle(window);
+    send_key(window, PhysicalKey::enter, Modifier::none);
+    require(counter(*probe, "commits") == 1.0, "committed(@field) fired once");
+    // Negative control: an interaction that did not happen fired nothing.
+    require(counter(*probe, "cancels") == 0.0, "cancelled(@field) fired for nothing");
+
+    // Roving focus: Down from @go reaches @next; a shifted Down does not move.
+    static_cast<void>(window.request_focus(go));
+    settle(window);
+    send_key(window, PhysicalKey::down, Modifier::none);
+    require(window.focused_control() == next, "Down roves from go to next");
+    send_key(window, PhysicalKey::up, Modifier::shift);
+    require(window.focused_control() == next, "a shifted arrow does not rove");
+
+    // two-click: a single click does not activate; a double click does.
+    const Point on_self{20.0, 80.0};
+    click_count_press(window, on_self, 1U);
+    require(counter(*probe, "activations") == 0.0, "a single click activates a two-click composite");
+    click_count_press(window, on_self, 2U);
+    require(counter(*probe, "activations") == 1.0, "a double click activates a two-click composite once");
+}
+
+// --- Gate class 4: a composite's converters exist before its children ------
+
+std::string converter_probe_document() {
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                       "<control xmlns=\"urn:gui-forms:control:1\" name=\"converter-probe\" version=\"1.0\" "
+                       "base=\"user-control\" family=\"panel\">\n"
+                       "  <property name=\"caption\" kind=\"text\" default=\"plain\"/>\n"
+                       "  <children>\n"
+                       "    <text-box id=\"@shown\" bounds=\"0 0 100 24\">\n"
+                       "      <bind property=\"text\" to=\"self.caption\" mode=\"one-way\" converter=\"marked\"/>\n"
+                       "    </text-box>\n"
+                       "    <text-box id=\"@plain\" bounds=\"0 30 100 24\">\n"
+                       "      <bind property=\"text\" to=\"self.caption\" mode=\"one-way\"/>\n"
+                       "    </text-box>\n"
+                       "  </children>\n"
+                       "</control>\n";
+    return text;
+}
+
+// Marks the text it formats, so the gate can tell it ran.
+class MarkingConverter final : public FormConverter {
+public:
+    void format(BindingConvertEvent& event) override {
+        const std::string* const text = std::get_if<std::string>(&event.value);
+        if (text != nullptr) {
+            event.value = BindingValue{"[" + *text + "]"};
+            event.handled = true;
+        }
+    }
+};
+
+// A typed composite, as gui_forms_add_control generates one: its document
+// is converter_probe_document, and it names its definition, so a composite
+// among whose children it is makes it with its own converters.
+class NestedConverterProbe final : public CompositeControl {
+public:
+    explicit NestedConverterProbe(StableId stable_id) : CompositeControl(std::move(stable_id), shared_definition()) {}
+    NestedConverterProbe(StableId stable_id, const FormConverters& converters)
+        : CompositeControl(std::move(stable_id), shared_definition(), converters) {}
+
+    [[nodiscard]] static std::shared_ptr<const CompositeDefinition> shared_definition() {
+        constexpr std::array<CompositeChildType, 1> child_types{composite_child_type<TextBox>("text_box")};
+        const CompositeLoadResult loaded =
+            load_composite_definition("converter-probe.control", converter_probe_document(), child_types);
+        if (!loaded) {
+            throw std::logic_error("the nested converter probe is refused");
+        }
+        return loaded.definition;
+    }
+};
+
+std::string outer_probe_document() {
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                       "<control xmlns=\"urn:gui-forms:control:1\" name=\"outer-probe\" version=\"1.0\" "
+                       "base=\"user-control\" family=\"panel\">\n"
+                       "  <children>\n"
+                       "    <converter-probe id=\"@inner\" bounds=\"0 0 120 60\"/>\n"
+                       "  </children>\n"
+                       "</control>\n";
+    return text;
+}
+
+std::string child_text(const CompositeControl& probe, const std::string_view local_id) {
+    const Control::Ptr shown = probe.child(local_id);
+    require(shown != nullptr, "the converter probe has its child " + std::string(local_id));
+    const std::optional<BindingValue> value = (*shown).property_value("text");
+    const std::string* const text = value ? std::get_if<std::string>(&*value) : nullptr;
+    require(text != nullptr, "the child " + std::string(local_id) + " has a text");
+    return *text;
+}
+
+void test_composite_converters_precede_children() {
+    constexpr std::array<CompositeChildType, 1> child_types{composite_child_type<TextBox>("text_box")};
+    const CompositeLoadResult loaded =
+        load_composite_definition("converter-probe.control", converter_probe_document(), child_types);
+    std::string refusals{};
+    for (const std::string& line : loaded.diagnostics) {
+        refusals += "\n  " + line;
+    }
+    require(static_cast<bool>(loaded), "the converter probe loads" + refusals);
+
+    MarkingConverter marking{};
+    FormConverters converters{};
+    converters.add("marked", marking);
+    const std::shared_ptr<CompositeControl> probe =
+        make_control<CompositeControl>(StableId("gate.converter-probe"), loaded.definition, converters);
+    require(child_text(*probe, "shown") == "[plain]", "the first write goes through the converter");
+    (*probe).set_property_value("caption", BindingValue{std::string("next")});
+    require(child_text(*probe, "shown") == "[next]", "a later write goes through the converter");
+    // Negative control: a binding that names no converter is not marked.
+    require(child_text(*probe, "plain") == "next", "a binding without a converter is converted");
+
+    bool refused = false;
+    try {
+        static_cast<void>(make_control<CompositeControl>(StableId("gate.converter-refused"), loaded.definition));
+    } catch (const std::invalid_argument& refusal) {
+        refused = std::string_view(refusal.what()).find("no converter named marked") != std::string_view::npos;
+    }
+    require(refused, "a make without the converter its binding names is refused, naming it");
+
+    // Nested: the outer composite names no converter of its own; its child
+    // composite takes the outer one's table.
+    constexpr std::array<CompositeChildType, 1> outer_types{
+        composite_child_type<NestedConverterProbe>("converter_probe")};
+    const CompositeLoadResult outer =
+        load_composite_definition("outer-probe.control", outer_probe_document(), outer_types);
+    std::string outer_refusals{};
+    for (const std::string& line : outer.diagnostics) {
+        outer_refusals += "\n  " + line;
+    }
+    require(static_cast<bool>(outer), "the outer probe loads" + outer_refusals);
+    const std::shared_ptr<CompositeControl> nesting =
+        make_control<CompositeControl>(StableId("gate.outer-probe"), outer.definition, converters);
+    const std::shared_ptr<CompositeControl> inner =
+        std::dynamic_pointer_cast<CompositeControl>((*nesting).child("inner"));
+    require(inner != nullptr, "the outer probe has its composite child inner");
+    require(child_text(*inner, "shown") == "[plain]", "a nested composite's binding takes its parent's converter");
+    require(child_text(*inner, "plain") == "plain", "a nested binding without a converter is converted");
+    // Negative control: an outer composite made without the name its
+    // nested one needs is refused, naming it.
+    bool nested_refused = false;
+    try {
+        static_cast<void>(make_control<CompositeControl>(StableId("gate.outer-refused"), outer.definition));
+    } catch (const std::invalid_argument& refusal) {
+        nested_refused = std::string_view(refusal.what()).find("no converter named marked") != std::string_view::npos;
+    }
+    require(nested_refused, "an outer make without its nested composite's converter is refused, naming it");
+}
+
+} // namespace
+
+int main() {
+    try {
+        test_events_lay_nothing_out();
+        test_a_change_lays_out_once();
+        test_the_check_finds_a_relayout_per_event();
+        test_composite_triggers_fire_on_self_and_children();
+        test_composite_declared_features_run();
+        test_composite_converters_precede_children();
+    } catch (const std::exception& error) {
+        std::cerr << "layout_events_gate: " << error.what() << '\n';
+        return EXIT_FAILURE;
+    }
+    std::cout << "layout_events_gate: passed\n";
+    return EXIT_SUCCESS;
+}

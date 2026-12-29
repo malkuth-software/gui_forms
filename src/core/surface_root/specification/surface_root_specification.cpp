@@ -540,7 +540,6 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         chunk = recorder.finish(frame_.cycle.next_display_generation(), plane, logical_bounds, std::move(overlay));
         specification.finish();
     } else {
-        recorder.require_prepared_text();
         run.commands_taken = true;
         recorder.release_commands(specification.commands());
         if (recorder.deferred_materials() > 0U) {

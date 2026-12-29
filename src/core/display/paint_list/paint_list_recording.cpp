@@ -154,8 +154,7 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::fill_radial_gradient:
     case DisplayOperation::fill_radial_gradient_spread:
     case DisplayOperation::fill_focal_radial_gradient:
-    case DisplayOperation::fill_image_pattern:
-    case DisplayOperation::draw_prepared_text: return true;
+    case DisplayOperation::fill_image_pattern: return true;
     // A part raster with no raster and no material draws nothing: mapped,
     // and dropped. With a material and no raster it is a material kept as
     // a call (deferred), which has no kind.
@@ -562,7 +561,6 @@ private:
         case DisplayOperation::draw_live_surface: return map_live(command, state);
         case DisplayOperation::fill_image_pattern: return map_image_pattern(index, command, state);
         case DisplayOperation::fill_hatch: return map_hatch(index, command, state);
-        case DisplayOperation::draw_prepared_text: return map_prepared_text(command, state);
         case DisplayOperation::draw_part_raster:
         case DisplayOperation::draw_part_raster_scaled: return map_part_raster(index, command, state);
         case DisplayOperation::draw_image:
@@ -967,28 +965,6 @@ private:
         const bool solid = pattern.fore.alpha == 255U && pattern.back.alpha == 255U;
         write_pending_clips();
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), solid));
-    }
-
-    // Prepared text: glyphs with its prepared layout, drawn from the
-    // baseline origin in its colour (Painter::draw_prepared_text, against
-    // the layout's own authority, which the recorder checked when it
-    // recorded the call). Its reach is not followed: its box is the clip in
-    // force within the picture's extent (reach_or_clip).
-    bool map_prepared_text(const DisplayCommand& command, const DrawState& state) {
-        if (!command.prepared_text) {
-            return drop_call();
-        }
-        Rect bounds{};
-        if (!reach_or_clip(command, state, bounds)) {
-            return drop_call();
-        }
-        GlyphsPayload glyphs{};
-        glyphs.origin = command.first;
-        glyphs.rect = bounds;
-        glyphs.color = command.color;
-        glyphs.prepared = command.prepared_text;
-        write_pending_clips();
-        return mapped(writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)));
     }
 
     // Part rasters, plain or scaled, and materials baked to a raster.

@@ -6,6 +6,7 @@
 #include "../../collections/vector.hpp"
 #include "../../collections/array.hpp"
 #include "form_generator.hpp"
+#include "form_base_members.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
@@ -55,6 +56,28 @@ constexpr stx::Array<std::string_view, 97> cpp_keywords{{
     "void",         "volatile",    "wchar_t",      "while",        "xor",          "xor_eq",
     "assert",
 }};
+
+// The names a generated class declares or calls unqualified itself
+// (write_class, write_window, write_initialize, write_derived_control,
+// write_composed), sorted: a stable ID whose member spelling is one of them
+// would redeclare it, or hide a base member the class calls, and the header
+// would not compile. A name added to a generated class goes here too. A
+// derived window also calls the window's root() (refused there alone, as
+// `root` is a common ID).
+constexpr stx::Array<std::string_view, 15> generated_member_names{{
+    "attach_buttons",       "initialize",          "initialize_base_tree",
+    "initialize_component", "initialize_control_tree", "initialize_tree_after_construction",
+    "make",                 "make_objects",
+    "root_control",         "set_accept_button",   "set_cancel_button",
+    "size_client_to_content", "window_client_size", "window_sizes_to_content",
+    "window_title",
+}};
+
+bool is_generated_member(std::string_view name) {
+    const stx::Array<std::string_view, 15>::const_iterator found =
+        std::find(generated_member_names.begin(), generated_member_names.end(), name);
+    return found != generated_member_names.end();
+}
 
 bool is_keyword(std::string_view name) {
     // `assert` is a macro, not a keyword; it is listed so that no member
@@ -320,11 +343,14 @@ private:
     // The window's title and client size, as static constants.
     void write_window_constants(std::string& out) const;
     // Makes every object in document order, adding each control to its
-    // parent, then defines the spans.
-    void write_objects(std::string& out, ObjectAccess access) const;
+    // parent, then defines the spans. A composite whose child bindings name
+    // converters is made with them, each the member of that name under
+    // `sources` (`owner.`, `model.`).
+    void write_objects(std::string& out, ObjectAccess access, const std::string& sources) const;
     // The same, each stable ID under the scope the generated code names
     // `id_scope` (initialize_component's parameter); none when it is empty.
-    void write_objects(std::string& out, ObjectAccess access, std::string_view id_scope) const;
+    void write_objects(std::string& out, ObjectAccess access, std::string_view id_scope,
+                       const std::string& sources) const;
     // The pairs, runs and lead scopes (gui-study items 18 to 20).
     void write_operators(std::string& out, ObjectAccess access) const;
     // Sets or binds each property in document order, reading the sources
@@ -395,8 +421,53 @@ bool FormGenerator::run(std::string& scratch) {
     return true;
 }
 
+// The most base classes check_objects walks above a derived class's base: a
+// bound on a table the generator wrote, never reached by GUI.Forms' classes.
+constexpr std::size_t maximum_base_depth = 64U;
+
+// The class `name` of form_base_classes, or null.
+const FormBaseClass* base_class_named(const std::string_view name) noexcept {
+    for (const FormBaseClass& candidate : form_base_classes) {
+        if (candidate.name == name) {
+            return &candidate;
+        }
+    }
+    return nullptr;
+}
+
+// Whether `member` is a public member of the class `name` or of one of its
+// bases (form_base_members.hpp), `depth` classes above the derived class.
+bool base_declares(const std::string_view name, const std::string_view member, const std::size_t depth) noexcept {
+    const FormBaseClass* const found = base_class_named(name);
+    if (found == nullptr || depth > maximum_base_depth) {
+        return false;
+    }
+    const bool own = std::binary_search((*found).members.begin(), (*found).members.end(), member);
+    if (own) {
+        return true;
+    }
+    for (const std::string_view base : (*found).bases) {
+        if (base_declares(base, member, depth + 1U)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void FormGenerator::check_objects() {
     members_.assign(model_.objects.size(), std::string{});
+    // The class a derived class derives from (gui_forms::Window for a form
+    // root, the root's type otherwise; a composed class derives from
+    // nothing): a member spelling one of its public members would hide it
+    // (E812).
+    std::string derived_base{};
+    if (options_.derived && form_root_) {
+        derived_base = "Window";
+    } else if (options_.derived && !composed_) {
+        constexpr std::string_view qualifier = "gui_forms::";
+        const std::string& written = type_of(0U).cpp_type;
+        derived_base = written.starts_with(qualifier) ? written.substr(qualifier.size()) : written;
+    }
     // The member spelling each object took, to find two IDs that spell one
     // name (settings.ok and settings-ok).
     std::unordered_map<std::string, std::size_t> taken{};
@@ -415,6 +486,17 @@ void FormGenerator::check_objects() {
             report(object.position, object.stable_id, {},
                    "the stable ID does not spell a C++ member (it starts with a digit, holds a reserved double underscore "
                    "or is a keyword)");
+            continue;
+        }
+        const bool window_root = name == "root" && form_root_ && options_.derived;
+        if (is_generated_member(name) || window_root || name == options_.class_name) {
+            report(object.position, object.stable_id, {},
+                   "the member " + name + " is one the generated class declares itself");
+            continue;
+        }
+        if (!derived_base.empty() && base_declares(derived_base, name, 0U)) {
+            report(object.position, object.stable_id, {},
+                   "the member " + name + " hides " + derived_base + "::" + name);
             continue;
         }
         const std::pair<std::unordered_map<std::string, std::size_t>::iterator, bool> inserted =
@@ -457,6 +539,19 @@ void FormGenerator::check_values() {
                 report(property.position, object.stable_id, descriptor.name,
                        "the binding's source " + bound_source + " is a reserved spelling");
             }
+            const std::string& converter = (*property.binding).converter;
+            if (!converter.empty() && !form_identifier(converter)) {
+                report(property.position, object.stable_id, descriptor.name,
+                       "the binding's converter " + converter + " is a reserved spelling");
+            }
+            continue;
+        }
+        // An image property holds its resource's name: the generated code
+        // resolves it when the object is made, throwing for a name no
+        // resource holds (form_binding.hpp, form_image_resource).
+        const std::string* const image_name = std::get_if<std::string>(&property.value);
+        if (descriptor.kind == BindingValueKind::image && image_name != nullptr) {
+            values_[index] = "gui_forms::form_image_resource(" + string_literal(*image_name) + ")";
             continue;
         }
         std::optional<std::string> literal = value_literal(property.value);
@@ -539,10 +634,19 @@ void FormGenerator::write_includes(std::string& out) const {
     }
     headers.insert("gui_forms/binding/value/binding_value.hpp");
     headers.insert("gui_forms/control.hpp");
+    // A composite made with converters (FormConverters).
+    for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
+        if (!type_of(index).composite_converters.empty()) {
+            headers.insert("gui_forms/binding/form_binding/form_binding.hpp");
+        }
+    }
     for (const FormProperty& property : model_.properties) {
         if (property.binding) {
             headers.insert("gui_forms/binding/form_binding/form_binding.hpp");
             continue;
+        }
+        if (form_property_descriptor(schema_, model_, property).kind == BindingValueKind::image) {
+            headers.insert("gui_forms/binding/form_binding/form_binding.hpp");
         }
         if (property.object.value == 0U && form_root_) {
             continue;
@@ -655,7 +759,7 @@ void FormGenerator::write_initialize(std::string& out) const {
     out += "    // std::invalid_argument when a scoped ID is not a valid stable ID.\n";
     out += "    void initialize_component(Owner& owner, std::string_view id_scope) {\n";
     out += "        " + name + " made{};\n";
-    write_objects(out, ObjectAccess::through_made, "id_scope");
+    write_objects(out, ObjectAccess::through_made, "id_scope", "owner.");
     write_values(out, ObjectAccess::through_made, "owner.");
     if (!binds()) {
         out += "        static_cast<void>(owner);\n";
@@ -696,14 +800,22 @@ bool FormGenerator::binds() const noexcept {
             return true;
         }
     }
+    // A composite's converters are members of the owner, as a binding's
+    // sources are.
+    for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
+        if (!type_of(index).composite_converters.empty()) {
+            return true;
+        }
+    }
     return false;
 }
 
-void FormGenerator::write_objects(std::string& out, ObjectAccess access) const {
-    write_objects(out, access, std::string_view{});
+void FormGenerator::write_objects(std::string& out, ObjectAccess access, const std::string& sources) const {
+    write_objects(out, access, std::string_view{}, sources);
 }
 
-void FormGenerator::write_objects(std::string& out, ObjectAccess access, const std::string_view id_scope) const {
+void FormGenerator::write_objects(std::string& out, ObjectAccess access, const std::string_view id_scope,
+                                  const std::string& sources) const {
     for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
         // A form root is the window; a derived control's root is the class,
         // unless the class composes it.
@@ -713,12 +825,21 @@ void FormGenerator::write_objects(std::string& out, ObjectAccess access, const s
         const FormObject& object = model_.objects[index];
         const FormSchemaType& type = type_of(index);
         const std::string pointer = object_pointer(index, access);
-        if (type.holds_children && !id_scope.empty()) {
-            out += "        " + pointer + " = gui_forms::make_control<" + type.cpp_type + ">(gui_forms::scoped_stable_id(" +
-                   std::string(id_scope) + ", " + string_literal(object.stable_id) + "));\n";
+        const std::string stable_id = id_scope.empty()
+            ? "gui_forms::StableId(" + string_literal(object.stable_id) + ")"
+            : "gui_forms::scoped_stable_id(" + std::string(id_scope) + ", " + string_literal(object.stable_id) + ")";
+        if (type.holds_children && !type.composite_converters.empty()) {
+            // The converters exist before the composite makes its children.
+            out += "        {\n";
+            out += "            gui_forms::FormConverters converters{};\n";
+            for (const std::string& converter : type.composite_converters) {
+                out += "            converters.add(" + string_literal(converter) + ", " + sources + converter + ");\n";
+            }
+            out += "            " + pointer + " = gui_forms::make_control<" + type.cpp_type + ">(" + stable_id +
+                   ", converters);\n";
+            out += "        }\n";
         } else if (type.holds_children) {
-            out += "        " + pointer + " = gui_forms::make_control<" + type.cpp_type +
-                   ">(gui_forms::StableId(" + string_literal(object.stable_id) + "));\n";
+            out += "        " + pointer + " = gui_forms::make_control<" + type.cpp_type + ">(" + stable_id + ");\n";
         } else {
             out += "        " + pointer + " = gui_forms::detail::make_library_shared<" + type.cpp_type + ">();\n";
         }
@@ -879,12 +1000,20 @@ void FormGenerator::write_binding(std::string& out, const FormProperty& property
         out += "        " + object + ".bind(" + source + ");\n";
         return;
     }
+    // A composite's command property: the generated class's own binder.
+    if (form_named_command(type, property_name)) {
+        out += "        " + object + ".bind_command(" + string_literal(property_name) + ", &" + source + ");\n";
+        return;
+    }
     if (!binding.field.empty()) {
         const std::string trigger = binding.trigger == FormUpdateTrigger::on_change
             ? "gui_forms::FormUpdateTrigger::on_change"
             : "gui_forms::FormUpdateTrigger::on_validate";
+        // A named converter is the owner's member of that name (FormConverter).
+        const std::string converter = binding.converter.empty() ? std::string{} : ", " + sources + binding.converter;
         out += "        gui_forms::bind_form_field(" + argument + ", \"" + property_name + "\", " + source +
-               ", std::string(" + string_literal(binding.field) + "), " + direction + ", " + trigger + ");\n";
+               ", std::string(" + string_literal(binding.field) + "), " + direction + ", " + trigger + converter +
+               ");\n";
         return;
     }
     // The model admits a Value source for these three kinds only.
@@ -989,10 +1118,11 @@ void FormGenerator::write_derived_window(std::string& out) const {
     write_window_constants(out);
     out += "    // A window of the current application (a test window without one).\n";
     out += "    " + std::string(bound ? "explicit " : "") + name + "(" + model_parameter + ") : " + name +
-           "(make_objects()" + model_argument + ") {}\n";
+           "(make_objects(" + std::string(bound ? "model" : "") + ")" + model_argument + ") {}\n";
     out += "    // A window of `application`.\n";
     out += "    " + std::string(bound ? "" : "explicit ") + name + "(gui_forms::Application& application" +
-           model_after + ") : " + name + "(application, make_objects()" + model_argument + ") {}\n\n";
+           model_after + ") : " + name + "(application, make_objects(" + std::string(bound ? "model" : "") + ")" +
+           model_argument + ") {}\n\n";
     out += "private:\n";
     out += "    // The objects, made before the window that shows their root.\n";
     out += "    struct Objects final {\n";
@@ -1000,9 +1130,17 @@ void FormGenerator::write_derived_window(std::string& out) const {
         out += "        std::shared_ptr<" + type_of(index).cpp_type + "> " + member(index) + "{};\n";
     }
     out += "    };\n\n";
-    out += "    [[nodiscard]] static Objects make_objects() {\n";
+    // The objects are made first: the model is named only when making them
+    // reads it (a composite's converters come from FormConverters, not the
+    // model), so a form whose objects take nothing from it compiles under
+    // -Wunused-parameter.
+    std::string made{};
+    write_objects(made, ObjectAccess::through_made, "model.");
+    const bool reads_model = bound && made.find("model.") != std::string::npos;
+    const std::string made_parameter = bound ? (reads_model ? model_parameter : model + "&") : std::string{};
+    out += "    [[nodiscard]] static Objects make_objects(" + made_parameter + ") {\n";
     out += "        Objects made{};\n";
-    write_objects(out, ObjectAccess::through_made);
+    out += made;
     out += "        return made;\n";
     out += "    }\n\n";
     std::string members{};
@@ -1080,7 +1218,7 @@ void FormGenerator::write_derived_control(std::string& out) const {
     out += "    // first, when its type has one.\n";
     out += "    void initialize_control_tree() {\n";
     out += "        initialize_base_tree<" + base + ">(*this);\n";
-    write_objects(out, ObjectAccess::as_members);
+    write_objects(out, ObjectAccess::as_members, "model_.");
     write_values(out, ObjectAccess::as_members, "model_.");
     write_export(out, "gui_forms::Control::shared_from_this()", "model_.");
     out += "    }\n\n";
@@ -1129,7 +1267,7 @@ void FormGenerator::write_composed_control(std::string& out) const {
     out += "    // The objects, made and set; the root has the document's stable ID.\n";
     out += "    [[nodiscard]] static " + name + " make(" + (bound ? model + "& model" : "") + ") {\n";
     out += "        " + name + " made{};\n";
-    write_objects(out, ObjectAccess::through_made);
+    write_objects(out, ObjectAccess::through_made, "model.");
     write_values(out, ObjectAccess::through_made, "model.");
     write_export(out, "made." + root, "model.");
     out += "        return made;\n";

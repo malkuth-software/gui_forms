@@ -47,9 +47,24 @@ concurrency:
 # run on the NUC: macOS, Windows, arm64 and the Linux jobs that stay on
 # GitHub. The skipped native (...) / build jobs report success, so the
 # required checks do not wait (native-platform.yml).
+#
+# A documentation-only pull request (changes, below) runs house-style and
+# docs on GitHub's ubuntu-24.04, never queued behind builds on the NUC: every
+# required check then reports on GitHub-hosted runners, and the pull request
+# merges on them with no admin merge (owner, 2026-12-29). Only docs_only ==
+# 'true' moves them; a failed or skipped classification leaves them where
+# they run today, with every check.
 jobs:
+  # After changes, whatever its result (!cancelled()): a changes job that
+  # failed leaves docs_only empty, so house-style runs on its usual runner
+  # and checks everything; it never skips and so never passes unchecked.
+  # Every step is Python over the tree (no build and no compiled tool), so a
+  # documentation-only pull request runs them all, as a fork's does on the
+  # same runner.
   house-style:
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.changes.outputs.docs_only == 'true' && 'ubuntu-24.04' || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04') }}
     defaults:
       run:
         working-directory: gui_forms
@@ -62,6 +77,7 @@ jobs:
       - uses: ./gui_forms/.github/actions/harness-checkout
         id: harness
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: '3.14'
       # A push to main whose tree the merged pull request's run already checked
@@ -99,7 +115,7 @@ jobs:
           key: gui-harness-tests-v1-${{ steps.harness.outputs.commit }}
       # The forwarding shims at the old tool paths, on every run.
       - name: Check the shims that reach the harness
-        if: steps.covered.outputs.covered != 'true'
+        if: ${{ !cancelled() && steps.python.outcome == 'success' && (steps.covered.outputs.covered != 'true') }}
         run: |
           python3 -B -m unittest discover -s tools -p test_harness_shims.py
           # The pinned, patched macOS linker's wiring (cmake/llvm.cmake, the SDK, CI).
@@ -107,7 +123,7 @@ jobs:
           # The macOS 15 SDK pin's wiring (the harness's rule, the SDK, CI's Xcode).
           python3 -B -m unittest discover -s tools -p test_pinned_macos_sdk.py
       - name: Check scanner fixtures and corrected authoring scope
-        if: steps.covered.outputs.covered != 'true'
+        if: ${{ !cancelled() && steps.python.outcome == 'success' && (steps.covered.outputs.covered != 'true') }}
         run: |
           python3 -B -m unittest discover -s tools -p test_readthedocs_build.py
           python3 -B -m unittest discover -s tools -p test_stack_frames.py
@@ -117,6 +133,7 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_verify_install.py
           python3 -B -m unittest discover -s tools -p test_sdk_consumer_link.py
           python3 -B -m unittest discover -s tools -p test_sdk_manifest.py
+          python3 -B -m unittest discover -s tools -p test_sdk_components.py
           python3 -B -m unittest discover -s tools -p test_drawing_bridge.py
           python3 -B -m unittest discover -s tools -p test_factory_bundle_sizes.py
           python3 -B tools/opt_lint/test_opt_lint.py
@@ -233,8 +250,9 @@ jobs:
           # flow; absolute bounds only inside a container marked placement="absolute".
           python3 -B -m unittest discover -s tools -p test_check_example_placement.py
           python3 -B tools/check_example_placement.py docs examples demo/pages
-          python3 -B ../template_harness/harness/check_house_style.py include src lab demo examples tools
+          python3 -B ../template_harness/harness/check_house_style.py include src lab demo examples gate tools
           python3 -B -m unittest discover -s tools -p test_ci_build.py
+          python3 -B -m unittest discover -s tools -p test_check_downstream_forms.py
           python3 -B -m unittest discover -s tools -p test_check_installed_prefix.py
           python3 -B -m unittest discover -s tools -p test_ci_docs_only.py
           python3 -B -m unittest discover -s tools -p test_ci_main_coverage.py
@@ -325,11 +343,14 @@ jobs:
   # path is documentation no test reads (tools/ci_docs_only.py), the four
   # native jobs report success without building (their build job is
   # skipped), the engine gate passes without comparing and no deployment job
-  # runs; house-style and docs still check the change. Merge groups, pushes
-  # and dispatches always build in full, as does any failure to
+  # runs; house-style and docs still check the change, on ubuntu-24.04
+  # (owner, 2026-12-29: a docs merge needs no admin merge). Merge groups,
+  # pushes and dispatches always build in full, as does any failure to
   # classify. The whole history, so the pull request's merge base is known.
+  # Always on GitHub's ubuntu-24.04: a checkout and one Python call, in a
+  # public repository, which no NUC queue should hold.
   changes:
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
@@ -350,10 +371,14 @@ jobs:
   # without building it again (tools/ci_tree_receipt.py); the job still
   # reports success under its own name. A manual run always builds.
   # After house-style: a failed house-style skips it, and house-style's own
-  # failure is the report.
+  # failure is the report. After changes, whatever its result: only
+  # house-style's success gates it (a failed changes runs it on its usual
+  # runner, with the full build). On ubuntu-24.04 for a documentation-only
+  # pull request, where the Sphinx build is the check itself.
   docs:
-    needs: house-style
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    needs: [changes, house-style]
+    if: ${{ !cancelled() && needs.house-style.result == 'success' }}
+    runs-on: ${{ needs.changes.outputs.docs_only == 'true' && 'ubuntu-24.04' || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -362,6 +387,7 @@ jobs:
       # pins: the shared CI tools and checkers (docs/building/template-harness.md).
       - uses: ./gui_forms/.github/actions/harness-checkout
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: '3.12'
       # The MCP tool reference page renders from manifests/mcp_tools.json
@@ -370,15 +396,17 @@ jobs:
         working-directory: gui_forms
         run: python3 -B tools/mcp_tool_reference.py --check
       - name: Find an earlier build of this tree's documentation
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         id: receipt
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 template_harness/harness/ci_tree_receipt.py lookup --kind docs --job docs
       - name: Install the documentation toolchain
-        if: steps.receipt.outputs.reused != 'true'
+        id: docs-toolchain
+        if: ${{ !cancelled() && steps.receipt.outcome == 'success' && (steps.receipt.outputs.reused != 'true') }}
         run: python3 -m pip install -r gui_forms/docs/requirements.txt
       - name: Build the documentation site with warnings as errors
-        if: steps.receipt.outputs.reused != 'true'
+        if: ${{ !cancelled() && steps.docs-toolchain.outcome == 'success' && (steps.receipt.outputs.reused != 'true') }}
         working-directory: gui_forms
         run: sphinx-build -W --keep-going -b html docs docs/_build/html
       - uses: actions/upload-artifact@v4
@@ -735,6 +763,7 @@ jobs:
       # gui_forms_tests' sanitizer run links). Published on a dispatch from
       # main or a checkpoint branch, like the native jobs' caches.
       - name: Build under the sanitizers and pack the test cache
+        id: build
         run: |
           ccache --zero-stats
           python gui_forms/tools/ci_build.py --jobs 4 --sanitize --test-cache .ci/test-cache
@@ -755,7 +784,7 @@ jobs:
       # A run that built nothing (a change no test reads, such as a
       # documentation-only one) passes: ci_build.py's build record says so.
       - name: Check stack frames
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python gui_forms/tools/stack_frames.py check --tree .build/native-linux-x64/gui-forms-sanitize --jobs 4 --top 15
       - name: Report cache statistics
         if: always()
@@ -873,7 +902,9 @@ jobs:
         if: always()
         with:
           name: gui-forms-mac-run-macos-arm64
-          path: .build/native-macos-arm64/installed-reference-examples/Testing/Temporary/LastTest.log
+          path: |
+            .build/native-macos-arm64/installed-reference-examples/Testing/Temporary/LastTest.log
+            .build/native-macos-arm64/installed-gate/Testing/Temporary/LastTest.log
           if-no-files-found: ignore
           overwrite: true
           retention-days: 14

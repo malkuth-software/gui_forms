@@ -97,6 +97,10 @@ struct SurfaceDeskLayerInit final {
     bool title_bar{true};
     // ApplicationWindow::outside_modality: no modal scope blocks it.
     bool outside_modality{};
+    // Bound to an area of the host's (SurfaceHost::bind_window, a page
+    // element): no frame, no states, and its content is the area the host
+    // gives, never clamped to the surface or filled into it.
+    bool bound{};
 };
 
 struct SurfaceDeskHit final {
@@ -268,6 +272,8 @@ public:
     [[nodiscard]] std::optional<Rect> content(HostWindowId window) const noexcept;
     [[nodiscard]] std::optional<Rect> outer(HostWindowId window) const noexcept;
     [[nodiscard]] bool framed(HostWindowId window) const noexcept;
+    // Bound to an area of the host's (SurfaceDeskLayerInit::bound).
+    [[nodiscard]] bool bound(HostWindowId window) const noexcept;
 
     // Window states. minimize, maximize and tile refuse (false, changing nothing)
     // an unframed or blocked layer, one whose kind does not allow it (not
@@ -375,6 +381,7 @@ private:
         bool minimizable{true};
         bool title_bar{true};
         bool outside_modality{};
+        bool bound{};
         // Has a frame: every kind but a popup, and the primary window only
         // where the desk frames it (set_primary_framed).
         bool framed{true};

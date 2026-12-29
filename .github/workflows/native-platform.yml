@@ -538,6 +538,28 @@ jobs:
           else
             python gui_forms/tools/ci_build.py --jobs 4 --test-cache .ci/test-cache $gates
           fi
+      # The forms of the projects that pin GUI.Forms, at their default
+      # branches' heads, through this commit's installed form compiler
+      # (tools/check_downstream_forms.py, with its negative control): a
+      # language rule that refuses one fails here, not in that project's
+      # build after its pin moves. Read only; nothing of theirs is built.
+      - name: Check the pinning projects' forms
+        if: steps.build.outcome == 'success' && inputs.platform == 'linux-x64'
+        run: |
+          python gui_forms/tools/check_downstream_forms.py fetch --into "$RUNNER_TEMP/downstream"
+          python gui_forms/tools/check_downstream_forms.py check \
+            --compiler .build/native-linux-x64/gui-forms-sdk/bin/gui_forms_form_compiler \
+            --root "$RUNNER_TEMP/downstream" --scratch "$RUNNER_TEMP/downstream-forms"
+      # The language compilers' class tests (tools/test_language_compilers.py):
+      # each class of defect the language references found, through the
+      # installed form compiler and theme check, with a negative control each.
+      - name: Test the language compilers
+        if: steps.build.outcome == 'success' && inputs.platform == 'linux-x64'
+        run: |
+          python gui_forms/tools/test_language_compilers.py \
+            --form-compiler .build/native-linux-x64/gui-forms-sdk/bin/gui_forms_form_compiler \
+            --theme-check .build/native-linux-x64/gui-forms-sdk/bin/gui_forms_theme_check \
+            --scratch "$RUNNER_TEMP/language-classes"
       # The tree the deferred gates read: its compilation database,
       # generated headers, fetched sources and ninja's records, at the same
       # paths, with the stx package's headers and the C++ runtime's; no
@@ -622,7 +644,7 @@ jobs:
       # run's seconds. Skipped when the build was reused: no objects.
       - name: Optimisation lint of the library objects (spill and reload passes)
         id: opt-lint
-        if: inputs.platform == 'macos-arm64' && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (inputs.platform == 'macos-arm64' && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true') }}
         run: |
           python3 -B gui_forms/tools/opt_lint/opt_lint.py run --build .build/native-macos-arm64/gui-forms \
             --scope library --jobs 3 --out .ci/opt-lint \
@@ -652,7 +674,7 @@ jobs:
           python3 -B gui_forms/tools/opt_lint/opt_lint.py check --json .ci/opt-lint/opt_lint.json \
             --baseline gui_forms/tools/opt_lint/baseline.txt --passes unwind --facts .ci/opt-lint-facts/noexcept.facts.gz
       - name: Prove one compression and PNG implementation in the link map
-        if: steps.promotion.outputs.reused != 'true' && (steps.reuse.outputs.reused != 'true')
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (steps.promotion.outputs.reused != 'true' && (steps.reuse.outputs.reused != 'true')) }}
         run: |
           # Every static archive the toolkit links, the stx package's (stx_skia,
           # the stx libraries, STXlib) among them: no C zlib, FreeType gzip or libpng
@@ -668,7 +690,7 @@ jobs:
       # Windows SDK file; and every DLL the tree built, the C ABI DLL among
       # them, imports Windows system DLLs only (no ucrtbase.dll, no api-ms-win-crt-*).
       - name: Prove the Windows build read only the own runtime
-        if: steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && runner.os == 'Windows'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && runner.os == 'Windows') }}
         run: python gui_forms/tools/own_runtime.py evidence --build .build/native-${{ inputs.platform }}/gui-forms --dlls .build/native-${{ inputs.platform }}/gui-forms
       # A package this job built is kept for the runs after it whenever its
       # stamp exists, whatever the build and tests did after it (owner,
@@ -724,6 +746,18 @@ jobs:
         with:
           path: .ccache
           key: gui-objects-v2-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ steps.inputs.outputs.tree }}
+      # One tapeout serves every application: the installed SDK, which the
+      # next step publishes, must carry every component its config knows
+      # (tools/sdk_components.py --complete; the options are
+      # toolkit_configure.FEATURE_OPTIONS on every platform) and every one the
+      # examples here request. gui_forms_devkit runs the SDK's installed copy
+      # of the check over its own programs.
+      - name: Check the SDK installs every component
+        if: steps.promotion.outputs.reused != 'true'
+        run: |
+          if [ -n "$(find .build/native-${{ inputs.platform }}/gui-forms-sdk -name GUIFormsConfig.cmake 2>/dev/null)" ]; then
+            python -B gui_forms/tools/sdk_components.py check --sdk .build/native-${{ inputs.platform }}/gui-forms-sdk --complete gui_forms/examples
+          fi
       - name: Archive consumer cache seed
         if: steps.promotion.outputs.reused != 'true'
         run: |
@@ -750,8 +784,8 @@ jobs:
           fi
       # This platform's record for gui-forms-sdk-manifest.json (tools/sdk_manifest.py):
       # the compiler and compile environment that built the installed SDK, whose
-      # GalleryModel, Lab and DemoControls components gui_forms_devkit's programs
-      # link. native.yml's devkit-dispatch joins the five records once every
+      # GalleryControls, GalleryGraphics, Lab and DemoControls components
+      # gui_forms_devkit's programs link. native.yml's devkit-dispatch joins the five records once every
       # platform passed. A pull request installs no SDK and records none.
       - name: Record the installed SDK for the devkit's manifest
         if: steps.promotion.outputs.reused != 'true' && github.event_name != 'pull_request'
@@ -812,6 +846,7 @@ jobs:
           overwrite: true
           path: |
             .build/native-${{ inputs.platform }}/installed-reference-examples/Testing/Temporary/LastTest.log
+            .build/native-${{ inputs.platform }}/installed-gate/Testing/Temporary/LastTest.log
             .build/native-${{ inputs.platform }}/gui-forms/.ninja_log
             .build/native-${{ inputs.platform }}/gui-forms/build-output.log
             .build/native-${{ inputs.platform }}/gui-forms/build-clock.json

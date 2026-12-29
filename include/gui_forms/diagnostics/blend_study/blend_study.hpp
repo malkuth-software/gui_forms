@@ -95,7 +95,7 @@ struct GUI_FORMS_API BlendFrameCounters final {
     std::uint64_t opaque_fills_blended{};
     std::uint64_t opaque_images_blended{};
     // Drawing commands charged, and text runs charged no area because their
-    // extent was unknown (prepared text).
+    // extent was unknown.
     std::uint64_t draws_counted{};
     std::uint64_t text_runs_unmeasured{};
     // Frames not counted: the window was larger than

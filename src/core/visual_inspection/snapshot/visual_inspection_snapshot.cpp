@@ -810,7 +810,6 @@ const char* visual_paint_operation_name(VisualPaintOperation operation) noexcept
     case VisualPaintOperation::draw_part_raster: return "draw_part_raster";
     case VisualPaintOperation::begin_group: return "begin_group";
     case VisualPaintOperation::end_group: return "end_group";
-    case VisualPaintOperation::draw_prepared_text: return "draw_prepared_text";
     case VisualPaintOperation::stroke_polyline: return "stroke_polyline";
     case VisualPaintOperation::fill_polygon: return "fill_polygon";
     case VisualPaintOperation::fill_band: return "fill_band";

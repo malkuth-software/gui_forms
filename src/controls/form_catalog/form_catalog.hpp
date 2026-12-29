@@ -17,6 +17,7 @@
 // its .control definition (the form compiler's add_composite_type).
 
 #include "../../core/form_language/form_model/form_model.hpp"
+#include "../scrollable_control/container_control/form_style_check.hpp"
 
 #include "gui_forms/component.hpp"
 #include "gui_forms/control.hpp"
@@ -91,6 +92,37 @@ inline constexpr std::array<std::string_view, 9> form_absolute_containers{
     return false;
 }
 
+// The registry types whose objects open as an overlay: a composite's
+// `<open target="@child"/>` and `<close target="@child"/>` take a child of
+// one of these alone (control_model.cpp, E918 otherwise), and the
+// composite shows and hides it (composite_control.cpp, open_overlay).
+inline constexpr std::array<std::string_view, 4> form_overlay_types{
+    "popup_container_box", "drop_down_button", "combo_box", "date_time_picker"};
+
+// Whether the registry type `id` is one of form_overlay_types.
+[[nodiscard]] constexpr bool form_opens_as_overlay(std::string_view id) noexcept {
+    for (const std::string_view overlay : form_overlay_types) {
+        if (overlay == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The style check of the CSS layout panel `id` (E831), or none.
+[[nodiscard]] constexpr form_language::FormStyleCheck form_style_check(std::string_view id) noexcept {
+    if (id == "flex_panel") {
+        return &layout_style_property::flex_panel_style_check;
+    }
+    if (id == "grid_panel") {
+        return &layout_style_property::grid_panel_style_check;
+    }
+    if (id == "block_panel") {
+        return &layout_style_property::block_panel_style_check;
+    }
+    return nullptr;
+}
+
 // A TabControl's document children: a TabPage becomes a page (add_page),
 // anything else is left to add_child. The loader's FormChildAdopter.
 [[nodiscard]] bool adopt_tab_page(Control& owner, const Control::Ptr& child);
@@ -102,6 +134,8 @@ void add_catalog_type(const FormCatalogEntry& entry, form_language::FormSchema& 
         type.cpp_type = "gui_forms::" + std::string(entry.cpp_type);
         type.header = std::string(entry.header);
         type.places_by_bounds = form_places_by_bounds(entry.id);
+        type.opens_as_overlay = form_opens_as_overlay(entry.id);
+        type.check_style = form_style_check(entry.id);
         if (entry.id == "tab_control") {
             type.adopt_child = &adopt_tab_page;
             type.adopted_type = "gui_forms::TabPage";

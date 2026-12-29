@@ -71,12 +71,12 @@ void BoundedShapeWorkspace::prepare(const ShapeStorageLimits& limits,
     if (prepared != detail::GraphemeStorageStatus::success) {
         throw std::length_error("Reusable grapheme preparation failed");
     }
-    candidate.scalars_ = std::make_unique<char32_t[]>(limits.input_bytes);
-    candidate.segments_ = std::make_unique<WorkspaceFontSegment[]>(limits.input_bytes);
-    candidate.directions_ = std::make_unique<WorkspaceDirectionRun[]>(limits.input_bytes);
-    candidate.visual_ = std::make_unique<WorkspaceVisualSegment[]>(visual_capacity);
-    candidate.staging_.runs = std::make_unique<BoundedFontRun[]>(limits.runs);
-    candidate.staging_.glyphs = std::make_unique<ShapedGlyph[]>(limits.glyphs);
+    candidate.scalars_ = detail::make_library_array<char32_t>(limits.input_bytes);
+    candidate.segments_ = detail::make_library_array<WorkspaceFontSegment>(limits.input_bytes);
+    candidate.directions_ = detail::make_library_array<WorkspaceDirectionRun>(limits.input_bytes);
+    candidate.visual_ = detail::make_library_array<WorkspaceVisualSegment>(visual_capacity);
+    candidate.staging_.runs = detail::make_library_array<BoundedFontRun>(limits.runs);
+    candidate.staging_.glyphs = detail::make_library_array<ShapedGlyph>(limits.glyphs);
     // No throwing operation follows publication. Old arrays retire as their
     // replacements are adopted, after all allocation/initialization succeeds.
     graphemes_ = std::move(candidate.graphemes_);
@@ -112,11 +112,11 @@ std::unique_ptr<BoundedShapedText> BoundedShapeWorkspace::copy_result(
     std::unique_ptr<BoundedShapedText> owner = std::make_unique<BoundedShapedText>();
     BoundedShapedText& output = *owner;
     if (staging_.run_count != 0U) {
-        output.runs = std::make_unique<BoundedFontRun[]>(staging_.run_count);
+        output.runs = detail::make_library_array<BoundedFontRun>(staging_.run_count);
         std::copy_n(staging_.runs.get(), staging_.run_count, output.runs.get());
     }
     if (staging_.glyph_count != 0U) {
-        output.glyphs = std::make_unique<ShapedGlyph[]>(staging_.glyph_count);
+        output.glyphs = detail::make_library_array<ShapedGlyph>(staging_.glyph_count);
         std::copy_n(staging_.glyphs.get(), staging_.glyph_count, output.glyphs.get());
     }
     output.run_count = staging_.run_count;

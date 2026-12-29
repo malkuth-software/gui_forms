@@ -134,6 +134,21 @@ struct LabelLineSpacingCapability {
     }
 };
 
+// The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged. Finite (std::invalid_argument).
+template <typename Declaring>
+struct LabelRotationCapability {
+    PropertyCell<double, LabelRotationCapability<Declaring>> rotation{0.0};
+
+    static void assign(LabelRotationCapability& capability, double incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        control.prepare_write(std::as_const(capability.rotation), incoming);
+        if (!capability.rotation.replace(std::move(incoming))) {
+            return;
+        }
+        control.written(std::as_const(capability.rotation));
+    }
+};
+
 // How the shown text is cased: none, uppercase_ascii or lowercase_ascii; the text itself is unchanged.
 template <typename Declaring>
 struct LabelTextCaseTransformCapability {
@@ -191,6 +206,7 @@ struct LabelCapabilities : public TextCapability<Declaring>,
                            public LabelTextStyleRoleCapability<Declaring>,
                            public LabelLineSpacingCapability<Declaring>,
                            public LabelTextCaseTransformCapability<Declaring>,
-                           public LabelUseMnemonicCapability<Declaring> {};
+                           public LabelUseMnemonicCapability<Declaring>,
+                           public LabelRotationCapability<Declaring> {};
 
 } // namespace gui_forms

@@ -12,7 +12,7 @@
 //     <records name="claims" columns="claim date amount:number paid:boolean"
 //         shown-in="claims.grid">
 //       <row values="C-1041 2026-11-02 120.50 false"/>
-//       <row id="late" values="C-1042 2026-11-03 '1 200' true"/>
+//       <row id="late" values="'C-1042 (late)' 2026-11-03 1200 true"/>
 //     </records>
 //     <tree shown-in="files.tree">
 //       <item text="Documents" expanded="true">
@@ -43,7 +43,8 @@
 // Every element but the root lives directly where shown above, and no
 // element holds text. A name is one C++ identifier and is used once across
 // the values and records. Refusals: E821 for XML outside the subset or a
-// wrong namespace, E801 for another root, E802 for an unknown element,
+// wrong namespace, E801 for another root, E802 for an unknown element or
+// any element inside a value or a row (at that element),
 // E804 for an unknown attribute, E803 for a repeated name or stable ID,
 // E807 for a missing attribute, a bad name, a value its column cannot take
 // or more values than columns, E815 for a bad escape. Internal.
@@ -123,5 +124,18 @@ enum class FormFixtureOutcome : std::uint8_t {
 // diagnostics). Borrowed for the call. Empty text is an empty fixture.
 [[nodiscard]] FormFixtureOutcome read_form_fixture(const theme_language::ThemeSource& source, FormFixture& fixture,
                                                    theme_language::ThemeDiagnosticList& diagnostics);
+
+struct FormModel;
+struct FormSchema;
+
+// Checks `fixture`, read from `source`, against `model` (built against
+// `schema` with handlers admitted, as a mockup builds it), reporting what a
+// mockup load would (E819 form_binding_source_refused): a value bound to a
+// scalar property that its kind cannot take, and a `shown-in` naming no
+// control of the form. Makes no control and writes nothing (the form
+// compiler's `--fixture --check`). Whether nothing was reported.
+[[nodiscard]] bool check_form_fixture(const theme_language::ThemeSource& source, const FormFixture& fixture,
+                                      const FormSchema& schema, const FormModel& model,
+                                      theme_language::ThemeDiagnosticList& diagnostics);
 
 } // namespace gui_forms::form_language

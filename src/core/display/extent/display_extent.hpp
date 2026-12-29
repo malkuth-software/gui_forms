@@ -45,9 +45,9 @@ struct DisplayExtentLevel final {
 // antialiased; a text run's box as `measurer` measures it (its swept square
 // when turned or rotated). Empty for a state command (save, restore,
 // translate, the clips, the group and transform delimiters). `known` is set
-// false for a drawing command whose area is not known here (prepared text,
-// an operation this function does not name): the caller bounds it by the
-// clip in force, or not at all.
+// false for a drawing command whose area is not known here (an operation
+// this function does not name): the caller bounds it by the clip in force,
+// or not at all.
 [[nodiscard]] Rect display_command_reach(const DisplayCommand& command, Painter& measurer, bool& known);
 
 // The extent of `commands`: the union of every drawing command's reach,
@@ -96,8 +96,7 @@ struct PlacedCommand final {
 // Whether two command lists draw the same: the same operations with the
 // same arguments, text, fonts, stops and patterns, and shared payloads that
 // draw the same (part rasters by their kept content digests, materials,
-// group effects and marks by value, prepared texts by key, bytes and
-// authority; live surfaces by identity). The renderer's retained caches are
+// group effects and marks by value; live surfaces by identity). The renderer's retained caches are
 // not compared. same_outside compares part rasters byte for byte.
 [[nodiscard]] bool same_display_commands(const DisplayCommandList& first, const DisplayCommandList& second) noexcept;
 

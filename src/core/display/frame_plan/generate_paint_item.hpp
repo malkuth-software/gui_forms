@@ -28,14 +28,6 @@ namespace gui_forms::detail {
 // dropped. A live item draws its surface's newest frame
 // (Painter::draw_live_surface) under its clip and map.
 // Any valid map is drawn, turned and skewed ones inside a transform group.
-// A prepared text (GlyphsPayload::prepared) whose layout is no longer
-// current, or that the painter refuses, draws nothing, returns true and
-// sets `stale` (left as it was otherwise): the caller marks its frame
-// stale (FrameBatch::stale), as replaying the recorded call does.
-[[nodiscard]] bool generate_paint_item(Painter& painter, const PaintList& list, const PaintItem& item,
-                                       double picture_scale, bool& stale);
-// As above for a caller with no stale report: a stale prepared text
-// returns false, so it is counted with what could not be drawn.
 [[nodiscard]] bool generate_paint_item(Painter& painter, const PaintList& list, const PaintItem& item,
                                        double picture_scale);
 

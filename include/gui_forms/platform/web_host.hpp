@@ -45,6 +45,11 @@ using WebApplicationOptions = SurfaceApplicationOptions;
 // run failed, 2 when a window could not be opened. Call it on the program's
 // thread (main under PROXY_TO_PTHREAD), never on the page's main thread,
 // which must stay free for the browser (wrong_thread is reported as 3).
+//
+// The static build (GUI_FORMS_WEB_STATIC, docs/user/web-static.md) has only
+// the page's thread: each window sits in the page element whose
+// data-gf-window names its stable id, and this returns 0 once the windows
+// are open; the page then runs them in turns for its life.
 GUI_FORMS_API int run_web_application(std::vector<WebApplicationWindow> windows,
                                       WebApplicationOptions application = {});
 GUI_FORMS_API int run_web(std::unique_ptr<Window> window, WebHostOptions options = {});

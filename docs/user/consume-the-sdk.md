@@ -94,6 +94,19 @@ Each component `X` is the imported target `GUIForms::X`. A component the
 prefix lacks fails `find_package` at configure time, naming the build that
 provides it; [Build and install GUI.Forms from source](install.md) gives the
 build options, and `tools/build_sdk.py --features all` installs them all.
+The SDK each build publishes (the `build-<sha>` release assets) is that
+build on every platform, so it carries every component below that its
+platform builds. It also carries the GUI.Forms tools an application runs
+at build time or in CI, at `share/GUIForms/tools` (`GUIForms_TOOLS_DIR`):
+`message_packs.py` (the message-pack catalogue check),
+`check_allocator_startup.py` (the allocator start-up check) and
+`sdk_components.py`. The last checks an installed SDK against a project's
+`find_package(GUIForms ...)` calls and the tools its CMake files and
+`.github` workflows name:
+
+```sh
+python3 <sdk>/share/GUIForms/tools/sdk_components.py check --sdk <sdk> <project>
+```
 
 | Component | Kind | Use it for | Installed when |
 |---|---|---|---|
@@ -108,7 +121,7 @@ build options, and `tools/build_sdk.py --features all` installs them all.
 | `TextMasks` | interface | The logical text-mask service, inside `Application` ([Development text targets](#development-text-targets)). | `GUI_FORMS_BUILD_TEXT_MASKS` with a native host |
 | `CAbi` | shared | The C ABI (`gui_forms/c/gf_abi.h`), for C, C# and other languages: one self-contained library holding its own engine, the drawing ABI and, on Windows, the Win32 compatibility shim. A process uses it or a statically linked C++ engine, never both. | a native host is enabled |
 | `CAbiConformance` | static | The C ABI conformance kit ([Run the C ABI conformance kit](c-abi-conformance-kit)). | with `CAbi` |
-| `GalleryModel`, `Lab`, `DemoControls` | static | The Gallery's model, which [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit) builds the Gallery program from. | every SDK (`GUI_FORMS_INSTALL_GALLERY_MODEL` with `GUI_FORMS_INSTALL_LAB`, on by default) |
+| `GalleryControls`, `GalleryGraphics`, `Lab`, `DemoControls` | static | The Gallery's pages of controls and of graphics, over one shell, from which [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit) builds GUI.Forms Controls and GUI.Forms Graphics. A program links the one it shows. | every SDK (`GUI_FORMS_INSTALL_GALLERY_MODEL` with `GUI_FORMS_INSTALL_LAB`, on by default) |
 
 `GUIForms::Module`, the C++20 module (below), is a target rather than a
 component: `find_package` defines it when the SDK was built with
@@ -163,9 +176,8 @@ target_link_libraries(my_forms PRIVATE GUIForms::Application audio_adapter)
 
 ## Development text targets
 
-`GUIForms::TextMasks` (the logical text-mask service) and
-`GUIForms::PreparedText` (the prepared-text service) both use the text
-engine, which every build has.
+`GUIForms::TextMasks` (the logical text-mask service) uses the text engine,
+which every build has.
 
 - `TextMasks` is the `TextMasks` package component of a native-host build
   configured with `GUI_FORMS_BUILD_TEXT_MASKS`, such as
@@ -174,12 +186,8 @@ engine, which every build has.
   prepared-text types, layout and service headers the text-mask API uses
   for its vocabulary. Installing a hostless build with text masks stops with
   an error.
-- `PreparedText` stays development-only. It exists only when your project
-  adds the GUI.Forms source tree with `add_subdirectory` and turns
-  `GUI_FORMS_BUILD_PREPARED_TEXT` on, and installing such a build stops with
-  an error.
 
-They follow the linking rule. In a build with a native host, each is an
+It follows the linking rule. In a build with a native host, it is an
 interface target that links `GUIForms::Application` and nothing else; the
 implementation is already inside the Application library, so link it beside
 Application:
@@ -188,10 +196,8 @@ Application:
 target_link_libraries(my_forms PRIVATE GUIForms::Application GUIForms::TextMasks)
 ```
 
-Do not add `GUIForms::Core` to that program. With `PreparedText` enabled, Application also passes
-the `GUI_FORMS_PREPARED_TEXT` definition to its consumers, so your code sees
-the declarations the library was built with. In a build without a native host
-the two targets carry a static Core instead, for hostless programs, and
+Do not add `GUIForms::Core` to that program. In a build without a native
+host the target carries a static Core instead, for hostless programs, and
 cannot be combined with an Application library.
 `tests/application_text_consumer/` in the
 `malkuth-software/gui_forms_tests`

@@ -22,12 +22,15 @@ ProgramThemeBake bake_program_theme(const std::span<const ThemePackage> packages
     const std::shared_ptr<const Theme> theme = compiled.theme();
     ThemeDefinition definition = (*theme).definition();
     definition.accent_seeding.follows_host = false;
-    result.written = write_theme_bake(definition);
+    const theme_language::KeptPalette& palette = theme_palette(*theme);
+    result.written = write_theme_bake(definition, palette);
     if (!result.written.refusal.empty()) {
         return result;
     }
     ThemeDefinition read{};
-    if (!read_theme_bake(result.written.bytes, read) || !(read == definition)) {
+    theme_language::KeptPalette read_palette{};
+    if (!read_theme_bake(result.written.bytes, read, read_palette) || !(read == definition) ||
+        read_palette != palette) {
         result.written.refusal = "its bake does not read back as the theme it was written from";
         return result;
     }

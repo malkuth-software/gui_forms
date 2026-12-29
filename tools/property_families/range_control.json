@@ -174,9 +174,21 @@
       "event": null,
       "on_changed": false,
       "localizable": null,
-      "table": null,
+      "table": {
+        "kind": "enumeration",
+        "category": "Appearance",
+        "description": "Horizontal or vertical; a vertical range has its minimum at the bottom.",
+        "default": "BindingValue{PropertyEnumValue{\"orientation\", \"horizontal\", 0}}",
+        "effects": "Dirty::measure | Dirty::paint | Dirty::hit_test | Dirty::semantics",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": "orientation_enum()",
+        "reset": null,
+        "registry": false
+      },
       "hooks": "generated",
-      "effects": "Dirty::measure | Dirty::paint | Dirty::hit_test | Dirty::semantics",
       "sample": "Orientation::vertical"
     }
   ],

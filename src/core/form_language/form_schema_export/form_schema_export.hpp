@@ -12,7 +12,8 @@
 //      "cpp_type": "my_app::CardWithAction", "header": "card_with_action_control.hpp",
 //      "children": "slot",           // self, slot, refused or none
 //      "properties": [{"name": "title", "kind": "text", "category": "Appearance",
-//                      "writable": true, "bindable": true, "choices": []}, ...],
+//                      "writable": true, "readable": true, "bindable": true,
+//                      "binding": "one_way", "flags": false, "choices": []}, ...],
 //      "child_properties": [...],
 //      "interactions": ["action_invoked", ...],
 //      "style_properties": [{"name": "--thumb-travel", "part": "thumb", "kind": "length",
@@ -31,7 +32,11 @@
 // compiler's --controls declarations; "part" is null for the control's
 // own, "initial" a number, a `#rrggbbaa` color, a keyword (with
 // "choices") or a boolean by kind, "minimum" and "maximum" only for the
-// kinds with a range. Names are snake_case except the
+// kinds with a range. A property's "binding" is the direction a form's
+// binding takes when the document names none (one_way or two_way), and
+// "flags" says an enumeration takes several choices at once; a command
+// property (kind object, readable false) is bound only, to a Command. Names
+// are snake_case except the
 // composite's own (as its document writes them) and "element", the
 // kebab-case element a document writes. Types are in schema order.
 

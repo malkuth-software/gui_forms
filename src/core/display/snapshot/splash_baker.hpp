@@ -137,6 +137,11 @@ private:
     // Tickets dropped or refused and not yet read.
     stxlib::Vector<SplashBakeTicket> refused_;
     bool stopping_{};
+    // No worker could be started: every bake is painted in submit, on the
+    // UI thread, with inline_raster_ (made at the first).
+    bool inline_bakes_{};
+    bool inline_raster_made_{};
+    std::unique_ptr<SplashBakeRaster> inline_raster_{};
     // UI thread only.
     std::uint64_t next_ticket_{1U};
     // Declared last: started after every member above exists, joined first.

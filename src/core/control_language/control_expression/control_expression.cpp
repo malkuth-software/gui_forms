@@ -483,13 +483,19 @@ bool Parser::primary(ExpressionNodeIndex& result) {
     bool read = true;
     switch (token.kind) {
     case TokenKind::number: {
+        // Every number is logical pixels or plain (design note 3.2): a
+        // unit written against it (`8px`, `90ms`) would be read as neither,
+        // so it is refused, never dropped.
         std::size_t unit_start = 0U;
         while (unit_start < token.text.size() && !lowercase_letter(token.text[unit_start])) {
             ++unit_start;
         }
+        if (unit_start != token.text.size()) {
+            read = refuse(token.offset + unit_start, "a number takes no unit");
+            break;
+        }
         node.kind = ExpressionNodeKind::number;
-        node.text = std::string(token.text.substr(0U, unit_start));
-        node.unit = std::string(token.text.substr(unit_start));
+        node.text = std::string(token.text);
         result = add_node(std::move(node));
         break;
     }

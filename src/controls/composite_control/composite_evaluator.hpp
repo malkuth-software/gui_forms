@@ -77,6 +77,10 @@ public:
     // declaration order, from the client rectangle `client`.
     void evaluate_geometry(Rect client, CompositeControl::Geometry& geometry) const;
 
+    // A box expression's rectangle over the client rectangle `client`, in
+    // logical local coordinates (a placement drag's `range`).
+    [[nodiscard]] Rect box(const control_language::CompositeExpression& box, Rect client) const;
+
     // A property's value as an expression reads it.
     [[nodiscard]] static CompositeValue value_of(const BindingValue& value);
 
@@ -85,7 +89,9 @@ private:
                                                const control_language::ExpressionNode& node) const;
     [[nodiscard]] CompositeValue evaluate_word(std::string_view word) const;
     // The raw text of a call's argument `index` (a word, `@name` or
-    // `self.name`), unevaluated: the name a function takes.
+    // `self.name`), unevaluated: the name a function takes. A child's
+    // `@name` comes without its `@` (the parser stores the local ID);
+    // argument_names_child tells it from a part's word.
     [[nodiscard]] std::string_view argument_name(const control_language::CompositeExpression& expression GUI_FORMS_LIFETIMEBOUND,
                                                  const control_language::ExpressionNode& node,
                                                  std::uint32_t index) const;
@@ -95,7 +101,15 @@ private:
     // A part's logical box: one computed earlier in this geometry pass, or
     // the cached geometry outside a pass.
     [[nodiscard]] Rect part_box(std::string_view name) const;
-    [[nodiscard]] Rect subject_box(std::string_view name) const;
+    // Whether argument `index` names a child: `@name`, or `child(@name)`.
+    [[nodiscard]] bool argument_names_child(const control_language::CompositeExpression& expression,
+                                            const control_language::ExpressionNode& node,
+                                            std::uint32_t index) const;
+    // The box of argument `index` of a geometry call: a child's (in the
+    // control's coordinates) when it names one, otherwise a part's.
+    [[nodiscard]] Rect argument_box(const control_language::CompositeExpression& expression,
+                                    const control_language::ExpressionNode& node, std::uint32_t index) const;
+    [[nodiscard]] Rect child_box(std::string_view local_id) const;
     // Whether the subject (`self` or a child's local ID) is in a state.
     [[nodiscard]] bool subject_state(std::string_view subject, std::string_view state) const;
     // Evaluates one part's box.

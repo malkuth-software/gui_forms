@@ -85,6 +85,21 @@ struct TrackBarThumbExtentCapability {
     }
 };
 
+// Whether the minimum is at the far end: the inline end (horizontal; mirrored under right-to-left) or the top (vertical).
+template <typename Declaring>
+struct TrackBarReversedCapability {
+    PropertyCell<bool, TrackBarReversedCapability<Declaring>> reversed{false};
+
+    static void assign(TrackBarReversedCapability& capability, bool incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        control.prepare_write(std::as_const(capability.reversed), incoming);
+        if (!capability.reversed.replace(std::move(incoming))) {
+            return;
+        }
+        control.written(std::as_const(capability.reversed));
+    }
+};
+
 // TrackBarVisualStyle as a property value; defined beside TrackBar's table.
 template <>
 struct PropertyValueTraits<TrackBarVisualStyle> {
@@ -98,6 +113,7 @@ template <typename Declaring>
 struct TrackBarCapabilities : public TrackBarTickFrequencyCapability<Declaring>,
                               public TrackBarShowTicksCapability<Declaring>,
                               public TrackBarVisualStyleChoiceCapability<Declaring>,
-                              public TrackBarThumbExtentCapability<Declaring> {};
+                              public TrackBarThumbExtentCapability<Declaring>,
+                              public TrackBarReversedCapability<Declaring> {};
 
 } // namespace gui_forms

@@ -59,10 +59,14 @@ enum class DiagnosticCode : std::uint16_t {
     // E3xx selectors (B1).
     // A selector that is not one compound selector of the admitted forms.
     selector_syntax = 301,
-    // A descendant (whitespace), `>`, `+` or `~` combinator, or nesting `&`.
+    // A `+` or `~` combinator, nesting `&`, or whitespace inside a
+    // `:is()`, `:where()` or `:not()` group. The descendant (whitespace)
+    // and child (`>`) combinators are admitted between compounds.
     combinator_not_admitted = 302,
-    // A CSS pseudo-class or pseudo-element outside the language: `:not()`,
-    // `:where()`, `:has()`, the structural ones, `::before` and the rest.
+    // A CSS pseudo-class or pseudo-element outside the language: `:has()`,
+    // the structural ones (`:nth-child()`, `:first-child`, ...), a `:not()`
+    // inside a `:not()`, `::before` and the rest. `:is()`, `:where()` and
+    // `:not()` are admitted.
     pseudo_class_not_admitted = 303,
     attribute_selector_not_admitted = 304,
     // A rule that tests a size (structure refactor stage B, 2.9; the size
@@ -312,6 +316,12 @@ enum class DiagnosticCode : std::uint16_t {
     // An operator attribute whose value names an object of the document:
     // no operator names another control.
     form_operator_reference = 830,
+    // A `style` or an `item-style` a CSS layout panel refuses, found by the
+    // form model with the layout style reader and the panel's admitted set
+    // (FormSchemaType::check_style): one per reader diagnostic, detailed
+    // `<code name> at <line>:<column> (<property>): <detail>`, or the panel's
+    // `does not admit ...`. A style a program sets at run time stays E811.
+    form_layout_style_refused = 831,
     // E9xx composite-control documents (cp34, the composite-control language,
     // design note 5.3): the document is refused, every defect reported.
     // A composite-control document (`.control`) that is not XML of the bounded subset: the detail
@@ -337,7 +347,8 @@ enum class DiagnosticCode : std::uint16_t {
     // A name declared twice in its namespace: two parts, properties, events,
     // commands or custom states of one name, or two children of one local ID.
     control_name_repeated = 906,
-    // More than 32 parts or 16 custom states.
+    // More than 30 declared parts (the anatomy's 32 with the region and the
+    // focus part) or 16 custom states.
     control_limit_exceeded = 907,
     // A custom <state> named as a standard state.
     control_state_shadows_standard = 908,
@@ -407,8 +418,9 @@ enum class DiagnosticCode : std::uint16_t {
     unknown_primitive = 1102,
     // A function the language does not know, as a property's value.
     unknown_function = 1103,
-    // An at-rule other than @import, @media and @keyframes; its block is
-    // skipped.
+    // An at-rule the language does not have (it has @import, @media,
+    // @keyframes, @theme, @filter, @relations, @seed, @structure and
+    // @stock-icons); its block is skipped.
     unknown_at_rule = 1104,
     // An `@media` feature the language does not know (P8): its query is
     // skipped, and with it a block whose only query it is.

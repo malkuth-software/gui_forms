@@ -350,6 +350,10 @@ public:
     bool safe_insets_reported{};
     bool closed{};
     bool visible{};
+    // The session took the attach; a refused attach is owed to the next
+    // update (attach_session).
+    bool session_attached{};
+    bool attach_owed{};
     bool active{};
     bool composing{};
     // The layer composes the raster's alpha (a granted transparent
@@ -442,12 +446,21 @@ public:
     // lost, the window closed): the receipt is forgotten, and a later
     // draw's receipt stands for it.
     void drop_present() noexcept;
+    // The memory for a frame was refused (std::bad_alloc in the draw or
+    // the compose): the frame is dropped, its partial draw forgotten, and
+    // the whole window is damaged, so the next draw paints all of it.
+    void drop_refused_frame() noexcept;
     // The first show's ceiling, each turn before the draw: past it the
     // whole window is damaged for the draw, and a window that still has no
     // frame after that draw is shown without one.
     void poll_first_show(FrameTime now);
     void end_first_show_force();
 
+    // Region hosts (SurfaceHost::presents_windows): the area and shown state
+    // last given to place_window, and whether any was.
+    Rect host_area{};
+    bool host_shown{};
+    bool host_placed{};
 private:
     bool gather_live_frames();
     void compose_live_frames();
@@ -456,6 +469,10 @@ private:
     // acknowledge_present.
     void hold_present(const stxlib::Optional<PaintReceipt>& receipt, std::uint64_t elapsed, PresentedArea copied);
     void paint(DamageRegion& screen, bool regions_taken);
+    // update's turn, made again whole when its memory is refused.
+    void update_frame();
+    // The attach and the reports after it (attach); owed while refused.
+    void attach_session();
     // The layer shows its first frame (the desk composes it from this
     // turn); the window's own show follows at the acknowledgement.
     void first_frame_drawn();
@@ -503,6 +520,12 @@ public:
     void step();
     // Releases closed runtime windows.
     void reclaim();
+    // In turns (start_surface_application): how long until the next turn is
+    // owed, zero for at once, none when only the queue's hook will say.
+    [[nodiscard]] std::optional<std::chrono::milliseconds> turn_wait();
+    // The run is made in turns: step never waits, and a nested loop (a
+    // modal window, a dialog) fails fast.
+    bool turns{};
     [[nodiscard]] NativeWindow* window(HostWindowId window_id) noexcept;
     [[nodiscard]] bool primary_open() const noexcept;
     // The window the keyboard goes to: the desk's active window.
@@ -535,6 +558,33 @@ public:
     // A layer was moved, shown, hidden, restacked or changed state: the
     // next turn composes the difference.
     void scene_changed() noexcept { scene_request_.request(); }
+    // Degrade on refusal: a frame whose memory was refused (`what`, the
+    // std::bad_alloc's text) is dropped in every window, each window is
+    // damaged whole, and a draw is owed at refusal_retry_ (next_deadline),
+    // so the run draws again on the next change or at that wake, whichever
+    // comes first. The wait doubles while frames keep being refused (from
+    // refusal_first_wait to refusal_longest_wait). A refusal is said on the
+    // standard error once per distinct refused size (refused_sizes_): with
+    // the fixed region (stxlib/fixed_region.hpp) the line carries the
+    // refused request's size and the block's in use at that moment; without
+    // it, a run of refusals is said once. A frame that is composed ends the
+    // run of refusals (note_frame_drawn).
+    void drop_refused_frames(const char* what) noexcept;
+    void note_frame_drawn() noexcept;
+    // The pressure hook: a draw or compose whose memory was refused first
+    // asks every window's caches to give back what they hold above their
+    // floors (SurfaceRoot::yield_caches_to_pressure), then is tried once
+    // more; only a second refusal drops the frame (drop_refused_frames).
+    void yield_caches_to_pressure() noexcept;
+    // Before a compose is tried again: every window's raster shown whole
+    // and the surface damaged whole.
+    void prepare_compose_retry() noexcept;
+    // Times the caches were asked to yield since the run began (a test
+    // reads it).
+    [[nodiscard]] std::uint64_t pressure_yields() const noexcept { return pressure_yields_; }
+    // Frames dropped for refused memory since the run began (a test and a
+    // census read it).
+    [[nodiscard]] std::uint64_t refused_frames() const noexcept { return refused_frames_; }
     // Begins a nested modal loop for `modal`: the desk blocks every window
     // it does not own, and a press held on a window now blocked no longer
     // keeps the pointer, so the modal window takes the release and later
@@ -606,6 +656,10 @@ public:
     [[nodiscard]] bool surface_free() const noexcept { return !present_pending_ && !surface_inactive_; }
 private:
     void handle(SurfaceInputRecord& record);
+    // handle, a refusal handled (degrade on refusal), thrown or noted by a
+    // refusing gate (a refused delivery): geometry tried again and owed,
+    // input dropped with the frame.
+    void handle_refusing(SurfaceInputRecord& record);
     void handle_pointer(const SurfaceInputRecord& record);
     void handle_frame_press(const SurfaceInputRecord& record, const SurfaceDeskHit& hit);
     // Pointer input while a capsule press lasts; returns whether it took
@@ -667,6 +721,10 @@ private:
     // with its scroll copies as moves and the damage, writing no surface.
     // Empty when the compose takes the surface as before.
     [[nodiscard]] std::optional<ComposeResult> present_raster(std::uint32_t width, std::uint32_t height);
+    // Region hosts: each window's painted rectangles to the host from its
+    // own raster, and its placement when it changed; nothing is composed.
+    [[nodiscard]] ComposeResult present_windows();
+    void handle_region(const SurfaceInputRecord& record);
     void gather_damage();
     void build_layers();
     [[nodiscard]] Rect cursor_rect() const noexcept;
@@ -674,6 +732,24 @@ private:
     [[nodiscard]] std::optional<std::chrono::steady_clock::time_point> next_deadline(bool& immediate);
 
     std::deque<SurfaceInputRecord> records_;
+    // Geometry records refused twice (handle_refusing), first next turn.
+    std::vector<SurfaceInputRecord> owed_records_;
+    // Region hosts: the windows placed with the host, so that a closed one
+    // is placed hidden once.
+    std::vector<HostWindowId> placed_windows_;
+    // How deep step() is: a nested loop's turn runs inside an outer one.
+    std::uint32_t step_depth_{};
+    // Degrade on refusal (drop_refused_frames): the frames dropped, the
+    // owed draw's time while a run of refusals lasts, and its wait.
+    std::uint64_t refused_frames_{};
+    std::uint64_t pressure_yields_{};
+    std::optional<std::chrono::steady_clock::time_point> refusal_retry_{};
+    std::chrono::milliseconds refusal_wait_{};
+    // The refused sizes already said (drop_refused_frames), with no
+    // allocation: once full, further new sizes are counted, not said.
+    std::array<std::size_t, 16> refused_sizes_{};
+    std::size_t refused_sizes_said_{};
+    std::uint64_t refused_sizes_unsaid_{};
     // The scene and tabs last composed, and this turn's.
     std::vector<SurfaceDeskQuad> quads_;
     std::vector<SurfaceDeskQuad> composed_quads_;

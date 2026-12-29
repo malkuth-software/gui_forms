@@ -64,9 +64,9 @@ forbidden = [
 "src/render/" = "render"
 "src/plots/" = "plots"
 "src/controls/" = "controls"
-# The GUI.Forms Gallery's model (gui_forms_gallery_model, CMakeLists.txt):
-# its own library over the controls and gui_forms.a661, whose importer the
-# four bridge panels' ARINC 661 halves use; nothing in the library names it.
+# The Gallery's model for GUI.Forms Controls and GUI.Forms Graphics
+# (gui_forms_gallery_shell and its two page libraries, CMakeLists.txt): over
+# the controls; nothing in the library names it.
 "src/controls/gallery/" = "gallery"
 "src/controls/gallery_controls.cpp" = "gallery"
 "src/controls/gallery_controls.hpp" = "gallery"

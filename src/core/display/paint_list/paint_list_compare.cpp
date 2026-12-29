@@ -59,7 +59,7 @@ namespace {
 [[nodiscard]] bool same_glyphs_payload(const GlyphsPayload& left, const GlyphsPayload& right) noexcept {
     const bool same = left.rect == right.rect && left.text == right.text && left.font == right.font &&
                       left.color == right.color && left.orientation == right.orientation &&
-                      left.degrees == right.degrees && left.prepared.get() == right.prepared.get();
+                      left.degrees == right.degrees;
     return same;
 }
 

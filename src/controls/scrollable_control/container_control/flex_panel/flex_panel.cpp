@@ -13,6 +13,7 @@
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
+#include "../form_style_check.hpp"
 #include "../out_of_flow.hpp"
 #include "flex_gutters.hpp"
 #include "gui_forms/layout/geometry/geometry_access.hpp"
@@ -273,10 +274,11 @@ BindingValue read_item_style(const Component& container, const Control& child) {
     return BindingValue{std::move(text)};
 }
 
-void write_item_style(Component& container, const Control& child, const BindingValue& value) {
-    FlexPanel& flex = static_cast<FlexPanel&>(container);
+// The item layout an item style gives, or a throw naming what a flex item
+// does not admit: the one rule the run-time write and the form's checker
+// (flex_panel_style_check) apply.
+FlexItemLayout item_layout_from(const LayoutStyle& read) {
     const LayoutStyle base{};
-    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), base, item_style_name);
     LayoutStyle kept = base;
     FlexItemLayout layout{};
     layout.flex = read.flex_item;
@@ -290,6 +292,13 @@ void write_item_style(Component& container, const Control& child, const BindingV
     layout_style_property::keep_item_box(read, kept, layout);
     layout_style_property::require_admitted(read, kept, item_style_name,
                                             "the child's margin lengths are its own margin");
+    return layout;
+}
+
+void write_item_style(Component& container, const Control& child, const BindingValue& value) {
+    FlexPanel& flex = static_cast<FlexPanel&>(container);
+    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), LayoutStyle{}, item_style_name);
+    const FlexItemLayout layout = item_layout_from(read);
     flex.set_item_layout(child, layout);
 }
 
@@ -394,13 +403,15 @@ BindingValue FlexPanel::style_property() const {
     return BindingValue{std::move(text)};
 }
 
-// Every value is checked before the first setter runs, so a refused style
-// leaves the panel as it was.
-void FlexPanel::set_style_property(const BindingValue& value) {
-    require_mutable();
-    constexpr std::string_view name = "FlexPanel.style";
+namespace {
+
+constexpr std::string_view flex_style_name = "FlexPanel.style";
+
+// Throws naming what a flex container's style does not admit: the one rule
+// the run-time write and the form's checker apply.
+void require_flex_style(const LayoutStyle& read) {
+    constexpr std::string_view name = flex_style_name;
     const LayoutStyle base{};
-    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), base, name);
     LayoutStyle kept = base;
     kept.flex = read.flex;
     kept.alignment.justify_content = read.alignment.justify_content;
@@ -420,6 +431,38 @@ void FlexPanel::set_style_property(const BindingValue& value) {
     if (!admitted) {
         throw std::invalid_argument("FlexPanel.style holds a value flex containers do not admit");
     }
+}
+
+} // namespace
+
+std::string layout_style_property::flex_panel_style_check(std::string_view property, std::string_view text,
+                                                          std::string_view,
+                                                          theme_language::ThemeDiagnosticList& diagnostics) {
+    const bool item = property == "item_style";
+    const std::optional<LayoutStyle> read =
+        read_reporting(text, LayoutStyle{}, item ? item_style_name : flex_style_name, diagnostics);
+    if (!read.has_value()) {
+        return {};
+    }
+    try {
+        if (item) {
+            static_cast<void>(item_layout_from(*read));
+        } else {
+            require_flex_style(*read);
+        }
+    } catch (const std::invalid_argument& refusal) {
+        std::string refused = refusal_text(refusal);
+        return refused;
+    }
+    return {};
+}
+
+// Every value is checked before the first setter runs, so a refused style
+// leaves the panel as it was.
+void FlexPanel::set_style_property(const BindingValue& value) {
+    require_mutable();
+    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), LayoutStyle{}, flex_style_name);
+    require_flex_style(read);
     flex_direction = read.flex.direction;
     flex_wrap = read.flex.wrap;
     justify_content = read.alignment.justify_content;
@@ -1452,7 +1495,7 @@ constexpr PropertySpec flex_panel_style_spec{
     .name = "style",
     .kind = BindingValueKind::text,
     .category = "Layout",
-    .description = "CSS inline layout with flex direction, wrapping, alignment, gaps and solid row and column rules.",
+    .description = "CSS inline layout with flex direction, wrapping, alignment and gaps; lines between rows and columns are seams.",
     .default_value = PropertyDefault::text(""),
     .effects = invalidation::bounds,
     .bindable = false,

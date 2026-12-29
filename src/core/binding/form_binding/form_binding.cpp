@@ -9,8 +9,10 @@
 #include "gui_forms/binding/control_bindings_collection/control_bindings_collection.hpp"
 #include "gui_forms/binding/property_link/property_link.hpp"
 #include "gui_forms/binding/types/binding_contract_types.hpp"
+#include "gui_forms/application/application.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/delegate.hpp"
+#include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/event.hpp"
 
 #include <cstdint>
@@ -201,8 +203,47 @@ void bind_form_value(Control& target, std::string_view property, Value<double>& 
     bind_scalar(target, property, source, direction);
 }
 
-void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source,
-                     std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger) {
+FormConverter::~FormConverter() = default;
+
+void FormConverter::format(BindingConvertEvent&) {}
+
+void FormConverter::parse(BindingConvertEvent&) {}
+
+void FormConverters::add(std::string name, FormConverter& converter) {
+    bool identifier = !name.empty();
+    for (std::size_t index = 0U; identifier && index < name.size(); ++index) {
+        const char character = name[index];
+        const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
+                            character == '_';
+        const bool digit = character >= '0' && character <= '9';
+        identifier = letter || (digit && index != 0U);
+    }
+    if (!identifier) {
+        throw std::invalid_argument("FormConverters: a converter's name is one C++ identifier");
+    }
+    if (find(name) != nullptr) {
+        throw std::invalid_argument("FormConverters: a converter's name is added twice");
+    }
+    NamedFormConverter entry{};
+    entry.name = std::move(name);
+    entry.converter = &converter;
+    entries_.push_back(std::move(entry));
+}
+
+FormConverter* FormConverters::find(std::string_view name) const noexcept {
+    for (const NamedFormConverter& entry : entries_) {
+        if (entry.name == name) {
+            return entry.converter;
+        }
+    }
+    return nullptr;
+}
+
+namespace {
+
+// The binding bind_form_field adds, for a converter to subscribe to.
+std::shared_ptr<Binding> add_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source,
+                        std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger) {
     if (!source || !(*source).is_alive()) {
         throw std::invalid_argument("a form binding's BindingSource is disposed");
     }
@@ -219,7 +260,49 @@ void bind_form_field(Control& target, std::string_view property, const std::shar
     }
     // The Binding reads the current record when it is added: bound at
     // creation.
-    static_cast<void>(target.data_bindings().add(std::string(property), source, std::move(field), options));
+    std::shared_ptr<Binding> binding =
+        target.data_bindings().add(std::string(property), source, std::move(field), options);
+    return binding;
+}
+
+} // namespace
+
+void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source,
+                     std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger) {
+    static_cast<void>(add_form_field(target, property, source, std::move(field), direction, trigger));
+}
+
+void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source,
+                     std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger,
+                     FormConverter& converter) {
+    if (!converter.is_alive()) {
+        throw std::invalid_argument("a form binding's converter is disposed");
+    }
+    const std::shared_ptr<Binding> binding =
+        add_form_field(target, property, source, std::move(field), direction, trigger);
+    on((*binding).format(), converter, &FormConverter::format);
+    on((*binding).parse(), converter, &FormConverter::parse);
+    // The binding read the record before the converter joined: read it again
+    // through the converter.
+    static_cast<void>((*binding).read_value());
+}
+
+ImageId form_image_resource(const ApplicationResources& resources, const std::string_view name) {
+    const stxlib::Optional<ImageId> found = resources.icon(name);
+    if (found.absent()) {
+        throw std::invalid_argument("no image resource of the application is named " + std::string(name));
+    }
+    return *found.value();
+}
+
+ImageId form_image_resource(const std::string_view name) {
+    const Application* const application = Application::current();
+    if (application == nullptr || !(*application).resources()) {
+        throw std::invalid_argument("no image resource of the application is named " + std::string(name) +
+                                    ": there is no current application");
+    }
+    const ImageId image = form_image_resource(*(*application).resources(), name);
+    return image;
 }
 
 } // namespace gui_forms

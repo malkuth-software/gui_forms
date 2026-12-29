@@ -7,6 +7,7 @@
 
 #include "gui_forms/binding/form_binding/form_binding.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
+#include "gui_forms/resources/application_resources/application_resources.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -63,7 +64,7 @@ const PropertyEntry* schema_table_entry(const FormSchema& schema, const FormMode
 class FormLoader final {
 public:
     FormLoader(const theme_language::ThemeSource& source, const FormSchema& schema, const FormModel& model, const FormSources& sources,
-               theme_language::ThemeDiagnosticList& diagnostics) noexcept;
+               const FormConverters& converters, theme_language::ThemeDiagnosticList& diagnostics) noexcept;
 
     // Fills `scratch`; returns whether nothing was refused.
     [[nodiscard]] bool run(LoadedForm& scratch);
@@ -90,6 +91,7 @@ private:
     const FormSchema& schema_;
     const FormModel& model_;
     const FormSources& sources_;
+    const FormConverters& converters_;
     theme_language::ThemeDiagnosticList& diagnostics_;
     // Whether the root is the reserved form type.
     bool form_root_{};
@@ -97,8 +99,10 @@ private:
 };
 
 FormLoader::FormLoader(const theme_language::ThemeSource& source, const FormSchema& schema, const FormModel& model,
-                       const FormSources& sources, theme_language::ThemeDiagnosticList& diagnostics) noexcept
-    : source_(source), schema_(schema), model_(model), sources_(sources), diagnostics_(diagnostics) {}
+                       const FormSources& sources, const FormConverters& converters,
+                       theme_language::ThemeDiagnosticList& diagnostics) noexcept
+    : source_(source), schema_(schema), model_(model), sources_(sources), converters_(converters),
+      diagnostics_(diagnostics) {}
 
 bool FormLoader::run(LoadedForm& scratch) {
     scratch.objects.assign(model_.objects.size(), Component::Ptr{});
@@ -160,13 +164,28 @@ void FormLoader::make_object(std::size_t index, LoadedForm& scratch) {
     }
     // A composite loaded at run time is made from its definition (cp34).
     const bool from_definition = type.create_composite != nullptr && type.composite != nullptr;
-    if (type.create == nullptr && !from_definition) {
+    const bool converted = !from_definition && type.create_converted != nullptr;
+    if (type.create == nullptr && !from_definition && !converted) {
         report(DiagnosticCode::form_load_refused, object.position, object.stable_id, {}, type.name + " has no creator");
         return;
     }
+    // A composite's converters exist before its children are made: a name
+    // the load does not give is refused here, as a field binding's is.
+    if (from_definition || converted) {
+        for (const std::string& converter : type.composite_converters) {
+            if (converters_.find(converter) == nullptr) {
+                report(DiagnosticCode::form_binding_source_refused, object.position, object.stable_id, {},
+                       "no converter named " + converter);
+                return;
+            }
+        }
+    }
     try {
         if (from_definition) {
-            scratch.objects[index] = (*type.create_composite)(type.composite, StableId(object.stable_id));
+            scratch.objects[index] =
+                (*type.create_composite)(type.composite, StableId(object.stable_id), converters_);
+        } else if (converted) {
+            scratch.objects[index] = (*type.create_converted)(StableId(object.stable_id), converters_);
         } else {
             scratch.objects[index] = (*type.create)(StableId(object.stable_id));
         }
@@ -369,12 +388,21 @@ void FormLoader::set_property(const FormProperty& property, LoadedForm& scratch)
     // with a table entry is written through it (audit S7).
     const PropertyEntry* const entry = parent ? nullptr : schema_table_entry(schema_, model_, property, *control);
     try {
+        // An image property holds its resource's name (form_model.hpp,
+        // Images): the image is resolved now, as the object is made.
+        BindingValue value = property.value;
+        const std::string* const image_name = std::get_if<std::string>(&property.value);
+        if (descriptor.kind == BindingValueKind::image && image_name != nullptr) {
+            const ApplicationResources* const resources = sources_.resources();
+            value = BindingValue{resources != nullptr ? form_image_resource(*resources, *image_name)
+                                                      : form_image_resource(*image_name)};
+        }
         if (parent) {
-            (*parent).set_child_property_value(*control, descriptor.name, property.value);
+            (*parent).set_child_property_value(*control, descriptor.name, value);
         } else if (entry != nullptr) {
-            write_property_entry(*control, *entry, property.value);
+            write_property_entry(*control, *entry, value);
         } else {
-            (*control).set_property_value(descriptor.name, property.value);
+            (*control).set_property_value(descriptor.name, value);
         }
     } catch (const std::exception& refusal) {
         report(DiagnosticCode::form_load_refused, property.position, object.stable_id, descriptor.name, refusal.what());
@@ -393,6 +421,7 @@ void FormLoader::bind_property(const FormProperty& property, const PropertyDescr
     }
     const FormSchemaType& type = schema_.types[object.schema_type];
     const bool command_slot = type.bind_command != nullptr && descriptor.name == form_command_slot_name;
+    const bool named_command = !command_slot && form_named_command(type, descriptor.name);
     // The source's alternative the binding needs, by its form.
     bool matched = false;
     try {
@@ -402,10 +431,26 @@ void FormLoader::bind_property(const FormProperty& property, const PropertyDescr
             if (matched) {
                 (*type.bind_command)(control, **command);
             }
+        } else if (named_command) {
+            Command* const* command = std::get_if<Command*>(found);
+            matched = command != nullptr && type.bind_named_command != nullptr;
+            if (matched) {
+                (*type.bind_named_command)(control, descriptor.name, **command);
+            }
         } else if (!binding.field.empty()) {
             const std::shared_ptr<BindingSource>* records = std::get_if<std::shared_ptr<BindingSource>>(found);
             matched = records != nullptr;
-            if (matched) {
+            FormConverter* const converter =
+                binding.converter.empty() ? nullptr : converters_.find(binding.converter);
+            if (matched && !binding.converter.empty() && converter == nullptr) {
+                report(DiagnosticCode::form_binding_source_refused, property.position, object.stable_id,
+                       descriptor.name, "no converter named " + binding.converter);
+                return;
+            }
+            if (matched && converter != nullptr) {
+                bind_form_field(control, descriptor.name, *records, binding.field, binding.direction,
+                                binding.trigger, *converter);
+            } else if (matched) {
                 bind_form_field(control, descriptor.name, *records, binding.field, binding.direction,
                                 binding.trigger);
             }
@@ -527,6 +572,14 @@ void FormSources::add_entry(std::string name, FormSourceReference source) {
 FormLoadOutcome load_form(const theme_language::ThemeSource& source, const FormSchema& schema, const FormModel& model,
                           const FormSources& sources, LoadedForm& loaded,
                           theme_language::ThemeDiagnosticList& diagnostics) {
+    const FormConverters none{};
+    const FormLoadOutcome outcome = load_form(source, schema, model, sources, none, loaded, diagnostics);
+    return outcome;
+}
+
+FormLoadOutcome load_form(const theme_language::ThemeSource& source, const FormSchema& schema, const FormModel& model,
+                          const FormSources& sources, const FormConverters& converters, LoadedForm& loaded,
+                          theme_language::ThemeDiagnosticList& diagnostics) {
     // A built model has its root object; an empty one (a refused or never
     // built model) is the caller's error, as generate_form_cpp says (audit
     // P16).
@@ -534,7 +587,7 @@ FormLoadOutcome load_form(const theme_language::ThemeSource& source, const FormS
         throw std::invalid_argument("load_form: the model has no objects");
     }
     LoadedForm scratch{};
-    FormLoader loader(source, schema, model, sources, diagnostics);
+    FormLoader loader(source, schema, model, sources, converters, diagnostics);
     if (!loader.run(scratch)) {
         return FormLoadOutcome::refused;
     }

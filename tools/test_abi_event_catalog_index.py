@@ -2,10 +2,11 @@
 
 resolve reads, for a type it meets, only the headers definition_index lists
 for the type's last name, in the headers' order. These checks pin that the
-index lists every header struct_body or enum_body would match (exported,
-final and one-line structs, enumerations), keeps the first defining header
-first, and that the real catalog resolves every struct and enumeration from
-the header a search of all headers names.
+index lists every header struct_body, enum_body or class_accessors would
+match (exported, final and one-line structs, enumerations, accessor payload
+classes), keeps the first defining header first, and that the real catalog
+resolves every struct, accessor payload and enumeration from the header a
+search of all headers names.
 
 Run: ``python3 -B -m unittest discover -s tools -p test_abi_event_catalog_index.py``.
 """
@@ -29,6 +30,13 @@ HEADERS: dict[str, str] = {
         '};',
         'struct OneLine { bool cancel{}; };',
         'enum class Choice : std::uint8_t { one, two };',
+        'class GUI_FORMS_API Accessor final {',
+        'public:',
+        '    [[nodiscard]] int count() const noexcept { return count_; }',
+        '',
+        'private:',
+        '    int count_{};',
+        '};',
         '}',
     ]),
     'b/second.hpp': '\n'.join([
@@ -43,7 +51,8 @@ HEADERS: dict[str, str] = {
 
 def first_by_search(headers: dict[str, str], name: str) -> str | None:
     """The header resolve's former loop chose: the first whose text holds a
-    struct or an enumeration of that name."""
+    struct, an enumeration or an accessor payload class of that name, the
+    three searches resolve makes of each header in turn."""
     header: str
     text: str
     for header, text in headers.items():
@@ -55,6 +64,8 @@ def first_by_search(headers: dict[str, str], name: str) -> str | None:
             return header
         if abi_event_catalog.enum_body(text, name) is not None:
             return header
+        if abi_event_catalog.class_accessors(text, name) is not None:
+            return header
     return None
 
 
@@ -64,6 +75,7 @@ class DefinitionIndexTests(unittest.TestCase):
         self.assertEqual(index['Exported'], ['a/first.hpp'])
         self.assertEqual(index['OneLine'], ['a/first.hpp', 'b/second.hpp'])
         self.assertEqual(index['Choice'], ['a/first.hpp'])
+        self.assertEqual(index['Accessor'], ['a/first.hpp'])
         # Neither search matches a commented or an indented definition.
         self.assertNotIn('Commented', index)
         self.assertNotIn('Indented', index)
@@ -71,7 +83,7 @@ class DefinitionIndexTests(unittest.TestCase):
     def test_index_agrees_with_the_full_search(self) -> None:
         index: dict[str, list[str]] = abi_event_catalog.definition_index(HEADERS)
         name: str
-        for name in ('Exported', 'OneLine', 'Choice', 'Commented', 'Indented', 'Absent'):
+        for name in ('Exported', 'OneLine', 'Choice', 'Accessor', 'Commented', 'Indented', 'Absent'):
             listed: list[str] = index.get(name, [])
             expected: str | None = first_by_search(HEADERS, name)
             self.assertEqual(listed[0] if listed else None, expected, name)
@@ -84,6 +96,10 @@ class DefinitionIndexTests(unittest.TestCase):
         self.assertEqual(catalog.structs['OneLine'].header, 'a/first.hpp')
         self.assertEqual(catalog.structs['OneLine'].members, [('bool', 'cancel')])
         self.assertEqual(catalog.enums['Choice'].choices, ['one', 'two'])
+        abi_event_catalog.resolve(catalog, HEADERS, 'Accessor', False, 'test.accessor')
+        self.assertEqual(catalog.structs['Accessor'].header, 'a/first.hpp')
+        self.assertEqual(catalog.structs['Accessor'].members, [('int', 'count')])
+        self.assertTrue(catalog.structs['Accessor'].accessors)
 
     def test_real_catalog_matches_the_full_search(self) -> None:
         catalog: abi_event_catalog.Catalog = abi_event_catalog.build()

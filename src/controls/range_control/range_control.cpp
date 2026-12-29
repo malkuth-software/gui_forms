@@ -20,6 +20,12 @@ using namespace range_control_detail;
 
 namespace {
 
+// The Orientation enumeration, numbered as declared. Static storage; any
+// thread may read it.
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> orientation_enum_choices{{{"horizontal", 0}, {"vertical", 1}}};
+constexpr PropertyEnumerationSpec orientation_enum_spec{"orientation", orientation_enum_choices, false};
+constexpr PropertyEnumerationSource orientation_enum = &property_enumeration<orientation_enum_spec>;
+
 // Whether the bound value accepts `candidate` from user input. A refusal
 // (this control's or another bound control's range, or an application's
 // validating handler) is an exception from the binding; during pointer, key,
@@ -351,10 +357,36 @@ constexpr PropertySpec range_control_maximum_spec{
     .assignable_member = true,
 };
 
+constexpr PropertySpec range_control_orientation_spec{
+    .name = "orientation",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Horizontal or vertical; a vertical range has its minimum at the bottom.",
+    .default_value = PropertyDefault::enumerator("orientation", "horizontal", 0),
+    .effects = Dirty::measure | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .enumeration = orientation_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
+
 } // namespace
 
+PropertyType PropertyValueTraits<Orientation>::type() {
+    return PropertyType{BindingValueKind::enumeration, false, orientation_enum()};
+}
+
+BindingValue PropertyValueTraits<Orientation>::to_binding(Orientation value) {
+    BindingValue general = enumeration_value_to_binding(value, orientation_enum());
+    return general;
+}
+
+Orientation PropertyValueTraits<Orientation>::from_binding(const BindingValue& value) {
+    const Orientation typed = enumeration_value_from_binding<Orientation>(value);
+    return typed;
+}
+
 const std::array<PropertyEntry, RangeControl::range_control_property_count>& RangeControl::range_control_property_entries() noexcept {
-    static constexpr stx::Array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"value", &describe_property<range_control_value_spec>,
          &read_cell_entry<RangeControl, decltype(&RangeControl::value), &RangeControl::value>,
          &write_cell_entry<RangeControl, decltype(&RangeControl::value), &RangeControl::value>,
@@ -370,6 +402,11 @@ const std::array<PropertyEntry, RangeControl::range_control_property_count>& Ran
          &write_cell_entry<RangeControl, decltype(&RangeControl::maximum), &RangeControl::maximum>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<RangeControl, decltype(&RangeControl::range_changed_), &RangeControl::range_changed_>},
+        {"orientation", &describe_property<range_control_orientation_spec>,
+         &read_cell_entry<RangeControl, decltype(&RangeControl::orientation), &RangeControl::orientation>,
+         &write_cell_entry<RangeControl, decltype(&RangeControl::orientation), &RangeControl::orientation>,
+         nullptr, nullptr, nullptr,
+         nullptr},
     }};
     static_assert(property_names_distinct(own), "RangeControl's property table names a property twice");
     static const std::array<PropertyEntry, range_control_property_count> entries =

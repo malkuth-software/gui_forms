@@ -7,6 +7,15 @@ the app, in the steps of {src}`tools/web_ci.sh`, which GUI.Forms' CI and Plan Pa
 run. It needs an app that takes GUI.Forms as source and has a site target and a page
 shell, as Plan Paint does.
 
+There are two builds. The threaded one, which this page builds, runs the program on a
+worker with one canvas and memory that grows. The static build (`GUI_FORMS_WEB_STATIC`,
+[the static web build](../user/web-static.md)) runs the program on the page's thread with
+memory fixed at build time, and puts each window in a page element of its own
+({src}`src/surface/web/application/web_region_host.cpp`,
+{src}`src/surface/web/page/web_region_host.js`). It is linked `MODULARIZE`
+(`GUIFormsStaticProgram`) and draws at the device pixel ratio up to 2; when the ratio
+changes it stops and asks the page for a fresh instance (`Module.gfRegionRestart`).
+
 A web build is a cross build. Emscripten compiles the program, and GUI.Forms' build-time
 tools run on the build machine as a native build of the same GUI.Forms checkout, which the
 cross build takes through `GUI_FORMS_HOST_TOOLS_DIR`. They are the tools

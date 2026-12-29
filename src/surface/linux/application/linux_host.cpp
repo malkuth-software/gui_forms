@@ -17,9 +17,6 @@
 #endif
 #include "../../../host/offscreen_font_lookup.hpp"
 #include "../../../host/touch/touch_hold_ring_dispatch.hpp"
-#if defined(GUI_FORMS_PREPARED_TEXT)
-#include "../../../core/text/prepared/prepared_storage.hpp"
-#endif
 #include "../../../core/host/frame_capture/frame_capture.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
 #include "../../../core/host/presentation/host_scroll.hpp"
@@ -867,73 +864,6 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   return presented;
 }
 
-#if defined(GUI_FORMS_PREPARED_TEXT)
-// Returns true when a frame was presented and its damage acknowledged.
-bool update_prepared_window(NativeWindow& window) {
-  render::SkiaRaster& raster = window.raster;
-  const std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
-  stxlib::Optional<PaintReceipt> committed{};
-  // A paint tick is housekeeping: a control's exception is not caught (the X
-  // event loop is the fail-fast boundary); its budget is the model's
-  // paint_within_budget. The one exception taken here is core's typed
-  // prepared-text refusal (a stale or cancelled layout, PreparedTextPaintFailure):
-  // an expected alternative that aborts this candidate and keeps the
-  // presented front.
-  const bool images_ready = raster.synchronize_images((*window.entry.model).image_resources());
-  if (images_ready) {
-    const PreparedTextStatus begun = raster.begin_prepared_frame(window.extent, window.damage);
-    if (begun == PreparedTextStatus::success) {
-      stxlib::Optional<PaintReceipt> receipt{};
-      try {
-        receipt = (*window.entry.model).paint(raster, window.damage.rectangles());
-      } catch (const gui_forms::detail::PreparedTextPaintFailure&) {
-        receipt.reset();
-      }
-      raster.end_frame();
-      if (receipt.present()) {
-        const PreparedTextStatus status = raster.commit_prepared_frame(*receipt.value());
-        if (status == PreparedTextStatus::success) {
-                    committed.set(*receipt.value());
-                } else {
-                    raster.abort_prepared_frame();
-                }
-            } else {
-                raster.abort_prepared_frame();
-            }
-        } else {
-            raster.abort_prepared_frame();
-        }
-    } else {
-        raster.abort_prepared_frame();
-    }
-    const PaintReceipt front = raster.prepared_front_receipt();
-  if (!front || raster.prepared_front_scale() != window.scale()) {
-        return false;
-    }
-    bool presented = false;
-  PresentedArea copied;
-  presented = present_raster_rectangles(window, window.damage.rectangles(), copied);
-  if (!presented || committed.absent()) {
-        return false;
-    }
-    const std::chrono::steady_clock::time_point finished = std::chrono::steady_clock::now();
-  const std::chrono::nanoseconds duration = std::chrono::duration_cast<std::chrono::nanoseconds>(finished - started);
-  const std::uint64_t elapsed = static_cast<std::uint64_t>(duration.count());
-  const bool acknowledged = window.report_presented(committed, elapsed, copied);
-  if (acknowledged) {
-        window.damage.clear();
-    } else {
-    // An exposure can repaint an already acknowledged revision. Clear only if
-    // that exact front is still the current, presented model surface.
-    const PaintLeaseSnapshot lease = (*window.entry.model).paint_lease_snapshot();
-    if (lease.surface_epoch == front.surface_epoch && lease.content_revision == front.rendered_revision &&
-        lease.presented_revision == front.rendered_revision && raster.prepared_front_matches(window.extent)) {
-            window.damage.clear();
-        }
-    }
-  return window.damage.empty();
-}
-#endif
 std::uint64_t now_ns() {
   return static_cast<std::uint64_t>(
       std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -1864,12 +1794,9 @@ void NativeWindow::attach() {
   (*entry.model).set_schedule_wake_handler(Wake{runtime.wake_channel});
   // A live publication while the clock rests writes the wake pipe (E4).
   (*entry.model).set_live_surface_idle_wake_handler(Wake{runtime.wake_channel});
-#if !defined(GUI_FORMS_PREPARED_TEXT)
   // The raster keeps its pixels between ticks, so a scroll's pixels can be
-  // moved instead of repainted (update). The prepared raster publishes only
-  // retained paint transactions and repaints scrolled viewports.
+  // moved instead of repainted (update).
   (*entry.model).set_scroll_copies_supported(true);
-#endif
   if (!dispatch(HostAttachEvent{size(), scale()}).accepted()) {
         throw std::runtime_error("Linux host attach rejected");
     }
@@ -2742,11 +2669,7 @@ void NativeWindow::update() {
     for (const ScrollCopy &copy : pending_copies) {
         screen.add(copy.clip);
     }
-#if defined(GUI_FORMS_PREPARED_TEXT)
-  const bool band_presentable = visible && !first_show.waiting();
-#else
   const bool band_presentable = visible && !first_show.waiting() && raster_holds_frame;
-#endif
   if (screen.empty() && !band_owed.empty() && band_presentable) {
     // Nothing owed but the band's strips and the ring's pieces: they are
     // presented again from the raster, composed (the overlay too, while it shows), with
@@ -2780,27 +2703,6 @@ void NativeWindow::update() {
       frame_bounds.x <= 0.0 && frame_bounds.y <= 0.0 &&
       frame_bounds.x + frame_bounds.width >= size().width &&
       frame_bounds.y + frame_bounds.height >= size().height;
-#if defined(GUI_FORMS_PREPARED_TEXT)
-  live_frames.clear();
-  const bool prepared_presented = update_prepared_window(*this);
-  // The first frame: the first complete frame staged, whatever damage is
-  // pending after it.
-  if (first_show_staging && prepared_presented && covers_window) {
-        first_show_frame_complete = true;
-    }
-    if (prepared_presented && regions_taken) {
-        live_region_lost = false;
-    }
-    if (prepared_presented && !band_owed.empty()) {
-    // The band's strips outside the painted damage, from the new front.
-    PresentedArea band_copied;
-    if (present_raster_rectangles(*this, band_owed.rectangles(), band_copied)) {
-            band_owed.clear();
-        }
-    }
-  frame_capture_if_due(covers_window && prepared_presented);
-  return;
-#else
   raster.resize(size(), scale());
   static_cast<void>(
       raster.synchronize_images((*entry.model).image_resources()));
@@ -2905,7 +2807,7 @@ void NativeWindow::update() {
   }
   // The copy reached the window. A receipt for the revision already
   // presented is refused as not newer, but the frame is on screen, so the
-  // damage is done (as the prepared-text path checks).
+  // damage is done.
   const PaintLeaseSnapshot lease = (*entry.model).paint_lease_snapshot();
   const bool shown = acknowledged ||
       (lease.surface_epoch == (*receipt.value()).surface_epoch &&
@@ -2915,7 +2817,6 @@ void NativeWindow::update() {
     raster_holds_frame = true;
     frame_capture_if_due(covers_window);
   }
-#endif
 }
 // Frame sequence, gather (stage DP decision 2). Each surface's new frame is
 // taken once with the region it changed since this host last drew it; the
@@ -2923,8 +2824,8 @@ void NativeWindow::update() {
 // one frame. Where the placement is unchanged, only the changed region is
 // drawn and copied: outside it the raster already holds this frame's pixels.
 // An opaque frame is drawn directly (as on Windows and macOS); one that is
-// not, or any frame on the prepared-text raster, adds its region to the
-// damage and retained painting composes it over what lies beneath.
+// not adds its region to the damage and retained painting composes it over
+// what lies beneath.
 bool NativeWindow::gather_live_frames() {
   live_updates.clear();
   live_frames.clear();
@@ -2978,12 +2879,7 @@ bool NativeWindow::gather_live_frames() {
     if (region.empty()) {
             continue;
         }
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    // The prepared raster publishes only retained paint transactions.
-    const bool direct = false;
-#else
     const bool direct = live_frames[source].opaque();
-#endif
     if (direct) {
             live_regions[index] = region;
         } else {

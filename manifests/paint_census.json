@@ -18,7 +18,6 @@
     "draw_markers",
     "draw_part_raster",
     "draw_part_raster_scaled",
-    "draw_prepared_text",
     "draw_retained_baked_surface_material",
     "draw_retained_box_shadow",
     "draw_retained_inset_box_shadow",
@@ -119,14 +118,6 @@
       "category": "exempt",
       "calls": 1
     },
-    "gallery/pages/authoring-pieces.cpp": {
-      "category": "demo",
-      "calls": 43
-    },
-    "gallery/pages/dashboard-pieces.cpp": {
-      "category": "demo",
-      "calls": 5
-    },
     "gallery/pages/graphics_exhibit.hpp": {
       "category": "demo",
       "calls": 1
@@ -138,18 +129,6 @@
     "gallery/pages/live-surfaces.cpp": {
       "category": "demo",
       "calls": 2
-    },
-    "gallery/pages/lookups-and-pickers.cpp": {
-      "category": "demo",
-      "calls": 4
-    },
-    "gallery/pages/media-and-motion.cpp": {
-      "category": "demo",
-      "calls": 7
-    },
-    "gallery/pages/navigation-patterns.cpp": {
-      "category": "demo",
-      "calls": 5
     },
     "gallery/pages/page_context.hpp": {
       "category": "demo",

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/text_mask/lease/text_mask_lease.hpp"
 #include "gui_forms/prepared_text/service/prepared_text_service.hpp"
@@ -7,7 +8,7 @@
 namespace gui_forms {
 namespace detail { struct TextMaskServiceState; struct TextMaskSessionState; }
 
-class GUI_FORMS_API TextMaskSession final {
+class GUI_FORMS_API TextMaskSession final : public LibraryAllocated {
 public:
     ~TextMaskSession();
     TextMaskSession(const TextMaskSession&) = delete;

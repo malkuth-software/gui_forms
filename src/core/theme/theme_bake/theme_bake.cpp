@@ -1,5 +1,8 @@
 #include "theme_bake.hpp"
 #include "theme_bake_fields.hpp"
+#include "../theme/theme_access.hpp"
+#include "../theme_compiler/theme_source_record.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../resources/bundled_images/bundled_images.hpp"
 #include "gui_forms/resources/stock_icons/stock_icon_vectors.hpp"
 #include "gui_forms/surface_material/colour_matrix/colour_matrix.hpp"
@@ -29,6 +32,8 @@ constexpr std::array<std::byte, 4U> bake_magic{std::byte{'G'}, std::byte{'F'}, s
 constexpr std::uint8_t theme_kind = 1U;
 constexpr std::uint8_t rule_sheet_kind = 2U;
 constexpr std::uint32_t encoding_version = 1U;
+// The tag of a theme bake's palette section, after its definition.
+constexpr std::uint8_t palette_section = 1U;
 
 template <class Value> struct IsVector : std::false_type {};
 template <class Value, class Allocator> struct IsVector<std::vector<Value, Allocator>> : std::true_type {};
@@ -192,6 +197,13 @@ public:
             refuse("a theme bake holds no stock icon replacements; this theme replaces stock icons");
         }
         unsigned_integer(0U);
+    }
+
+    // The palette section (theme_bake.hpp): its tag, then the slots, each
+    // its variants (media condition, foreground, background) in order.
+    void palette(theme_language::KeptPalette value) {
+        byte(palette_section);
+        field(value);
     }
 
     void begin(const std::uint8_t kind) {
@@ -421,6 +433,24 @@ public:
         return same_kind && same_encoding && same_major && same_minor && !failed_;
     }
 
+    // The palette section where the bake has one. A bake written before
+    // the section ends after its definition and reads as an empty palette.
+    void palette(theme_language::KeptPalette& value) {
+        value = theme_language::KeptPalette{};
+        if (failed_ || position_ == bytes_.size()) {
+            return;
+        }
+        if (byte() != palette_section) {
+            failed_ = true;
+            return;
+        }
+        field(value);
+        // A palette has every slot or none.
+        if (!value.empty() && value.size() != theme_language::palette_slot_count) {
+            failed_ = true;
+        }
+    }
+
     // Whether the whole bake was read and nothing was left over.
     [[nodiscard]] bool whole() const noexcept { return !failed_ && position_ == bytes_.size(); }
 
@@ -527,13 +557,45 @@ ThemeBakeWrite write_rule_sheet_bake(ThemeRuleSheet sheet, const std::size_t def
     return written;
 }
 
+ThemeBakeWrite write_theme_bake(ThemeDefinition definition, const theme_language::KeptPalette& palette) {
+    BakeWriter writer(theme_bake_every_field);
+    writer.begin(theme_kind);
+    writer.field(definition);
+    writer.palette(palette);
+    ThemeBakeWrite written = writer.finish();
+    return written;
+}
+
 bool read_theme_bake(const std::span<const std::byte> bytes, ThemeDefinition& definition) {
+    theme_language::KeptPalette palette{};
+    const bool read = read_theme_bake(bytes, definition, palette);
+    return read;
+}
+
+bool read_theme_bake(const std::span<const std::byte> bytes, ThemeDefinition& definition,
+                     theme_language::KeptPalette& palette) {
     BakeReader reader(bytes);
     if (!reader.begin(theme_kind)) {
         return false;
     }
     reader.field(definition);
+    reader.palette(palette);
     return reader.whole();
+}
+
+std::shared_ptr<const Theme> theme_from_bake(const ThemeDefinition& definition,
+                                             const theme_language::KeptPalette& palette) {
+    std::shared_ptr<ThemeSourceRecord> record = make_library_shared<ThemeSourceRecord>();
+    (*record).palette = palette;
+    (*record).application_roles = definition.rules.application_roles;
+    std::shared_ptr<const ThemeSourceRecord> kept(std::move(record));
+    std::shared_ptr<const Theme> theme = ThemeAccess::create_holding(definition, {}, std::move(kept));
+    return theme;
+}
+
+const theme_language::KeptPalette& theme_palette(const Theme& theme) noexcept {
+    const theme_language::KeptPalette& palette = ThemeAccess::source(theme).palette;
+    return palette;
 }
 
 bool read_rule_sheet_bake(const std::span<const std::byte> bytes, ThemeRuleSheet& sheet) {

@@ -138,6 +138,12 @@
 # STXlib 43538d93 (the wasm32 regions and stacks).
 # 5a11f31 is stx's 2026-12-26 fold (stx#40): web-builder-integration (d8e6378) and one-blend-r6 (60a3fc2) with harness d58704e and STXlib dc45f6f (stxlib#54: a794f4b, the wasm32 regions, libc++'s -std=c++26 under the msvc target); state layout 22.
 # b79ec9e is stx main (a031971) with STXlib d16370b5: the macOS-from-Linux sysroot's SDKSettings.json lists the targets it serves, so clang 23 no longer fails every arm64 compile with -Wincompatible-sysroot (#558's macos-arm64 build on the NUC).
+# 5e0a606 (claude/web-static-cp2) is stx main (a031971, stx#40's merge of 5a11f31) with STXlib 41990fe8: checkpoint 2 with STXLIB_EMSCRIPTEN_THREADS and stxlib::fixed_region_usage, which the static web build takes; state layout 22.
+# ee17ce95 (claude/web-memory-helper) is 5e0a6065 with STXlib 60e093fb and its web memory helper (stxlib_web_fixed_memory) installed beside the config.
+# 40022eb (claude/checkpoint-2) is ee17ce95 with STXlib d56f91d2: the web memory fixes and the web programs' malloc and operator new from stx_minmallocpp; state layout 22.
+# 1e6051c (claude/checkpoint-2) is 40022eb with STXlib b0e35e76: the fixed region's free space as a bitmap and abandon() keeping every child; state layout 23.
 [stx]
 repository = "malkuth-software/stx"
-commit = "b79ec9e213ea0c52d3b7fed0494f7c08989e38f4"
+# 4cccaa8 (claude/fold-cp2) is stx main (7d49215) with checkpoint 2 (1e6051c), own-tests (75b4478) and run-after-red, on STXlib's fold (0369a6c2); it replaces both pins above.
+# f759c78 is stx main (stx#45, its checkpoint-2 fold cecaa14) on STXlib main 32280d8e (stxlib#60).
+commit = "f759c7839885a1fcde45cd6e2f0b921f6158d74f"

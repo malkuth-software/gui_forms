@@ -81,6 +81,14 @@ set(GUI_FORMS_HIGH_INTEGRITY_MEMORY OFF CACHE STRING
 set_property(CACHE GUI_FORMS_HIGH_INTEGRITY_MEMORY PROPERTY STRINGS OFF static main reserved)
 set(GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES 268435456 CACHE STRING
     "With GUI_FORMS_HIGH_INTEGRITY_MEMORY: the block's size in bytes")
+# The block's growable area (stxlib STXLIB_MINMALLOCPP_FIXED_GROWABLE_BYTES;
+# include/stxlib/growable_block.hpp): address space of its own for the
+# window rasters, each reserved for the largest screen at scale 2
+# (src/render/skia/raster/skia_raster.cpp), so the heap cannot fragment
+# it. Its commits count against GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES. 0:
+# the rasters share the heap's address space.
+set(GUI_FORMS_HIGH_INTEGRITY_GROWABLE_BYTES 0 CACHE STRING
+    "With GUI_FORMS_HIGH_INTEGRITY_MEMORY: the block's growable area in bytes (0 for none)")
 
 if(NOT GUI_FORMS_HIGH_INTEGRITY)
     if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY STREQUAL "OFF")
@@ -111,7 +119,6 @@ set(_gf_high_integrity_settings
     "GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY|OFF|BOOL|faces come from the embedded font pack only"
     "GUI_FORMS_BUILD_AUDIO|OFF|BOOL|the audio service decodes sound files from outside the program"
     "GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT|OFF|BOOL|the loop transport is a development channel"
-    "GUI_FORMS_BUILD_PREPARED_TEXT|OFF|BOOL|the prepared-text service is a development service"
     "GUI_FORMS_BUILD_TEXT_MASKS|OFF|BOOL|the text-mask service is a development service"
     "GUI_FORMS_BUILD_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "GUI_FORMS_INSTALL_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
@@ -188,12 +195,16 @@ endif()
 if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES MATCHES "^[0-9]+$")
     message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES must be a decimal byte count")
 endif()
+if(NOT GUI_FORMS_HIGH_INTEGRITY_GROWABLE_BYTES MATCHES "^[0-9]+$")
+    message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_GROWABLE_BYTES must be a decimal byte count")
+endif()
 if(NOT _gf_high_integrity_sanitized)
     list(APPEND GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_ALLOCATOR=stx_minmallocpp)
     if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY STREQUAL "OFF")
         list(APPEND GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS
              -DSTXLIB_MINMALLOCPP_FIXED_REGION=${GUI_FORMS_HIGH_INTEGRITY_MEMORY}
-             -DSTXLIB_MINMALLOCPP_FIXED_BYTES=${GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES})
+             -DSTXLIB_MINMALLOCPP_FIXED_BYTES=${GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES}
+             -DSTXLIB_MINMALLOCPP_FIXED_GROWABLE_BYTES=${GUI_FORMS_HIGH_INTEGRITY_GROWABLE_BYTES})
         message(STATUS "GUI.Forms high integrity: memory from one ${GUI_FORMS_HIGH_INTEGRITY_MEMORY} block of "
                        "${GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES} bytes")
     endif()

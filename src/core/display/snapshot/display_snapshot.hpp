@@ -17,8 +17,6 @@ enum class DisplaySnapshotRefusal : std::uint8_t {
     // An image is named by its ImageId in the window's registry, which only
     // the UI thread reads.
     image,
-    // Prepared text is laid out against the window's text authority.
-    prepared_text,
 };
 
 // An immutable copy of one recording, made on the UI thread for a baker on
@@ -35,7 +33,7 @@ enum class DisplaySnapshotRefusal : std::uint8_t {
 // - a baked surface material is COPIED into a material the snapshot owns;
 // - strings and gradient stops are copied with their command.
 // A recording that names what only the UI thread may read (a live surface,
-// an image, prepared text) is refused instead (DisplaySnapshotRefusal).
+// an image) is refused instead (DisplaySnapshotRefusal).
 //
 // The snapshot is shared read-only (std::shared_ptr<const DisplaySnapshot>)
 // with the baker, which only replays it; it lives until the last holder lets

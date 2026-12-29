@@ -1,5 +1,4 @@
 # The index-arithmetic gate's baseline (tools/check_index_arithmetic.py; roadmap item 12(f), the 2026-12-10 audit's class D): computed subscripts and storage pointer offsets per file, as they stood when the gate came. Shrink-only: lower a count when its sites go (walk with the View's cursors or a minted position); never raise one or add a file.
-demo/gallery.cpp	6
 demo/gallery_parts.cpp	2
 demo/lab_controls/src/typography_specimen.cpp	1
 demo/labs/layered_material_lab.cpp	4
@@ -44,7 +43,6 @@ src/controls/collections/column_strip.cpp	6
 src/controls/color_picker/color_picker.cpp	3
 src/controls/commands/command_directory/command_directory.cpp	1
 src/controls/composite_control/composite_control.cpp	3
-src/controls/composite_control/composite_evaluator.cpp	2
 src/controls/data_grid_view/data_grid_view.cpp	11
 src/controls/data_grid_view/data_grid_view_cells.cpp	2
 src/controls/data_grid_view/data_grid_view_row_order.cpp	11
@@ -54,14 +52,9 @@ src/controls/docking/dock_site/dock_site_drag.cpp	2
 src/controls/docking/dock_workspace/dock_workspace.cpp	7
 src/controls/file_dialog/file_dialog_types.cpp	2
 src/controls/form_document_export/form_document_export.cpp	1
-src/controls/gallery/pages/authoring-pieces.cpp	26
-src/controls/gallery/pages/dashboard-pieces.cpp	3
 src/controls/gallery/pages/dialogs-and-host-services.cpp	5
 src/controls/gallery/pages/live-surfaces.cpp	6
-src/controls/gallery/pages/lookups-and-pickers.cpp	1
-src/controls/gallery/pages/navigation-patterns.cpp	1
 src/controls/gallery/pages/text-and-input.cpp	3
-src/controls/gallery_controls.cpp	1
 src/controls/help/help_book_viewer/help_book_viewer.cpp	2
 src/controls/lookup_combo_box/lookup_combo_box.cpp	1
 src/controls/menu/context_menu/context_menu.cpp	10
@@ -196,7 +189,6 @@ src/core/failure/fail_fast.cpp	3
 src/core/failure/proven_calls.hpp	2
 src/core/form_language/form_editor/form_editor.cpp	6
 src/core/form_language/form_generator/form_generator.cpp	1
-src/core/form_language/form_model/form_model.cpp	5
 src/core/form_language/form_schema_export/form_schema_export.cpp	1
 src/core/help/help_contents/help_contents.cpp	5
 src/core/help/help_page/help_page.cpp	11
@@ -251,7 +243,7 @@ src/core/surface_root/backplane/backplane_composite.cpp	4
 src/core/surface_root/backplane/window_backplane.cpp	2
 src/core/surface_root/engine_inputs/window_engine_inputs.cpp	1
 src/core/surface_root/model_sign/surface_root_model_veil.cpp	1
-src/core/surface_root/presentation/surface_root_presentation.cpp	2
+src/core/surface_root/presentation/surface_root_presentation.cpp	1
 src/core/surface_root/specification/surface_root_specification.cpp	1
 src/core/surface_root/sub_surface/sub_surface.cpp	2
 src/core/surface_root/sub_surface/sub_surface_host.cpp	2
@@ -263,7 +255,6 @@ src/core/text/markdown/markdown.cpp	26
 src/core/text/messages/messages.cpp	2
 src/core/text/paragraph_layout/paragraph_layout.cpp	6
 src/core/text/prepared/prepared_storage.cpp	6
-src/core/text/prepared_window/prepared_window_input.cpp	8
 src/core/text/text_mask/text_mask_storage.cpp	6
 src/core/text/text_store/text_store.cpp	14
 src/core/text/unicode/unicode_grapheme.cpp	5
@@ -310,7 +301,6 @@ src/host/linux/settings/xsettings_parse.cpp	5
 src/host/macos/locale/icu_date_pattern.cpp	4
 src/host/surface/compose/surface_compose.cpp	13
 src/host/surface/desk/surface_desk.cpp	13
-src/host/surface/manager/surface_manager.cpp	6
 src/plots/colormap/colormap.cpp	5
 src/plots/mark_painters/mark_painters.cpp	1
 src/plots/plot3d_scene/plot3d_scene.cpp	10
@@ -318,18 +308,16 @@ src/plots/series_ring_channel/series_ring_channel.cpp	6
 src/plots/signal_program/signal_program.cpp	8
 src/plots/tick_generator/tick_generator.cpp	5
 src/render/frame/frame_corpus.cpp	6
-src/render/frame/frame_generate.cpp	5
+src/render/frame/frame_generate.cpp	4
 src/render/frame/frame_image_painter.cpp	8
 src/render/frame/frame_kernel.cpp	4
 src/render/skia/executor/drawing_raster_state.cpp	1
 src/render/skia/executor/skia_executor.cpp	16
 src/render/skia/raster/paint_group_generation.cpp	1
 src/render/skia/raster/paint_product_maker_skia.cpp	2
-src/render/skia/raster/prepared_skia_frame.cpp	1
 src/render/skia/raster/skia_raster.cpp	17
 src/render/skia/raster/skia_splash_bake.cpp	1
 src/render/text/glyph_run/glyph_run_raster.cpp	4
-src/render/text/prepared_raster.cpp	5
 src/render/text/shaping/text_shape_engine.cpp	15
 src/render/text/text_mask/text_mask_layout.cpp	10
 src/render/text/text_mask/text_mask_raster.cpp	6

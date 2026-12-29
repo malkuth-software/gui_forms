@@ -737,6 +737,16 @@ void Ribbon::set_tabs(std::vector<RibbonTabSpec> tabs, std::vector<RibbonTabSetS
         abandon_draft(draft);
         throw;
     }
+    // The new tabs' measured caches, empty, made before the definition goes
+    // in: assigned after it, a refusal left more tabs than caches, and the
+    // next measure read a cache past the end (tab_scaling).
+    std::vector<TabScaling> scaling;
+    try {
+        scaling.resize(tabs.size());
+    } catch (...) {
+        abandon_draft(draft);
+        throw;
+    }
     // Nothing below refuses: the new definition goes in whole.
     std::string selected_id;
     if (selected_tab_.present() && *selected_tab_.value() < tabs_.size()) {
@@ -750,7 +760,7 @@ void Ribbon::set_tabs(std::vector<RibbonTabSpec> tabs, std::vector<RibbonTabSetS
     set_states_ = std::move(states);
     tab_set_of_ = std::move(prepared.tab_set_of);
     layouts_ = std::move(prepared.layouts);
-    scaling_.assign(tabs_.size(), TabScaling{});
+    scaling_.swap(scaling);
     selected_tab_.reset();
     last_core_tab_.reset();
     first_group_ = 0U;

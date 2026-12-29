@@ -15,13 +15,21 @@ same inputs write the same bytes:
 The macOS and Windows runtimes are tools/cross_runtime.py's: given with
 --target-runtime, or else built here.
 
+Each input is an option; an option left out is read from the variables the
+route's own toolchain and its CI preparation already name (ROUTE_VARIABLES):
+for macOS, STXMAC_LLVM_BIN and STXMAC_RUNTIMES_PREFIX, which STXlib's
+cmake/macos-from-linux.cmake reads and both GUI.Forms' tools/macos_cross.py
+prepare and template_harness's harness/macos_cross.py prepare write. The
+build-time tools are given with --host-tools, or built here first
+(ensure_host_tools) when --host-runtime names this host's own runtime.
+
 No route reads the building machine's own libraries, headers or SDK. Like
 build_sdk.py this imports nothing from template_harness.
 """
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 import os
@@ -61,12 +69,46 @@ class Inputs:
     sysroot: Path | None
     runtime: Path | None
     target_runtime: Path | None = None
+    host_runtime: Path | None = None
+
+
+# The variables an input is read from when its option is not given, by route, first first. A route's own
+# toolchain names them (STXlib cmake/macos-from-linux.cmake reads STXMAC_LLVM_BIN and STXMAC_RUNTIMES_PREFIX),
+# so a job that prepared that toolchain needs no option of ours.
+ROUTE_VARIABLES: dict[str, dict[str, tuple[str, ...]]] = {
+    'llvm_bin': {'linux': ('LLVM_BIN',), 'macos': ('LLVM_BIN', 'STXMAC_LLVM_BIN'), 'windows': ('LLVM_BIN',)},
+    'target_runtime': {'linux': (), 'macos': ('STXMAC_RUNTIMES_PREFIX',), 'windows': ()},
+}
+
+
+def route_of(target: str) -> str:
+    """The route a target is built by: linux, macos or windows."""
+    if target in LINUX_TARGETS:
+        return 'linux'
+    if target in MACOS_TARGETS:
+        return 'macos'
+    if target in WINDOWS_TARGETS:
+        return 'windows'
+    raise ValueError(f'no cross route builds {target}')
+
+
+def route_value(field: str, target: str, environment: dict[str, str]) -> str:
+    """The first of target's route's variables for field that is set, or ''."""
+    if not target:
+        return ''
+    name: str
+    for name in ROUTE_VARIABLES[field][route_of(target)]:
+        value: str = environment.get(name, '')
+        if value:
+            return value
+    return ''
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     group: argparse._ArgumentGroup = parser.add_argument_group('cross builds (sdk_cross.py)')
-    group.add_argument('--llvm-bin', default=os.environ.get('LLVM_BIN', ''),
-                       help="the pinned LLVM's bin directory (default: $LLVM_BIN, else clang's on PATH)")
+    group.add_argument('--llvm-bin', default='',
+                       help="the pinned LLVM's bin directory (default: $LLVM_BIN, for macOS also $STXMAC_LLVM_BIN, "
+                            "else clang's on PATH)")
     group.add_argument('--host-tools', default=os.environ.get('GUI_FORMS_HOST_TOOLS_DIR', ''),
                        help='the prefix --part tools installed into (default: $GUI_FORMS_HOST_TOOLS_DIR)')
     group.add_argument('--stxlib', default=os.environ.get('STXLIB_SOURCE', ''),
@@ -77,7 +119,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
                        help="a Linux target's static C++ runtime, or for --part tools the host's "
                             '(default: $GUI_FORMS_LLVM_RUNTIME)')
     group.add_argument('--target-runtime', default='',
-                       help="a macOS or Windows target's runtime that cross_runtime.py built (default: build it here)")
+                       help="a macOS or Windows target's runtime that cross_runtime.py built (default: for macOS "
+                            '$STXMAC_RUNTIMES_PREFIX, else build it here)')
+    group.add_argument('--host-runtime', default=os.environ.get('GUI_FORMS_HOST_LLVM_RUNTIME', ''),
+                       help="this host's own runtime, with which the build-time tools are built here first when "
+                            '--host-tools is not given (default: $GUI_FORMS_HOST_LLVM_RUNTIME)')
 
 
 def given_path(value: str) -> Path | None:
@@ -85,14 +131,18 @@ def given_path(value: str) -> Path | None:
     return result
 
 
-def inputs_of(arguments: argparse.Namespace) -> Inputs:
-    llvm_bin: Path | None = given_path(arguments.llvm_bin)
+def inputs_of(arguments: argparse.Namespace, environment: dict[str, str] | None = None) -> Inputs:
+    """The inputs the options name, each left out read from its route's variables (route_value)."""
+    values: dict[str, str] = dict(os.environ) if environment is None else environment
+    target: str = getattr(arguments, 'target', '') or ''
+    llvm_bin: Path | None = given_path(arguments.llvm_bin or route_value('llvm_bin', target, values))
     if llvm_bin is None:
         clang: str | None = shutil.which('clang')
         llvm_bin = Path(clang).resolve().parent if clang is not None else None
     result: Inputs = Inputs(llvm_bin, given_path(arguments.host_tools), given_path(arguments.stxlib),
                             given_path(arguments.sysroot), given_path(arguments.runtime),
-                            given_path(arguments.target_runtime))
+                            given_path(arguments.target_runtime or route_value('target_runtime', target, values)),
+                            given_path(getattr(arguments, 'host_runtime', '') or ''))
     return result
 
 
@@ -109,8 +159,9 @@ def check_inputs(target: str, inputs: Inputs) -> None:
     missing: list[str] = []
     if inputs.llvm_bin is None or not inputs.llvm_bin.is_dir():
         missing.append("--llvm-bin (the pinned LLVM's bin directory)")
-    if inputs.host_tools is None or not inputs.host_tools.is_dir():
-        missing.append('--host-tools (a prefix build_sdk.py --part tools made on this host)')
+    if (inputs.host_tools is None or not inputs.host_tools.is_dir()) and not runtime_present(inputs.host_runtime):
+        missing.append('--host-tools (a prefix build_sdk.py --part tools made on this host), or --host-runtime '
+                       "(this host's own runtime, to build them here first)")
     if inputs.stxlib is None or not (inputs.stxlib / 'cmake').is_dir():
         missing.append('--stxlib (an STXlib checkout at the commit stx pins)')
     if target in LINUX_TARGETS:
@@ -123,6 +174,31 @@ def check_inputs(target: str, inputs: Inputs) -> None:
                        f'{target})')
     if missing:
         raise ValueError(f'{target} is a cross build and needs ' + '; '.join(missing))
+
+
+def runtime_present(runtime: Path | None) -> bool:
+    """Whether runtime is a C++ runtime prefix (its libc++ headers are there)."""
+    result: bool = runtime is not None and (runtime / 'include/c++/v1').is_dir()
+    return result
+
+
+def ensure_host_tools(host: str, source: Path, work: Path, inputs: Inputs, jobs: int) -> Inputs:
+    """inputs with host tools: the given ones, or this host's, built under work with inputs.host_runtime.
+
+    The tools build sets its own environment (build_tools); the cross build's
+    is restored after it."""
+    if inputs.host_tools is not None and inputs.host_tools.is_dir():
+        return inputs
+    prefix: Path = work / 'host-tools'
+    saved: dict[str, str] = dict(os.environ)
+    try:
+        build_tools(host, source, prefix, work / 'host-tools-build',
+                    replace(inputs, runtime=inputs.host_runtime, sysroot=None, target_runtime=None), jobs)
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+    result: Inputs = replace(inputs, host_tools=prefix)
+    return result
 
 
 def prepare_linux(target: str, source: Path, inputs: Inputs) -> list[str]:

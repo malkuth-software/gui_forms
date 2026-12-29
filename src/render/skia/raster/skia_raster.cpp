@@ -13,9 +13,6 @@
 #include "skia_map_scale.hpp"
 #include "skia_paint_path.hpp"
 #include "retained_products.hpp"
-#if defined(GUI_FORMS_PREPARED_TEXT)
-#include "prepared_skia_frame.hpp"
-#endif
 #include "../../../core/resources/bundled_images/bundled_images.hpp"
 #include "../../../platform/library_files.hpp"
 
@@ -33,7 +30,10 @@
 #include "../../../core/engine/primitives/material/material_raster.hpp"
 #include "../../../core/display/group_effect/group_effect.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../../core/host/windowing/screen_extent.hpp"
+#include "stxlib/growable_block.hpp"
 #include "../../../core/theme/theme/material_layers.hpp"
 #include "../../../core/types/painter/text_turn.hpp"
 
@@ -62,6 +62,9 @@
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include "stxlib/rounding.hpp"
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+#include "stxlib/fixed_region.hpp"
+#endif
 
 #include <stxlib/conv.hpp>
 #include <stxlib/files.hpp>
@@ -304,6 +307,61 @@ bool carry_overlap(SkSurface& previous, SkSurface& replacement) noexcept {
         const std::size_t target_offset = static_cast<std::size_t>(row) * (*target).rowBytes();
         std::memcpy(to + target_offset, from + source_offset, row_bytes);
     }
+    return true;
+}
+
+// The rows a window raster commits or gives back at a time.
+constexpr std::size_t raster_band_rows = 16U;
+
+// Clears what a resize in place exposed, of a `width` x `height` BGRA8
+// raster whose rows are `row_bytes` apart: the columns past `kept_width` of
+// the first `kept_height` rows, and every row from `kept_height` on. The
+// bytes there are an earlier, larger extent's, or zero. And the columns from
+// `width` to the previous extent's `previous_width`, so that the bytes
+// between a row's end and the next row read zero, as a fresh raster's do:
+// whoever reads byte_size() bytes reads the same bytes for the same frame.
+void clear_exposed(stxlib::Byte* const pixels, const std::size_t row_bytes, const std::int32_t width,
+                   const std::int32_t height, const std::int32_t kept_width, const std::int32_t kept_height,
+                   const std::int32_t previous_width) noexcept {
+    for (std::int32_t row = 0; row < height; ++row) {
+        stxlib::Byte* const line = pixels + static_cast<std::size_t>(row) * row_bytes;
+        const std::int32_t from = row < kept_height ? std::clamp(kept_width, 0, width) : 0;
+        const std::int32_t to = std::max(width, previous_width);
+        if (from < to) {
+            std::memset(line + static_cast<std::size_t>(from) * 4U, 0, static_cast<std::size_t>(to - from) * 4U);
+        }
+    }
+}
+
+// Reserves a window raster's block for `width` x `height` device pixels or
+// the largest screen at scale 2, whichever is larger in each direction,
+// committing the bands `height` rows need. False, reserving nothing, when
+// the sizes overflow or the reservation is refused.
+bool reserve_raster_pixels(const std::int32_t width, const std::int32_t height, stxlib::GrowableBlock& block,
+                           std::size_t& row_bytes) noexcept {
+    const Size screen = gui_forms::detail::largest_screen_size();
+    constexpr double largest = static_cast<double>(std::numeric_limits<std::int32_t>::max());
+    const double screen_width = std::min(std::ceil(screen.width * gui_forms::detail::raster_reservation_scale), largest);
+    const double screen_height = std::min(std::ceil(screen.height * gui_forms::detail::raster_reservation_scale), largest);
+    const std::size_t columns = std::max(static_cast<std::size_t>(width), static_cast<std::size_t>(screen_width));
+    std::size_t rows = std::max(static_cast<std::size_t>(height), static_cast<std::size_t>(screen_height));
+    std::size_t stride = columns * 4U;
+    // A screen too large for the address space reserves for the window only.
+    if (rows > std::numeric_limits<std::size_t>::max() / stride) {
+        stride = static_cast<std::size_t>(width) * 4U;
+        rows = static_cast<std::size_t>(height);
+    }
+    if (rows > std::numeric_limits<std::size_t>::max() / stride ||
+        raster_band_rows > std::numeric_limits<std::size_t>::max() / stride) {
+        return false;
+    }
+    stxlib::OperationResult<stxlib::GrowableBlock> reserved = stxlib::GrowableBlock::reserve(
+        stride * rows, stride * raster_band_rows, stride * static_cast<std::size_t>(height));
+    if (reserved.failed()) {
+        return false;
+    }
+    block = static_cast<stxlib::OperationResult<stxlib::GrowableBlock>&&>(reserved).take_value();
+    row_bytes = stride;
     return true;
 }
 
@@ -697,7 +755,7 @@ constexpr std::size_t maximum_kept_text_entries = 2048;
 constexpr std::size_t maximum_kept_text_bytes = 256;
 
 struct KeptTextKey final {
-    std::string text;
+    LibraryString text;
     FontSpec font{};
 };
 
@@ -1237,14 +1295,18 @@ public:
     std::vector<FontSource> font_sources;
     // The process's bundled font set, held so every window shares it (register_bundled_fonts).
     std::shared_ptr<gui_forms::detail::BundledFontSet> bundled_fonts;
+    // The window surface's pixels (owner, 2026-12-29): one growable block,
+    // reserved for the largest screen at scale 2 with rows of
+    // raster_row_bytes, so a resize commits or gives back whole row bands
+    // where the pixels already are and never makes a second raster beside
+    // them (replace_surface). Declared before `surface`, which wraps them,
+    // so the surface goes first.
+    stxlib::GrowableBlock raster_pixels;
+    std::size_t raster_row_bytes{};
     sk_sp<SkSurface> surface;
     // Whether `surface` holds its predecessor's pixels in their overlap
     // (resize at an unchanged scale); false for a first or rescaled surface.
     bool surface_carried{false};
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    PreparedSkiaFrame prepared_frame{};
-    bool prepared_mode{false};
-#endif
     ImageMap images;
     // A patch run's base image -> the key its record now has (D4).
     std::unordered_map<std::uint64_t, std::uint64_t> patch_runs;
@@ -1360,8 +1422,8 @@ public:
     // engine's face_revision is kept_face_revision. References returned by
     // shaped_text and resolved_layout stay valid until the next call to
     // either.
-    std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual> kept_shapes;
-    std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual> kept_layouts;
+    LibraryUnorderedMap<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual> kept_shapes;
+    LibraryUnorderedMap<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual> kept_layouts;
     std::uint64_t kept_face_revision{};
     // measurement_identity's answer and the face revision it was taken at.
     std::uint64_t measured_face_revision{};
@@ -1856,19 +1918,6 @@ public:
         refused_transforms_open = 0U;
     }
 
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    // Lets prepared text composite through composite_coverage.
-    class PreparedSink final : public PreparedCoverageSink {
-    public:
-        explicit PreparedSink(Impl& owner) : owner_(owner) {}
-        bool composite(SkCanvas& target, const detail::TextCoverage& coverage, const Color color) override {
-            const bool composited = owner_.composite_coverage(target, coverage, color);
-            return composited;
-        }
-    private:
-        Impl& owner_;
-    };
-#endif
     Size logical_size{};
     double scale{1.0};
     std::int32_t save_floor{1};
@@ -1970,12 +2019,6 @@ public:
         if (result != nullptr) {
             return result;
         }
-#if defined(GUI_FORMS_PREPARED_TEXT)
-        if (prepared_mode) {
-            result = prepared_frame.canvas();
-            return result;
-        }
-#endif
         if (surface) {
             result = (*surface).getCanvas();
         }
@@ -1984,11 +2027,6 @@ public:
 
     [[nodiscard]] SkSurface* front_surface() const noexcept {
         SkSurface* result = surface.get();
-#if defined(GUI_FORMS_PREPARED_TEXT)
-        if (prepared_mode) {
-            result = prepared_frame.front();
-        }
-#endif
         return result;
     }
 };
@@ -2317,6 +2355,10 @@ SkiaRaster::SkiaRaster() : impl_(std::make_unique<Impl>()) {
     static const bool skia_process_scope = install_skia_process_scope();
     static_cast<void>(skia_process_scope);
     SkGraphics::Init();
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+    // The resource cache's limit, from the block's budget (skia_cache_bytes).
+    static_cast<void>(SkGraphics::SetResourceCacheTotalByteLimit(stxlib::fixed_region_usage().budget / 16U));
+#endif
     // The keeper's generators (drawing plan sub-plan 11), for keepers made
     // from here on; one stateless maker for the process.
     detail::install_paint_product_maker(&skia_paint_product_maker());
@@ -2463,20 +2505,14 @@ std::unique_ptr<PaintFramebuffer> SkiaRaster::create_framebuffer(Size logical_si
         }
     }
     (*(*result).raster.impl_).bundled_fonts = (*impl_).bundled_fonts;
-    if (!(*result).raster.resize(logical_size, scale)) {
+    // Refused, the raster has no surface (replace_surface): no framebuffer.
+    if (!(*result).raster.resize(logical_size, scale) || (*result).raster.pixels() == nullptr) {
         return {};
     }
     return result;
 }
 
 bool SkiaRaster::resize(Size logical_size, double scale) {
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    // A host using transactions must not replace its coherent front via the
-    // historical resize path. Size admission belongs to begin_prepared_frame.
-    if ((*impl_).prepared_mode) {
-        return false;
-    }
-#endif
     if (!std::isfinite(scale) || scale <= 0.0 || logical_size.width <= 0.0 ||
         logical_size.height <= 0.0) {
         return false;
@@ -2493,11 +2529,6 @@ bool SkiaRaster::resize(Size logical_size, double scale) {
 }
 
 bool SkiaRaster::resize(const detail::RasterExtent& extent) {
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    if ((*impl_).prepared_mode) {
-        return false;
-    }
-#endif
     const DeviceExtent device = extent.device();
     constexpr std::uint32_t largest = static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max());
     if (device.width == 0U || device.height == 0U || device.width > largest || device.height > largest) {
@@ -2523,22 +2554,92 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
     const SkImageInfo info = SkImageInfo::Make(
         width, height, kBGRA_8888_SkColorType, kPremul_SkAlphaType,
         SkColorSpace::MakeSRGB());
-    sk_sp<SkSurface> replacement = SkSurfaces::Raster(info);
-    if (!replacement) {
-        return false;
-    }
-    (*(*replacement).getCanvas()).clear(SK_ColorTRANSPARENT);
+    Impl& impl = *impl_;
+    // The window surface and the block under it given back: after a refusal,
+    // pixels() is null until the next resize makes a surface.
+    const auto drop_surface = [&impl]() noexcept {
+        impl.surface.reset();
+        impl.raster_pixels = stxlib::GrowableBlock{};
+        impl.raster_row_bytes = 0U;
+        impl.surface_carried = false;
+    };
     // At an unchanged scale the pixels both extents cover stay as they were,
     // so a host need repaint only what the resize exposed; at a new scale
     // nothing lines up and the surface starts clear.
-    bool carried = false;
-    if ((*impl_).surface && scale == (*impl_).scale) {
-        carried = carry_overlap(*(*impl_).surface, *replacement);
+    const bool same_scale = impl.surface && scale == impl.scale;
+    if (impl.surface && !same_scale) {
+        // At a new scale nothing of the old pixels is carried, so the old
+        // surface and its block go before the new ones are made: a resize
+        // never holds two rasters it does not need (a fixed block's memory
+        // cannot grow).
+        drop_surface();
     }
-    (*impl_).surface = std::move(replacement);
-    (*impl_).surface_carried = carried;
-    (*impl_).logical_size = logical_size;
-    (*impl_).scale = scale;
+    const std::int32_t kept_width = same_scale ? (*impl.surface).width() : 0;
+    const std::int32_t kept_height = same_scale ? (*impl.surface).height() : 0;
+    const std::int32_t previous_width = impl.surface ? (*impl.surface).width() : 0;
+    if (impl.surface) {
+        // Nothing holds a snapshot of the window surface; were one held, it
+        // copies now, before its pixels change under it.
+        static_cast<void>((*impl.surface).notifyContentWillChange(SkSurface::kRetain_ContentChangeMode));
+    }
+    const std::size_t row_bytes = static_cast<std::size_t>(width) * 4U;
+    const std::size_t rows_bytes = impl.raster_row_bytes * static_cast<std::size_t>(height);
+    const bool fits = impl.raster_pixels.data() != nullptr && row_bytes <= impl.raster_row_bytes &&
+                      static_cast<std::size_t>(height) <= impl.raster_pixels.reserved() / impl.raster_row_bytes;
+    bool carried = false;
+    if (!fits) {
+        // The first surface, or one wider or taller than the reservation: a
+        // new block, whose pixels read zero (transparent), the overlap
+        // copied across; the old block goes after the surface that wraps it.
+        stxlib::GrowableBlock made;
+        std::size_t made_row_bytes = 0U;
+        bool reserved = reserve_raster_pixels(width, height, made, made_row_bytes);
+        if (!reserved && impl.surface) {
+            // Refused while the old surface is held: the old one goes
+            // (nothing is carried) and the new block is asked for again in
+            // its memory.
+            drop_surface();
+            reserved = reserve_raster_pixels(width, height, made, made_row_bytes);
+        }
+        sk_sp<SkSurface> replacement =
+            reserved ? SkSurfaces::WrapPixels(info, made.data(), made_row_bytes) : sk_sp<SkSurface>();
+        if (!replacement) {
+            // Refused: no surface rather than the old one at the old size, so
+            // pixels() is null and the host's draw sees the refusal (the
+            // window manager's degrade on refusal); the next resize asks again.
+            drop_surface();
+            impl.logical_size = logical_size;
+            impl.scale = scale;
+            return true;
+        }
+        if (same_scale) {
+            carried = carry_overlap(*impl.surface, *replacement);
+        }
+        impl.surface = std::move(replacement);
+        impl.raster_pixels = static_cast<stxlib::GrowableBlock&&>(made);
+        impl.raster_row_bytes = made_row_bytes;
+    } else {
+        // In place: the rows keep their stride, so the overlap is already
+        // where the new extent reads it.
+        sk_sp<SkSurface> replacement =
+            SkSurfaces::WrapPixels(info, impl.raster_pixels.data(), impl.raster_row_bytes);
+        if (!replacement || impl.raster_pixels.grow_to(rows_bytes).failed()) {
+            // Refused in place: as a refused new block, no surface, so the
+            // host's draw sees the refusal; the next resize asks again.
+            drop_surface();
+            impl.logical_size = logical_size;
+            impl.scale = scale;
+            return true;
+        }
+        impl.surface = std::move(replacement);
+        impl.raster_pixels.shrink_to(rows_bytes);
+        clear_exposed(impl.raster_pixels.data(), impl.raster_row_bytes, width, height, kept_width, kept_height,
+                      previous_width);
+        carried = same_scale && kept_width > 0 && kept_height > 0;
+    }
+    impl.surface_carried = carried;
+    impl.logical_size = logical_size;
+    impl.scale = scale;
     return true;
 }
 
@@ -2599,14 +2700,7 @@ std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
     }
     // The frame's own surface, never an open group's layer (as scroll_copy).
     SkCanvas* canvas = nullptr;
-    bool prepared = false;
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    prepared = impl.prepared_mode;
-    if (prepared) {
-        canvas = impl.prepared_frame.canvas();
-    }
-#endif
-    if (!prepared && impl.surface) {
+    if (impl.surface) {
         canvas = (*impl.surface).getCanvas();
     }
     if (canvas == nullptr) {
@@ -2905,14 +2999,7 @@ bool SkiaRaster::Impl::frame_image(const void* const context, const ImageId imag
 bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {
     // The frame's own surface, never an open group's layer.
     SkCanvas* canvas = nullptr;
-    bool prepared = false;
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    prepared = (*impl_).prepared_mode;
-    if (prepared) {
-        canvas = (*impl_).prepared_frame.canvas();
-    }
-#endif
-    if (!prepared && (*impl_).surface) {
+    if ((*impl_).surface) {
         canvas = (*(*impl_).surface).getCanvas();
     }
     if (canvas == nullptr) {
@@ -2997,65 +3084,6 @@ void SkiaRaster::end_frame() {
     (*impl_).saved_offsets.clear();
 }
 
-#if defined(GUI_FORMS_PREPARED_TEXT)
-PreparedTextStatus SkiaRaster::begin_prepared_frame(const Size logical_size,
-    const double scale, DamageRegion& damage) {
-    if (!(*impl_).prepared_frame.on_executor()) {
-        return PreparedTextStatus::wrong_executor;
-    }
-    const PreparedTextStatus status = (*impl_).prepared_frame.begin(logical_size, scale, damage);
-    return enter_prepared_frame(status, logical_size, scale, damage);
-}
-PreparedTextStatus SkiaRaster::begin_prepared_frame(const detail::RasterExtent& extent, DamageRegion& damage) {
-    if (!(*impl_).prepared_frame.on_executor()) {
-        return PreparedTextStatus::wrong_executor;
-    }
-    painted_live_frames_.clear();
-    const PreparedTextStatus status = (*impl_).prepared_frame.begin(extent, damage);
-    return enter_prepared_frame(status, extent.logical().size(), extent.scale().value(), damage);
-}
-PreparedTextStatus SkiaRaster::enter_prepared_frame(const PreparedTextStatus status, const Size logical_size,
-                                                    const double scale, DamageRegion& damage) {
-    if (status == PreparedTextStatus::success) {
-        // Select the route only after admission. Failed initial geometry and
-        // allocation preserve any ordinary surface; it has no prepared receipt.
-        (*impl_).prepared_mode = true;
-        (*impl_).surface.reset();
-        (*impl_).logical_size = logical_size;
-        (*impl_).scale = scale;
-        try { begin_frame(damage); }
-        catch (...) { (*impl_).prepared_frame.abort(); throw; }
-    }
-    return status;
-}
-PreparedTextStatus SkiaRaster::commit_prepared_frame(const PaintReceipt receipt) {
-    const PreparedTextStatus status = (*impl_).prepared_frame.commit(receipt);
-    return status;
-}
-void SkiaRaster::abort_prepared_frame() noexcept { (*impl_).prepared_frame.abort(); }
-PaintReceipt SkiaRaster::prepared_front_receipt() const noexcept {
-    const PaintReceipt result = (*impl_).prepared_frame.receipt();
-    return result;
-}
-double SkiaRaster::prepared_front_scale() const noexcept {
-    const double result = (*impl_).prepared_frame.front_scale();
-    return result;
-}
-bool SkiaRaster::prepared_front_matches(const Size logical_size, const double scale) const noexcept {
-    const bool result = (*impl_).prepared_frame.matches(logical_size, scale);
-    return result;
-}
-bool SkiaRaster::prepared_front_matches(const detail::RasterExtent& extent) const noexcept {
-    const bool result = (*impl_).prepared_frame.matches(extent);
-    return result;
-}
-PreparedTextPaintResult SkiaRaster::draw_prepared_text(const PreparedTextLayout& layout,
-    const LayoutAuthority expected, const Point baseline, const Color color) {
-    Impl::PreparedSink sink(*impl_);
-    const PreparedTextPaintResult result = (*impl_).prepared_frame.draw(layout, expected, baseline, color, &sink);
-    return result;
-}
-#endif
 
 // D4: brings a kept BGRA image up to date by copying only the rectangle
 // of its open patch run. The record found is the one synchronized before
@@ -4445,7 +4473,7 @@ const text::ShapedText& SkiaRaster::Impl::shaped_text(const std::string_view tex
         return unkept_shape;
     }
     const KeptTextProbe probe{text, font};
-    const std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::const_iterator found =
+    const LibraryUnorderedMap<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::const_iterator found =
         kept_shapes.find(probe);
     if (found != kept_shapes.end()) {
         return (*found).second;
@@ -4456,8 +4484,8 @@ const text::ShapedText& SkiaRaster::Impl::shaped_text(const std::string_view tex
     if (kept_shapes.size() >= maximum_kept_text_entries) {
         kept_shapes.clear();
     }
-    KeptTextKey key{std::string(text), font};
-    const std::pair<std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::iterator, bool>
+    KeptTextKey key{to_library(text), font};
+    const std::pair<LibraryUnorderedMap<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::iterator, bool>
         inserted = kept_shapes.emplace(std::move(key), std::move(shaped));
     return (*inserted.first).second;
 }
@@ -4469,7 +4497,7 @@ const ResolvedTextLayout& SkiaRaster::Impl::resolved_layout(const std::string_vi
         return unkept_layout;
     }
     const KeptTextProbe probe{text, font};
-    const std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::const_iterator found =
+    const LibraryUnorderedMap<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::const_iterator found =
         kept_layouts.find(probe);
     if (found != kept_layouts.end()) {
         return (*found).second;
@@ -4478,8 +4506,8 @@ const ResolvedTextLayout& SkiaRaster::Impl::resolved_layout(const std::string_vi
     if (kept_layouts.size() >= maximum_kept_text_entries) {
         kept_layouts.clear();
     }
-    KeptTextKey key{std::string(text), font};
-    const std::pair<std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::iterator, bool>
+    KeptTextKey key{to_library(text), font};
+    const std::pair<LibraryUnorderedMap<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::iterator, bool>
         inserted = kept_layouts.emplace(std::move(key), std::move(layout));
     return (*inserted.first).second;
 }
@@ -7321,5 +7349,14 @@ void shutdown_skia_library() {
 void restart_skia_library() {
     SkGraphics::Restart();
 }
+
+SkiaCacheBytes skia_cache_bytes() noexcept {
+    SkiaCacheBytes bytes{};
+    bytes.used = SkGraphics::GetResourceCacheTotalBytesUsed();
+    bytes.limit = SkGraphics::GetResourceCacheTotalByteLimit();
+    return bytes;
+}
+
+void purge_skia_caches() noexcept { SkGraphics::PurgeResourceCache(); }
 
 } // namespace gui_forms::render

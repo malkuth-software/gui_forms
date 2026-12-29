@@ -5,10 +5,12 @@
 
 #include "../../failure/proven_calls.hpp"
 #include "../control_expression/control_expression.hpp"
+#include "../../form_language/form_generator/form_generator.hpp"
 #include "../../form_language/form_xml/form_xml.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
 #include <algorithm>
@@ -18,6 +20,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <iterator>
 #include <system_error>
 #include <utility>
 
@@ -71,10 +74,16 @@ constexpr stx::Array<AffectsWord, 6> affects_words = {{
 
 // The semantic states a <semantics states="..."> list may name, as
 // SemanticState spells them in kebab case.
-constexpr stx::Array<std::string_view, 14> semantic_state_words = {
-    "enabled", "visible",           "focusable", "focused",   "selected", "checked",   "mixed",
-    "read-only", "expanded", "busy", "protected-content", "invalid", "checkable", "multiselectable",
+// Every one of semantic_states (semantic_types.hpp), in its order.
+constexpr stx::Array<std::string_view, 15> semantic_state_words = {
+    "enabled",   "visible",  "focusable", "focused",           "selected", "checked",
+    "mixed",     "read-only", "expanded", "busy",              "protected-content", "invalid",
+    "checkable", "multiselectable", "required",
 };
+// A state added to SemanticState and not here would compile and be refused
+// in every document (E905), as `required` was.
+static_assert(semantic_state_words.size() == std::size(semantic_states),
+              "every semantic state needs its word in semantic_state_words");
 
 // The rule triggers of an <on> (design note 3.8); a child's typed
 // interaction by its schema name is admitted besides these.
@@ -97,6 +106,54 @@ constexpr stx::Array<std::string_view, 50> function_words = {
     // actions
     "set", "toggle", "step", "run", "raise", "focus",
 };
+
+// How many arguments a function takes (the design note's Functions
+// table): from `minimum` to `maximum`, unbounded_arguments for no upper
+// bound. A semantic state or action call takes one.
+constexpr std::size_t unbounded_arguments = static_cast<std::size_t>(-1);
+
+struct FunctionArity final {
+    std::string_view name{};
+    std::size_t minimum{};
+    std::size_t maximum{};
+};
+
+constexpr stx::Array<FunctionArity, 48> function_arities = {{
+    {"inset", 2U, 5U},          {"inset-inline", 2U, 2U}, {"inset-block", 2U, 2U},  {"width", 1U, 1U},
+    {"height", 1U, 1U},         {"align", 1U, 2U},        {"align-inline", 1U, 1U}, {"align-block", 1U, 1U},
+    {"split", 3U, 3U},          {"after-inline", 2U, 2U}, {"below", 2U, 2U},        {"union", 2U, 2U},
+    {"at", 1U, 1U},             {"at-fraction", 1U, 1U},  {"text-extent", 1U, 1U},  {"start-of", 1U, 1U},
+    {"end-of", 1U, 1U},         {"min", 1U, unbounded_arguments}, {"max", 1U, unbounded_arguments},
+    {"clamp", 3U, 3U},          {"calc", 1U, 1U},         {"choose", 3U, 3U},       {"property", 1U, 1U},
+    {"state", 1U, 1U},          {"state-of", 2U, 2U},     {"present", 1U, 1U},      {"equal", 2U, 2U},
+    {"less", 2U, 2U},           {"greater", 2U, 2U},      {"less-equal", 2U, 2U},   {"greater-equal", 2U, 2U},
+    {"not", 1U, 1U},            {"command-enabled", 1U, 1U}, {"enabled", 0U, 1U},   {"focused", 0U, 1U},
+    {"focus-within", 0U, 1U},   {"hovering", 0U, 1U},     {"pressed", 0U, 1U},      {"is-true", 1U, 1U},
+    {"equals", 2U, 2U},         {"child", 1U, 1U},        {"part", 1U, 1U},         {"set", 2U, 2U},
+    {"toggle", 1U, 1U},         {"step", 2U, 2U},         {"run", 1U, 1U},          {"raise", 1U, 1U},
+    {"focus", 1U, 1U},
+}};
+
+[[nodiscard]] FunctionArity function_arity(const std::string_view function) noexcept {
+    FunctionArity found{function, 1U, 1U};
+    for (const FunctionArity& candidate : function_arities.view()) {
+        if (candidate.name == function) {
+            found = candidate;
+        }
+    }
+    return found;
+}
+
+// "2", "2 to 5", "1 or more".
+[[nodiscard]] std::string arity_text(const FunctionArity& arity) {
+    std::string text = std::to_string(arity.minimum);
+    if (arity.maximum == unbounded_arguments) {
+        text += " or more";
+    } else if (arity.maximum != arity.minimum) {
+        text += " to " + std::to_string(arity.maximum);
+    }
+    return text;
+}
 
 // Words an expression may write that are no declaration: positions,
 // axes, halves and the firing fields.
@@ -487,9 +544,15 @@ private:
     [[nodiscard]] bool part_named(const ControlModel& scratch, std::string_view name) const noexcept;
     [[nodiscard]] bool command_named(const ControlModel& scratch, std::string_view name) const noexcept;
     [[nodiscard]] bool event_named(const ControlModel& scratch, std::string_view name) const noexcept;
+    // Whether the event `name` is declared with a payload.
+    [[nodiscard]] bool event_payload(const ControlModel& scratch, std::string_view name) const noexcept;
     [[nodiscard]] bool state_named(const ControlModel& scratch, std::string_view name) const;
     [[nodiscard]] const ControlChild* child_named(const ControlModel& scratch, std::string_view name) const noexcept;
     [[nodiscard]] bool child_property(const ControlChild& child, std::string_view kebab_name) const;
+    // The descriptor of the child's property `kebab_name`; null when the
+    // child's type is unknown or lacks it.
+    [[nodiscard]] const PropertyDescriptor* child_descriptor(const ControlChild& child,
+                                                             std::string_view kebab_name) const;
     [[nodiscard]] std::optional<std::size_t> schema_type(std::string_view snake_name) const noexcept;
 
     const theme_language::ThemeSource& source_;
@@ -1604,7 +1667,7 @@ void ModelBuilder::read_child_binding(const std::uint32_t index, const std::opti
     binding.to = std::string(attribute(index, form_language::form_bind_source_attribute));
     binding.mode = std::string(attribute(index, form_language::form_bind_mode_attribute));
     binding.update = std::string(attribute(index, form_language::form_bind_update_attribute));
-    binding.converter = has_attribute(index, form_language::form_bind_converter_attribute);
+    binding.converter = std::string(attribute(index, form_language::form_bind_converter_attribute));
     binding.source = source_of(index);
     // The property: the child's type's (the base type's for the slot), as
     // for an attribute, written once.
@@ -1969,13 +2032,23 @@ bool ModelBuilder::child_property(const ControlChild& child, const std::string_v
     if (!type) {
         return true;
     }
+    const bool found = child_descriptor(child, kebab_name) != nullptr;
+    return found;
+}
+
+const PropertyDescriptor* ModelBuilder::child_descriptor(const ControlChild& child,
+                                                         const std::string_view kebab_name) const {
+    const std::optional<std::size_t> type = child.slot ? base_type_ : child.schema_type;
+    if (!type) {
+        return nullptr;
+    }
     const std::string snake = snake_of(kebab_name);
     for (const PropertyDescriptor& property : schema_.types[*type].properties) {
         if (property.name == snake) {
-            return true;
+            return &property;
         }
     }
-    return false;
+    return nullptr;
 }
 
 // The checks that need every declaration.
@@ -2071,10 +2144,11 @@ void ModelBuilder::check_word(const ExpressionNode& node, const std::size_t base
             return;
         }
         if (listed(engine_input_words, word)) {
-            if (place == ExpressionPlace::geometry || place == ExpressionPlace::condition) {
-                report(DiagnosticCode::control_geometry_engine_input, offset, rule, attribute_name,
-                       "'" + word + "' is an engine input, which layout and states may not read");
-            }
+            // In every place: an action list, a value and a child's
+            // attribute read no engine input either, so that what a
+            // composite does follows from its properties and states alone.
+            report(DiagnosticCode::control_geometry_engine_input, offset, rule, attribute_name,
+                   "'" + word + "' is an engine input, which no expression reads");
             return;
         }
         const bool known = listed(keyword_words, word) || any_property(scratch, word) || part_named(scratch, word) ||
@@ -2099,6 +2173,14 @@ void ModelBuilder::check_word(const ExpressionNode& node, const std::size_t base
         if (!known) {
             report(DiagnosticCode::control_vocabulary_unknown, offset, rule, attribute_name,
                    "function '" + function + "'");
+            return;
+        }
+        const FunctionArity arity = function_arity(function);
+        const bool too_few = node.argument_count < arity.minimum;
+        const bool too_many = arity.maximum != unbounded_arguments && node.argument_count > arity.maximum;
+        if (too_few || too_many) {
+            report(DiagnosticCode::control_expression_invalid, offset, rule, attribute_name,
+                   function + " takes " + arity_text(arity) + " arguments");
         }
         return;
     }
@@ -2146,6 +2228,30 @@ void ModelBuilder::check_expression(const std::string_view text, const std::uint
     for (const ExpressionNode& node : parsed_.nodes) {
         check_word(node, base, place, rule, attribute_name, scratch);
     }
+    // raise(<event>) in a command's run, a drag's preview or an action
+    // list: an event with a payload carries its property's value, so its
+    // property's `changed` raises it, never a call.
+    for (std::size_t index = 0U; index < parsed_.nodes.size(); ++index) {
+        const ExpressionNode& node = parsed_.nodes[index];
+        if (node.kind != ExpressionNodeKind::call || node.text != "raise" || node.argument_count != 1U) {
+            continue;
+        }
+        const ExpressionNodeIndex call{static_cast<std::uint32_t>(index)};
+        const ExpressionNode& event = parsed_.nodes[expression_operands(parsed_, call)[0].value];
+        if (event.kind == ExpressionNodeKind::word && event_payload(scratch, event.text)) {
+            report(DiagnosticCode::control_value_invalid, base + event.offset, rule, attribute_name,
+                   "an event with a payload is raised by its property's changed");
+        }
+    }
+}
+
+bool ModelBuilder::event_payload(const ControlModel& scratch, const std::string_view name) const noexcept {
+    for (const ControlEvent& event : scratch.events) {
+        if (event.name == name && event.payload) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void ModelBuilder::written_properties(const std::string_view actions, std::vector<std::string>& written) const {
@@ -2274,6 +2380,17 @@ void ModelBuilder::check_references(const ControlModel& scratch) {
                     !child_property(*target, property.alias.substr(dot + 1U))) {
                     report(DiagnosticCode::control_reference_unknown, value_offset(element, "alias"), property.name,
                            "alias", "alias " + property.alias + " names no child property");
+                } else {
+                    // An alias carries a value a document writes: an object
+                    // or a collection has no spelling in one.
+                    const PropertyDescriptor* const aliased =
+                        child_descriptor(*target, property.alias.substr(dot + 1U));
+                    const bool unwritable = aliased != nullptr && ((*aliased).kind == BindingValueKind::object ||
+                                                                   (*aliased).kind == BindingValueKind::collection);
+                    if (unwritable) {
+                        report(DiagnosticCode::control_value_invalid, value_offset(element, "alias"), property.name,
+                               "alias", "an alias takes a property of a kind a document writes");
+                    }
                 }
             } else if (find_property(scratch, property.alias) == nullptr) {
                 report(DiagnosticCode::control_reference_unknown, value_offset(element, "alias"), property.name,
@@ -2429,9 +2546,12 @@ void ModelBuilder::check_drag(const ControlDrag& drag, const ControlModel& scrat
                    std::string(word) + " names no part or child");
         }
     }
-    if (!drag.grid.empty() && !number_of(drag.grid).has_value()) {
-        report(DiagnosticCode::control_value_invalid, value_offset(element, "grid"), part_name, "grid",
-               "a grid step is one number");
+    if (!drag.grid.empty()) {
+        const std::optional<double> grid = number_of(drag.grid);
+        if (!grid || !(*grid > 0.0)) {
+            report(DiagnosticCode::control_value_invalid, value_offset(element, "grid"), part_name, "grid",
+                   "a grid step is one positive number");
+        }
     }
 }
 
@@ -2471,10 +2591,11 @@ void ModelBuilder::check_child_values(const ControlModel& scratch) {
                        value_offset(bind, form_language::form_bind_update_attribute), rule, written_name,
                        "update is on-change or on-validate");
             }
-            if (binding.converter) {
-                report(DiagnosticCode::not_yet_built,
-                       attribute_offset(bind, form_language::form_bind_converter_attribute), rule, written_name,
-                       "converters are reserved (converter)");
+            const bool converter_written = has_attribute(bind, form_language::form_bind_converter_attribute);
+            if (converter_written && !form_language::form_identifier(binding.converter)) {
+                report(DiagnosticCode::form_binding_option_invalid,
+                       value_offset(bind, form_language::form_bind_converter_attribute), rule, written_name,
+                       "a converter is named by one C++ identifier");
             }
         }
     }
@@ -2555,15 +2676,36 @@ void ModelBuilder::check_rules(const ControlModel& scratch) {
             case ControlActionKind::raise:
                 target_attribute = "event";
                 known = event_named(scratch, action.target);
+                if (known && event_payload(scratch, action.target)) {
+                    report(DiagnosticCode::control_value_invalid, value_offset(action_element, "event"),
+                           rule.trigger, "event", "an event with a payload is raised by its property's changed");
+                }
                 break;
             case ControlActionKind::focus:
-            case ControlActionKind::open:
-            case ControlActionKind::close:
                 target_attribute = "target";
                 known = action.target == "self" ||
                         (action.target.size() > 1U && action.target.front() == '@' &&
                          child_named(scratch, std::string_view(action.target).substr(1U)) != nullptr);
                 break;
+            case ControlActionKind::open:
+            case ControlActionKind::close: {
+                // A child whose type opens as an overlay (a popup, a menu,
+                // a drop-down); the composite itself does not.
+                target_attribute = "target";
+                const ControlChild* const opened =
+                    action.target.size() > 1U && action.target.front() == '@'
+                        ? child_named(scratch, std::string_view(action.target).substr(1U))
+                        : nullptr;
+                const bool overlay = opened != nullptr && (*opened).schema_type &&
+                                     schema_.types[*(*opened).schema_type].opens_as_overlay;
+                if (!overlay && !action.target.empty()) {
+                    known = true;
+                    report(DiagnosticCode::control_reference_unknown, value_offset(action_element, "target"),
+                           rule.trigger, "target",
+                           "'" + action.target + "' is no child whose type opens as an overlay");
+                }
+                break;
+            }
             // An out-of-range action kind keeps known as set above (true): nothing to look up.
             default: break;
             }

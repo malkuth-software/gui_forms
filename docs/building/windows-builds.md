@@ -56,10 +56,11 @@ a program needs Windows or Wine. A Windows program loads no DLL of its own
 and no runtime DLL, so a copied build directory runs under Wine as it is.
 
 The Wine smoke scripts take a build directory that holds
-`GUI.Forms Gallery.exe` (a gui_forms_devkit Windows build) and need `wine`
+`GUI.Forms Controls.exe` and, for the services script,
+`GUI.Forms Graphics.exe` (a gui_forms_devkit Windows build) and need `wine`
 (`WINE_BINARY` overrides it) and `rg`:
 
-- `tools/run_windows_wine_smoke.sh <build-dir>` runs the Gallery with an
+- `tools/run_windows_wine_smoke.sh <build-dir>` runs GUI.Forms Controls with an
   automation script (`--mcp-script`) that clicks three page rows and three
   controls by stable ID and captures the window. The run closes through the
   real `WM_CLOSE` path, and the script checks the log: six clicks, the
@@ -71,8 +72,9 @@ The Wine smoke scripts take a build directory that holds
 - `tools/run_windows_gallery_text_smoke.sh` runs the Windows text test
   program (`gui_forms_windows_text_tests.exe`, built by gui_forms_tests and
   copied into the build directory) before it drives the text page.
-- `tools/run_windows_gallery_services_smoke.sh` drives the animation,
-  dispatcher and host-service pages.
+- `tools/run_windows_gallery_services_smoke.sh` drives the animation
+  page of GUI.Forms Graphics, then the dispatcher and host-service pages of
+  GUI.Forms Controls.
 
 No CI job runs them. CI checks on every platform that each packaged program
 and each windowed installed example answers `--mcp-fcfs`

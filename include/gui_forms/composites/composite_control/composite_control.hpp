@@ -109,18 +109,29 @@ namespace gui_forms {
 
 // The compiled, immutable definition of one composite type (internal).
 struct CompositeDefinition;
+// A named converter and a table of them
+// (gui_forms/binding/form_binding/form_binding.hpp).
+class FormConverter;
+class FormConverters;
 
 // One control type a composite's children may name, besides the base
 // (user_control): its registered name and how to make one. A definition
 // loaded at run time names the types its document uses; the generated
 // header names them for the build.
 // A type whose objects take a Command (a button's bind(Command&)) also
-// names how to bind one, for a child bound to a command property.
+// names how to bind one, for a child bound to a command property. A
+// composite type (a generated class) also names its definition and how to
+// make one with the converters its child bindings name: a composite made
+// as a child of another is made with its parent's FormConverters.
 using CompositeChildCreator = Component::Ptr (*)(StableId stable_id);
+using CompositeChildConvertingCreator = Component::Ptr (*)(StableId stable_id, const FormConverters& converters);
+using CompositeChildDefinition = std::shared_ptr<const CompositeDefinition> (*)();
 using CompositeChildCommandBinder = void (*)(Component& owner, Command& command);
 struct GUI_FORMS_API CompositeChildType final {
     std::string_view name{};
     CompositeChildCreator create{};
+    CompositeChildConvertingCreator create_converted{};
+    CompositeChildDefinition definition{};
     CompositeChildCommandBinder bind_command{};
 };
 
@@ -128,6 +139,15 @@ struct GUI_FORMS_API CompositeChildType final {
 template <typename ControlType>
 [[nodiscard]] Component::Ptr create_composite_child(StableId stable_id) {
     std::shared_ptr<ControlType> made = make_control<ControlType>(std::move(stable_id));
+    Component::Ptr component = std::move(made);
+    return component;
+}
+
+// The creator of a composite type with converters, for
+// CompositeChildType::create_converted.
+template <typename ControlType>
+[[nodiscard]] Component::Ptr create_converted_composite_child(StableId stable_id, const FormConverters& converters) {
+    std::shared_ptr<ControlType> made = make_control<ControlType>(std::move(stable_id), converters);
     Component::Ptr component = std::move(made);
     return component;
 }
@@ -148,6 +168,10 @@ template <typename ControlType>
     CompositeChildType type{};
     type.name = name;
     type.create = &create_composite_child<ControlType>;
+    if constexpr (requires { ControlType::shared_definition(); }) {
+        type.create_converted = &create_converted_composite_child<ControlType>;
+        type.definition = &ControlType::shared_definition;
+    }
     if constexpr (requires(ControlType& control, Command& command) { control.bind(command); }) {
         type.bind_command = &bind_composite_child_command<ControlType>;
     }
@@ -259,8 +283,18 @@ class GUI_FORMS_API CompositeControl : public UserControl {
 public:
     static constexpr bool initialize_tree_after_construction = true;
 
-    // Throws std::invalid_argument for a null definition.
+    // Throws std::invalid_argument for a null definition, and for one whose
+    // child bindings name a converter (`converter="<name>"`): those take
+    // the constructor below.
     CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition);
+    // The same, each converter a child binding names taken from
+    // `converters` before the children are made: the composite's value goes
+    // to the child through its format and comes back through its parse.
+    // Throws std::invalid_argument, naming it, for a converter `converters`
+    // does not give (a load reports it as E819). The converters are
+    // borrowed: each must outlive the composite or be disposed first.
+    CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition,
+                     const FormConverters& converters);
     ~CompositeControl() override;
     // Makes the children and their bindings (make_control calls it once,
     // after construction). Throws std::invalid_argument when a child is
@@ -279,7 +313,8 @@ public:
     bool perform(std::string_view name);
     [[nodiscard]] bool command_enabled(std::string_view name) const;
 
-    // Binds `command` to the command-kind property `name`: the children
+    // Binds `command` to the command-kind property `name` (as the document
+    // writes it, or its registered snake_case name): the children
     // that bind that property take it, and <invoke> runs it. Borrowed: the
     // command must outlive the composite or be unbound (a null command)
     // first. Throws std::invalid_argument for an unknown property or one of
@@ -319,6 +354,8 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
     [[nodiscard]] Ptr focus_target() const override;
+    [[nodiscard]] bool mnemonic_matches(char32_t character) const noexcept override;
+    bool process_mnemonic_self(char32_t character) override;
     bool begin_keyboard_drag() override;
 
 protected:
@@ -338,6 +375,13 @@ protected:
     void on_mouse_move(MouseEventArgs& arguments) override;
     void on_mouse_leave() override;
     void on_mouse_click(MouseEventArgs& arguments) override;
+    // `activation="two-click"` or `"standard"`: a double click fires
+    // `activated(self)` (the composite then takes double clicks).
+    void on_mouse_double_click(MouseEventArgs& arguments) override;
+    // `roving="arrows"`: an arrow key a child left unhandled moves focus to
+    // the previous or next focusable child in document order (inline
+    // arrows mirrored under right-to-left).
+    void on_key_bubble(KeyEvent& event) override;
     void on_mouse_wheel(MouseEventArgs& arguments) override;
     void on_preview_key_down(PreviewKeyDownEventArgs& arguments) override;
     void on_key_down(KeyEventArgs& arguments) override;
@@ -393,6 +437,11 @@ private:
         double range_end{};
         double frame_value{};
         bool planned{};
+        // A placement's drop targets and a reorder's slots, in the window's
+        // coordinates, as the last plan gave them (the tracker borrows them
+        // for the plan call; kept so a replan reuses the storage).
+        std::vector<DragTarget> targets{};
+        std::vector<Rect> slots{};
     };
 
     void ensure_geometry() const;
@@ -434,7 +483,35 @@ private:
     void write_bound_children(stxlib::Optional<std::size_t> changed);
     void child_changed(std::size_t binding);
     void child_activated(std::size_t child);
+    // A child's pointer or focus event, for the rules that name the child:
+    // `trigger` is the rule's trigger (CompositeTrigger, which this header
+    // cannot name).
+    void child_clicked(std::size_t child);
+    void child_mouse(std::size_t child, std::uint8_t trigger, const MouseEventArgs& arguments);
+    void child_focus(std::size_t child, bool gained);
     void child_property_fired(std::size_t rule);
+    // Writes binding `binding`'s child from its source (a declared
+    // property, or the base type's), and follows a base property's change.
+    void write_bound_child(std::size_t binding);
+    void base_property_changed(std::size_t binding);
+    // `value` through the binding's converter toward the child (format, to
+    // the child property's kind) or back (parse); as it is without one, or
+    // while the one it names is not registered.
+    [[nodiscard]] BindingValue converted(std::size_t binding, BindingValue value, bool to_child);
+    // Roving focus (composite_children.cpp): the focusable children in
+    // document order, the one Tab enters at, making `child` that one (the
+    // only tab stop among them), and moving focus by `step` (-1 or +1).
+    [[nodiscard]] bool focusable_child(std::size_t child) const;
+    [[nodiscard]] std::optional<std::size_t> roving_child() const;
+    void rove_to(std::optional<std::size_t> child);
+    bool rove_focus(int step);
+    // A child's typed interaction (`committed(@field)`) was raised: fires
+    // rule `rule`. The payload is not read (a rule reads properties).
+    template <typename... Arguments>
+    void child_interaction_raised(const std::size_t rule, Arguments... arguments) {
+        (static_cast<void>(arguments), ...);
+        fire(rule, 0.0);
+    }
 
     // The look (composite_control.cpp).
     void apply_look();
@@ -486,6 +563,14 @@ private:
     // composite: write_bound_children skips only that binding, so the other
     // children still follow the change.
     stxlib::Optional<std::size_t> reading_binding_{};
+    // Roving focus: the child (children_ index) Tab enters at.
+    std::optional<std::size_t> roving_{};
+    // Each child binding's converter (definition child_bindings order),
+    // null for a binding that names none; borrowed.
+    std::vector<FormConverter*> binding_converters_{};
+    // The table the composite was made with, which a composite among its
+    // children is made with in turn; the converters are borrowed.
+    std::shared_ptr<const FormConverters> converters_{};
 };
 
 } // namespace gui_forms

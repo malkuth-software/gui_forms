@@ -6296,15 +6296,16 @@ void SurfaceRoot::set_invalidation_overlay(stxlib::Optional<bool> enabled) {
     sync_invalidation_overlay();
 }
 
-// The overlay is made or dropped behind the fail-fast gate: making it can
-// only run out of memory, a defect on these noexcept reads.
+// The overlay is made or dropped behind the refusing gate: making it can
+// only run out of memory, a refusal noted for the turn; the reads then find
+// no overlay.
 bool SurfaceRoot::invalidation_overlay_enabled() noexcept {
-    detail::call_failing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
+    detail::call_refusing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
     return invalidation_overlay_ != nullptr;
 }
 
 InvalidationOverlay* SurfaceRoot::invalidation_overlay() noexcept {
-    detail::call_failing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
+    detail::call_refusing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
     return invalidation_overlay_.get();
 }
 
@@ -7395,7 +7396,18 @@ bool SurfaceRoot::settle_scale_change() {
         if (!(*control).is_alive()) {
             continue;
         }
-        if (!detail::call_out_to(caller, &detail::ControlTreeAccess::on_scale_settled, *control, scale)) {
+        bool survived = false;
+        try {
+            survived = detail::call_out_to(caller, &detail::ControlTreeAccess::on_scale_settled, *control, scale);
+        } catch (...) {
+            // A refused step (an override that ran out of memory rebuilding
+            // for the new scale) is owed again: the window manager's retry
+            // settles it whole, where before the step was lost and the
+            // controls it had not reached kept the old scale's resources.
+            scale_settle_owed_ = true;
+            throw;
+        }
+        if (!survived) {
             return false;
         }
         if (!(*control).is_alive()) {
@@ -9146,7 +9158,7 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
         // Nothing described, or nothing drawn here: nothing to show. Else
         // its chunk, in the frame batch, under its frame and the damage.
         if (shown_chunk != nullptr && !drawn_intersection.empty()) {
-            batch_chunk(held, local_frame, drawn_intersection, local_damage, control.get());
+            batch_chunk(held, local_frame, drawn_intersection, local_damage);
         }
         if (!transient && shown_chunk != nullptr) {
             detail::ControlTreeAccess::root_last_painted_visual_outsets(*control) = current_outsets;
@@ -9217,7 +9229,7 @@ void SurfaceRoot::paint_overlay_of(const Control::Ptr& control, Control* const r
     if (drawn.empty()) {
         return;
     }
-    batch_chunk(overlay, local_frame, drawn, frame_to_inner(local_frame, drawn), control.get());
+    batch_chunk(overlay, local_frame, drawn, frame_to_inner(local_frame, drawn));
 }
 
 std::uint64_t SurfaceRoot::display_cache_entries(const Control::Ptr& control) const noexcept {
@@ -9566,17 +9578,6 @@ void SurfaceRoot::refresh_frame_scale(Control& top) noexcept {
         note_describe_owed(*current);
         mark_draw_geometry_stale(*current);
     }
-}
-
-void SurfaceRoot::note_stale_prepared_text(Control& control) {
-    // Its description is owed again (describe_next while the engines run,
-    // describe_owed otherwise), its bounds damaged for the next frame.
-    note_describe_owed(control);
-    const Rect bounds = paint_damage_bounds_of(control);
-    if (!bounds.empty()) {
-        add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
-    }
-    touch_paint();
 }
 
 void SurfaceRoot::check_frame_hole(const Control& control, const double frame_scale, const Rect logical_bounds,
@@ -10310,7 +10311,7 @@ void SurfaceRoot::draw_entry(const detail::DrawEntry& entry, Control& control, c
     if (drawn.empty()) {
         return;
     }
-    batch_chunk(chunk, entry.frame, drawn, frame_to_inner(entry.frame, drawn), &control);
+    batch_chunk(chunk, entry.frame, drawn, frame_to_inner(entry.frame, drawn));
 }
 
 namespace {
@@ -10887,7 +10888,7 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
         if (!scope && Rect::intersection(item.box, device).empty()) {
             continue;
         }
-        batch_paint_item(chunk, entry.frame, drawn, local, &control, item.paint_index, item.level);
+        batch_paint_item(chunk, entry.frame, drawn, local, item.paint_index, item.level);
         frame_.pass.gathered_item(static_cast<std::size_t>(item.kind), static_cast<std::uint64_t>(item.level));
     }
 }
@@ -11118,7 +11119,7 @@ bool SurfaceRoot::content_wash_group(const Rect bounds, PaintGroup& group) {
     detail::ModelSignState& sign = model_sign_state();
     if (!sign.wash_effect) {
         PaintGroupEffect wash{};
-        wash.colour_filter = MaterialColourMatrix::saturate(content_wash_);
+        wash.colour_filter = MaterialColourFilter(MaterialColourMatrix::saturate(content_wash_));
         sign.wash_effect = gui_forms::detail::make_library_shared<const PaintGroupEffect>(std::move(wash));
     }
     group.bounds = bounds;

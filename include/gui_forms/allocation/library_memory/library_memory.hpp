@@ -163,8 +163,12 @@ public:
     };
 
     LibraryAllocator() noexcept {}
+    // Explicit: a rebound allocator is made from this one only by a direct
+    // construction. The standard library's node containers and
+    // std::allocate_shared make theirs so ([allocator.requirements.general],
+    // X u(b)), for the node or the control block they allocate.
     template <typename Other>
-    LibraryAllocator(const LibraryAllocator<Other>&) noexcept {}
+    explicit LibraryAllocator(const LibraryAllocator<Other>&) noexcept {}
 
     // Storage for `count` values, uninitialized. std::bad_array_new_length
     // when count * sizeof(Value) overflows; std::bad_alloc when refused.
@@ -214,8 +218,12 @@ public:
     };
 
     ProcessAllocator() noexcept {}
+    // Explicit: a rebound allocator is made from this one only by a direct
+    // construction. The standard library's node containers and
+    // std::allocate_shared make theirs so ([allocator.requirements.general],
+    // X u(b)), for the node or the control block they allocate.
     template <typename Other>
-    ProcessAllocator(const ProcessAllocator<Other>&) noexcept {}
+    explicit ProcessAllocator(const ProcessAllocator<Other>&) noexcept {}
 
     [[nodiscard]] Value* allocate(std::size_t count) {
         if (count > std::numeric_limits<std::size_t>::max() / sizeof(Value)) {

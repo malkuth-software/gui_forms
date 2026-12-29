@@ -770,6 +770,9 @@ private:
     // selector's subject is (its named type, or an inline style's element),
     // or null where it names none.
     [[nodiscard]] const ControlAnatomy* selector_subject(const RuleSelector& selector) const noexcept;
+    // The role of the part a `::part()` selector names, from its subject's
+    // anatomy; none without a part, a subject or a part of that name.
+    [[nodiscard]] stxlib::Optional<PartRole> selected_part_role(const RuleSelector& selector) const noexcept;
     // Whether some control type of the vocabulary registers `name` (with its
     // `--`): a definition of it may be typed, so the var()s it reads vary
     // the rule.
@@ -1231,6 +1234,12 @@ CompileOutcome CompilePass::run() {
 // its errors refuse the sheet as any other rule's do (B2).
 bool CompilePass::lower_media(std::size_t media_index) {
     const SyntaxNode& media = tree_.nodes[media_index];
+    // The block's own findings (its prelude, an unknown feature) are the
+    // block's, not the last rule's before it; each rule inside names itself.
+    std::string label = "@media ";
+    label += range_text(media.content);
+    rule_ = clipped_theme_detail(label);
+    property_.clear();
     MediaQueryProblem problem{};
     const MediaQueryOutcome read =
         read_media_queries(input_.source.text, tokens_, media.content, media_queries_, problem);
@@ -2468,6 +2477,7 @@ bool CompilePass::collect_palette() {
         variants.clear();
     }
     palette_.base = RolePalette{};
+    palette_.read = false;
     sheet_.depth = SheetDepth{};
     pending_reserved_.clear();
     if (!collect_application_roles()) {
@@ -2519,6 +2529,18 @@ bool CompilePass::collect_palette() {
             }
         }
     }
+    // An inline style has no palette of its own: its role() reads the theme
+    // in effect's, every variant as the theme's own rules read it.
+    if (input_.form == ThemeSheetForm::inline_style && input_.theme_palette != nullptr &&
+        (*input_.theme_palette).size() == palette_slot_count) {
+        for (std::size_t slot = 0U; slot < palette_slot_count; ++slot) {
+            for (const ApplicationColourRoleVariant& kept : (*input_.theme_palette)[slot]) {
+                palette_.variants[slot].push_back(PaletteVariant{
+                    .media = kept.media,
+                    .colours = RoleColours{.foreground = kept.foreground, .background = kept.background}});
+            }
+        }
+    }
     // An application role without an unconditional declaration of its
     // own starts from its fallback's declarations, its own after them.
     for (std::size_t index = 0U; index < palette_.application_roles.size(); ++index) {
@@ -2538,6 +2560,12 @@ bool CompilePass::collect_palette() {
         palette_.base.roles[role] = variants[0].colours;
     }
     publish_application_roles();
+    // Its role() names the theme's application roles too; its sheet
+    // declares none of them.
+    if (input_.form == ThemeSheetForm::inline_style && input_.theme_palette != nullptr) {
+        palette_.application_roles.assign(input_.theme_application_roles.begin(),
+                                          input_.theme_application_roles.end());
+    }
     palette_.in_use = palette_.base;
     rule_.clear();
     property_.clear();
@@ -2982,16 +3010,34 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
                    property_ + ": a geometry object's lengths are the form's");
             continue;
         }
+        // The dither of a gradient's transitions is the material
+        // primitive's alone: a rule that selects another primitive (a
+        // plate, a well) would carry it to a primitive that never reads it.
+        if (folded_ == "gradient-stucco" && selection.selects) {
+            const std::string_view selected =
+                selection.primitive == nullptr ? built_in_primitive_name : (*selection.primitive).descriptor().name;
+            if (selected != material_primitive_name) {
+                report(DiagnosticCode::property_not_admitted, property, "gradient-stucco: only material draws it");
+                continue;
+            }
+        }
         if (kind == PropertyClass::custom && registered_anywhere(token_text(property))) {
             style_nodes_.push_back(static_cast<std::uint32_t>(child));
+        }
+        // A window or popup's surface is drawn by no primitive of a sheet's.
+        if (kind == PropertyClass::primitive && rule_selects_surface()) {
+            report(DiagnosticCode::property_not_admitted, property, property_ + " on a window or popup");
+            continue;
         }
         if (kind == PropertyClass::custom || kind == PropertyClass::primitive) {
             continue;
         }
-        // A parameter the selected primitive declares is its own, even when
-        // its name falls in a CSS family the language refuses (lcd-ink's
-        // font-dots and margin-x are not CSS font or margin properties).
-        if (kind == PropertyClass::not_admitted && selection.primitive != nullptr &&
+        // A parameter the selected primitive declares is its own, whatever
+        // class its name falls in: a CSS family the language refuses
+        // (lcd-ink's font-dots and margin-x are not CSS font or margin
+        // properties) or one it lowers itself (pill-plate's, gold-plate's
+        // and inset-well's border and corner-radius are not the material's).
+        if (kind != PropertyClass::other && selection.primitive != nullptr &&
             names_parameter((*selection.primitive).descriptor(), folded_)) {
             kind = PropertyClass::other;
         }
@@ -3079,6 +3125,16 @@ bool CompilePass::select_primitive(const SyntaxNode& node, PrimitiveSelection& s
             // R2-08: a primitive that cannot paint the selected role.
             report(DiagnosticCode::value_wrong_kind, first.token,
                    "the primitive does not paint the role " + std::string(part_role_name(*role)));
+            return false;
+        }
+        // The same check for a `::part()` selector: the part's role, as its
+        // type's anatomy declares it. A part the anatomy does not list (an
+        // item part) is left to the cascade.
+        const stxlib::Optional<PartRole> part_role = selected_part_role(lowered.selector);
+        if (part_role.present() && !paints_role(descriptor, *part_role.value())) {
+            report(DiagnosticCode::value_wrong_kind, first.token,
+                   "the primitive does not paint the part " + lowered.selector.part + "'s role " +
+                       std::string(part_role_name(*part_role.value())));
             return false;
         }
     }
@@ -3742,14 +3798,17 @@ bool CompilePass::lower_band(const SyntaxNode& node) {
         }
         band.effect = effect;
     } else {
-        if (first.kind != ValueComponentKind::colour) {
+        // A named color keyword (`red`) is a color here, as in every other
+        // color position.
+        if (!writes_colour(first)) {
             report(DiagnosticCode::value_wrong_kind, first.token, "a color");
             return false;
         }
+        const Color colour = first.kind == ValueComponentKind::colour ? first.colour : *named_colour(first.text);
         if (name == "band-color") {
-            band.rest_colour.set(first.colour);
+            band.rest_colour.set(colour);
         } else {
-            band.lit_colour.set(first.colour);
+            band.lit_colour.set(colour);
         }
     }
     band_.set(band);
@@ -5036,8 +5095,17 @@ bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& rel
         }
     }
     if (!formed) {
-        report(DiagnosticCode::value_wrong_kind, index < end ? index : property,
-               "order() | step() | near() | distinct() | contrast()");
+        // The forms, from the table the reading uses, so the detail lists
+        // every one (it once left out recede()).
+        std::string forms{};
+        for (const NamedRelationForm& named : relation_form_names.view()) {
+            if (!forms.empty()) {
+                forms += " | ";
+            }
+            forms += named.name;
+            forms += "()";
+        }
+        report(DiagnosticCode::value_wrong_kind, index < end ? index : property, forms);
         return false;
     }
     const std::uint32_t form_token = index;
@@ -5781,6 +5849,22 @@ const ControlAnatomy* CompilePass::selector_subject(const RuleSelector& selector
     return nullptr;
 }
 
+stxlib::Optional<PartRole> CompilePass::selected_part_role(const RuleSelector& selector) const noexcept {
+    if (selector.part.empty()) {
+        return stxlib::Optional<PartRole>::none();
+    }
+    const ControlAnatomy* const subject = selector_subject(selector);
+    if (subject == nullptr) {
+        return stxlib::Optional<PartRole>::none();
+    }
+    for (const PartDeclaration& part : (*subject).parts) {
+        if (part.name == selector.part) {
+            return stxlib::Optional<PartRole>::of(part.role);
+        }
+    }
+    return stxlib::Optional<PartRole>::none();
+}
+
 bool CompilePass::registered_anywhere(const std::string_view name) const noexcept {
     const ControlAnatomy* const element = input_.vocabulary.element;
     if (element != nullptr) {
@@ -6382,6 +6466,7 @@ bool CompilePass::read_value(const SyntaxNode& node) {
                                      .cursor = cursor_};
         read = reader_.read(value_input, value_, diagnostics_) == ValueOutcome::read;
         rule_roles_read_ = rule_roles_read_ | value_.roles_read;
+        palette_.read = palette_.read || value_.roles_read.any();
     }
     diagnostics_.name_context(first_record, rule_, property_);
     return read;
@@ -6566,6 +6651,18 @@ void ThemeCompiler::append_defined_names(std::vector<std::string>& names) const 
         const bool first_of_name = index == 0U || definitions[index].name_index != definitions[index - 1U].name_index;
         if (first_of_name) {
             names.push_back(std::string(definitions[index].name));
+        }
+    }
+}
+
+void ThemeCompiler::keep_palette(KeptPalette& palette) const {
+    palette.clear();
+    palette.resize(palette_slot_count);
+    for (std::size_t slot = 0U; slot < palette_slot_count; ++slot) {
+        for (const PaletteVariant& variant : palette_.variants[slot]) {
+            palette[slot].push_back(ApplicationColourRoleVariant{.media = variant.media,
+                                                                 .foreground = variant.colours.foreground,
+                                                                 .background = variant.colours.background});
         }
     }
 }

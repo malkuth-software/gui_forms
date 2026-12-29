@@ -873,6 +873,10 @@ enum class HostDispatchError : std::uint8_t {
     invalid_lifecycle,
     invalid_geometry,
     invalid_payload,
+    // The delivery's memory was refused (std::bad_alloc): the event was
+    // dropped, the window's caches gave back what they hold, and the window
+    // draws again at its next change. A refusal never ends the run.
+    memory_refused,
 };
 
 // Portable presentation lifecycle. Native adapters may have private allocation

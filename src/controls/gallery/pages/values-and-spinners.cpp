@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../programs/controls_program.hpp"
 #include "gui_forms/controls/combo_box.hpp"
 #include "gui_forms/controls/command_bar.hpp"
 #include "gui_forms/controls/domain_up_down.hpp"
@@ -137,16 +138,17 @@ private:
         }
     }
 
-    // The BindingSource specimen is wired by the shell once a Window exists
-    // (initialize_gallery_runtime); the page hands it the controls.
+    // The BindingSource specimen is wired by the program once a Window
+    // exists (ControlsProgram::start); the page hands it the controls.
     void hand_over_binding(PageContext& context) {
-        context.binding_editor = document_.gallery_values_binding_name;
-        context.binding_enabled = document_.gallery_values_binding_enabled;
-        context.binding_gain = document_.gallery_values_binding_gain;
-        context.binding_previous = document_.gallery_values_binding_previous;
-        context.binding_next = document_.gallery_values_binding_next;
-        context.binding_status = document_.gallery_values_binding_status;
-        context.binding_navigator = document_.gallery_values_binding_navigator;
+        BindingParts& binding = controls_program(context).binding;
+        binding.editor = document_.gallery_values_binding_name;
+        binding.enabled = document_.gallery_values_binding_enabled;
+        binding.gain = document_.gallery_values_binding_gain;
+        binding.previous = document_.gallery_values_binding_previous;
+        binding.next = document_.gallery_values_binding_next;
+        binding.status = document_.gallery_values_binding_status;
+        binding.navigator = document_.gallery_values_binding_navigator;
     }
 
     void inspect_numeric() {

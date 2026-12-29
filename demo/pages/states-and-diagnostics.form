@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The Gallery's states-and-diagnostics page (stage FD, phase FD6.3): four
    bordered panels, lifecycle and interaction states, the retained-runtime
-   DiagnosticsCard and the UI dispatcher demonstration. gui_forms_add_form()
+   DiagnosticsCard, the raster reuse of the page last shown and the UI
+   dispatcher demonstration. gui_forms_add_form()
    compiles this document into states-and-diagnostics_form.hpp at build time.
 
    The page flows (layout study, stage D): gallery.states.document is a
@@ -12,8 +13,8 @@
    placed by coordinates, so a longer text or a larger text scale reflows
    the page instead of clipping it. The page keeps in code the panels'
    backgrounds, the visited link state, the diagnostics card's title, the
-   dispatcher's Commands and their bindings, every event handler and the status
-   line's reports. -->
+   dispatcher's Commands and their bindings, the raster list's columns and
+   rows, every event handler and the status line's reports. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.states.document"
     design-size="1000 640">
   <flex-panel id="gallery.states.flow"
@@ -128,6 +129,27 @@
       <metrics-view id="gallery.states.diagnostics"
           item-style="height: 240px; flex-grow: 1; flex-basis: 0px"/>
     </flex-panel>
+
+    <!-- What the page shown before this one holds in the window's part
+       raster store (src/controls/gallery/raster_reuse.hpp), read when this
+       page is shown. The list names what is not shared: one part of one kind
+       of control, at one size and in one state, held as several rasters. -->
+    <group-box id="gallery.states.reuse"
+        text="Raster reuse on the page last shown"
+        classes="paper group-caption">
+      <flex-panel id="gallery.states.reuse.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="flex-direction: column; row-gap: 8px">
+        <label id="gallery.states.reuse.summary"
+            text="Open another page, then come back: this reads the rasters it holds."
+            classes="muted body"
+            text-wrapping="word"/>
+        <list-view id="gallery.states.reuse.list"
+            accessible-name="Rasters not shared"
+            item-style="height: 196px"/>
+      </flex-panel>
+    </group-box>
 
     <group-box id="gallery.states.dispatcher"
         text="UI dispatcher · posted, bounded, cancellable"

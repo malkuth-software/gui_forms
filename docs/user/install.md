@@ -273,14 +273,11 @@ as in [Verify the installation](#verify-the-installation).
 : The default set, plus every optional component a product may link:
   `TextMasks` (`GUI_FORMS_BUILD_TEXT_MASKS`), `AudioLoopTransport`
   (`GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT`). The default set already carries
-  `GalleryModel` with `Lab` and `DemoControls`. One such install serves every
+  `GalleryControls` and `GalleryGraphics` with `Lab` and `DemoControls`. One such install serves every
   product.
 
-The prepared-text service (`GUI_FORMS_BUILD_PREPARED_TEXT`) is in neither
-set. It cannot be installed, and it changes `Application`'s declarations for
-every consumer. The probes, benchmarks, fuzzers and diagnostics build
-programs or change behavior rather than adding a component, so they are left
-out as well.
+The probes, benchmarks, fuzzers and diagnostics build programs or change
+behavior rather than adding a component, so neither set holds them.
 
 ### What a source build downloads
 

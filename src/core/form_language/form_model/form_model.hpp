@@ -32,7 +32,15 @@
 //   a property whose default is a text collection (`items="AM FM"`); an
 //   item that holds whitespace or begins with a quote is a string (see
 //   Strings below): `items="AM 'Wide FM'"`;
-// - image, object and other collections: not yet expressible (E999).
+// - image: the name of an image resource of the application
+//   (ApplicationResources::icon; icon_identifier_valid: segments of
+//   lowercase letters, digits and dashes joined by `.`), held in the model
+//   as that text; the loader (FormSources::use_resources, else the current
+//   Application's resources) and the generated code
+//   (gui_forms::form_image_resource) resolve it when the object is made,
+//   and a name no resource holds is E811 at load and a throw from
+//   initialize_component;
+// - object and other collections: not yet expressible (E999).
 // The other kinds' words and numbers are separated by whitespace, as
 // before: `bounds="16 16 300 28"`, `anchor="top right"`.
 //
@@ -75,8 +83,11 @@
 //   way for what the user changes through the control, one way otherwise.
 // - `update`: `on-change` or `on-validate` (the default) chooses when a
 //   two-way text property bound to a field writes back.
-// - `converter` is reserved for a named converter: refused (E999) until
-//   converters exist, so that no interim meaning ships.
+// - `converter`: one C++ identifier naming a FormConverter
+//   (form_binding.hpp) that converts the field's value to the property's
+//   and back: the owner's member for generated code (`owner.<converter>`),
+//   or the name a run-time load's FormConverters gives (E819 when it gives
+//   none). It needs `field` (E818 otherwise).
 // Any other attribute is E818. `<bind property="command" to="<source>"/>`
 // binds a button's Command (a type whose FormSchemaType::bind_command is
 // set; commands are state), by its source alone. The form root's window
@@ -143,12 +154,14 @@
 // - relief: `for="<id>"`.
 // The ids are the container's direct children's (`around` and a fold's
 // target may also name an earlier well of the container). Lengths are
-// the form's: `width`, `depth` and `outset` in px, em, rem or % (a depth in
-// no %); `classes` gives the theme its classes. E824 refuses an absolute
+// the form's: `width`, `depth` and `outset` in px, em, rem, dpx (whole
+// device pixels) or % (a depth in no %), a spacing name (`related`, its fixed
+// length) or a bare 0 (read_geometry_length); `classes` gives the theme its
+// classes. E824 refuses an absolute
 // coordinate (x, y, left, top, right, bottom, bounds, height, points, or a
 // fold end written as numbers), a placement the kind or the container does
 // not admit, a reference to anything but a child, and an unknown
-// attribute; a repeated name is E805.
+// attribute; a repeated name is E806.
 //
 // Operators (gui-study items 18 to 20): two reserved elements relate the
 // objects inside them, and are no objects themselves: no `id`, no member
@@ -202,6 +215,8 @@
 namespace gui_forms {
 // A composite control's compiled definition (control_language).
 struct CompositeDefinition;
+// Named converters (gui_forms/binding/form_binding/form_binding.hpp).
+class FormConverters;
 // A command (gui_forms/commands/command/command.hpp, a control-level
 // class): the core binds it by reference only, through the binder each
 // type that takes one provides.
@@ -213,6 +228,10 @@ namespace gui_forms::form_language {
 // Makes a fresh object of one type for the loader (load_form): a named
 // function per type, made from the templates below.
 using FormObjectCreator = Component::Ptr (*)(StableId stable_id);
+// The same for a composite type whose child bindings name converters (a
+// generated class among a composite's children): made with the load's
+// FormConverters.
+using FormConvertingCreator = Component::Ptr (*)(StableId stable_id, const FormConverters& converters);
 
 // Defines a span on an object of a type that holds spans, for the loader:
 // a named function per type, made from the template below.
@@ -227,10 +246,17 @@ using FormGeometryDefiner = GeometryOutcome (*)(Component& owner, const Geometry
 // the template below.
 using FormCommandBinder = void (*)(Component& owner, Command& command);
 
+// Binds a Command to a named command property of an object (a composite's
+// `<property kind="command">`, CompositeControl::bind_command), for the
+// loader.
+using FormNamedCommandBinder = void (*)(Component& owner, std::string_view property, Command& command);
+
 // Makes a composite control from a definition loaded at run time (cp34):
-// one function for every such type, the definition its context.
+// one function for every such type, the definition its context, with the
+// load's named converters, which the composite's child bindings take
+// before its children are made.
 using FormCompositeCreator = Component::Ptr (*)(const std::shared_ptr<const CompositeDefinition>& definition,
-                                                StableId stable_id);
+                                                StableId stable_id, const FormConverters& converters);
 
 // The control a document's child objects go into, for a type whose
 // children go into a slot (FormChildPlacement::slot); null when the object
@@ -242,6 +268,16 @@ using FormSlotFinder = Control::Ptr (*)(Control& owner);
 // loader: true when it took the child, false to leave it to add_child.
 // Throws what the collection refuses.
 using FormChildAdopter = bool (*)(Control& owner, const Control::Ptr& child);
+
+// Checks a `style` or an `item_style` (`property`, registered name) written
+// in a document on an object of a CSS layout panel's type, or on a child of
+// one whose registered type is `child_type`, as the panel's run-time write
+// would (E831): the layout style reader's diagnostics go to `diagnostics`;
+// with none, the answer is the panel's refusal, empty when it admits the
+// style. Makes no control; any thread.
+using FormStyleCheck = std::string (*)(std::string_view property, std::string_view text,
+                                       std::string_view child_type,
+                                       theme_language::ThemeDiagnosticList& diagnostics);
 
 // How the loader lowers the operators (gui-study items 18 to 20) onto an
 // object of a type that lays them out (ContainerControl): a pair, a run,
@@ -292,6 +328,14 @@ struct FormSchemaType final {
     // reserved attribute `placement="absolute"` (Placement above). Set by
     // the catalog for the containers that do.
     bool places_by_bounds{};
+    // How the model checks the type's `style` and its children's
+    // `item_style` (E831); none for a type that is no CSS layout panel. Set
+    // by the catalog.
+    FormStyleCheck check_style{};
+    // Whether an object of the type opens as an overlay (a popup, a menu,
+    // a drop-down): a composite's `<open>` and `<close>` take such a child
+    // alone. Set by the catalog (form_opens_as_overlay).
+    bool opens_as_overlay{};
     // Whether objects of the type hold `span` blocks (HoldsGridSpans), and
     // how the loader defines one.
     bool holds_spans{};
@@ -306,15 +350,30 @@ struct FormSchemaType final {
     // bindable `command` property of kind object (form_command_slot_name),
     // which a document may only bind.
     FormCommandBinder bind_command{};
+    // The type's named command properties (a composite's declared
+    // `kind="command"` properties, registered names), each listed as a
+    // bindable property of kind object that a document may only bind, and
+    // how the loader binds one; the generated code calls bind_command(name,
+    // &source) on the object.
+    std::vector<std::string> command_properties{};
+    FormNamedCommandBinder bind_named_command{};
     // The interactions' registered names: `checked_changed`.
     std::vector<std::string> interactions{};
     // How the loader makes one; none for a type a document may describe
     // but the loader cannot make.
     FormObjectCreator create{};
+    // Takes the place of create when set: a composite type made with the
+    // load's converters (composite_converters lists the names it needs).
+    FormConvertingCreator create_converted{};
     // A composite type loaded at run time (cp34) is made from its
     // definition instead: by create_composite, when both are set.
     std::shared_ptr<const CompositeDefinition> composite{};
     FormCompositeCreator create_composite{};
+    // The converter names a composite type's child bindings write
+    // (`converter="<name>"`), each once: a load needs each in its
+    // FormConverters (E819 otherwise), generated code the owner's member;
+    // for create_composite and create_converted alike.
+    std::vector<std::string> composite_converters{};
     // Where a document's children of an object of the type go, and, for
     // a slot, how the loader and the generated code find it (the
     // generator writes `slot()`).
@@ -462,6 +521,16 @@ void share_form_lead_column(Control& owner, std::shared_ptr<void>& column) {
 // Lists the `command` slot of a type that takes a Command, unless the type
 // already describes a property of that name.
 void add_form_command_slot(FormSchemaType& type);
+
+// Lists the named command property `name` (a registered name) of a type,
+// bound only, as the `command` slot is.
+void add_form_command_property(FormSchemaType& type, std::string name);
+
+// Whether a document binds `property` of `type` to a Command: the type's
+// `command` slot, or one of its named command properties.
+[[nodiscard]] bool form_command_bound(const FormSchemaType& type, std::string_view property) noexcept;
+// Whether `property` is one of the type's named command properties.
+[[nodiscard]] bool form_named_command(const FormSchemaType& type, std::string_view property) noexcept;
 
 // A control or component type described from a fresh prototype, with its
 // creator (and its span definer, for a type that holds spans, and its
@@ -613,6 +682,8 @@ struct FormBinding final {
     PropertyBindingDirection direction{PropertyBindingDirection::one_way};
     // When a two-way field binding writes back; on_validate unless written.
     FormUpdateTrigger trigger{FormUpdateTrigger::on_validate};
+    // The named converter (`converter`), or empty for none.
+    std::string converter{};
     // Its `bind` element's node in FormSyntax::document().
     std::uint32_t element{};
 };

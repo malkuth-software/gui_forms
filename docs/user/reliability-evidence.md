@@ -38,7 +38,7 @@ configure with a message naming the setting, the value it needs and why.
 | `GUI_FORMS_HARDENING` | `ON` | the flags below |
 | `GUI_FORMS_MCP`, `GUI_FORMS_MCP_TEST_CONTROLS` | `OFF` | no automation channel |
 | `GUI_FORMS_BUILD_AUDIO`, `GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT` | `OFF` | the audio service decodes outside files |
-| `GUI_FORMS_BUILD_PREPARED_TEXT`, `GUI_FORMS_BUILD_TEXT_MASKS` | `OFF` | development services |
+| `GUI_FORMS_BUILD_TEXT_MASKS` | `OFF` | a development service |
 | `GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY` | `OFF` | faces come from the embedded font pack only |
 | `GUI_FORMS_BUILD_GALLERY_MODEL`, `GUI_FORMS_INSTALL_GALLERY_MODEL` | `OFF` | the Gallery calls removed entries |
 | `STXLIB_MATH_DISPATCH`, `STXLIB_CRC32C_DISPATCH` | `OFF` | one code path, chosen at build time |

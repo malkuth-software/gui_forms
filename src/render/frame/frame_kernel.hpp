@@ -68,11 +68,12 @@ struct FramePixelRect final {
 // the numbers are kept: a new state is added at the end.
 enum class FrameTextState : std::uint8_t {
     current,
-    // Not kept text: no renderer cache (draw_text_utf8); prepared text; a
-    // turned run under an even scale that keeps no oriented coverage, or a
-    // rotated one by no finite angle.
+    // Not kept text: no renderer cache (draw_text_utf8); a turned run under
+    // an even scale that keeps no oriented coverage, or a rotated one by no
+    // finite angle.
     not_kept,
-    prepared,
+    // Not written: the number stays taken, as the corpus records it.
+    retired,
     turned,
     // A map that does not scale both axes alike and up, rotates or skews,
     // or is not finite.

@@ -99,7 +99,7 @@ OffscreenRasterCreateResult OffscreenRasterAccess::make(std::shared_ptr<BundledF
     // The first surface, as the specimen sheet and the hosts make it
     // before registering faces; captures make framebuffers of their own.
     const Size first_surface{64.0, 64.0};
-    if (!(*parts).raster.resize(first_surface, 1.0)) {
+    if (!(*parts).raster.resize(first_surface, 1.0) || (*parts).raster.pixels() == nullptr) {
         OffscreenRasterCreateResult refusal = OffscreenRasterCreateResult::refused(
             OffscreenRasterError::raster_refused, "the CPU raster could not make its first surface");
         return refusal;

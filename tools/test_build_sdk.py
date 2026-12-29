@@ -50,12 +50,6 @@ def definitions(command: list[str]) -> dict[str, str]:
     return result
 
 
-# The option CI's tree adds: the text masks, for the SDK-consumer link test
-# (tools/ci_build.py). The Gallery model, the lab and the demonstration
-# controls are in every SDK (toolkit_configure.toolkit_options).
-CI_EXAMPLE_OPTIONS: tuple[str, ...] = ("GUI_FORMS_BUILD_TEXT_MASKS",)
-
-
 def ci_configure(host: str, build: Path) -> list[str]:
     """The configure command ci_build.build_toolkit runs for host, without running anything.
 
@@ -81,13 +75,11 @@ class ConfigureOptionTests(unittest.TestCase):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as directory:
                 build: Path = Path(directory)
                 ci: dict[str, str] = definitions(ci_configure(build_sdk.TARGET_HOSTS[target], build))
+                # CI's tree is the published SDK, so it is --features all:
+                # every optional component on every platform (one tapeout
+                # serves every application; toolkit_configure.FEATURE_OPTIONS).
                 sdk: dict[str, str] = definitions(build_sdk.configure_command(
-                    target, build_sdk.ROOT, build / "sdk-tree", build / "prefix"))
-                # CI's SDK also builds the text masks; the default SDK
-                # leaves them to --features all.
-                name: str
-                for name in CI_EXAMPLE_OPTIONS:
-                    self.assertEqual(ci.pop(name, None), "ON")
+                    target, build_sdk.ROOT, build / "sdk-tree", build / "prefix", "all"))
                 # CI's tree builds the C++20 module on macOS and Linux, for
                 # the tests' module consumer (STXC audit J5); an SDK leaves
                 # it to GUI_FORMS_BUILD_MODULE.
@@ -131,7 +123,6 @@ class ConfigureOptionTests(unittest.TestCase):
         self.assertEqual(every[:len(default)], default)
         self.assertEqual(definitions(every[len(default):]), {
             "GUI_FORMS_BUILD_TEXT_MASKS": "ON", "GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT": "ON"})
-        self.assertNotIn("-DGUI_FORMS_BUILD_PREPARED_TEXT=ON", every)
 
     def test_every_published_build_links_plain_machine_code(self) -> None:
         # The SDK and the CI tree (the build-<sha> caches) carry no LLVM

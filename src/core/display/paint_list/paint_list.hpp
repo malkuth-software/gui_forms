@@ -29,7 +29,6 @@ struct PaintGroupEffect;
 } // namespace gui_forms
 
 namespace gui_forms::detail {
-struct PreparedTextStorage;
 
 // fill: one colour over a pixel-aligned rectangle (the item's box).
 struct FillPayload final {
@@ -248,7 +247,6 @@ struct GlyphsPayload final {
     Color color{};
     TextOrientation orientation{TextOrientation::horizontal};
     double degrees{};
-    std::shared_ptr<const PreparedTextStorage> prepared{};
     // Kept text (sub-plan 4): a level run outside any transform group, with
     // the recorded command's renderer cache, where the painter keeps the
     // run's shaping and coverage (made by Painter::prepare_commands before

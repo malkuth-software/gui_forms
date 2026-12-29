@@ -4,4 +4,5 @@
 # and `lock.py bump [--to REF]` moves the pin. docs/building/template-harness.md.
 [harness]
 repository = "malkuth-software/template_harness"
-commit = "d58704eb965f32b59c7ba17a933d3d0e6c801a5d"
+# bb816fd (claude/fold-cp2) is template_harness main with #46 (check_loop_branches skips pseudo-files; clang_ast reads no pseudo-file's text) and checkpoint 2 (the app template on v1.0 SDKs, its composite control).
+commit = "5d155684fc4b92a1db5b253c735f38f53741ab99"

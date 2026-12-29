@@ -250,15 +250,29 @@ def toolchain_options(source: Path) -> list[str]:
     return options
 
 
+# The optional components the published SDK carries on top of toolkit_options,
+# each installed as a CMake package component a product may request:
+#   GUI_FORMS_BUILD_TEXT_MASKS            GUIForms::TextMasks (inside Application)
+#   GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT  GUIForms::AudioLoopTransport (inside Audio)
+# CI's tree, which native.yml publishes as the build-<sha> SDK on every
+# platform, configures with them (tools/ci_build.py), and so does
+# tools/build_sdk.py --features all: there is one tapeout, and it serves
+# every application, so a consumer never finds a component missing from it
+# (tools/sdk_components.py checks the installed SDK). Neither is portable
+# code that one host lacks: both build wherever the audio service does.
+FEATURE_OPTIONS: tuple[str, ...] = ('-DGUI_FORMS_BUILD_TEXT_MASKS=ON', '-DGUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT=ON')
+
+
 def toolkit_options(source: Path, prefix: Path, tests: bool, toolchain: list[str] | None = None) -> list[str]:
     """The configure options every toolkit build shares, ahead of host_options.
 
     One Release build with the pinned LLVM toolchain (toolchain_options), position-
     independent code, the audio service with the stx Vorbis decoder, and
     prefix as the install prefix. Every build installs the Gallery model
-    with the lab and demonstration controls (the GalleryModel, Lab and
-    DemoControls components), which malkuth-software/gui_forms_devkit builds
-    the Gallery and the other demonstrators from. tests switches the test
+    with the lab and demonstration controls (the GalleryControls,
+    GalleryGraphics, Lab and DemoControls components), which
+    malkuth-software/gui_forms_devkit builds the two Gallery programs and
+    the other demonstrators from. tests switches the test
     cache (cmake/TestCache.cmake: the tree described for
     malkuth-software/gui_forms_tests, which holds the test suite and builds
     against it). tools/build_sdk.py configures with these too (tests off),

@@ -55,42 +55,6 @@ PrepareInput::~PrepareInput() = default;
 PrepareInput::PrepareInput(PrepareInput&& other) noexcept = default;
 PrepareInput& PrepareInput::operator=(PrepareInput&& other) noexcept = default;
 bool PrepareInput::empty() const noexcept { const bool empty = !storage_; return empty; }
-PreparedTextLayout::PreparedTextLayout() = default;
-PreparedTextLayout::~PreparedTextLayout() = default;
-PreparedTextLayout::PreparedTextLayout(PreparedTextLayout&& other) noexcept = default;
-PreparedTextLayout& PreparedTextLayout::operator=(PreparedTextLayout&& other) noexcept = default;
-bool PreparedTextLayout::empty() const noexcept { const bool empty = !storage_; return empty; }
-PreparedTextMetrics PreparedTextLayout::metrics() const noexcept { if (!storage_) {
-        return {};
-    }
-    return (*storage_).metrics; }
-LayoutAuthority PreparedTextLayout::authority() const noexcept { if (!storage_) {
-        return {};
-    }
-    return (*storage_).authority; }
-std::size_t PreparedTextLayout::storage_bytes() const noexcept { if (!storage_) {
-        return 0;
-    }
-    return (*storage_).requested_bytes; }
-std::size_t PreparedTextLayout::workspace_peak_bytes() const noexcept { if (!storage_) {
-        return 0;
-    }
-    return (*storage_).workspace_peak_bytes; }
-const PreparedTextKey* PreparedTextLayout::key() const noexcept {
-    if (!storage_) {
-        return nullptr;
-    }
-    const PreparedTextKey* key = &(*(*storage_).input).key;
-    return key;
-}
-std::string_view PreparedTextLayout::display_utf8() const noexcept {
-    if (!storage_) {
-        return {};
-    }
-    const detail::PreparedInputStorage& input = *(*storage_).input;
-    const std::string_view view(input.text.get(), input.text_bytes);
-    return view;
-}
 GrayTextMask::GrayTextMask() = default;
 GrayTextMask::~GrayTextMask() = default;
 GrayTextMask::GrayTextMask(GrayTextMask&& other) noexcept = default;
@@ -551,13 +515,17 @@ void clear_bank_typefaces(PreparedFontBank& bank) noexcept {
 bool open_bank_typefaces(PreparedFontBank& bank) {
     TypefaceByteLimits limits{};
     limits.recent_glyph_bytes = PreparedTextLimits::glyph_store_bytes;
+    // The typefaces and their glyph stores are STXlib's allocations, which
+    // take the calling thread's scope.
+    const ProcessMemoryScope process;
     try {
         for (std::size_t index = 0; index < bank.face_count; ++index) {
             const PreparedFontFace& source = bank.faces[index];
             const std::span<const std::byte> bytes(source.bytes.get(), source.size);
             // The bank's own: it owns the bytes, and every other holder of
             // the typeface holds the bank (prepared storage, a mask key).
-            std::shared_ptr<const ProgramTypeface> typeface = open_program_typeface(bytes, source.index, limits);
+            std::unique_ptr<ProgramTypeface> opened = open_program_typeface(bytes, source.index, limits);
+            std::shared_ptr<const ProgramTypeface> typeface = adopt_process_shared(opened);
             const stxlib::glyphs::Font* const font = typeface ? (*(*typeface).typeface()).font() : nullptr;
             if (font == nullptr || !drawable_bank_font(*font)) {
                 clear_bank_typefaces(bank);

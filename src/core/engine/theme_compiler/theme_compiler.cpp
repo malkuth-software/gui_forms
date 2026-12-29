@@ -888,6 +888,8 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     }
     compiler.append_defined_names((*record).defined_names);
     std::sort((*record).defined_names.begin(), (*record).defined_names.end());
+    compiler.keep_palette((*record).palette);
+    (*record).application_roles = (*definition).rules.application_roles;
     (*record).published_values = published;
     for (const theme_language::ThemeImageResource& resource : loaded) {
         (*record).images.push_back(detail::ThemeSourceImage{.resource = std::string(resource.resource),
@@ -1886,6 +1888,14 @@ bool detail::compile_inline_style_sheet(std::string_view text, const ControlAnat
     // The theme's program primitives, else the process's installed ones.
     const PrimitiveRegistry& registry = detail::sheet_primitive_registry(theme.engine().registry());
     const detail::ThemeSourceRecord& record = ThemeAccess::source(theme);
+    // The theme's application roles as role() reads them, borrowing the
+    // record's names.
+    std::vector<theme_language::ApplicationRoleName> roles{};
+    roles.reserve(record.application_roles.size());
+    for (const ApplicationColourRole& role : record.application_roles) {
+        roles.push_back(theme_language::ApplicationRoleName{.name = role.name, .fallback = role.fallback,
+                                                            .paired = role.paired});
+    }
     const theme_language::ThemeCompileInput input{
         .source = source,
         .registry = registry,
@@ -1896,7 +1906,9 @@ bool detail::compile_inline_style_sheet(std::string_view text, const ControlAnat
         .images = {},
         .requires_engine = current_engine_version,
         .form = theme_language::ThemeSheetForm::inline_style,
-        .theme_names = record.defined_names};
+        .theme_names = record.defined_names,
+        .theme_palette = &record.palette,
+        .theme_application_roles = roles};
     theme_language::ThemeCompiler compiler{};
     theme_language::ThemeDiagnosticList found{};
     const std::size_t own_first = diagnostics.size();
@@ -1916,9 +1928,14 @@ bool detail::compile_inline_style_sheet(std::string_view text, const ControlAnat
     std::vector<std::string> defined{};
     compiler.append_defined_names(defined);
     std::sort(defined.begin(), defined.end());
+    // A role() read follows the theme in effect too (bound, restyled when
+    // the theme changes). The read above took the theme's palette with its
+    // media variants, as the theme's own rules take it, for a compiled
+    // theme and a baked one alike, so the palette alone asks no
+    // compilation against the theme's text.
     const bool reads_theme = compiler.reads_theme_names();
-    bound = !defined.empty() || reads_theme;
-    if (bound) {
+    bound = !defined.empty() || reads_theme || compiler.reads_palette();
+    if (!defined.empty() || reads_theme) {
         const ThemeRecompile recompile{.text = text,
                                        .compiler = compiler,
                                        .registry = registry,
@@ -2114,6 +2131,8 @@ detail::BuiltInThemeCompilation detail::compiler_entry::compile_built_in_theme(c
     compiler.keep_parse((*record).parse);
     compiler.append_defined_names((*record).defined_names);
     std::sort((*record).defined_names.begin(), (*record).defined_names.end());
+    compiler.keep_palette((*record).palette);
+    (*record).application_roles = (*definition).rules.application_roles;
     (*record).controls.assign(controls.begin(), controls.end());
     (*record).requires_engine = current_engine_version;
     std::shared_ptr<const ThemeSourceRecord> kept(std::move(record));

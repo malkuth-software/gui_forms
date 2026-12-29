@@ -120,6 +120,7 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::form_operator_placement:
     case DiagnosticCode::form_operator_nesting:
     case DiagnosticCode::form_operator_reference:
+    case DiagnosticCode::form_layout_style_refused:
     case DiagnosticCode::control_xml_invalid:
     case DiagnosticCode::control_root_invalid:
     case DiagnosticCode::control_element_unknown:
@@ -274,6 +275,7 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::form_operator_placement: return "form_operator_placement";
     case DiagnosticCode::form_operator_nesting: return "form_operator_nesting";
     case DiagnosticCode::form_operator_reference: return "form_operator_reference";
+    case DiagnosticCode::form_layout_style_refused: return "form_layout_style_refused";
     case DiagnosticCode::control_xml_invalid: return "control_xml_invalid";
     case DiagnosticCode::control_root_invalid: return "control_root_invalid";
     case DiagnosticCode::control_element_unknown: return "control_element_unknown";

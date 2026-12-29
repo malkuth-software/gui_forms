@@ -677,6 +677,7 @@ jobs:
         with:
           path: gui_forms
       - uses: actions/setup-python@v5
+        id: python
         if: needs.prepare.outputs.scope != 'none'
         with:
           python-version: '3.12'
@@ -691,7 +692,7 @@ jobs:
           pattern: exception-facts-*
           path: shards
       - name: Join the shards and check the graph
-        if: needs.prepare.outputs.scope != 'none'
+        if: ${{ !cancelled() && steps.python.outcome == 'success' && (needs.prepare.outputs.scope != 'none') }}
         run: |
           set -o pipefail
           # A C++ unit without facts fails the step, but only after the graph

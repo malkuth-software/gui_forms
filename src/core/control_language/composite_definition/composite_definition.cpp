@@ -193,6 +193,31 @@ BindingValueKind binding_kind_of(const ControlPropertyKind kind) noexcept {
     }
 }
 
+// The kind a property of `kind` takes, for an alias: the kind of its
+// target. A target whose kind no document writes (an object or a
+// collection) is reached as text, as before.
+ControlPropertyKind control_kind_of(const BindingValueKind kind) noexcept {
+    switch (kind) {
+    case BindingValueKind::boolean: return ControlPropertyKind::boolean;
+    case BindingValueKind::number: return ControlPropertyKind::number;
+    case BindingValueKind::signed_integer: return ControlPropertyKind::signed_integer;
+    case BindingValueKind::unsigned_integer: return ControlPropertyKind::unsigned_integer;
+    case BindingValueKind::enumeration: return ControlPropertyKind::enumeration;
+    case BindingValueKind::color: return ControlPropertyKind::color;
+    case BindingValueKind::font: return ControlPropertyKind::font;
+    case BindingValueKind::image: return ControlPropertyKind::image;
+    case BindingValueKind::size: return ControlPropertyKind::size;
+    case BindingValueKind::point: return ControlPropertyKind::point;
+    case BindingValueKind::rectangle: return ControlPropertyKind::rectangle;
+    case BindingValueKind::insets: return ControlPropertyKind::insets;
+    case BindingValueKind::text:
+    case BindingValueKind::null:
+    case BindingValueKind::object:
+    case BindingValueKind::collection:
+    default: return ControlPropertyKind::text;
+    }
+}
+
 // A hex digit's value, or 16 when character is not one.
 std::uint32_t hex_nibble(const char character) noexcept {
     if (character >= '0' && character <= '9') {
@@ -379,6 +404,16 @@ private:
 
     void parse(const std::string& text, CompositeExpression& expression, const ControlSource& where,
                const std::string& rule);
+    // The calls of a command's `run` or a drag's `preview`: a set, toggle
+    // or step of a property neither the composite nor its base declares is
+    // an internal mismatch with the checker (E999).
+    void check_calls(const CompositeExpression& calls, const ControlSource& where, const std::string& rule);
+    // A drag's `targets` or `slots` words (parts, or `@child`) into `places`.
+    void drag_places(const std::string& written, std::vector<CompositeDragPlace>& places) const;
+    // The descriptor of the base type's property `written` (kebab case),
+    // which an action or a child binding reaches through the registered
+    // property; null when the base has none.
+    [[nodiscard]] const PropertyDescriptor* base_descriptor(std::string_view written) const;
     [[nodiscard]] std::optional<std::size_t> property_index(std::string_view name) const noexcept;
     [[nodiscard]] std::optional<std::size_t> command_index(std::string_view name) const noexcept;
     [[nodiscard]] std::optional<std::size_t> event_index(std::string_view name) const noexcept;
@@ -452,6 +487,7 @@ void DefinitionCompiler::compile_properties() {
         const ControlProperty& written = model_.properties[index];
         CompositePropertyDefinition& made = definition_.properties[index];
         made.presentational = written.presentational;
+        made.localizable = written.localizable;
         made.affects = written.affects;
         PropertyDescriptor descriptor{};
         descriptor.name = composite_registered_name(written.name);
@@ -463,11 +499,20 @@ void DefinitionCompiler::compile_properties() {
         descriptor.binding_direction = written.bindable == ControlBindable::two_way
             ? PropertyBindingDirection::two_way
             : PropertyBindingDirection::one_way;
-        if (!written.alias.empty()) {
-            if (!written.alias.starts_with("@")) {
-                refuse(written.source, written.name, "an alias of another property of the composite");
+        if (!written.alias.empty() && !written.alias.starts_with("@")) {
+            // A second name for another of the composite's properties: it
+            // holds no value of its own (alias_of), and its descriptor is
+            // completed from its target's below, once every target is
+            // compiled.
+            made.alias_of = property_index(written.alias);
+            if (!made.alias_of || *made.alias_of == index) {
+                refuse(written.source, written.name, "the aliased property is not another declared property");
                 continue;
             }
+            made.descriptor = std::move(descriptor);
+            continue;
+        }
+        if (!written.alias.empty()) {
             const std::string_view target = std::string_view(written.alias).substr(1U);
             const std::size_t dot = target.find('.');
             made.alias_child = std::string(target.substr(0U, dot));
@@ -481,7 +526,10 @@ void DefinitionCompiler::compile_properties() {
             descriptor.kind = (*aliased).kind;
             descriptor.enumeration = (*aliased).enumeration;
             descriptor.default_value = (*aliased).default_value;
-            made.kind = ControlPropertyKind::text;
+            // The alias reads and writes its target, so it has the target's
+            // kind: a generated accessor and a rule's set convert as the
+            // target does (a bool target's read_ is a bool, not "").
+            made.kind = control_kind_of((*aliased).kind);
             made.descriptor = std::move(descriptor);
             continue;
         }
@@ -512,6 +560,38 @@ void DefinitionCompiler::compile_properties() {
             parse(written.range, made.range, written.source, written.name);
         }
     }
+    // Each self alias takes its target's kind and value: the same kind, the
+    // same enumeration, the same default and range, and the target's change
+    // event (an alias of an alias reaches the first property).
+    for (std::size_t index = 0U; index < definition_.properties.size(); ++index) {
+        CompositePropertyDefinition& made = definition_.properties[index];
+        if (!made.alias_of) {
+            continue;
+        }
+        std::size_t target = *made.alias_of;
+        std::size_t hops = 0U;
+        while (definition_.properties[target].alias_of && hops < definition_.properties.size()) {
+            target = *definition_.properties[target].alias_of;
+            ++hops;
+        }
+        if (target == index || definition_.properties[target].alias_of) {
+            refuse(model_.properties[index].source, made.name, "the alias names itself through other aliases");
+            continue;
+        }
+        made.alias_of = target;
+        const CompositePropertyDefinition& aliased = definition_.properties[target];
+        made.kind = aliased.kind;
+        made.command = aliased.command;
+        made.presentational = aliased.presentational;
+        made.initial = aliased.initial;
+        made.range.text = aliased.range.text;
+        made.range.parsed = aliased.range.parsed;
+        made.descriptor.kind = aliased.descriptor.kind;
+        made.descriptor.enumeration = aliased.descriptor.enumeration;
+        made.descriptor.default_value = aliased.descriptor.default_value;
+        made.descriptor.nullable = aliased.descriptor.nullable;
+        made.descriptor.range = aliased.descriptor.range;
+    }
 }
 
 void DefinitionCompiler::compile_events_and_commands() {
@@ -528,12 +608,20 @@ void DefinitionCompiler::compile_events_and_commands() {
             definition_.properties[index].changed_event = event_index(changed);
         }
     }
+    // A self alias raises its target's change event (compile_properties
+    // resolved alias_of to the first property of the chain).
+    for (CompositePropertyDefinition& made : definition_.properties) {
+        if (made.alias_of) {
+            made.changed_event = definition_.properties[*made.alias_of].changed_event;
+        }
+    }
     for (const ControlCommand& written : model_.commands) {
         CompositeCommandDefinition made{};
         made.name = written.name;
         made.semantic_action = written.semantic_action;
         parse(written.enabled, made.enabled, written.source, written.name);
         parse(written.run, made.run, written.source, written.name);
+        check_calls(made.run, written.source, written.name);
         definition_.commands.push_back(std::move(made));
     }
 }
@@ -606,23 +694,24 @@ void DefinitionCompiler::compile_parts() {
             continue;
         }
         const ControlDrag& drag = model_.drags[*written.drag];
-        if (drag.kind != ControlDragKind::value) {
-            refuse(drag.source, written.name, "placement and reorder drags are not run yet");
-            continue;
-        }
-        if (drag.axis != ControlDragAxis::inline_axis && drag.axis != ControlDragAxis::block_axis) {
+        if (drag.kind == ControlDragKind::value && drag.axis != ControlDragAxis::inline_axis &&
+            drag.axis != ControlDragAxis::block_axis) {
             refuse(drag.source, written.name, "a value drag runs along inline or block");
             continue;
         }
-        // A value drag writes one declared property (audit H3: a maps-to
-        // naming none compiled to property 0, indexed unchecked at run time,
-        // out of range in a composite with no properties).
+        // A drag writes one declared property (audit H3: a maps-to naming
+        // none compiled to property 0, indexed unchecked at run time, out of
+        // range in a composite with no properties).
         const std::optional<std::size_t> target = property_index(drag.maps_to);
         if (!target.has_value()) {
-            refuse(drag.source, written.name, "a value drag's maps-to names a declared property");
+            refuse(drag.source, written.name, "a drag's maps-to names a declared property");
             continue;
         }
         CompositeDragDefinition made_drag{};
+        made_drag.kind = drag.kind;
+        made_drag.grid = drag.grid.empty() ? 0.0 : number_of(drag.grid);
+        drag_places(drag.targets, made_drag.targets);
+        drag_places(drag.slots, made_drag.slots);
         made_drag.mode = drag.mode;
         made_drag.axis = drag.axis;
         made_drag.threshold = drag.threshold;
@@ -630,6 +719,7 @@ void DefinitionCompiler::compile_parts() {
         made_drag.maps_to = *target;
         parse(drag.range, made_drag.range, drag.source, written.name);
         parse(drag.preview, made_drag.preview, drag.source, written.name);
+        check_calls(made_drag.preview, drag.source, written.name);
         if (!drag.keyboard.empty()) {
             const std::optional<CompositeKeyGesture> gesture = composite_key_gesture(drag.keyboard);
             if (gesture) {
@@ -703,6 +793,8 @@ void DefinitionCompiler::compile_binding(const stxlib::xml::NodeRef element, con
         detail::xml_find_attribute(document, element, form_language::form_bind_source_attribute);
     const std::optional<std::string_view> written_mode =
         detail::xml_find_attribute(document, element, form_language::form_bind_mode_attribute);
+    const std::optional<std::string_view> written_converter =
+        detail::xml_find_attribute(document, element, form_language::form_bind_converter_attribute);
     if (!written_property.has_value() || !written_source.has_value()) {
         return;
     }
@@ -711,19 +803,25 @@ void DefinitionCompiler::compile_binding(const stxlib::xml::NodeRef element, con
     CompositeChildBinding binding{};
     binding.child = local_id;
     binding.property = property;
-    // The checker admits a base type's property too (any_property); the
-    // composite reads and writes its own by index, so a name it does not
-    // declare is refused, never compiled to index 0 (A-gf-core-03-F1).
+    if (written_converter.has_value()) {
+        binding.converter = std::string(*written_converter);
+    }
+    // A declared property is read and written by index; a base type's
+    // (any_property) through its registered property, by name. A name
+    // neither holds is refused, never compiled to index 0 (A-gf-core-03-F1).
     const std::string_view source_name = *written_source;
     const std::string_view source_property =
         source_name.starts_with(self_prefix) ? source_name.substr(self_prefix.size()) : std::string_view{};
     const std::optional<std::size_t> source_index = property_index(source_property);
-    if (!source_index) {
+    if (source_index) {
+        binding.source = *source_index;
+    } else if (base_descriptor(source_property) != nullptr) {
+        binding.base_property = composite_registered_name(source_property);
+    } else {
         refuse(model_.source, property,
-               "a binding to '" + std::string(source_property) + "', not a property the composite declares");
+               "a binding to '" + std::string(source_property) + "', not a property the composite or its base declares");
         return;
     }
-    binding.source = *source_index;
     const PropertyDescriptor* descriptor = nullptr;
     if (own_type) {
         for (const PropertyDescriptor& candidate : definition_.schema.types[*own_type].properties) {
@@ -864,11 +962,18 @@ void DefinitionCompiler::compile_rules() {
             } else if (name == "changed") {
                 made.trigger = CompositeTrigger::changed;
                 made.property = property_index(argument_word);
-            } else if (name.ends_with("-changed") && !subject.empty()) {
+            } else if (name.ends_with("-changed") && !subject.empty() &&
+                       child_descriptor(subject, composite_registered_name(name.substr(0U, name.size() - 8U))) !=
+                           nullptr) {
                 made.trigger = CompositeTrigger::child_property_changed;
                 made.child_property = composite_registered_name(name.substr(0U, name.size() - 8U));
+            } else if (!subject.empty()) {
+                // Any other interaction of the child's type, by its schema
+                // name (FormSchemaType::interactions; the model checked it).
+                made.trigger = CompositeTrigger::child_interaction;
+                made.child_interaction = composite_registered_name(name);
             } else {
-                refuse(written.source, written.trigger, "a child's typed interaction other than a property change");
+                refuse(written.source, written.trigger, "the trigger names no interaction of the composite");
                 continue;
             }
             made.child = subject;
@@ -884,10 +989,20 @@ void DefinitionCompiler::compile_rules() {
             case ControlActionKind::set:
             case ControlActionKind::toggle:
             case ControlActionKind::step:
+                // As for a child binding: a declared property by index, a
+                // base type's by its registered name; a name neither holds is
+                // refused rather than compiled to index 0 (A-gf-core-03-F1).
+                found = property_index(action.target);
+                if (!found && base_descriptor(action.target) != nullptr) {
+                    compiled.base_property = composite_registered_name(action.target);
+                } else if (!found) {
+                    refuse(action.source, written.trigger,
+                           "the action's property is not one the composite or its base declares");
+                }
+                break;
             case ControlActionKind::invoke:
-                // As for a child binding: a base type's property, or any
-                // name the composite does not declare, is refused rather
-                // than compiled to index 0 (A-gf-core-03-F1).
+                // A command-kind property the composite declares (the model
+                // admits no other).
                 found = property_index(action.target);
                 if (!found) {
                     refuse(action.source, written.trigger, "the action's property is not one the composite declares");
@@ -917,8 +1032,14 @@ void DefinitionCompiler::compile_rules() {
             }
             case ControlActionKind::open:
             case ControlActionKind::close:
+                // `@child`, a child whose type opens as an overlay (the
+                // model checked it, E918).
+                if (action.target.starts_with("@")) {
+                    compiled.child = action.target.substr(1U);
+                }
+                break;
             default:
-                refuse(action.source, written.trigger, "open and close wait for overlays in composites");
+                refuse(action.source, written.trigger, "the action's kind is not one a composite runs");
                 break;
             }
             if (found) {
@@ -936,14 +1057,23 @@ void DefinitionCompiler::compile_focus_and_semantics() {
         const ControlFocus& written = *model_.focus;
         definition_.focus.target = written.target;
         definition_.focus.child = written.child;
-        definition_.focus.tab_stop = written.tab_stop || written.target == ControlFocusTarget::self;
+        // The model already defaults a self target's tab stop to yes; a
+        // written `tab-stop="no"` is kept.
+        definition_.focus.tab_stop = written.tab_stop;
         if (!written.visible_cue.empty()) {
             definition_.focus.visible_cue = part_index(written.visible_cue);
         }
-        if (written.mnemonic.starts_with("property(") && written.mnemonic.ends_with(")")) {
-            const std::string_view inside =
-                std::string_view(written.mnemonic).substr(9U, written.mnemonic.size() - 10U);
-            definition_.focus.mnemonic = property_index(inside);
+        // The model keeps the property's name, without `property(...)`.
+        if (!written.mnemonic.empty()) {
+            definition_.focus.mnemonic = property_index(written.mnemonic);
+        }
+        definition_.focus.roving = written.roving;
+        if (written.activation == "one-click") {
+            definition_.focus.activation = CompositeActivation::one_click;
+        } else if (written.activation == "two-click") {
+            definition_.focus.activation = CompositeActivation::two_click;
+        } else if (written.activation == "standard") {
+            definition_.focus.activation = CompositeActivation::standard;
         }
     }
     if (!model_.semantics) {
@@ -1140,6 +1270,18 @@ void DefinitionCompiler::compile_look() {
         gui_forms::detail::make_library_shared<detail::CompositeLook>(definition_.look, std::move(file), std::move(controls));
 }
 
+void DefinitionCompiler::drag_places(const std::string& written, std::vector<CompositeDragPlace>& places) const {
+    for (const std::string_view word : words_of(written)) {
+        CompositeDragPlace place{};
+        if (word.starts_with("@")) {
+            place.child = std::string(word.substr(1U));
+        } else {
+            place.part = part_index(word);
+        }
+        places.push_back(std::move(place));
+    }
+}
+
 void DefinitionCompiler::parse(const std::string& text, CompositeExpression& expression, const ControlSource& where,
                                const std::string& rule) {
     expression.text = text;
@@ -1151,6 +1293,27 @@ void DefinitionCompiler::parse(const std::string& text, CompositeExpression& exp
     // mismatch, reported rather than run.
     expression.parsed.clear();
     refuse(where, rule, "the expression '" + text + "' does not parse: " + result.detail);
+}
+
+void DefinitionCompiler::check_calls(const CompositeExpression& calls, const ControlSource& where,
+                                     const std::string& rule) {
+    for (const ExpressionNodeIndex term : calls.parsed.terms) {
+        const ExpressionNode& node = calls.parsed.nodes[term.value];
+        if (node.kind != ExpressionNodeKind::call || node.argument_count == 0U) {
+            continue;
+        }
+        const bool writes = node.text == "set" || node.text == "toggle" || node.text == "step";
+        if (!writes) {
+            continue;
+        }
+        const ExpressionNode& named = calls.parsed.nodes[calls.parsed.arguments[node.first_argument].value];
+        const bool self = named.kind == ExpressionNodeKind::self_reference;
+        const std::string_view target = self ? std::string_view(named.member) : std::string_view(named.text);
+        if (!property_index(target) && base_descriptor(target) == nullptr) {
+            refuse(where, rule, node.text + "(" + std::string(target) +
+                                    "): the call's property is not one the composite or its base declares");
+        }
+    }
 }
 
 std::optional<std::size_t> DefinitionCompiler::property_index(const std::string_view name) const noexcept {
@@ -1187,6 +1350,23 @@ std::optional<std::size_t> DefinitionCompiler::part_index(const std::string_view
         }
     }
     return std::nullopt;
+}
+
+const PropertyDescriptor* DefinitionCompiler::base_descriptor(const std::string_view written) const {
+    const std::string base_type = model_.base == CompositeBase::scrollable_control ? std::string("scrollable_control")
+                                                                                     : std::string("user_control");
+    const std::string registered = composite_registered_name(written);
+    for (const form_language::FormSchemaType& type : definition_.schema.types) {
+        if (type.name != base_type) {
+            continue;
+        }
+        for (const PropertyDescriptor& candidate : type.properties) {
+            if (candidate.name == registered) {
+                return &candidate;
+            }
+        }
+    }
+    return nullptr;
 }
 
 const PropertyDescriptor* DefinitionCompiler::child_descriptor(const std::string_view local_id,

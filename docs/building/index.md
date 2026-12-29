@@ -29,7 +29,7 @@ must be enabled (`-DGUI_FORMS_ENABLE_LINUX_HOST=ON`). The CPU renderer,
 `stx_skia` from the stx package, is linked on every platform.
 
 The build produces the libraries, the C ABI library, the form compiler and
-the Gallery model. The Gallery program, the demonstrators and Explore are
+the Gallery model. The two Gallery programs, the demonstrators and Explore are
 built and packaged in [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit)
 against the installed SDK.
 
@@ -55,17 +55,16 @@ against the installed SDK.
 | `GUI_FORMS_WARNINGS_AS_ERRORS` | OFF | Fail the build on any compiler warning in the library and its programs; `tools/ci_build.py`, and so every CI build, turns it on |
 | `GUI_FORMS_CHECKED_BORROWS` | OFF | Check borrowed views against their owners; the sanitized tree turns it on. It changes the borrowed types, so a program and its consumers are built one way |
 | `GUI_FORMS_BUILD_FORM_COMPILER` | ON (OFF when cross-compiling) | Build and install the form compiler; a cross build runs the host's from `GUI_FORMS_HOST_TOOLS_DIR` either way |
-| `GUI_FORMS_BUILD_GALLERY_MODEL` | ON when top level or for the test cache (OFF when cross-compiling without `GUI_FORMS_HOST_TOOLS_DIR`) | Build the Gallery model (the control specimen catalog), which the tests read and the SDK installs |
-| `GUI_FORMS_INSTALL_GALLERY_MODEL`, `GUI_FORMS_INSTALL_LAB` | as `GUI_FORMS_BUILD_GALLERY_MODEL` | Install the Gallery model and the lab controls (`GalleryModel`, `Lab`, `DemoControls` components), from which gui_forms_devkit builds the Gallery and the demonstrators; `tools/build_sdk.py` and `tools/ci_build.py` set them |
+| `GUI_FORMS_BUILD_GALLERY_MODEL` | ON when top level or for the test cache (OFF when cross-compiling without `GUI_FORMS_HOST_TOOLS_DIR`) | Build the Gallery model (the control specimen catalog and the graphics pages), which the tests read and the SDK installs |
+| `GUI_FORMS_INSTALL_GALLERY_MODEL`, `GUI_FORMS_INSTALL_LAB` | as `GUI_FORMS_BUILD_GALLERY_MODEL` | Install the Gallery model and the lab controls (`GalleryControls`, `GalleryGraphics`, `Lab`, `DemoControls` components), from which gui_forms_devkit builds GUI.Forms Controls, GUI.Forms Graphics and the demonstrators; `tools/build_sdk.py` and `tools/ci_build.py` set them |
 | `GUI_FORMS_LOCALIZABLE_PLUGIN`, `GUI_FORMS_EFFECT_VERIFY` | ON | Build the Clang plugin that records localizable literals and verifies effect programs; without it effects build unverified, with a warning |
 | `GUI_FORMS_EFFECT_VERIFY_REQUIRED` | OFF | Fail the configure when effect programs cannot be verified, instead of building them unverified; Linux CI sets it |
 | `GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB` | OFF | Bounded transactional DIB frames in the Windows host (development) |
 | `GUI_FORMS_MCP` | ON | Build the automation and MCP capability; a launch with `--mcp-shared` or `--mcp-fcfs` (or `GUI_FORMS_MCP=shared|fcfs`) serves MCP on standard input and output, the command folder and the socket, and `--mcp-script <file.jsonl>` runs an automation script; without a flag nothing is served. The transport needs STXlib's `stxlib::mcp`; without it the launch says so. Off in a high-integrity build |
 | `GUI_FORMS_MCP_TEST_CONTROLS` | ON in Debug, else OFF | Build the automation's test controls (`control suspend_input`); never in a shipped program |
 
-The `GUI_FORMS_BUILD_TEXT_*`, `GUI_FORMS_BUILD_PREPARED_TEXT` and
-`GUI_FORMS_BUILD_TEXT_MASKS` options build development-only text services
-and probes. They are not installed: a configure with them enabled makes
+The `GUI_FORMS_BUILD_TEXT_*` and `GUI_FORMS_BUILD_TEXT_MASKS` options build
+development-only text services and probes. They are not installed: a configure with them enabled makes
 `cmake --install` stop.
 
 ## Third-party dependencies

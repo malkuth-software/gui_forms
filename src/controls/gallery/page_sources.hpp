@@ -5,19 +5,17 @@
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 
-#include <array>
 #include <cstddef>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
-// The sources behind each Gallery page, for the page header's Source button
-// (the survey's "source button on every Gallery page", worth it with no
-// library API: notes planning/audits/DEVEXPRESS_OVERKILL_SURVEY_2026-11-22.md).
-// cmake/GalleryPageSources.cmake embeds the page builders, the shared page
-// parts and the page form documents at build time into
-// gallery_page_sources.inc; this header names the files that make each page.
+// The sources behind each Gallery page, for the page header's Source button.
+// cmake/GalleryPageSources.cmake embeds a program's page builders, the shared
+// page parts and the page form documents at build time, one include for each
+// program; the program's table (program_pages.hpp) carries them, and this
+// header names the files that make each page.
 namespace gui_forms::gallery::page_sources {
 
 // One embedded file: its path in the source tree and its bytes (UTF-8).
@@ -27,20 +25,10 @@ struct EmbeddedSource final {
     std::size_t size{};
 };
 
-} // namespace gui_forms::gallery::page_sources
-
-#include "gallery_page_sources.inc"
-
-namespace gui_forms::gallery::page_sources {
-
-// The window form's own pages, all declared in demo/gallery_form_pages.form.
-inline constexpr stx::Array<std::string_view, 4> window_form_pages{"basics", "values", "retained-rows", "instrument"};
-// The composition pages that share demo_parts.hpp.
-inline constexpr stx::Array<std::string_view, 9> composition_pages{"lookups-and-pickers", "media-and-motion",
-                                                                   "navigation-patterns", "dashboard-pieces",
-                                                                   "lcd-panes",           "authoring-pieces",
-                                                                   "workspaces-and-themes", "ui-templates",
-                                                                   "hit-areas"};
+// The pages declared together in demo/gallery_form_pages.form.
+inline constexpr stx::Array<std::string_view, 3> window_form_pages{"basics", "values", "retained-rows"};
+// The pages that share demo_parts.hpp.
+inline constexpr stx::Array<std::string_view, 3> composition_pages{"lcd-panes", "chart-marks", "hit-areas"};
 // The graphics-engine exhibits that share graphics_exhibit.hpp and .cpp.
 inline constexpr stx::Array<std::string_view, 7> graphics_pages{"graphics-polygons", "graphics-curves",
                                                                 "graphics-paths",    "graphics-stress",
@@ -74,8 +62,9 @@ inline constexpr stx::Array<std::string_view, 7> graphics_pages{"graphics-polygo
 
 // The files that make page `page_id`, page code first: its builder, its
 // form document, and the shared files it is composed with. Empty for an
-// unknown page.
-[[nodiscard]] inline std::vector<const EmbeddedSource*> page_files(std::string_view page_id) {
+// unknown page. The answer points into `embedded`, which is static.
+[[nodiscard]] inline std::vector<const EmbeddedSource*> page_files(std::span<const EmbeddedSource> embedded,
+                                                                   std::string_view page_id) {
     std::vector<const EmbeddedSource*> files{};
     stx::Vector<const EmbeddedSource*> documents{};
     stx::Vector<const EmbeddedSource*> shared{};
@@ -92,9 +81,6 @@ inline constexpr stx::Array<std::string_view, 7> graphics_pages{"graphics-polygo
             documents.append_or_throw(&file);
         }
         if (window_page && file.path == "demo/gallery_form_pages.form") {
-            documents.append_or_throw(&file);
-        }
-        if (page_id == "ui-templates" && file.path.starts_with("demo/pages/templates/")) {
             documents.append_or_throw(&file);
         }
         if (composition && stem == "demo_parts") {

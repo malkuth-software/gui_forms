@@ -151,12 +151,12 @@ template <typename... DelegateArguments>
 
 // Runs application code held as a callable object (a timer's callback, a
 // live surface's handler) behind the fail-fast gate at `site`
-// (call_object_failing_fast: an exception from it ends the process);
-// whether `caller` survived.
+// (call_object_refusing: a refusal from it is noted for the turn, any other
+// exception ends the process); whether `caller` survived.
 template <typename Target, typename... Arguments>
 [[nodiscard]] bool call_out_gated(const CallOutCaller& caller, const GateSite site, Target& target,
                                   Arguments&... arguments) noexcept {
-    static_cast<void>(call_object_failing_fast(site, target, arguments...));
+    call_object_refusing(site, target, arguments...);
     const bool survived = caller.survived();
     return survived;
 }

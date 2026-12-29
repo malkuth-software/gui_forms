@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <exception>
+#include <new>
 #include <optional>
 #include <string_view>
 #include <type_traits>
@@ -131,6 +132,48 @@ template <typename Target, typename... Arguments>
 void call_object_delivering(const GateSite site, Target& target, std::exception_ptr& delivered,
                             Arguments&... arguments) noexcept {
     const DeliveringCall<Target> call{&target, &delivered};
+    call_object_failing_fast(site, call, arguments...);
+}
+
+// A refusal is not a defect (owner, 2026-12-29: memory refusals recover in
+// place; every other error ends the program). A gate whose callee runs in a
+// turn (an event's handler, a delegate's target, a timer's call-out, the
+// host session's delivery) takes a std::bad_alloc from it as a refusal: the
+// callee's work is dropped, the refusal is noted on the calling thread, and
+// the gate returns. The turn that made the call takes the note
+// (take_memory_refused) and recovers as for a refusal it caught itself: the
+// caches give back what they hold, the record or the frame is dropped, and
+// the windows draw again. Any other exception still ends the process at the
+// gate. The note is a flag on the thread and allocates nothing. A thread
+// that runs no turn (one that has never taken a note: a worker under an
+// event's handler or a delegate's target) has nobody to recover; its
+// refusal is said once on stderr, never dropped silently.
+GUI_FORMS_API void note_memory_refused() noexcept;
+// Whether a refusal was noted on this thread since the last take, and
+// clears the note.
+[[nodiscard]] GUI_FORMS_API bool take_memory_refused() noexcept;
+
+// The refusing gate's target: calls `target`, and notes a refusal it throws
+// instead of letting it reach the gate. Its result, if any, is dropped.
+template <typename Target>
+struct RefusingCall final {
+    Target* target;
+
+    template <typename... Given>
+    void operator()(Given&... given) const {
+        try {
+            static_cast<void>((*target)(given...));
+        } catch (const std::bad_alloc&) {
+            note_memory_refused();
+        }
+    }
+};
+
+// As call_object_failing_fast for a call whose result is not used, with a
+// refusal noted (note_memory_refused) instead of ending the process.
+template <typename Target, typename... Arguments>
+void call_object_refusing(const GateSite site, Target& target, Arguments&... arguments) noexcept {
+    const RefusingCall<Target> call{&target};
     call_object_failing_fast(site, call, arguments...);
 }
 

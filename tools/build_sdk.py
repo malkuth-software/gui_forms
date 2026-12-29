@@ -10,9 +10,10 @@ The build entry point of the source SDK (SDK_MANIFEST.json's "build"):
 It runs the target's own preparation (on macOS and Linux, fetching and
 building the pinned CPU Skia; on Windows nothing more), configures the
 toolkit without tests, builds it and installs it into --prefix. Every SDK
-carries the Gallery model (GUIForms::GalleryModel, with GUIForms::Lab and
-GUIForms::DemoControls), which malkuth-software/gui_forms_devkit builds the
-Gallery and the other demonstrators from. The configure options are the ones tools/ci_build.py
+carries the Gallery model (GUIForms::GalleryControls and
+GUIForms::GalleryGraphics, with GUIForms::Lab and
+GUIForms::DemoControls), which malkuth-software/gui_forms_devkit builds
+GUI.Forms Controls, GUI.Forms Graphics and the other demonstrators from. The configure options are the ones tools/ci_build.py
 configures CI with (tools/toolkit_configure.py, imported rather than
 copied, and free of template_harness, which a source SDK does not carry), so
 a consumer's SDK is the build CI tests;
@@ -36,6 +37,13 @@ compilers, the theme check, the icon and font tools). --part tools builds
 those for this host and installs them into <prefix>/bin; --host-tools names
 that prefix to the target's build. The tools are made once per host and
 source, the SDK once per target.
+Without --host-tools, --host-runtime (this host's own runtime) has the
+target's build make them first, under --work. Every cross input left out is
+read from the variables its route's toolchain names (sdk_cross.py), so a job
+that ran a route's prepare step (for macOS: STXLIB_SOURCE,
+STXMAC_RUNTIMES_PREFIX, STXMAC_LLVM_BIN and GUI_FORMS_HOST_LLVM_RUNTIME, as
+template_harness's harness/macos_cross.py prepare writes them) runs
+build_sdk.py with --target and --prefix alone.
 """
 from __future__ import annotations
 
@@ -57,18 +65,16 @@ TARGETS: tuple[str, ...] = ("macos-arm64", "windows-x64", "windows-arm64", "linu
 TARGET_HOSTS: dict[str, str] = {"macos-arm64": "macos", "windows-x64": "windows", "windows-arm64": "windows",
                                 "linux-x64": "linux", "linux-arm64": "linux"}
 MANIFEST_NAME: str = "SDK_MANIFEST.json"
-# Configure options added to the default (CI's) set, by --features value.
-# "all" turns on each optional component a product can link that the default
-# leaves out; each installs as a CMake package component:
-#   GUI_FORMS_BUILD_TEXT_MASKS            GUIForms::TextMasks (inside Application)
-#   GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT  GUIForms::AudioLoopTransport (inside Audio)
-# The default already builds Audio with the stx Vorbis decoder, the
+# Configure options added to the default set, by --features value. "all"
+# turns on each optional component a product can link that the default
+# leaves out (toolkit_configure.FEATURE_OPTIONS: the text masks and the
+# audio loop transport), which makes it the published SDK: CI's tree
+# configures with the same options. The default already builds Audio with the stx Vorbis decoder, the
 # text engine (STXlib), the host's Application and the Gallery model
-# (GUIForms::GalleryModel with GUIForms::Lab, GUIForms::DemoControls and
+# (GUIForms::GalleryControls and GUIForms::GalleryGraphics with
+# GUIForms::Lab, GUIForms::DemoControls and
 # form_compiler_lab; toolkit_configure.toolkit_options). Left out of
-# "all": GUI_FORMS_BUILD_PREPARED_TEXT, a development interface that is not
-# installable and changes Application's declarations for every consumer;
-# the probes, benchmarks, fuzzers, diagnostics and the Windows transactional
+# "all": the probes, benchmarks, fuzzers, diagnostics and the Windows transactional
 # DIB experiment, which build programs or change behaviour rather than add
 # a linkable component; and the tests.
 # CMake's own Release flags for clang, which a CMAKE_<LANG>_FLAGS_RELEASE
@@ -76,7 +82,7 @@ MANIFEST_NAME: str = "SDK_MANIFEST.json"
 RELEASE_FLAGS: str = "-O3 -DNDEBUG"
 FEATURE_SETS: dict[str, tuple[str, ...]] = {
     "default": (),
-    "all": ("-DGUI_FORMS_BUILD_TEXT_MASKS=ON", "-DGUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT=ON"),
+    "all": toolkit_configure.FEATURE_OPTIONS,
 }
 
 
@@ -214,6 +220,7 @@ def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "def
     else:
         # The path maps are in the environment's flags (cross_runtime.set_path_maps),
         # which also reach the runtime this prepares.
+        cross = sdk_cross.ensure_host_tools(host_target(), ROOT, work, cross, jobs)
         toolchain = sdk_cross.prepare(target, ROOT, work, cross, jobs)
         if commit:
             only.append("-DGUI_FORMS_SOURCE_REVISION=" + commit)

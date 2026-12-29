@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/prepared_text.hpp"
+#include "../../allocation/library_memory/library_arrays.hpp"
 #include "../shaping/shaped_text_geometry.hpp"
 
 #include <stxlib/optional.hpp>
@@ -14,6 +15,12 @@
 #include <utility>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+// Scope (gui_forms/allocation/library_memory/library_memory.hpp): everything
+// here is the process heap's. The session's worker reads the bank, the input
+// and the session's state on its own thread, and layouts and masks are read
+// wherever the program keeps them, so none of it may go with the ManagedThread
+// run that made it. The arrays name that scope; the objects are made shared by
+// make_process_shared, or inside a ProcessMemoryScope.
 namespace gui_forms::detail {
 
 class ProgramTypeface;
@@ -71,7 +78,7 @@ private:
 };
 
 struct PreparedFontFace final {
-    std::unique_ptr<std::byte[]> bytes{};
+    LibraryArray<std::byte> bytes{};
     std::size_t size{};
     stxlib::Optional<FontRole> role{};
     std::uint16_t weight{400};
@@ -136,6 +143,7 @@ struct PreparedFontBank final {
 // outlines STXlib reads, one to 1,000,000 glyphs and a Unicode character
 // map. False, with bank.typefaces and the pool emptied, when a face fails
 // any of them; std::bad_alloc, leaving them emptied, when memory runs out.
+// What it opens is process scope, whichever thread or run calls it.
 [[nodiscard]] bool open_bank_typefaces(PreparedFontBank& bank);
 
 struct PreparedInputStorage final : public LibraryAllocated {
@@ -143,11 +151,11 @@ struct PreparedInputStorage final : public LibraryAllocated {
     std::shared_ptr<PreparedLedger> ledger{};
     PreparedTextKey key{};
     PreparedParagraphProof proof{};
-    std::unique_ptr<char[]> text{};
+    LibraryArray<char> text{};
     std::size_t text_bytes{};
-    std::unique_ptr<DocumentMapSpan[]> mapping{};
+    LibraryArray<DocumentMapSpan> mapping{};
     std::size_t mapping_count{};
-    std::unique_ptr<PreparedSourceEndpoint[]> endpoints{};
+    LibraryArray<PreparedSourceEndpoint> endpoints{};
     std::size_t endpoint_count{};
     std::size_t requested_bytes{};
 };
@@ -177,7 +185,7 @@ struct PreparedTextStorage final : public LibraryAllocated {
 struct PreparedMaskStorage final : public LibraryAllocated {
     PreparedReservation reservation{};
     PreparedTextMetrics metrics{};
-    std::unique_ptr<std::uint8_t[]> pixels{};
+    LibraryArray<std::uint8_t> pixels{};
     std::uint32_t width{};
     std::uint32_t height{};
     std::int32_t left{};
@@ -189,61 +197,13 @@ struct PreparedMaskStorage final : public LibraryAllocated {
     BorrowLender lender{BorrowThreading::any_thread};
 };
 
-struct PreparedServiceState final {
-    std::shared_ptr<PreparedLedger> ledger{};
-    std::weak_ptr<PreparedSessionState> session{};
-    stxlib::ThreadIdentity executor{};
-    std::uint64_t instance{};
-};
-
-struct PreparedSessionState final {
-    PreparedSessionClaim claim{};
-    std::shared_ptr<PreparedServiceState> service{};
-    std::shared_ptr<const PreparedFontBank> fonts{};
-    std::shared_ptr<PreparedAuthorityState> authority{};
-    stxlib::ThreadIdentity executor{};
-    stxlib::Mutex mutex{};
-    stxlib::ConditionVariable condition{};
-    stxlib::Thread worker{};
-    PreparedTextWakeTarget* wake{};
-    PreparedTextSessionSnapshot snapshot{};
-    std::unique_ptr<PreparedTextStorage> job{};
-    std::shared_ptr<const PreparedTextStorage> ready{};
-    bool wake_pending{};
-    // The worker's STXlib entry (`context` is the state) and its body.
-    static void thread_main(const stxlib::StopSignal& stop, void* context) noexcept;
-    void run() noexcept;
-    // run's wait predicate, under the mutex: a queued job or closing.
-    [[nodiscard]] static bool job_or_closing(const void* context) noexcept;
-    void close();
-    void join();
-    ~PreparedSessionState();
-};
-
 // Private typed access for the provider and retained integration; no native
 // handle, void payload or mutable prepared-storage alias crosses public headers.
 struct PreparedTextAccess final {
     static std::shared_ptr<const PreparedFontBank>& fonts(EncodedFontLease& value) noexcept { return value.storage_; }
     static const std::shared_ptr<const PreparedFontBank>& fonts(const EncodedFontLease& value) noexcept { return value.storage_; }
     static std::unique_ptr<PreparedInputStorage>& input(PrepareInput& value) noexcept { return value.storage_; }
-    static std::shared_ptr<const PreparedTextStorage>& layout(PreparedTextLayout& value) noexcept { return value.storage_; }
-    static const std::shared_ptr<const PreparedTextStorage>& layout(const PreparedTextLayout& value) noexcept { return value.storage_; }
     static std::unique_ptr<PreparedMaskStorage>& mask(GrayTextMask& value) noexcept { return value.storage_; }
-    static std::unique_ptr<PreparedTextSession> session(std::shared_ptr<PreparedSessionState> state);
-    static PreparedTextLayout retained_layout(std::shared_ptr<const PreparedTextStorage> storage) {
-        PreparedTextLayout layout{};
-        layout.storage_ = std::move(storage);
-        return layout;
-    }
-};
-
-class PreparedTextPaintFailure final : public std::exception {
-public:
-    explicit PreparedTextPaintFailure(const PreparedTextStatus status) noexcept : status_(status) {}
-    [[nodiscard]] PreparedTextStatus status() const noexcept { return status_; }
-    [[nodiscard]] const char* what() const noexcept override { return "Prepared text paint refused"; }
-private:
-    PreparedTextStatus status_{};
 };
 
 [[nodiscard]] PreparedTextStatus validate_prepared_key(const PreparedTextKey& key) noexcept;

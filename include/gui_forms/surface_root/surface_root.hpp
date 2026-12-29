@@ -1152,15 +1152,11 @@ struct GUI_FORMS_API FrameState final {
     // cleared by begin_frame_batch. Index for index with frame_items: the
     // chunk each item draws, held until end_frame_batch so that the items'
     // borrowed pointers stay valid through the call (a capture's transient
-    // chunks have no other holder), and the slot of the control it belongs
-    // to (unassigned for the window's own and for groups), for the stale
-    // prepared texts; and the stale bytes draw_frame writes. Beside them
-    // the group effects the items name, the open groups' begin indices,
-    // and the first item not yet executed.
+    // chunks have no other holder). Beside them the group effects the
+    // items name, the open groups' begin indices, and the first item not
+    // yet executed.
     std::vector<FrameBatchItem> frame_items{};
     std::vector<std::shared_ptr<const detail::DisplayChunk>> frame_chunks{};
-    std::vector<detail::tracker::Slot> frame_item_slots{};
-    std::vector<std::uint8_t> frame_stale{};
     std::vector<std::shared_ptr<const PaintGroupEffect>> frame_effects{};
     std::vector<std::uint32_t> frame_open_groups{};
     std::size_t frame_flushed{};
@@ -1201,9 +1197,6 @@ struct GUI_FORMS_API FrameState final {
     std::vector<std::uint32_t> draw_first_entry{};
     std::vector<Rect> draw_bounds{};
     std::vector<std::uint32_t> draw_starts{};
-    // Descriptions found stale twice in a row (E-3 fix): counted, not owed
-    // again until the control is next marked.
-    std::uint64_t frame_stale_texts{};
     // The engine's presenting recorder is in use (present_from_specification).
     bool presenting_recorder_open{};
     // The engines' indices taken from the segment, reused; and, for the
@@ -2633,10 +2626,6 @@ public:
     // from this root.
     [[nodiscard]] const detail::tracker::Segment& segment() const& noexcept { return segment_; }
     [[nodiscard]] const detail::tracker::Segment& segment() const&& = delete;
-    // How many times a control's description came out with a stale
-    // prepared text twice in a row (it is then not owed again until it is
-    // next marked).
-    [[nodiscard]] std::uint64_t frame_stale_texts() const noexcept { return frame_.frame_stale_texts; }
     // The kept draw order of `plane` (D-2), for inspection and tests: the
     // root tree's entries in drawing order. Current after a frame was
     // prepared.
@@ -3558,6 +3547,9 @@ private:
     // backplane plane since it was made (backplane_dirty_), and holds it at
     // the current generation; false, holding nothing new, when it cannot.
     bool remake_backplane_bands(const BackplaneRegion& region);
+    // Lets the backplane replay's framebuffer go at the end of a bake: the
+    // held image keeps what it drew (window_backplane.cpp).
+    void release_backplane_scratch() noexcept;
     // The backplane material's facts as one value: its theme, the context
     // it is drawn in, and, for a material drawing images, the image
     // registry's revision. O(1) but for the material's fills; no tree walk.
@@ -4165,11 +4157,11 @@ private:
     // null) or, on a frame that takes the transaction (`direct` the
     // frame's recording), executes the items pending into `direct` and
     // draws the piece straight into it, as before the batch. flush_frame_
-    // batch executes the pending items through Painter::draw_frame, notes
-    // the stale prepared texts they met and counts what they replayed.
+    // batch executes the pending items through Painter::draw_frame and
+    // counts what they replayed.
     void begin_frame_batch() noexcept;
     void batch_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk, const ScaleFrame& frame, Rect clip,
-                     Rect local_clip, const Control* owner);
+                     Rect local_clip);
     void batch_window_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk);
     void batch_group_begin(Rect clip, const PaintGroup& group, bool clipped);
     void batch_group_end();
@@ -4409,7 +4401,7 @@ private:
     void draw_planned(const detail::DrawEntry& entry, Control& control, Rect window_rectangle,
                       std::size_t plane_index, std::span<const std::uint32_t> run, std::uint64_t& painted_controls);
     void batch_paint_item(const std::shared_ptr<const detail::DisplayChunk>& chunk, const ScaleFrame& frame, Rect clip,
-                          Rect local_clip, const Control* owner, std::uint32_t paint_index, std::uint32_t level);
+                          Rect local_clip, std::uint32_t paint_index, std::uint32_t level);
     // The theme's content effect of `control` refreshed
     // (Control::refresh_theme_content_effect); a group gained or lost marks
     // the draw order stale, and a changed one damages what it spreads over.
@@ -4542,9 +4534,6 @@ private:
     // hole; nothing repairs one at run time. One being initialized is not a
     // hole.
     void check_frame_hole(const Control& control, double frame_scale, Rect logical_bounds, PaintPlane plane) const;
-    // A prepared text of `control`'s chunk was stale when drawn (D-1): it
-    // drew nothing, and the control owes its description, its bounds damaged.
-    void note_stale_prepared_text(Control& control);
     // Whether this frame takes the transaction (D-1): the one frame-wide
     // recording replayed into the host painter after the draw. Only when
     // the blend study counts the frame (it walks the frame's commands). A
@@ -4554,6 +4543,14 @@ private:
     [[nodiscard]] bool frame_takes_transaction() const noexcept;
     // The engine's two recorders, made at first use.
     [[nodiscard]] detail::EngineRecorders& engine_recorders();
+    // Memory was refused (a host's pressure hook, between frames,
+    // detail::SurfaceFrameAccess): the root's caches give back what they
+    // hold above their floors, the part rasters, finish tiles, shared bakes
+    // and image variants (EnginePartTable::yield_to_pressure) and the kept
+    // paint products (detail::PaintKeeper::yield_to_pressure). Nothing is
+    // damaged: what was drawn stays drawn, and a later paint makes again
+    // what it asks for. Nothing here allocates.
+    void yield_caches_to_pressure() noexcept;
     // Whether control routines may be running: a paint pass (paint, a
     // capture's lease) or the describe engine. What the paint flag guarded for
     // routines (published reads from the samples, marks settling at once and
@@ -5012,8 +5009,8 @@ private:
     TextMetricsProvider* text_metrics_provider_{};
     Painter* framebuffer_painter_{};
     // The backplane replay's framebuffer (C6), made from the framebuffer
-    // painter and reused while the region's extent and scale stay the
-    // same; released when the painter changes.
+    // painter for one bake (its bands reuse it) and released at the bake's
+    // end (release_backplane_scratch) and when the painter changes.
     std::unique_ptr<PaintFramebuffer> backplane_framebuffer_{};
     double backplane_framebuffer_scale_{};
     // The band composed at present time (set_band_presented): asked for by

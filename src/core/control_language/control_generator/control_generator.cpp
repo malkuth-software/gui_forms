@@ -99,6 +99,7 @@ void ControlGenerator::write_preamble(std::string& out) const {
     out += "#pragma once\n\n";
     out += "#include \"gui_forms/composites/composite_control/composite_control.hpp\"\n";
     out += "#include \"gui_forms/detail/process_static.hpp\"\n";
+    out += "#include \"gui_forms/text/localizable/localizable_property.hpp\"\n";
     std::vector<std::string> headers{};
     for (const std::size_t type : child_types_) {
         headers.push_back(definition_.schema.types[type].header);
@@ -168,6 +169,13 @@ void ControlGenerator::write_accessors(std::string& out) const {
         out += "    void write_";
         out += name;
         out += "(";
+        // A localizable text property: the literals a program passes are
+        // text a user reads (localizable_property.hpp).
+        if (property.localizable && property.kind == ControlPropertyKind::text) {
+            out += "GUI_FORMS_LOCALIZABLE(";
+            out += name;
+            out += ") ";
+        }
         out += type;
         out += " value) { set_property_value(\"";
         out += name;
@@ -209,7 +217,12 @@ void ControlGenerator::write_class(std::string& out) const {
     out += "    explicit ";
     out += name;
     out += "(gui_forms::StableId stable_id)\n        : gui_forms::CompositeControl(std::move(stable_id), "
-           "shared_definition()) {}\n\n";
+           "shared_definition()) {}\n";
+    out += "    // Made with the converters its child bindings name (`converter=\"<name>\"`).\n";
+    out += "    ";
+    out += name;
+    out += "(gui_forms::StableId stable_id, const gui_forms::FormConverters& converters)\n"
+           "        : gui_forms::CompositeControl(std::move(stable_id), shared_definition(), converters) {}\n\n";
     out += "    // The definition, loaded on first use and shared by every instance.\n";
     out += "    // std::logic_error when it is refused: the build checked it, so only a\n";
     out += "    // library that differs from the compiler's refuses it.\n";

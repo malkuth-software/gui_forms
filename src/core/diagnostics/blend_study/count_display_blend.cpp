@@ -415,7 +415,6 @@ void BlendWalk::command(const DisplayCommand& command) {
     case DisplayOperation::draw_inset_box_shadow: charge_layer(command.rect, BlendWrite::blended); return;
     case DisplayOperation::draw_line: charge_reach(command); return;
     case DisplayOperation::draw_text_utf8: charge_reach(command); return;
-    case DisplayOperation::draw_prepared_text: planes_.note_unmeasured_text(); return;
     case DisplayOperation::draw_image:
     case DisplayOperation::draw_image_region:
     case DisplayOperation::draw_image_region_sampled:

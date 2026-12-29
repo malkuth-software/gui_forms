@@ -13,7 +13,6 @@
 #include "gui_forms/prepared_text/types/prepared_text_types.hpp"
 
 namespace gui_forms::detail {
-struct PreparedTextStorage;
 
 enum class DisplayOperation : std::uint8_t {
     save = 0,
@@ -37,7 +36,7 @@ enum class DisplayOperation : std::uint8_t {
     draw_image_region_sampled = 18,
     draw_live_surface = 19,
     draw_inset_box_shadow = 20,
-    draw_prepared_text = 21,
+    // 21 is not used.
     draw_part_raster = 22,
     // A paint group (Painter::begin_group): `rect` its bounds, `scalar` its
     // opacity, `secondary_scalar` its composite mode's value,
@@ -206,12 +205,10 @@ struct DisplayCommand final {
     // raster's outset, the box lying that far inside `first`. Null
     // otherwise.
     std::shared_ptr<const SurfaceMaterial> surface_material{};
-    std::shared_ptr<const PreparedTextStorage> prepared_text{};
     // A begin_group's effect (PaintGroup::effect), else null.
     std::shared_ptr<const PaintGroupEffect> group_effect{};
     // The spans and styles of a batched mark or pattern, else null.
     std::shared_ptr<const DisplayMarks> marks{};
-    LayoutAuthority prepared_authority{};
 };
 
 // A display chunk's commands, and the recording painter's list they are
