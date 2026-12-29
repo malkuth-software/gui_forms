@@ -2477,6 +2477,7 @@ bool CompilePass::collect_palette() {
         variants.clear();
     }
     palette_.base = RolePalette{};
+    palette_.read = false;
     sheet_.depth = SheetDepth{};
     pending_reserved_.clear();
     if (!collect_application_roles()) {
@@ -2547,6 +2548,13 @@ bool CompilePass::collect_palette() {
         palette_.base.roles[role] = variants[0].colours;
     }
     publish_application_roles();
+    // An inline style has no palette of its own: its role() reads the theme
+    // in effect's, and its sheet declares none of the theme's roles.
+    if (input_.form == ThemeSheetForm::inline_style && input_.theme_palette != nullptr) {
+        palette_.base = *input_.theme_palette;
+        palette_.application_roles.assign(input_.theme_application_roles.begin(),
+                                          input_.theme_application_roles.end());
+    }
     palette_.in_use = palette_.base;
     rule_.clear();
     property_.clear();
@@ -6447,6 +6455,7 @@ bool CompilePass::read_value(const SyntaxNode& node) {
                                      .cursor = cursor_};
         read = reader_.read(value_input, value_, diagnostics_) == ValueOutcome::read;
         rule_roles_read_ = rule_roles_read_ | value_.roles_read;
+        palette_.read = palette_.read || value_.roles_read.any();
     }
     diagnostics_.name_context(first_record, rule_, property_);
     return read;

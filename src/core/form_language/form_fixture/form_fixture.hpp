@@ -43,7 +43,8 @@
 // Every element but the root lives directly where shown above, and no
 // element holds text. A name is one C++ identifier and is used once across
 // the values and records. Refusals: E821 for XML outside the subset or a
-// wrong namespace, E801 for another root, E802 for an unknown element,
+// wrong namespace, E801 for another root, E802 for an unknown element or
+// any element inside a value or a row (at that element),
 // E804 for an unknown attribute, E803 for a repeated name or stable ID,
 // E807 for a missing attribute, a bad name, a value its column cannot take
 // or more values than columns, E815 for a bad escape. Internal.

@@ -59,6 +59,11 @@ compiler or the run time left out, or a refusal with no detail):
   take (E819) and writes nothing.
 - bind_options: `converter` on a field binding compiles and is passed to the generated
   bind_form_field; without a field it is E818; `image` takes a resource name.
+- fixture_elements: an element inside a fixture's value or row is E802 at that element's
+  own line (B25); a records element's rows and a value without content still read.
+- inline_roles: an inline style compiled against a built-in theme (--familiar) reads
+  role() from that theme's palette, its packages' included (B26); a role the palette
+  does not declare is still E415.
 
 Usage:
   python3 -B tools/test_language_compilers.py --form-compiler PATH --theme-check PATH
@@ -649,6 +654,69 @@ def fixture_checks(tools: Tools, value: str, refused: bool) -> list[str]:
     return findings
 
 
+FIXTURE_HEAD: str = '<?xml version="1.0" encoding="UTF-8"?>\n<fixture xmlns="urn:gui-forms:fixture:1">\n'
+
+
+def fixture_elements(tools: Tools, refused: tuple[tuple[str, int], ...], admitted: tuple[str, ...]) -> list[str]:
+    """Each refused fixture body is E802 at the line given (the fixture's line 3 is the
+    body's first); each admitted one passes --fixture --check."""
+    document: Path = tools.path('probe.form')
+    document.write_text(FIXTURE_FORM, encoding='utf-8')
+    fixture: Path = document.with_suffix('.fixture')
+    findings: list[str] = []
+    body: str
+    line: int
+    for body, line in refused:
+        fixture.write_text(FIXTURE_HEAD + body + '</fixture>\n', encoding='utf-8')
+        run: Run = run_tool([str(tools.form_compiler), str(document), '--fixture', str(fixture), '--check'], None)
+        placed: list[str] = [found for found in run.errors.splitlines() if 'E802' in found]
+        if not placed:
+            findings.append(f'an element inside a value or row is not E802: {body!r}: {run.errors.strip()}')
+        elif not any(f':{line}:' in found for found in placed):
+            findings.append(f'E802 is not at the inner element (line {line}): {placed}')
+    for body in admitted:
+        fixture.write_text(FIXTURE_HEAD + body + '</fixture>\n', encoding='utf-8')
+        run = run_tool([str(tools.form_compiler), str(document), '--fixture', str(fixture), '--check'], None)
+        if run.status != 0:
+            findings.append(f'a valid fixture is refused: {body!r}: {run.errors.strip()}')
+    return findings
+
+
+FIXTURE_VALUE_ELEMENT: str = '  <value name="autosave" value="true">\n    <row/>\n  </value>\n'
+FIXTURE_ROW_ELEMENT: str = ('  <records name="claims" columns="claim amount:number">\n'
+                            '    <row values="C-1 12">\n      <cell/>\n    </row>\n  </records>\n')
+FIXTURE_ROWS: str = ('  <value name="autosave" value="true"/>\n'
+                     '  <records name="claims" columns="claim amount:number">\n'
+                     '    <row values="C-1 12"/>\n    <row id="late" values="\'C-2 (late)\' 40"/>\n  </records>\n')
+
+
+def inline_roles(tools: Tools, refused: tuple[str, ...], admitted: tuple[str, ...]) -> list[str]:
+    """Each inline style of a button, baked against gui-theme: a refused one is E415, an
+    admitted one compiles."""
+    style: Path = tools.path('probe.inline.css')
+    bake: Path = tools.path('probe.inline.bake')
+    findings: list[str] = []
+    text: str
+    for text in refused + admitted:
+        style.write_text(text, encoding='utf-8')
+        run: Run = run_tool([str(tools.theme_check), '--bake', str(bake), '--familiar', 'gui-theme',
+                             '--inline-style', str(style), '--control', 'button'], None)
+        if text in refused and 'E415' not in run.codes():
+            findings.append(f'a role the theme does not declare is not E415: {text!r}: {run.errors.strip()}')
+        if text in admitted and (run.status != 0 or 'E415' in run.codes()):
+            findings.append(f'an inline role() of the theme in effect is refused: {text!r}: {run.errors.strip()}')
+    return findings
+
+
+# The theme-reference example (docs/user/theme-reference/syntax.md, inline styles).
+INLINE_ROLE_EXAMPLE: str = ('opacity: 0.95;\n::part(face):hover {\n  background-color: #f0f0f0;\n}\n'
+                            ':state(danger)::part(label) {\n  color: role(signal-on-paper foreground);\n}\n')
+INLINE_ROLES: tuple[str, ...] = (INLINE_ROLE_EXAMPLE, 'color: role(ink-on-paper);\n',
+                                 'color: role(focus);\n', 'background-color: role(chrome);\n')
+# gui-theme's palette declares every built-in role but this one.
+INLINE_UNDECLARED: str = 'color: role(phosphor-on-instrument-black);\n'
+
+
 def bind_form(attributes: str) -> str:
     return (FORM_HEAD + '<form xmlns="urn:gui-forms:form:1" id="probe.window" text="Probe">\n'
             '  <flex-panel id="probe.root">\n'
@@ -780,6 +848,11 @@ def main() -> int:
         expect_clean('fixture_checks', lambda: fixture_checks(tools, 'sometimes', True))
         expect_found('fixture_checks', lambda: fixture_checks(tools, 'true', True))
         expect_clean('fixture_checks_admit', lambda: fixture_checks(tools, 'true', False))
+        expect_clean('fixture_elements', lambda: fixture_elements(
+            tools, ((FIXTURE_VALUE_ELEMENT, 4), (FIXTURE_ROW_ELEMENT, 5)), (FIXTURE_ROWS,)))
+        expect_found('fixture_elements', lambda: fixture_elements(tools, ((FIXTURE_ROWS, 3),), ()))
+        expect_clean('inline_roles', lambda: inline_roles(tools, (INLINE_UNDECLARED,), INLINE_ROLES))
+        expect_found('inline_roles', lambda: inline_roles(tools, (INLINE_ROLES[1],), ()))
         expect_clean('bind_options', lambda: bind_options(tools, True))
         expect_clean('bind_options_need_field', lambda: bind_options(tools, False))
         for failure in failures:

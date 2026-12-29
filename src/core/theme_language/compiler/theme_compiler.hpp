@@ -127,6 +127,13 @@ struct ThemeCompileInput final {
     // follow a newline. Null, empty, or longer than the text, the whole
     // text is parsed.
     const ThemeSheetParse* prefix_parse{};
+    // An inline style compiled alone (P12b): the palette of the theme in
+    // effect, which its role() reads (ThemeCompiler::keep_palette of the
+    // theme's own compilation: the base and its packages), and the theme's
+    // application roles in slot order, their names borrowed for the call.
+    // Null, an inline style has no palette, and every role() is E415.
+    const RolePalette* theme_palette{};
+    std::span<const ApplicationRoleName> theme_application_roles{};
 };
 
 // One stretch of an inline style's text copied into a sheet by
@@ -212,6 +219,8 @@ struct PaletteStorage final {
     std::vector<ApplicationRoleName> application_roles{};
     // Each role's base colours, where it has them.
     RolePalette base{};
+    // Whether a value of the last compilation read a role.
+    bool read{};
     // The palette role() reads: the base, or a copy's variants.
     RolePalette in_use{};
     // The roles a rule reads that have conditional variants, and the
@@ -428,6 +437,13 @@ public:
     // After an inline style compiled alone against a theme's names
     // (ThemeCompileInput::theme_names): whether it read one of them.
     [[nodiscard]] bool reads_theme_names() const noexcept { return substitution_.theme_read(); }
+    // After an inline style compiled alone against a theme's palette
+    // (ThemeCompileInput::theme_palette): whether a value read a role.
+    [[nodiscard]] bool reads_palette() const noexcept { return palette_.read; }
+    // Copies the palette of the last compilation, each role's base colours,
+    // into `palette`, for ThemeCompileInput::theme_palette. After a
+    // compilation that compiled.
+    void keep_palette(RolePalette& palette) const noexcept { palette = palette_.base; }
     // The last compilation's work, refused or not.
     [[nodiscard]] const ThemeCompileWork& work() const noexcept { return work_; }
     // After an inline style of text `text` compiled: appends to `output`

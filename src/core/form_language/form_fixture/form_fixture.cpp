@@ -213,6 +213,9 @@ private:
     [[nodiscard]] ElementAttributes attributes_of(std::uint32_t index, std::string_view admitted);
     // Reports text inside the element `index` (E821).
     void check_text(std::uint32_t index);
+    // Reports each element inside the element `index`, which holds none,
+    // at the inner element's own position (E802).
+    void check_no_elements(std::uint32_t index, std::string_view holds);
     // The value of a required attribute, reporting its absence (E807).
     [[nodiscard]] std::optional<std::string_view> required(std::uint32_t index,
                                                            std::optional<std::uint32_t> attribute,
@@ -291,6 +294,7 @@ bool FixtureReader::run(FormFixture& scratch) {
 void FixtureReader::read_value(std::uint32_t index, FormFixture& scratch) {
     const ElementAttributes attributes = attributes_of(index, "name value");
     check_text(index);
+    check_no_elements(index, "a value holds no elements: write it in its value attribute");
     const std::optional<std::string_view> name = required(index, attributes.name, "name");
     const std::optional<std::string_view> value = required(index, attributes.value, "value");
     if (!name || !value) {
@@ -356,6 +360,7 @@ void FixtureReader::read_records(std::uint32_t index, FormFixture& scratch) {
             read_row(child_index, records);
         } else {
             static_cast<void>(attributes_of(child_index, "id values"));
+            check_no_elements(child_index, "a row holds no elements: write its cells in its values attribute");
         }
     }
     if (usable) {
@@ -367,6 +372,7 @@ void FixtureReader::read_row(std::uint32_t index, FixtureRecords& records) {
     const std::string_view element_name = name_of(index);
     const ElementAttributes attributes = attributes_of(index, "id values");
     check_text(index);
+    check_no_elements(index, "a row holds no elements: write its cells in its values attribute");
     BindingRow row{};
     row.stable_id = "row-" + std::to_string(records.rows.size() + 1U);
     if (attributes.id) {
@@ -532,6 +538,16 @@ void FixtureReader::check_text(std::uint32_t index) {
     }
     report(DiagnosticCode::form_xml_invalid, element_position(index), name_of(index), {},
            "a fixture's elements hold no text: write values in attributes");
+}
+
+void FixtureReader::check_no_elements(std::uint32_t index, std::string_view holds) {
+    const stxlib::xml::NodeRef element{index};
+    for (std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document_, element);
+         child.has_value(); child = detail::xml_next_element(document_, *child)) {
+        const std::uint32_t child_index = (*child).index;
+        report(DiagnosticCode::form_type_unknown, element_position(child_index), name_of(child_index), {},
+               std::string(holds));
+    }
 }
 
 std::optional<std::string_view> FixtureReader::required(std::uint32_t index, std::optional<std::uint32_t> attribute,
