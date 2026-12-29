@@ -1,5 +1,4 @@
 #include "replay_display_chunk.hpp"
-#include "../../text/prepared/prepared_storage.hpp"
 
 #include <algorithm>
 #include <array>

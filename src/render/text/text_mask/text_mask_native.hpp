@@ -1,7 +1,6 @@
 #pragma once
 
 #include "../../../core/resources/fonts/program_typefaces.hpp"
-#include "../../../core/text/prepared/prepared_face_pool.hpp"
 #include "../../../core/text/text_mask/text_mask_state.hpp"
 #include "../../../core/text/unicode/unicode_grapheme.hpp"
 
@@ -31,17 +30,17 @@ struct NativeFace final {
 };
 
 // One job's faces. Shaping, coverage and line metrics use STXlib shapers
-// over the key's bank typefaces (PreparedFontBank::typefaces); the raster
+// over the key's bank typefaces (MaskFontBank::typefaces); the raster
 // draws with STXlib faces over the same typefaces, one per bank face, on the
-// job's thread, leased from the bank's face pool (prepared_face_pool.hpp):
+// job's thread, leased from the bank's face pool (mask_font_bank.hpp):
 // opened by the first job that draws them and reused by the jobs after it.
 struct NativeFonts final {
     // Destruction reverses declaration: the shapers before the raster lease
     // (its faces borrow the bank, which the key keeps alive for the job, and
     // it returns them to the bank's pool).
-    PreparedFaceLease raster;
+    MaskFaceLease raster;
     // The leased set's faces, in bank order.
-    std::array<ExecutorFace, PreparedTextLimits::font_faces>& raster_faces;
+    std::array<ExecutorFace, mask_font_faces>& raster_faces;
     std::array<NativeFace, 8> faces{};
     std::size_t count{0};
     std::uint32_t primary{0};

@@ -182,10 +182,8 @@ which every build has.
 - `TextMasks` is the `TextMasks` package component of a native-host build
   configured with `GUI_FORMS_BUILD_TEXT_MASKS`, such as
   `tools/build_sdk.py --features all` ([Components](#components)). It
-  installs `gui_forms/text_mask.hpp`, `gui_forms/text_mask/` and the
-  prepared-text types, layout and service headers the text-mask API uses
-  for its vocabulary. Installing a hostless build with text masks stops with
-  an error.
+  installs `gui_forms/text_mask.hpp` and `gui_forms/text_mask/`.
+  Installing a hostless build with text masks stops with an error.
 
 It follows the linking rule. In a build with a native host, it is an
 interface target that links `GUIForms::Application` and nothing else; the

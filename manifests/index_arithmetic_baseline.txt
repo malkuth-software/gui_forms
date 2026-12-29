@@ -254,7 +254,6 @@ src/core/text/localizable/localizable.cpp	2
 src/core/text/markdown/markdown.cpp	26
 src/core/text/messages/messages.cpp	2
 src/core/text/paragraph_layout/paragraph_layout.cpp	6
-src/core/text/prepared/prepared_storage.cpp	6
 src/core/text/text_mask/text_mask_storage.cpp	6
 src/core/text/text_store/text_store.cpp	14
 src/core/text/unicode/unicode_grapheme.cpp	5

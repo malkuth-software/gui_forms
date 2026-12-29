@@ -494,7 +494,6 @@ under the same state, and their shared payloads draw the same:
 
 - a part raster by its content digest (extent, scale and bytes);
 - a material, a group effect and batched marks by value;
-- a prepared text by its key, its bytes and its layout authority;
 - an image by its ID and its revision in the registry (replacing, updating
   or patching an image advances its revision);
 - a live surface by identity.

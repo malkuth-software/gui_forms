@@ -1010,13 +1010,6 @@
       "reason": "the emits run observers that may destroy the page set; *alive changes inside the loop"
     },
     {
-      "path": "src/core/text/prepared/prepared_storage.cpp",
-      "function": "gui_forms::detail::validate_prepared_input",
-      "condition": "text.empty()",
-      "decision": "keep",
-      "reason": "the endpoint checks before it run for every endpoint; only the mapping step needs text"
-    },
-    {
       "path": "src/core/text_shaping/validation/text_shaping_validation.cpp",
       "function": "gui_forms::validate_glyph_run",
       "condition": "request.direction == TextDirection::left_to_right",
