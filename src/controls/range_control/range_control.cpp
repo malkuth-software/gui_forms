@@ -426,9 +426,7 @@ void RangeControl::on_value_changed() {
 void RangeControl::prepare_write(const decltype(small_change)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "small change must be finite");
-    if (!ic::admits_small_change(incoming)) {
-        throw std::invalid_argument("small change must be positive");
-    }
+    if (!ic::admits_small_change(incoming)) throw std::invalid_argument("small change must be positive");
 }
 
 void RangeControl::written(const decltype(small_change)&) {
@@ -438,9 +436,7 @@ void RangeControl::written(const decltype(small_change)&) {
 void RangeControl::prepare_write(const decltype(large_change)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "large change must be finite");
-    if (!ic::admits_large_change(incoming)) {
-        throw std::invalid_argument("large change must be positive");
-    }
+    if (!ic::admits_large_change(incoming)) throw std::invalid_argument("large change must be positive");
 }
 
 void RangeControl::written(const decltype(large_change)&) {
