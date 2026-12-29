@@ -51,21 +51,37 @@ constexpr std::uint64_t largest_supplement = 0xFFU;
 
 // Line and column of a byte offset, as XmlSourcePosition counts them: lines
 // end at CR LF, CR or LF; a column counts Unicode scalar values (bytes that
-// are not UTF-8 continuation bytes) from the line's start.
+// are not UTF-8 continuation bytes) from the line's start. Made once per
+// document: the line starts, and the scalar values before every block of
+// block_bytes, so a lookup counts at most two partial blocks whatever the
+// line's length (a DF on one line costs its elements, not elements x line).
 class PositionFinder final {
 public:
     explicit PositionFinder(std::string_view text) : text_(text) {
         starts_.push_back(0U);
+        scalars_before_block_.reserve(text_.size() / block_bytes + 1U);
+        std::uint32_t scalars = 0U;
         std::size_t index = 0U;
         while (index < text_.size()) {
+            if (index % block_bytes == 0U) {
+                scalars_before_block_.push_back(scalars);
+            }
             const char character = text_[index];
+            scalars += starts_scalar(character) ? 1U : 0U;
             ++index;
             if (character == '\r' && index < text_.size() && text_[index] == '\n') {
+                if (index % block_bytes == 0U) {
+                    scalars_before_block_.push_back(scalars);
+                }
+                scalars += 1U;
                 ++index;
             }
             if (character == '\r' || character == '\n') {
                 starts_.push_back(index);
             }
+        }
+        if (index % block_bytes == 0U) {
+            scalars_before_block_.push_back(scalars);
         }
     }
 
@@ -75,12 +91,7 @@ public:
             std::upper_bound(starts_.begin(), starts_.end(), bounded);
         const std::size_t line_index = static_cast<std::size_t>(after - starts_.begin()) - 1U;
         const std::size_t line_start = starts_[line_index];
-        std::uint32_t column = 1U;
-        for (std::size_t index = line_start; index < bounded; ++index) {
-            const unsigned char byte = static_cast<unsigned char>(text_[index]);
-            const bool continuation = (byte & 0xC0U) == 0x80U;
-            column += continuation ? 0U : 1U;
-        }
+        const std::uint32_t column = 1U + (scalars_before(bounded) - scalars_before(line_start));
         XmlSourcePosition position{};
         position.byte_offset = bounded;
         position.line = static_cast<std::uint32_t>(line_index + 1U);
@@ -89,8 +100,30 @@ public:
     }
 
 private:
+    static constexpr std::size_t block_bytes = 64U;
+
+    [[nodiscard]] static bool starts_scalar(const char character) noexcept {
+        const unsigned char byte = static_cast<unsigned char>(character);
+        const bool result = (byte & 0xC0U) != 0x80U;
+        return result;
+    }
+
+    // The scalar values in text_[0, offset): the block's count, then the
+    // bytes of its partial block.
+    [[nodiscard]] std::uint32_t scalars_before(const std::size_t offset) const noexcept {
+        const std::size_t block = offset / block_bytes;
+        std::uint32_t scalars = scalars_before_block_[block];
+        for (std::size_t index = block * block_bytes; index < offset; ++index) {
+            scalars += starts_scalar(text_[index]) ? 1U : 0U;
+        }
+        return scalars;
+    }
+
     std::string_view text_;
     std::vector<std::size_t> starts_{};
+    // scalars_before_block_[k]: the scalar values before byte k x block_bytes,
+    // for every k up to text_.size() / block_bytes.
+    std::vector<std::uint32_t> scalars_before_block_{};
 };
 
 // What an open element is, by its walk depth.
