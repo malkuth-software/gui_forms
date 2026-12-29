@@ -144,7 +144,10 @@ void call_object_delivering(const GateSite site, Target& target, std::exception_
 // (take_memory_refused) and recovers as for a refusal it caught itself: the
 // caches give back what they hold, the record or the frame is dropped, and
 // the windows draw again. Any other exception still ends the process at the
-// gate. The note is a flag on the thread and allocates nothing.
+// gate. The note is a flag on the thread and allocates nothing. A thread
+// that runs no turn (one that has never taken a note: a worker under an
+// event's handler or a delegate's target) has nobody to recover; its
+// refusal is said once on stderr, never dropped silently.
 GUI_FORMS_API void note_memory_refused() noexcept;
 // Whether a refusal was noted on this thread since the last take, and
 // clears the note.

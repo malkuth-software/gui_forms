@@ -20,6 +20,7 @@
 #include <stxlib/view.hpp>
 
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -425,13 +426,40 @@ stxlib::Operation operation_of(const GateSite site) noexcept {
 // taken (note_memory_refused, take_memory_refused).
 thread_local bool memory_refused_on_thread = false;
 
+// Whether this thread runs turns that take refusals: set by its first
+// take. Every turn takes before the work it runs (a note made before it is
+// not its own, refused_while, HostSession::admit_refusing), so a gate under
+// a turn always finds it set. A thread that has never taken (a worker under
+// an event's handler or a delegate's target) has no turn to recover in.
+thread_local bool takes_refusals_on_thread = false;
+
+// Whether a refusal on a thread without a turn has been said (once per
+// process, as the frames a refusal drops are said).
+std::atomic<bool> threadless_refusal_said{false};
+
+// Says a refusal no turn will take, once: the work was dropped and nothing
+// else recovers, so the line is all that is left of it. Never silent.
+void say_threadless_refusal() noexcept {
+    if (threadless_refusal_said.exchange(true, std::memory_order_relaxed)) {
+        return;
+    }
+    ReportLine line;
+    line.append("GUI.Forms: memory refused (std::bad_alloc) on a thread without a turn; "
+                "the call's work was dropped (said once)");
+    line.write();
+}
+
 } // namespace
 
 void note_memory_refused() noexcept {
     memory_refused_on_thread = true;
+    if (!takes_refusals_on_thread) {
+        say_threadless_refusal();
+    }
 }
 
 bool take_memory_refused() noexcept {
+    takes_refusals_on_thread = true;
     const bool noted = std::exchange(memory_refused_on_thread, false);
     return noted;
 }
