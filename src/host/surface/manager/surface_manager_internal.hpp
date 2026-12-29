@@ -570,6 +570,16 @@ public:
     // it, a run of refusals is said once. A frame that is composed ends the
     // run of refusals (note_frame_drawn).
     void drop_refused_frames(const char* what) noexcept;
+    // Degrade on a failed turn, as on a refusal: any other exception that
+    // leaves a turn (`what`, its text; a layout callback that throws, for
+    // one) drops the frame in every window and owes a draw at
+    // refusal_retry_, with the same doubling wait, so the run goes on and
+    // the windows draw again at the next change. The layout pass keeps its
+    // dirty state when a callback throws, so the retry lays out again. Said
+    // on the standard error once per distinct text (failed_texts_), never
+    // per turn. A turn that fails never ends the run: a page whose turn
+    // failed went on showing its last frame and took no input.
+    void drop_failed_turn(const char* what) noexcept;
     void note_frame_drawn() noexcept;
     // The pressure hook: a draw or compose whose memory was refused first
     // asks every window's caches to give back what they hold above their
@@ -585,6 +595,9 @@ public:
     // Frames dropped for refused memory since the run began (a test and a
     // census read it).
     [[nodiscard]] std::uint64_t refused_frames() const noexcept { return refused_frames_; }
+    // Turns that failed since the run began (drop_failed_turn; a test reads
+    // it).
+    [[nodiscard]] std::uint64_t failed_turns() const noexcept { return failed_turns_; }
     // Begins a nested modal loop for `modal`: the desk blocks every window
     // it does not own, and a press held on a window now blocked no longer
     // keeps the pointer, so the modal window takes the release and later
@@ -749,6 +762,13 @@ private:
     std::array<std::size_t, 16> refused_sizes_{};
     std::size_t refused_sizes_said_{};
     std::uint64_t refused_sizes_unsaid_{};
+    // The failed turns (drop_failed_turn) and the texts already said, by
+    // their FNV-1a hash, with no allocation: once full, further new texts
+    // are counted, not said.
+    std::uint64_t failed_turns_{};
+    std::array<std::uint64_t, 16> failed_texts_{};
+    std::size_t failed_texts_said_{};
+    std::uint64_t failed_texts_unsaid_{};
     // The scene and tabs last composed, and this turn's.
     std::vector<SurfaceDeskQuad> quads_;
     std::vector<SurfaceDeskQuad> composed_quads_;

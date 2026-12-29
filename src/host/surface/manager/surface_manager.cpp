@@ -36,6 +36,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <stxlib/casts.hpp>
 #include <stxlib/fixed_region.hpp>
 #include <stxlib/optional.hpp>
@@ -2273,6 +2274,43 @@ void Runtime::drop_refused_frames(const char* const what) noexcept {
     static_cast<void>(refused);
 }
 
+void Runtime::drop_failed_turn(const char* const what) noexcept {
+    constexpr std::chrono::milliseconds failure_first_wait{100};
+    constexpr std::chrono::milliseconds failure_longest_wait{3200};
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        (*windows[index]).drop_refused_frame();
+    }
+    scene_request_.request();
+    ++failed_turns_;
+    if (!refusal_retry_.has_value()) {
+        refusal_wait_ = failure_first_wait;
+    } else if (refusal_wait_ < failure_longest_wait) {
+        refusal_wait_ = refusal_wait_ * 2;
+    }
+    refusal_retry_ = std::chrono::steady_clock::now() + refusal_wait_;
+    const std::string_view text = what != nullptr ? std::string_view(what) : std::string_view();
+    std::uint64_t hash = 14695981039346656037ULL;
+    for (const char character : text) {
+        hash = (hash ^ static_cast<std::uint8_t>(character)) * 1099511628211ULL;
+    }
+    const std::array<std::uint64_t, 16>::const_iterator said_end =
+        failed_texts_.cbegin() + static_cast<std::ptrdiff_t>(failed_texts_said_);
+    if (std::find(failed_texts_.cbegin(), said_end, hash) != said_end) {
+        return;
+    }
+    if (failed_texts_said_ == failed_texts_.size()) {
+        ++failed_texts_unsaid_;
+        return;
+    }
+    failed_texts_[failed_texts_said_] = hash;
+    ++failed_texts_said_;
+    try {
+        std::cerr << "GUI.Forms surface window manager: a turn failed (" << text
+                  << "); its frame was dropped, and the windows draw again at the next change\n";
+    } catch (...) {
+    }
+}
+
 void Runtime::note_frame_drawn() noexcept {
     refusal_retry_.reset();
     refusal_wait_ = std::chrono::milliseconds{0};
@@ -3916,10 +3954,12 @@ std::int32_t begin_surface_run(SurfaceTurnRun& run, SurfaceHost& host, std::vect
     return 0;
 }
 
-// One turn of the run. A refusal (std::bad_alloc) that reaches the turn from
-// any path the windows and step do not handle themselves never ends the
-// run: the caches give back, the frames are dropped, and the windows draw
-// again at the next change. Every other exception ends the run as before.
+// One turn of the run. An exception that reaches the turn from any path the
+// windows and step do not handle themselves never ends the run: on a
+// refusal (std::bad_alloc) the caches give back and the frames are dropped;
+// on any other the frames are dropped and the failure is said once
+// (drop_failed_turn). Either way the windows draw again at the next change,
+// so a page never stops on one failed turn with its last frame shown.
 void step_refusing(Runtime& runtime) {
     try {
         runtime.step();
@@ -3927,6 +3967,8 @@ void step_refusing(Runtime& runtime) {
     } catch (const std::bad_alloc& error) {
         runtime.yield_caches_to_pressure();
         runtime.drop_refused_frames(error.what());
+    } catch (const std::exception& error) {
+        runtime.drop_failed_turn(error.what());
     }
 }
 
