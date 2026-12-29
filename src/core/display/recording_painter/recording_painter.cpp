@@ -1,6 +1,5 @@
 #include "recording_painter.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
-#include "../../text/prepared/prepared_storage.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../theme/theme/material_layers.hpp"
 #include "../paint_list/paint_list_recording.hpp"

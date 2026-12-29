@@ -9,7 +9,7 @@
     {"title": "Evaluation", "about": "What that means is decided: marks, layout, theme rules compiled and planned.",
      "areas": ["dirty", "layout", "theme_language", "engine", "animation", "scene"]},
     {"title": "Acquisition", "about": "Information is gathered: fonts, shaped text, decoded images, materials, semantics.",
-     "areas": ["typography", "text_shaping", "text", "prepared_text", "image", "surface_material", "semantics"]},
+     "areas": ["typography", "text_shaping", "text", "image", "surface_material", "semantics"]},
     {"title": "Production", "about": "Drawing is yielded as data: paint types, damage geometry, masks.",
      "areas": ["types", "damage", "text_mask"]},
     {"title": "Generation", "about": "Pixels are made away from a window: offscreen rasters and captures.",

@@ -41,16 +41,6 @@ if(TARGET gui_forms_text_masks AND TARGET gui_forms_application)
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
     install(FILES include/gui_forms/text_mask.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/gui_forms)
     install(DIRECTORY include/gui_forms/text_mask DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/gui_forms)
-    # The text-mask API is written in the prepared-text vocabulary (font
-    # sources and the wake target), so the headers
-    # text_mask_service.hpp includes install with it. The umbrella header
-    # does not.
-    foreach(prepared_header IN ITEMS types/prepared_text_types.hpp layout/prepared_text_layout.hpp
-                                     service/prepared_text_service.hpp)
-        get_filename_component(prepared_directory "${prepared_header}" DIRECTORY)
-        install(FILES include/gui_forms/prepared_text/${prepared_header}
-                DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/gui_forms/prepared_text/${prepared_directory})
-    endforeach()
 elseif(TARGET gui_forms_text_masks)
     install(CODE "message(FATAL_ERROR \"The text masks install only with a native host (Application)\")")
 endif()

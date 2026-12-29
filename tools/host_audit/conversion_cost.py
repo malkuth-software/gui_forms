@@ -9,7 +9,7 @@ import subprocess
 out = Path.cwd() / '.build/conversion-audit'
 header = Path('gui_forms/borrow/borrowed_view/borrowed_view.hpp')
 source = (Path('include') / header).read_text()
-selected = {'part_painting.cpp', 'control.cpp', 'surface_root_tree.cpp', 'prepared_storage.cpp',
+selected = {'part_painting.cpp', 'control.cpp', 'surface_root_tree.cpp',
             'live_surface_write_lease.cpp', 'live_surface_frame.cpp', 'display_extent.cpp',
             'window_visual_inspection.cpp', 'host_session.cpp', 'window_lifecycle.cpp',
             'surface_root.cpp', 'control_dispatcher.cpp'}

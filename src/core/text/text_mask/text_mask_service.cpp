@@ -82,7 +82,7 @@ void TextMaskService::begin_close() {
     detail::require_mask_executor((*state_).executor);
     close_service(*state_, false);
 }
-TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedFontSource> sources,
+TextMaskResult TextMaskService::create_font_bank(const std::span<const TextMaskFontSource> sources,
     TextMaskFontBank& output) {
     detail::TextMaskServiceState& state = *state_;
     if (state.executor != stxlib::current_thread()) {
@@ -96,7 +96,7 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
     }
     std::size_t bytes = 0;
     for (std::size_t index = 0; index < sources.size(); ++index) {
-        const PreparedFontSource& source = sources[index];
+        const TextMaskFontSource& source = sources[index];
         if (source.encoded.empty() || source.weight < 1 || source.weight > 1000 || source.face_index > 255) {
             return {TextMaskStatus::invalid_input};
         }
@@ -119,7 +119,7 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
         // Everything the bank owns is process scope: the session's worker reads
         // it on its own thread, past a ManagedThread run that made the bank.
         // The mask allocator and the byte arrays name that scope, and
-        // open_bank_typefaces opens it.
+        // open_mask_bank_typefaces opens it.
         detail::MaskCharge count{};
         detail::MaskCharge payload{};
         count.reserve(state.ledger, detail::MaskResource::banks, 1);
@@ -135,8 +135,8 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
         owner.bank.face_count = sources.size();
         owner.bank.encoded_bytes = bytes;
         for (std::size_t index = 0; index < sources.size(); ++index) {
-            const PreparedFontSource& source = sources[index];
-            detail::PreparedFontFace& face = owner.bank.faces[index];
+            const TextMaskFontSource& source = sources[index];
+            detail::MaskFontFace& face = owner.bank.faces[index];
             face.size = source.encoded.size();
             face.bytes = detail::make_process_array<std::byte>(face.size);
             std::memcpy(face.bytes.get(), source.encoded.data(), face.size);
@@ -149,8 +149,8 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
         // The bank's typefaces over the copied bytes and its face pool, which every job's raster
         // faces are leased from and kept in between jobs. A face STXlib refuses leaves them
         // empty; the job reports it (unsupported_profile), as the native faces' own refusal does.
-        static_cast<void>(detail::open_bank_typefaces(owner.bank));
-        const std::shared_ptr<const detail::PreparedFontBank> alias(candidate, &owner.bank);
+        static_cast<void>(detail::open_mask_bank_typefaces(owner.bank));
+        const std::shared_ptr<const detail::MaskFontBank> alias(candidate, &owner.bank);
         owner.count.commit();
         owner.bytes.commit();
         state.banks[available] = candidate;
@@ -168,7 +168,7 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
     catch (const std::bad_alloc&) { return {TextMaskStatus::resource_failure}; }
     catch (const std::overflow_error&) { return {TextMaskStatus::identifier_exhausted}; }
 }
-TextMaskResult TextMaskService::open_session(PreparedTextWakeTarget* const wake,
+TextMaskResult TextMaskService::open_session(TextMaskWakeTarget* const wake,
     std::unique_ptr<TextMaskSession>& output) {
     detail::TextMaskServiceState& state = *state_;
     if (state.executor != stxlib::current_thread()) {

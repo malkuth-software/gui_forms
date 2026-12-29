@@ -55,8 +55,8 @@ namespace {
 
 // The pool of the key's bank; NativeFailure(unsupported_profile) when the
 // bank has none (STXlib refused one of its faces, text_mask_service).
-PreparedFacePool& mask_face_pool(const MaskKey& key) {
-    const std::shared_ptr<PreparedFacePool>& pool = (*key.fonts).bank.face_pool;
+MaskFacePool& mask_face_pool(const MaskKey& key) {
+    const std::shared_ptr<MaskFacePool>& pool = (*key.fonts).bank.face_pool;
     if (!pool) {
         throw NativeFailure(TextMaskStatus::unsupported_profile);
     }
@@ -66,7 +66,7 @@ PreparedFacePool& mask_face_pool(const MaskKey& key) {
 } // namespace
 
 NativeFonts::NativeFonts(const MaskKey& key) : raster(mask_face_pool(key)), raster_faces(raster.set().faces) {
-    const PreparedFontBank& bank = (*key.fonts).bank;
+    const MaskFontBank& bank = (*key.fonts).bank;
     count = bank.face_count;
     primary = key.options.primary_face;
     size_64 = static_cast<std::int64_t>(key.options.size_64);

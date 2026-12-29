@@ -302,7 +302,6 @@
     _ZGVZN9gui_forms12GestureEvent*;
     _ZGVZN9gui_forms12GlossColours*;
     _ZGVZN9gui_forms12GradientStop*;
-    _ZGVZN9gui_forms12GrayTextMask*;
     _ZGVZN9gui_forms12GridItemArea*;
     _ZGVZN9gui_forms12GridLineName*;
     _ZGVZN9gui_forms12GuestOptions*;
@@ -718,7 +717,6 @@
     _ZGVZN9gui_forms15InputTimeSource*;
     _ZGVZN9gui_forms15ItemPositioning*;
     _ZGVZN9gui_forms15ItemSystemIndex*;
-    _ZGVZN9gui_forms15LayoutAuthority*;
     _ZGVZN9gui_forms15LocaleRejection*;
     _ZGVZN9gui_forms15LocatedStableId*;
     _ZGVZN9gui_forms15MaterialKeyline*;
@@ -739,7 +737,6 @@
     _ZGVZN9gui_forms15PointerLocation*;
     _ZGVZN9gui_forms15PointerSettings*;
     _ZGVZN9gui_forms15PositionedGlyph*;
-    _ZGVZN9gui_forms15PreparedTextKey*;
     _ZGVZN9gui_forms15PrimitiveTarget*;
     _ZGVZN9gui_forms15ProgramIdentity*;
     _ZGVZN9gui_forms15ProgressBubbles*;
@@ -1161,8 +1158,7 @@
     _ZGVZN9gui_forms18PartRasterInterior*;
     _ZGVZN9gui_forms18PieSliceActivation*;
     _ZGVZN9gui_forms18PlotAnnotationItem*;
-    _ZGVZN9gui_forms18PreparedFontSource*;
-    _ZGVZN9gui_forms18PreparedTextLimits*;
+    _ZGVZN9gui_forms18TextMaskFontSource*;
     _ZGVZN9gui_forms18PrimitiveSlicePlan*;
     _ZGVZN9gui_forms18ProgressStripeView*;
     _ZGVZN9gui_forms18PropertyDescriptor*;
@@ -1290,7 +1286,6 @@
     _ZGVZN9gui_forms19PartRasterSliceAxis*;
     _ZGVZN9gui_forms19PlotHistogramSeries*;
     _ZGVZN9gui_forms19PngValidationResult*;
-    _ZGVZN9gui_forms19PreparedTextMetrics*;
     _ZGVZN9gui_forms19PrimitiveDescriptor*;
     _ZGVZN9gui_forms19PropertyGroupChange*;
     _ZGVZN9gui_forms19PropertyMadeDefault*;
@@ -1532,9 +1527,7 @@
     _ZGVZN9gui_forms22OffscreenRasterOptions*;
     _ZGVZN9gui_forms22PageContextMenuRequest*;
     _ZGVZN9gui_forms22PaintGroupMaskGradient*;
-    _ZGVZN9gui_forms22PreparedParagraphProof*;
-    _ZGVZN9gui_forms22PreparedSourceEndpoint*;
-    _ZGVZN9gui_forms22PreparedTextWakeTarget*;
+    _ZGVZN9gui_forms18TextMaskWakeTarget*;
     _ZGVZN9gui_forms22PresentationExtensions*;
     _ZGVZN9gui_forms22PropertyCollectionData*;
     _ZGVZN9gui_forms22PropertyEditorRegistry*;
@@ -1578,7 +1571,6 @@
     _ZGVZN9gui_forms23LiveSurfacePresentation*;
     _ZGVZN9gui_forms23MaterialAssemblyContext*;
     _ZGVZN9gui_forms23OffscreenCaptureOptions*;
-    _ZGVZN9gui_forms23PreparedTextPaintResult*;
     _ZGVZN9gui_forms23PresentationDeclaration*;
     _ZGVZN9gui_forms23PreviewKeyDownEventArgs*;
     _ZGVZN9gui_forms23PrimitiveParameterBlock*;
@@ -2344,7 +2336,6 @@
     _ZGVZNK9gui_forms12GestureEvent*;
     _ZGVZNK9gui_forms12GlossColours*;
     _ZGVZNK9gui_forms12GradientStop*;
-    _ZGVZNK9gui_forms12GrayTextMask*;
     _ZGVZNK9gui_forms12GridItemArea*;
     _ZGVZNK9gui_forms12GridLineName*;
     _ZGVZNK9gui_forms12GuestOptions*;
@@ -2760,7 +2751,6 @@
     _ZGVZNK9gui_forms15InputTimeSource*;
     _ZGVZNK9gui_forms15ItemPositioning*;
     _ZGVZNK9gui_forms15ItemSystemIndex*;
-    _ZGVZNK9gui_forms15LayoutAuthority*;
     _ZGVZNK9gui_forms15LocaleRejection*;
     _ZGVZNK9gui_forms15LocatedStableId*;
     _ZGVZNK9gui_forms15MaterialKeyline*;
@@ -2781,7 +2771,6 @@
     _ZGVZNK9gui_forms15PointerLocation*;
     _ZGVZNK9gui_forms15PointerSettings*;
     _ZGVZNK9gui_forms15PositionedGlyph*;
-    _ZGVZNK9gui_forms15PreparedTextKey*;
     _ZGVZNK9gui_forms15PrimitiveTarget*;
     _ZGVZNK9gui_forms15ProgramIdentity*;
     _ZGVZNK9gui_forms15ProgressBubbles*;
@@ -3203,8 +3192,7 @@
     _ZGVZNK9gui_forms18PartRasterInterior*;
     _ZGVZNK9gui_forms18PieSliceActivation*;
     _ZGVZNK9gui_forms18PlotAnnotationItem*;
-    _ZGVZNK9gui_forms18PreparedFontSource*;
-    _ZGVZNK9gui_forms18PreparedTextLimits*;
+    _ZGVZNK9gui_forms18TextMaskFontSource*;
     _ZGVZNK9gui_forms18PrimitiveSlicePlan*;
     _ZGVZNK9gui_forms18ProgressStripeView*;
     _ZGVZNK9gui_forms18PropertyDescriptor*;
@@ -3332,7 +3320,6 @@
     _ZGVZNK9gui_forms19PartRasterSliceAxis*;
     _ZGVZNK9gui_forms19PlotHistogramSeries*;
     _ZGVZNK9gui_forms19PngValidationResult*;
-    _ZGVZNK9gui_forms19PreparedTextMetrics*;
     _ZGVZNK9gui_forms19PrimitiveDescriptor*;
     _ZGVZNK9gui_forms19PropertyGroupChange*;
     _ZGVZNK9gui_forms19PropertyMadeDefault*;
@@ -3574,9 +3561,7 @@
     _ZGVZNK9gui_forms22OffscreenRasterOptions*;
     _ZGVZNK9gui_forms22PageContextMenuRequest*;
     _ZGVZNK9gui_forms22PaintGroupMaskGradient*;
-    _ZGVZNK9gui_forms22PreparedParagraphProof*;
-    _ZGVZNK9gui_forms22PreparedSourceEndpoint*;
-    _ZGVZNK9gui_forms22PreparedTextWakeTarget*;
+    _ZGVZNK9gui_forms18TextMaskWakeTarget*;
     _ZGVZNK9gui_forms22PresentationExtensions*;
     _ZGVZNK9gui_forms22PropertyCollectionData*;
     _ZGVZNK9gui_forms22PropertyEditorRegistry*;
@@ -3620,7 +3605,6 @@
     _ZGVZNK9gui_forms23LiveSurfacePresentation*;
     _ZGVZNK9gui_forms23MaterialAssemblyContext*;
     _ZGVZNK9gui_forms23OffscreenCaptureOptions*;
-    _ZGVZNK9gui_forms23PreparedTextPaintResult*;
     _ZGVZNK9gui_forms23PresentationDeclaration*;
     _ZGVZNK9gui_forms23PreviewKeyDownEventArgs*;
     _ZGVZNK9gui_forms23PrimitiveParameterBlock*;
@@ -4584,7 +4568,6 @@
     _ZN9gui_forms12GestureEvent*;
     _ZN9gui_forms12GlossColours*;
     _ZN9gui_forms12GradientStop*;
-    _ZN9gui_forms12GrayTextMask*;
     _ZN9gui_forms12GridItemArea*;
     _ZN9gui_forms12GridLineName*;
     _ZN9gui_forms12GuestOptions*;
@@ -5178,7 +5161,6 @@
     _ZN9gui_forms15InputTimeSource*;
     _ZN9gui_forms15ItemPositioning*;
     _ZN9gui_forms15ItemSystemIndex*;
-    _ZN9gui_forms15LayoutAuthority*;
     _ZN9gui_forms15LocaleRejection*;
     _ZN9gui_forms15LocatedStableId*;
     _ZN9gui_forms15MaterialKeyline*;
@@ -5199,7 +5181,6 @@
     _ZN9gui_forms15PointerLocation*;
     _ZN9gui_forms15PointerSettings*;
     _ZN9gui_forms15PositionedGlyph*;
-    _ZN9gui_forms15PreparedTextKey*;
     _ZN9gui_forms15PrimitiveTarget*;
     _ZN9gui_forms15ProgramIdentity*;
     _ZN9gui_forms15ProgressBubbles*;
@@ -5909,8 +5890,7 @@
     _ZN9gui_forms18PartRasterInterior*;
     _ZN9gui_forms18PieSliceActivation*;
     _ZN9gui_forms18PlotAnnotationItem*;
-    _ZN9gui_forms18PreparedFontSource*;
-    _ZN9gui_forms18PreparedTextLimits*;
+    _ZN9gui_forms18TextMaskFontSource*;
     _ZN9gui_forms18PrimitiveSlicePlan*;
     _ZN9gui_forms18ProgressStripeView*;
     _ZN9gui_forms18PropertyDescriptor*;
@@ -6168,7 +6148,6 @@
     _ZN9gui_forms19PartRasterSliceAxis*;
     _ZN9gui_forms19PlotHistogramSeries*;
     _ZN9gui_forms19PngValidationResult*;
-    _ZN9gui_forms19PreparedTextMetrics*;
     _ZN9gui_forms19PrimitiveDescriptor*;
     _ZN9gui_forms19PropertyGroupChange*;
     _ZN9gui_forms19PropertyMadeDefault*;
@@ -6744,8 +6723,6 @@
     _ZN9gui_forms21rule_action_kind_nameE*;
     _ZN9gui_forms21same_generator_inputsB*;
     _ZN9gui_forms21same_generator_inputsE*;
-    _ZN9gui_forms21same_layout_authorityB*;
-    _ZN9gui_forms21same_layout_authorityE*;
     _ZN9gui_forms21semantic_node_scrollsB*;
     _ZN9gui_forms21semantic_node_scrollsE*;
     _ZN9gui_forms21seven_segment_patternB*;
@@ -6800,9 +6777,7 @@
     _ZN9gui_forms22OffscreenRasterOptions*;
     _ZN9gui_forms22PageContextMenuRequest*;
     _ZN9gui_forms22PaintGroupMaskGradient*;
-    _ZN9gui_forms22PreparedParagraphProof*;
-    _ZN9gui_forms22PreparedSourceEndpoint*;
-    _ZN9gui_forms22PreparedTextWakeTarget*;
+    _ZN9gui_forms18TextMaskWakeTarget*;
     _ZN9gui_forms22PresentationExtensions*;
     _ZN9gui_forms22PropertyCollectionData*;
     _ZN9gui_forms22PropertyEditorRegistry*;
@@ -6919,8 +6894,6 @@
     _ZN9gui_forms22resolve_backdrop_chainE*;
     _ZN9gui_forms22rule_trigger_kind_nameB*;
     _ZN9gui_forms22rule_trigger_kind_nameE*;
-    _ZN9gui_forms22same_prepared_text_keyB*;
-    _ZN9gui_forms22same_prepared_text_keyE*;
     _ZN9gui_forms22scene_detail_level_forB*;
     _ZN9gui_forms22scene_detail_level_forE*;
     _ZN9gui_forms22select_tray_icon_imageB*;
@@ -6980,7 +6953,6 @@
     _ZN9gui_forms23LiveSurfacePresentation*;
     _ZN9gui_forms23MaterialAssemblyContext*;
     _ZN9gui_forms23OffscreenCaptureOptions*;
-    _ZN9gui_forms23PreparedTextPaintResult*;
     _ZN9gui_forms23PresentationDeclaration*;
     _ZN9gui_forms23PreviewKeyDownEventArgs*;
     _ZN9gui_forms23PrimitiveParameterBlock*;
@@ -8742,7 +8714,6 @@
     _ZNK[RO]9gui_forms12GestureEvent*;
     _ZNK[RO]9gui_forms12GlossColours*;
     _ZNK[RO]9gui_forms12GradientStop*;
-    _ZNK[RO]9gui_forms12GrayTextMask*;
     _ZNK[RO]9gui_forms12GridItemArea*;
     _ZNK[RO]9gui_forms12GridLineName*;
     _ZNK[RO]9gui_forms12GuestOptions*;
@@ -9158,7 +9129,6 @@
     _ZNK[RO]9gui_forms15InputTimeSource*;
     _ZNK[RO]9gui_forms15ItemPositioning*;
     _ZNK[RO]9gui_forms15ItemSystemIndex*;
-    _ZNK[RO]9gui_forms15LayoutAuthority*;
     _ZNK[RO]9gui_forms15LocaleRejection*;
     _ZNK[RO]9gui_forms15LocatedStableId*;
     _ZNK[RO]9gui_forms15MaterialKeyline*;
@@ -9179,7 +9149,6 @@
     _ZNK[RO]9gui_forms15PointerLocation*;
     _ZNK[RO]9gui_forms15PointerSettings*;
     _ZNK[RO]9gui_forms15PositionedGlyph*;
-    _ZNK[RO]9gui_forms15PreparedTextKey*;
     _ZNK[RO]9gui_forms15PrimitiveTarget*;
     _ZNK[RO]9gui_forms15ProgramIdentity*;
     _ZNK[RO]9gui_forms15ProgressBubbles*;
@@ -9601,8 +9570,7 @@
     _ZNK[RO]9gui_forms18PartRasterInterior*;
     _ZNK[RO]9gui_forms18PieSliceActivation*;
     _ZNK[RO]9gui_forms18PlotAnnotationItem*;
-    _ZNK[RO]9gui_forms18PreparedFontSource*;
-    _ZNK[RO]9gui_forms18PreparedTextLimits*;
+    _ZNK[RO]9gui_forms18TextMaskFontSource*;
     _ZNK[RO]9gui_forms18PrimitiveSlicePlan*;
     _ZNK[RO]9gui_forms18ProgressStripeView*;
     _ZNK[RO]9gui_forms18PropertyDescriptor*;
@@ -9730,7 +9698,6 @@
     _ZNK[RO]9gui_forms19PartRasterSliceAxis*;
     _ZNK[RO]9gui_forms19PlotHistogramSeries*;
     _ZNK[RO]9gui_forms19PngValidationResult*;
-    _ZNK[RO]9gui_forms19PreparedTextMetrics*;
     _ZNK[RO]9gui_forms19PrimitiveDescriptor*;
     _ZNK[RO]9gui_forms19PropertyGroupChange*;
     _ZNK[RO]9gui_forms19PropertyMadeDefault*;
@@ -9972,9 +9939,7 @@
     _ZNK[RO]9gui_forms22OffscreenRasterOptions*;
     _ZNK[RO]9gui_forms22PageContextMenuRequest*;
     _ZNK[RO]9gui_forms22PaintGroupMaskGradient*;
-    _ZNK[RO]9gui_forms22PreparedParagraphProof*;
-    _ZNK[RO]9gui_forms22PreparedSourceEndpoint*;
-    _ZNK[RO]9gui_forms22PreparedTextWakeTarget*;
+    _ZNK[RO]9gui_forms18TextMaskWakeTarget*;
     _ZNK[RO]9gui_forms22PresentationExtensions*;
     _ZNK[RO]9gui_forms22PropertyCollectionData*;
     _ZNK[RO]9gui_forms22PropertyEditorRegistry*;
@@ -10018,7 +9983,6 @@
     _ZNK[RO]9gui_forms23LiveSurfacePresentation*;
     _ZNK[RO]9gui_forms23MaterialAssemblyContext*;
     _ZNK[RO]9gui_forms23OffscreenCaptureOptions*;
-    _ZNK[RO]9gui_forms23PreparedTextPaintResult*;
     _ZNK[RO]9gui_forms23PresentationDeclaration*;
     _ZNK[RO]9gui_forms23PreviewKeyDownEventArgs*;
     _ZNK[RO]9gui_forms23PrimitiveParameterBlock*;
@@ -10784,7 +10748,6 @@
     _ZN[KRO]9gui_forms12GestureEvent*;
     _ZN[KRO]9gui_forms12GlossColours*;
     _ZN[KRO]9gui_forms12GradientStop*;
-    _ZN[KRO]9gui_forms12GrayTextMask*;
     _ZN[KRO]9gui_forms12GridItemArea*;
     _ZN[KRO]9gui_forms12GridLineName*;
     _ZN[KRO]9gui_forms12GuestOptions*;
@@ -11200,7 +11163,6 @@
     _ZN[KRO]9gui_forms15InputTimeSource*;
     _ZN[KRO]9gui_forms15ItemPositioning*;
     _ZN[KRO]9gui_forms15ItemSystemIndex*;
-    _ZN[KRO]9gui_forms15LayoutAuthority*;
     _ZN[KRO]9gui_forms15LocaleRejection*;
     _ZN[KRO]9gui_forms15LocatedStableId*;
     _ZN[KRO]9gui_forms15MaterialKeyline*;
@@ -11221,7 +11183,6 @@
     _ZN[KRO]9gui_forms15PointerLocation*;
     _ZN[KRO]9gui_forms15PointerSettings*;
     _ZN[KRO]9gui_forms15PositionedGlyph*;
-    _ZN[KRO]9gui_forms15PreparedTextKey*;
     _ZN[KRO]9gui_forms15PrimitiveTarget*;
     _ZN[KRO]9gui_forms15ProgramIdentity*;
     _ZN[KRO]9gui_forms15ProgressBubbles*;
@@ -11643,8 +11604,7 @@
     _ZN[KRO]9gui_forms18PartRasterInterior*;
     _ZN[KRO]9gui_forms18PieSliceActivation*;
     _ZN[KRO]9gui_forms18PlotAnnotationItem*;
-    _ZN[KRO]9gui_forms18PreparedFontSource*;
-    _ZN[KRO]9gui_forms18PreparedTextLimits*;
+    _ZN[KRO]9gui_forms18TextMaskFontSource*;
     _ZN[KRO]9gui_forms18PrimitiveSlicePlan*;
     _ZN[KRO]9gui_forms18ProgressStripeView*;
     _ZN[KRO]9gui_forms18PropertyDescriptor*;
@@ -11772,7 +11732,6 @@
     _ZN[KRO]9gui_forms19PartRasterSliceAxis*;
     _ZN[KRO]9gui_forms19PlotHistogramSeries*;
     _ZN[KRO]9gui_forms19PngValidationResult*;
-    _ZN[KRO]9gui_forms19PreparedTextMetrics*;
     _ZN[KRO]9gui_forms19PrimitiveDescriptor*;
     _ZN[KRO]9gui_forms19PropertyGroupChange*;
     _ZN[KRO]9gui_forms19PropertyMadeDefault*;
@@ -12014,9 +11973,7 @@
     _ZN[KRO]9gui_forms22OffscreenRasterOptions*;
     _ZN[KRO]9gui_forms22PageContextMenuRequest*;
     _ZN[KRO]9gui_forms22PaintGroupMaskGradient*;
-    _ZN[KRO]9gui_forms22PreparedParagraphProof*;
-    _ZN[KRO]9gui_forms22PreparedSourceEndpoint*;
-    _ZN[KRO]9gui_forms22PreparedTextWakeTarget*;
+    _ZN[KRO]9gui_forms18TextMaskWakeTarget*;
     _ZN[KRO]9gui_forms22PresentationExtensions*;
     _ZN[KRO]9gui_forms22PropertyCollectionData*;
     _ZN[KRO]9gui_forms22PropertyEditorRegistry*;
@@ -12060,7 +12017,6 @@
     _ZN[KRO]9gui_forms23LiveSurfacePresentation*;
     _ZN[KRO]9gui_forms23MaterialAssemblyContext*;
     _ZN[KRO]9gui_forms23OffscreenCaptureOptions*;
-    _ZN[KRO]9gui_forms23PreparedTextPaintResult*;
     _ZN[KRO]9gui_forms23PresentationDeclaration*;
     _ZN[KRO]9gui_forms23PreviewKeyDownEventArgs*;
     _ZN[KRO]9gui_forms23PrimitiveParameterBlock*;
@@ -12826,7 +12782,6 @@
     _ZT[VIST]N9gui_forms12GestureEvent*E;
     _ZT[VIST]N9gui_forms12GlossColours*E;
     _ZT[VIST]N9gui_forms12GradientStop*E;
-    _ZT[VIST]N9gui_forms12GrayTextMask*E;
     _ZT[VIST]N9gui_forms12GridItemArea*E;
     _ZT[VIST]N9gui_forms12GridLineName*E;
     _ZT[VIST]N9gui_forms12GuestOptions*E;
@@ -13242,7 +13197,6 @@
     _ZT[VIST]N9gui_forms15InputTimeSource*E;
     _ZT[VIST]N9gui_forms15ItemPositioning*E;
     _ZT[VIST]N9gui_forms15ItemSystemIndex*E;
-    _ZT[VIST]N9gui_forms15LayoutAuthority*E;
     _ZT[VIST]N9gui_forms15LocaleRejection*E;
     _ZT[VIST]N9gui_forms15LocatedStableId*E;
     _ZT[VIST]N9gui_forms15MaterialKeyline*E;
@@ -13263,7 +13217,6 @@
     _ZT[VIST]N9gui_forms15PointerLocation*E;
     _ZT[VIST]N9gui_forms15PointerSettings*E;
     _ZT[VIST]N9gui_forms15PositionedGlyph*E;
-    _ZT[VIST]N9gui_forms15PreparedTextKey*E;
     _ZT[VIST]N9gui_forms15PrimitiveTarget*E;
     _ZT[VIST]N9gui_forms15ProgramIdentity*E;
     _ZT[VIST]N9gui_forms15ProgressBubbles*E;
@@ -13685,8 +13638,7 @@
     _ZT[VIST]N9gui_forms18PartRasterInterior*E;
     _ZT[VIST]N9gui_forms18PieSliceActivation*E;
     _ZT[VIST]N9gui_forms18PlotAnnotationItem*E;
-    _ZT[VIST]N9gui_forms18PreparedFontSource*E;
-    _ZT[VIST]N9gui_forms18PreparedTextLimits*E;
+    _ZT[VIST]N9gui_forms18TextMaskFontSource*E;
     _ZT[VIST]N9gui_forms18PrimitiveSlicePlan*E;
     _ZT[VIST]N9gui_forms18ProgressStripeView*E;
     _ZT[VIST]N9gui_forms18PropertyDescriptor*E;
@@ -13814,7 +13766,6 @@
     _ZT[VIST]N9gui_forms19PartRasterSliceAxis*E;
     _ZT[VIST]N9gui_forms19PlotHistogramSeries*E;
     _ZT[VIST]N9gui_forms19PngValidationResult*E;
-    _ZT[VIST]N9gui_forms19PreparedTextMetrics*E;
     _ZT[VIST]N9gui_forms19PrimitiveDescriptor*E;
     _ZT[VIST]N9gui_forms19PropertyGroupChange*E;
     _ZT[VIST]N9gui_forms19PropertyMadeDefault*E;
@@ -14056,9 +14007,7 @@
     _ZT[VIST]N9gui_forms22OffscreenRasterOptions*E;
     _ZT[VIST]N9gui_forms22PageContextMenuRequest*E;
     _ZT[VIST]N9gui_forms22PaintGroupMaskGradient*E;
-    _ZT[VIST]N9gui_forms22PreparedParagraphProof*E;
-    _ZT[VIST]N9gui_forms22PreparedSourceEndpoint*E;
-    _ZT[VIST]N9gui_forms22PreparedTextWakeTarget*E;
+    _ZT[VIST]N9gui_forms18TextMaskWakeTarget*E;
     _ZT[VIST]N9gui_forms22PresentationExtensions*E;
     _ZT[VIST]N9gui_forms22PropertyCollectionData*E;
     _ZT[VIST]N9gui_forms22PropertyEditorRegistry*E;
@@ -14102,7 +14051,6 @@
     _ZT[VIST]N9gui_forms23LiveSurfacePresentation*E;
     _ZT[VIST]N9gui_forms23MaterialAssemblyContext*E;
     _ZT[VIST]N9gui_forms23OffscreenCaptureOptions*E;
-    _ZT[VIST]N9gui_forms23PreparedTextPaintResult*E;
     _ZT[VIST]N9gui_forms23PresentationDeclaration*E;
     _ZT[VIST]N9gui_forms23PreviewKeyDownEventArgs*E;
     _ZT[VIST]N9gui_forms23PrimitiveParameterBlock*E;
@@ -14868,7 +14816,6 @@
     _ZT[hvc]*9gui_forms12GestureEvent*;
     _ZT[hvc]*9gui_forms12GlossColours*;
     _ZT[hvc]*9gui_forms12GradientStop*;
-    _ZT[hvc]*9gui_forms12GrayTextMask*;
     _ZT[hvc]*9gui_forms12GridItemArea*;
     _ZT[hvc]*9gui_forms12GridLineName*;
     _ZT[hvc]*9gui_forms12GuestOptions*;
@@ -15284,7 +15231,6 @@
     _ZT[hvc]*9gui_forms15InputTimeSource*;
     _ZT[hvc]*9gui_forms15ItemPositioning*;
     _ZT[hvc]*9gui_forms15ItemSystemIndex*;
-    _ZT[hvc]*9gui_forms15LayoutAuthority*;
     _ZT[hvc]*9gui_forms15LocaleRejection*;
     _ZT[hvc]*9gui_forms15LocatedStableId*;
     _ZT[hvc]*9gui_forms15MaterialKeyline*;
@@ -15305,7 +15251,6 @@
     _ZT[hvc]*9gui_forms15PointerLocation*;
     _ZT[hvc]*9gui_forms15PointerSettings*;
     _ZT[hvc]*9gui_forms15PositionedGlyph*;
-    _ZT[hvc]*9gui_forms15PreparedTextKey*;
     _ZT[hvc]*9gui_forms15PrimitiveTarget*;
     _ZT[hvc]*9gui_forms15ProgramIdentity*;
     _ZT[hvc]*9gui_forms15ProgressBubbles*;
@@ -15727,8 +15672,7 @@
     _ZT[hvc]*9gui_forms18PartRasterInterior*;
     _ZT[hvc]*9gui_forms18PieSliceActivation*;
     _ZT[hvc]*9gui_forms18PlotAnnotationItem*;
-    _ZT[hvc]*9gui_forms18PreparedFontSource*;
-    _ZT[hvc]*9gui_forms18PreparedTextLimits*;
+    _ZT[hvc]*9gui_forms18TextMaskFontSource*;
     _ZT[hvc]*9gui_forms18PrimitiveSlicePlan*;
     _ZT[hvc]*9gui_forms18ProgressStripeView*;
     _ZT[hvc]*9gui_forms18PropertyDescriptor*;
@@ -15856,7 +15800,6 @@
     _ZT[hvc]*9gui_forms19PartRasterSliceAxis*;
     _ZT[hvc]*9gui_forms19PlotHistogramSeries*;
     _ZT[hvc]*9gui_forms19PngValidationResult*;
-    _ZT[hvc]*9gui_forms19PreparedTextMetrics*;
     _ZT[hvc]*9gui_forms19PrimitiveDescriptor*;
     _ZT[hvc]*9gui_forms19PropertyGroupChange*;
     _ZT[hvc]*9gui_forms19PropertyMadeDefault*;
@@ -16098,9 +16041,7 @@
     _ZT[hvc]*9gui_forms22OffscreenRasterOptions*;
     _ZT[hvc]*9gui_forms22PageContextMenuRequest*;
     _ZT[hvc]*9gui_forms22PaintGroupMaskGradient*;
-    _ZT[hvc]*9gui_forms22PreparedParagraphProof*;
-    _ZT[hvc]*9gui_forms22PreparedSourceEndpoint*;
-    _ZT[hvc]*9gui_forms22PreparedTextWakeTarget*;
+    _ZT[hvc]*9gui_forms18TextMaskWakeTarget*;
     _ZT[hvc]*9gui_forms22PresentationExtensions*;
     _ZT[hvc]*9gui_forms22PropertyCollectionData*;
     _ZT[hvc]*9gui_forms22PropertyEditorRegistry*;
@@ -16144,7 +16085,6 @@
     _ZT[hvc]*9gui_forms23LiveSurfacePresentation*;
     _ZT[hvc]*9gui_forms23MaterialAssemblyContext*;
     _ZT[hvc]*9gui_forms23OffscreenCaptureOptions*;
-    _ZT[hvc]*9gui_forms23PreparedTextPaintResult*;
     _ZT[hvc]*9gui_forms23PresentationDeclaration*;
     _ZT[hvc]*9gui_forms23PreviewKeyDownEventArgs*;
     _ZT[hvc]*9gui_forms23PrimitiveParameterBlock*;
@@ -16910,7 +16850,6 @@
     _ZZN9gui_forms12GestureEvent*;
     _ZZN9gui_forms12GlossColours*;
     _ZZN9gui_forms12GradientStop*;
-    _ZZN9gui_forms12GrayTextMask*;
     _ZZN9gui_forms12GridItemArea*;
     _ZZN9gui_forms12GridLineName*;
     _ZZN9gui_forms12GuestOptions*;
@@ -17326,7 +17265,6 @@
     _ZZN9gui_forms15InputTimeSource*;
     _ZZN9gui_forms15ItemPositioning*;
     _ZZN9gui_forms15ItemSystemIndex*;
-    _ZZN9gui_forms15LayoutAuthority*;
     _ZZN9gui_forms15LocaleRejection*;
     _ZZN9gui_forms15LocatedStableId*;
     _ZZN9gui_forms15MaterialKeyline*;
@@ -17347,7 +17285,6 @@
     _ZZN9gui_forms15PointerLocation*;
     _ZZN9gui_forms15PointerSettings*;
     _ZZN9gui_forms15PositionedGlyph*;
-    _ZZN9gui_forms15PreparedTextKey*;
     _ZZN9gui_forms15PrimitiveTarget*;
     _ZZN9gui_forms15ProgramIdentity*;
     _ZZN9gui_forms15ProgressBubbles*;
@@ -17769,8 +17706,7 @@
     _ZZN9gui_forms18PartRasterInterior*;
     _ZZN9gui_forms18PieSliceActivation*;
     _ZZN9gui_forms18PlotAnnotationItem*;
-    _ZZN9gui_forms18PreparedFontSource*;
-    _ZZN9gui_forms18PreparedTextLimits*;
+    _ZZN9gui_forms18TextMaskFontSource*;
     _ZZN9gui_forms18PrimitiveSlicePlan*;
     _ZZN9gui_forms18ProgressStripeView*;
     _ZZN9gui_forms18PropertyDescriptor*;
@@ -17898,7 +17834,6 @@
     _ZZN9gui_forms19PartRasterSliceAxis*;
     _ZZN9gui_forms19PlotHistogramSeries*;
     _ZZN9gui_forms19PngValidationResult*;
-    _ZZN9gui_forms19PreparedTextMetrics*;
     _ZZN9gui_forms19PrimitiveDescriptor*;
     _ZZN9gui_forms19PropertyGroupChange*;
     _ZZN9gui_forms19PropertyMadeDefault*;
@@ -18140,9 +18075,7 @@
     _ZZN9gui_forms22OffscreenRasterOptions*;
     _ZZN9gui_forms22PageContextMenuRequest*;
     _ZZN9gui_forms22PaintGroupMaskGradient*;
-    _ZZN9gui_forms22PreparedParagraphProof*;
-    _ZZN9gui_forms22PreparedSourceEndpoint*;
-    _ZZN9gui_forms22PreparedTextWakeTarget*;
+    _ZZN9gui_forms18TextMaskWakeTarget*;
     _ZZN9gui_forms22PresentationExtensions*;
     _ZZN9gui_forms22PropertyCollectionData*;
     _ZZN9gui_forms22PropertyEditorRegistry*;
@@ -18186,7 +18119,6 @@
     _ZZN9gui_forms23LiveSurfacePresentation*;
     _ZZN9gui_forms23MaterialAssemblyContext*;
     _ZZN9gui_forms23OffscreenCaptureOptions*;
-    _ZZN9gui_forms23PreparedTextPaintResult*;
     _ZZN9gui_forms23PresentationDeclaration*;
     _ZZN9gui_forms23PreviewKeyDownEventArgs*;
     _ZZN9gui_forms23PrimitiveParameterBlock*;
@@ -18952,7 +18884,6 @@
     _ZZNK9gui_forms12GestureEvent*;
     _ZZNK9gui_forms12GlossColours*;
     _ZZNK9gui_forms12GradientStop*;
-    _ZZNK9gui_forms12GrayTextMask*;
     _ZZNK9gui_forms12GridItemArea*;
     _ZZNK9gui_forms12GridLineName*;
     _ZZNK9gui_forms12GuestOptions*;
@@ -19368,7 +19299,6 @@
     _ZZNK9gui_forms15InputTimeSource*;
     _ZZNK9gui_forms15ItemPositioning*;
     _ZZNK9gui_forms15ItemSystemIndex*;
-    _ZZNK9gui_forms15LayoutAuthority*;
     _ZZNK9gui_forms15LocaleRejection*;
     _ZZNK9gui_forms15LocatedStableId*;
     _ZZNK9gui_forms15MaterialKeyline*;
@@ -19389,7 +19319,6 @@
     _ZZNK9gui_forms15PointerLocation*;
     _ZZNK9gui_forms15PointerSettings*;
     _ZZNK9gui_forms15PositionedGlyph*;
-    _ZZNK9gui_forms15PreparedTextKey*;
     _ZZNK9gui_forms15PrimitiveTarget*;
     _ZZNK9gui_forms15ProgramIdentity*;
     _ZZNK9gui_forms15ProgressBubbles*;
@@ -19811,8 +19740,7 @@
     _ZZNK9gui_forms18PartRasterInterior*;
     _ZZNK9gui_forms18PieSliceActivation*;
     _ZZNK9gui_forms18PlotAnnotationItem*;
-    _ZZNK9gui_forms18PreparedFontSource*;
-    _ZZNK9gui_forms18PreparedTextLimits*;
+    _ZZNK9gui_forms18TextMaskFontSource*;
     _ZZNK9gui_forms18PrimitiveSlicePlan*;
     _ZZNK9gui_forms18ProgressStripeView*;
     _ZZNK9gui_forms18PropertyDescriptor*;
@@ -19940,7 +19868,6 @@
     _ZZNK9gui_forms19PartRasterSliceAxis*;
     _ZZNK9gui_forms19PlotHistogramSeries*;
     _ZZNK9gui_forms19PngValidationResult*;
-    _ZZNK9gui_forms19PreparedTextMetrics*;
     _ZZNK9gui_forms19PrimitiveDescriptor*;
     _ZZNK9gui_forms19PropertyGroupChange*;
     _ZZNK9gui_forms19PropertyMadeDefault*;
@@ -20182,9 +20109,7 @@
     _ZZNK9gui_forms22OffscreenRasterOptions*;
     _ZZNK9gui_forms22PageContextMenuRequest*;
     _ZZNK9gui_forms22PaintGroupMaskGradient*;
-    _ZZNK9gui_forms22PreparedParagraphProof*;
-    _ZZNK9gui_forms22PreparedSourceEndpoint*;
-    _ZZNK9gui_forms22PreparedTextWakeTarget*;
+    _ZZNK9gui_forms18TextMaskWakeTarget*;
     _ZZNK9gui_forms22PresentationExtensions*;
     _ZZNK9gui_forms22PropertyCollectionData*;
     _ZZNK9gui_forms22PropertyEditorRegistry*;
@@ -20228,7 +20153,6 @@
     _ZZNK9gui_forms23LiveSurfacePresentation*;
     _ZZNK9gui_forms23MaterialAssemblyContext*;
     _ZZNK9gui_forms23OffscreenCaptureOptions*;
-    _ZZNK9gui_forms23PreparedTextPaintResult*;
     _ZZNK9gui_forms23PresentationDeclaration*;
     _ZZNK9gui_forms23PreviewKeyDownEventArgs*;
     _ZZNK9gui_forms23PrimitiveParameterBlock*;

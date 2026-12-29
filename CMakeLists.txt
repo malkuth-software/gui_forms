@@ -910,7 +910,7 @@ add_library(gui_forms_core STATIC
     src/core/help/help_page/help_page.cpp
     src/core/text/markdown/rtf_conversion.cpp
     src/core/text/text_store/text_store.cpp
-    src/core/text/prepared/prepared_storage.cpp
+    src/core/text/text_mask/mask_font_bank.cpp
     src/core/text/composite/text_composite.cpp
     src/core/text/composite/clip_mask.cpp
     src/core/text/localizable/localizable.cpp
@@ -2090,8 +2090,6 @@ install(TARGETS gui_forms_threading gui_forms_memory gui_forms_core gui_forms_co
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY include/gui_forms
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-        PATTERN "prepared_text.hpp" EXCLUDE
-        PATTERN "prepared_text" EXCLUDE
         PATTERN "text_mask.hpp" EXCLUDE
         PATTERN "text_mask" EXCLUDE
         PATTERN "loop_transport" EXCLUDE)

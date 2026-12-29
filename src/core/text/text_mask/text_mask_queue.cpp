@@ -32,7 +32,7 @@ void MaskSlot::retire() noexcept {
     state = TextMaskSlot::empty;
 }
 std::shared_ptr<const MaskFontOwner> TextMaskSessionState::find_bank(const TextMaskFontBank& fonts) const {
-    const std::shared_ptr<const PreparedFontBank>& candidate = TextMaskAccess::fonts(fonts);
+    const std::shared_ptr<const MaskFontBank>& candidate = TextMaskAccess::fonts(fonts);
     if (!candidate) {
         return {};
     }
@@ -149,7 +149,7 @@ void TextMaskSessionState::run() noexcept {
     for (;;) {
         std::size_t selected = slots.size();
         std::shared_ptr<const MaskKey> key{};
-        PreparedTextWakeTarget* notification = nullptr;
+        TextMaskWakeTarget* notification = nullptr;
         bool wake_only = false;
         {
             stxlib::ScopedLock lock(mutex);
@@ -184,7 +184,7 @@ void TextMaskSessionState::run() noexcept {
         }
         if (wake_only) {
             if (notification != nullptr) {
-                (*notification).post_prepared_text_wake();
+                (*notification).post_text_mask_wake();
             }
             continue;
         }
@@ -226,7 +226,7 @@ void TextMaskSessionState::run() noexcept {
         // close may revoke the slot after publication; the payload-free posted
         // wake can then observe closing. join waits until this borrow is idle.
         if (notification != nullptr) {
-            (*notification).post_prepared_text_wake();
+            (*notification).post_text_mask_wake();
         }
     }
 }

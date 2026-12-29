@@ -7320,46 +7320,16 @@
         "generation": "The bank's generation: 1 for every bank made, 0 when empty."
       }
     },
-    "GrayTextMask": {
-      "declaration_header": "include/gui_forms/prepared_text/layout/prepared_text_layout.hpp",
-      "summary": "A rasterized prepared text: an 8-bit grayscale coverage mask in device pixels, rows tightly packed from the top-left, with its bearing from the prepared baseline origin and the text's metrics. Move-only; a default mask is empty. Masks are limited to 4096 pixels on a side and 4 MiB.",
+    "TextMaskFontSource": {
+      "declaration_header": "include/gui_forms/text_mask/font_bank/text_mask_font_bank.hpp",
+      "summary": "One face for `TextMaskService::create_font_bank`: its encoded bytes (borrowed for the call and copied into the bank), its weight, slant and face index, and either a role, a registered family or neither (a fallback face). A face is never both a role's and a family's."
+    },
+    "TextMaskWakeTarget": {
+      "declaration_header": "include/gui_forms/text_mask/service/text_mask_service.hpp",
+      "summary": "What a text-mask session wakes the UI through (`TextMaskService::open_session`): `post_text_mask_wake` is called on the session's worker and must only enqueue a wake, never run consumer or UI work or call back into the session. It carries no payload; the UI then looks at what is ready and takes it. The target must outlive the session's `join_and_release`.",
       "methods": {
-        "empty": "Whether the mask holds no raster.",
-        "width": "The mask's width in device pixels; 0 when empty.",
-        "height": "The mask's height in device pixels; 0 when empty.",
-        "top": "The device-pixel offset of the mask's top edge from the prepared baseline origin; 0 when empty.",
-        "metrics": "The metrics of the text the mask was rasterized from; default metrics when empty."
+        "post_text_mask_wake": "Called on the session's worker when a result is ready: it must only enqueue a coalesced wake for the UI thread, which then takes what is ready. It must not run UI work or call back into the session, and must not throw."
       }
-    },
-    "PreparedTextWakeTarget": {
-      "declaration_header": "include/gui_forms/prepared_text/service/prepared_text_service.hpp",
-      "methods": {
-        "post_prepared_text_wake": "Called on the worker when a result is ready: it must only enqueue a coalesced wake for the UI thread, which then calls `inspect_ready` and `adopt_ready`. It must not run UI work or call back into the session, and must not throw."
-      }
-    },
-    "LayoutAuthority": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "The right to adopt and paint one prepared layout: the process-wide, never-reused `session` identity and the session's `epoch`. A session's `desire` issues a new authority and revokes the previous one, even for an equal key; a painter refuses a layout whose authority is no longer current. Compare with `same_layout_authority`."
-    },
-    "PreparedSourceEndpoint": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "One paired boundary of a prepared text: a `source` byte offset and the `display` byte offset it maps to. A `create_input` call's endpoints start and end at its key's source and display bounds."
-    },
-    "PreparedTextKey": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "What a prepared text is prepared from and for: the document page request and the source and display byte ranges it covers, the layout serial, the providing service's instance and generation, the font set and its generation, the context generation, the `FontSpec`, the device `scale`, the wrap width, the tab width in columns (4) and the raster profile (`light_gray_v2`, the one profile GUI.Forms accepts). Compare with `same_prepared_text_key`."
-    },
-    "PreparedTextLimits": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "The fixed budgets of prepared text: 16,384 display bytes per text; 16,385 metadata records and 1 MiB of metadata per input; 8 MiB of payload in up to 3 generations; a 16 MiB shaping workspace; font banks of at most 8 faces, 4 MiB per face and 8 MiB per bank, 2 banks at a time; masks of at most 4096 pixels on a side and 4 MiB, 2 owners at a time; and 1 MiB each for a face's glyph store and a rasterization's fitted outlines per face."
-    },
-    "PreparedTextMetrics": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "A prepared text's measurements: its advance, height, ascent and descent in device-independent pixels, the device scale it was prepared at, and its device font size in 26.6 fixed point (64ths of a pixel)."
-    },
-    "PreparedTextPaintResult": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "What `Painter::draw_prepared_text` did: whether the layout was refused, recorded (a recording painter keeps the layout's storage in its command) or staged (a compatible backend staged its pixels, presented at the host's next frame commit), and the status: `stale` for a revoked authority, `invalid_input` for an empty layout or a non-finite baseline, `incompatible_backend` where the painter cannot draw prepared text."
     },
     "MaterialColourFilter": {
       "declaration_header": "include/gui_forms/surface_material/colour_matrix/colour_matrix.hpp",

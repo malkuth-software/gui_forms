@@ -24,8 +24,8 @@
 //   its own name, a test's bytes, the paint probe's sources): the first
 //   executor to draw it opens a typeface that the executors drawing it share
 //   and that goes with the last of them (program_typeface).
-// - A prepared font bank's face: the bank owns its bytes and a typeface for
-//   each (prepared_storage.hpp); no other object can hold those bytes.
+// - A text-mask font bank's face: the bank owns its bytes and a typeface for
+//   each (text_mask/mask_font_bank.hpp); no other object can hold those bytes.
 //
 // What an executor gets is a borrow (TypefaceBorrow): the typeface and a
 // keeper, the shared owner that holds it and its bytes, so a Face opened over
@@ -84,7 +84,7 @@ class ProgramTypeface final : public LibraryAllocated {
 public:
     // `owner` keeps the bytes `typeface` was opened from alive; it is empty
     // when the object that owns this typeface owns the bytes too (a sealed
-    // face, an application family's block, a prepared font bank).
+    // face, an application family's block, a text-mask font bank).
     ProgramTypeface(std::shared_ptr<const void> owner, stxlib::Shared<stxlib::glyphs::Typeface> typeface) noexcept;
     ~ProgramTypeface();
     ProgramTypeface(const ProgramTypeface&) = delete;
@@ -121,15 +121,15 @@ private:
 
 // A typeface as an executor borrows it: `typeface` stays valid, with the
 // bytes it reads, while `keeper` is held. `keeper` is empty only for a
-// prepared font bank's typeface, which the bank keeps and which outlives
-// every face over it (prepared_storage.hpp). Null `typeface`: none.
+// text-mask font bank's typeface, which the bank keeps and which outlives
+// every face over it (text_mask/mask_font_bank.hpp). Null `typeface`: none.
 struct TypefaceBorrow final {
     std::shared_ptr<const void> keeper{};
     const ProgramTypeface* typeface{};
 };
 
 // Opens face `face_index` of the font in `bytes` as a typeface the caller
-// owns beside the bytes (a registry or a prepared font bank). Null when
+// owns beside the bytes (a registry or a text-mask font bank). Null when
 // STXlib refuses the face (not a font it reads, a needed table missing or
 // cut short) or its storage runs out; std::bad_alloc when ours does.
 [[nodiscard]] std::unique_ptr<ProgramTypeface> open_program_typeface(std::span<const std::byte> bytes,
