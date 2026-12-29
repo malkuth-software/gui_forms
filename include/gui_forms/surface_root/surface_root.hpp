@@ -3548,6 +3548,9 @@ private:
     // backplane plane since it was made (backplane_dirty_), and holds it at
     // the current generation; false, holding nothing new, when it cannot.
     bool remake_backplane_bands(const BackplaneRegion& region);
+    // Lets the backplane replay's framebuffer go at the end of a bake: the
+    // held image keeps what it drew (window_backplane.cpp).
+    void release_backplane_scratch() noexcept;
     // The backplane material's facts as one value: its theme, the context
     // it is drawn in, and, for a material drawing images, the image
     // registry's revision. O(1) but for the material's fills; no tree walk.
@@ -5002,8 +5005,8 @@ private:
     TextMetricsProvider* text_metrics_provider_{};
     Painter* framebuffer_painter_{};
     // The backplane replay's framebuffer (C6), made from the framebuffer
-    // painter and reused while the region's extent and scale stay the
-    // same; released when the painter changes.
+    // painter for one bake (its bands reuse it) and released at the bake's
+    // end (release_backplane_scratch) and when the painter changes.
     std::unique_ptr<PaintFramebuffer> backplane_framebuffer_{};
     double backplane_framebuffer_scale_{};
     // The band composed at present time (set_band_presented): asked for by

@@ -555,9 +555,12 @@ public:
     // damaged whole, and a draw is owed at refusal_retry_ (next_deadline),
     // so the run draws again on the next change or at that wake, whichever
     // comes first. The wait doubles while frames keep being refused (from
-    // refusal_first_wait to refusal_longest_wait) and the first refusal of
-    // a run of them is said once on the standard error. A frame that is
-    // composed ends the run of refusals (note_frame_drawn).
+    // refusal_first_wait to refusal_longest_wait). A refusal is said on the
+    // standard error once per distinct refused size (refused_sizes_): with
+    // the fixed region (stxlib/fixed_region.hpp) the line carries the
+    // refused request's size and the block's in use at that moment; without
+    // it, a run of refusals is said once. A frame that is composed ends the
+    // run of refusals (note_frame_drawn).
     void drop_refused_frames(const char* what) noexcept;
     void note_frame_drawn() noexcept;
     // Frames dropped for refused memory since the run began (a test and a
@@ -716,6 +719,11 @@ private:
     std::uint64_t refused_frames_{};
     std::optional<std::chrono::steady_clock::time_point> refusal_retry_{};
     std::chrono::milliseconds refusal_wait_{};
+    // The refused sizes already said (drop_refused_frames), with no
+    // allocation: once full, further new sizes are counted, not said.
+    std::array<std::size_t, 16> refused_sizes_{};
+    std::size_t refused_sizes_said_{};
+    std::uint64_t refused_sizes_unsaid_{};
     // The scene and tabs last composed, and this turn's.
     std::vector<SurfaceDeskQuad> quads_;
     std::vector<SurfaceDeskQuad> composed_quads_;

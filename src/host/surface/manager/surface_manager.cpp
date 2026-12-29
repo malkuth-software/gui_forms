@@ -34,6 +34,7 @@
 #include <stdexcept>
 #include <string>
 #include <stxlib/casts.hpp>
+#include <stxlib/fixed_region.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -2076,15 +2077,43 @@ void Runtime::drop_refused_frames(const char* const what) noexcept {
     const bool first = !refusal_retry_.has_value();
     if (first) {
         refusal_wait_ = refusal_first_wait;
-        try {
-            std::cerr << "GUI.Forms surface window manager: a frame was dropped, its memory refused (" << what
-                      << "); the windows draw again at the next change\n";
-        } catch (...) {
-        }
     } else if (refusal_wait_ < refusal_longest_wait) {
         refusal_wait_ = refusal_wait_ * 2;
     }
     refusal_retry_ = std::chrono::steady_clock::now() + refusal_wait_;
+    // Said once per distinct refused size (with the fixed region), or once
+    // per run of refusals (without it, where the size is not known).
+    std::size_t refused = 0U;
+    bool say = first;
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+    const stxlib::FixedRegionUsage usage = stxlib::fixed_region_usage();
+    refused = usage.refused_last;
+    say = std::find(refused_sizes_.begin(), refused_sizes_.begin() + static_cast<std::ptrdiff_t>(refused_sizes_said_),
+                    refused) == refused_sizes_.begin() + static_cast<std::ptrdiff_t>(refused_sizes_said_);
+    if (say && refused_sizes_said_ == refused_sizes_.size()) {
+        ++refused_sizes_unsaid_;
+        say = false;
+    } else if (say) {
+        refused_sizes_[refused_sizes_said_] = refused;
+        ++refused_sizes_said_;
+    }
+#endif
+    if (!say) {
+        return;
+    }
+    try {
+        constexpr double mebibyte = 1024.0 * 1024.0;
+        std::cerr << "GUI.Forms surface window manager: a frame was dropped, its memory refused (" << what << ")";
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+        std::cerr << ": a request of " << static_cast<double>(refused) / mebibyte << " MiB, with "
+                  << static_cast<double>(usage.in_use) / mebibyte << " MiB of the block's "
+                  << static_cast<double>(usage.budget) / mebibyte << " MiB in use (peak "
+                  << static_cast<double>(usage.in_use_peak) / mebibyte << " MiB)";
+#endif
+        std::cerr << "; the windows draw again at the next change\n";
+    } catch (...) {
+    }
+    static_cast<void>(refused);
 }
 
 void Runtime::note_frame_drawn() noexcept {
