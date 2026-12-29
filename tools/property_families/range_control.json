@@ -189,7 +189,6 @@
         "registry": false
       },
       "hooks": "generated",
-      "effects": "Dirty::measure | Dirty::paint | Dirty::hit_test | Dirty::semantics",
       "sample": "Orientation::vertical"
     }
   ],
