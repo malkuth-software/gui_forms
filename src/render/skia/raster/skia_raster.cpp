@@ -5551,6 +5551,16 @@ std::uint64_t SkiaRaster::retained_memo_misses() const noexcept {
     return (*impl_).retained_misses;
 }
 
+std::uint64_t SkiaRaster::clip_masks_built() const noexcept {
+    const frame::FrameGenerator* const generator = (*impl_).frame_generator.get();
+    return generator == nullptr ? 0U : (*generator).clip_masks_built();
+}
+
+std::uint64_t SkiaRaster::clip_masks_reused() const noexcept {
+    const frame::FrameGenerator* const generator = (*impl_).frame_generator.get();
+    return generator == nullptr ? 0U : (*generator).clip_masks_reused();
+}
+
 SkiaRaster::Impl::PartImagePlan SkiaRaster::Impl::part_image_plan(const SkMatrix& matrix, const PartRaster& raster,
                                                                    const Rect destination) noexcept {
     PartImagePlan plan{};

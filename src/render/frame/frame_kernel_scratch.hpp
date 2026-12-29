@@ -52,6 +52,10 @@ struct FrameKernelScratch final {
     std::uint32_t clip_width{};
     std::uint32_t clip_height{};
     bool clip_empty{};
+    // Read-only counts of the kept clip mask, for tests and diagnostics:
+    // masks built, and items drawn through the one kept (skia_clip_mask).
+    std::uint64_t clip_masks_built{};
+    std::uint64_t clip_masks_reused{};
 };
 
 } // namespace gui_forms::render::frame

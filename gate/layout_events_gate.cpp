@@ -1132,7 +1132,9 @@ void test_kept_text_is_matched_by_its_text() {
     require(changed == fresh, "a label's text changed to one of the same length drew the kept text");
 }
 
-// A control that fills itself through a rounded clip of `radius`.
+// A control that fills itself through a rounded clip of `radius`: twice,
+// the whole of it and an inner band, so the second fill is drawn through
+// the mask the first one built.
 class ClipProbe final : public Control {
 public:
     explicit ClipProbe(StableId id) : Control(std::move(id)) {}
@@ -1141,6 +1143,7 @@ public:
         painter.save();
         painter.clip_rounded_rect(own, radius);
         painter.fill_rect(own, Color::rgba(30U, 90U, 200U, 255U));
+        painter.fill_rect(Rect{0.0, 10.0, 80.0, 20.0}, Color::rgba(200U, 60U, 40U, 255U));
         painter.restore();
     }
     void set_radius(const double value) {
@@ -1150,7 +1153,14 @@ public:
     double radius{2.0};
 };
 
-std::vector<std::byte> clip_pixels(OffscreenRaster& raster, const double first, const std::optional<double> then) {
+// A probe's last capture, and what the raster's kept clip mask did while
+// it was drawn.
+struct ClipCapture final {
+    std::vector<std::byte> pixels{};
+    KeptClipMaskCounts during{};
+};
+
+ClipCapture clip_pixels(OffscreenRaster& raster, const double first, const std::optional<double> then) {
     const std::shared_ptr<Panel> root = make_control<Panel>(StableId("gate.clip.root"));
     const std::shared_ptr<ClipProbe> probe = make_control<ClipProbe>(StableId("gate.clip.probe"));
     (*probe).set_requested_bounds(Rect{0.0, 0.0, 80.0, 40.0});
@@ -1160,26 +1170,38 @@ std::vector<std::byte> clip_pixels(OffscreenRaster& raster, const double first, 
     OffscreenAttachment attached(raster, window);
     OffscreenCaptureOptions options{};
     options.scale = 2.0;
+    KeptClipMaskCounts before = raster.kept_clip_masks();
     std::optional<WindowCapture> picture = attached.capture_control(probe, options);
     require(picture.has_value(), "the clip probe could not be captured");
     if (then.has_value()) {
         (*probe).set_radius(*then);
         settle(window);
+        before = raster.kept_clip_masks();
         picture = attached.capture_control(probe, options);
         require(picture.has_value(), "the re-clipped probe could not be captured");
     }
-    return (*picture).bgra;
+    const KeptClipMaskCounts after = raster.kept_clip_masks();
+    ClipCapture captured{};
+    captured.pixels = (*picture).bgra;
+    captured.during.built = after.built - before.built;
+    captured.during.reused = after.reused - before.reused;
+    return captured;
 }
 
 void test_a_kept_clip_mask_is_matched_by_its_outline() {
     OffscreenRasterCreateResult made = OffscreenRaster::create();
     std::unique_ptr<OffscreenRaster> raster = made.take_raster();
     require(raster != nullptr, "no offscreen raster for the clip mask test");
-    const std::vector<std::byte> square = clip_pixels(*raster, 2.0, std::nullopt);
-    const std::vector<std::byte> round = clip_pixels(*raster, 18.0, std::nullopt);
-    require(square != round, "two clip radii draw alike: a shared mask would not be seen");
-    const std::vector<std::byte> changed = clip_pixels(*raster, 2.0, std::optional<double>(18.0));
-    require(changed == round, "a clip re-recorded with another outline drew through the kept mask");
+    const ClipCapture square = clip_pixels(*raster, 2.0, std::nullopt);
+    const ClipCapture round = clip_pixels(*raster, 18.0, std::nullopt);
+    require(square.pixels != round.pixels, "two clip radii draw alike: a shared mask would not be seen");
+    const ClipCapture changed = clip_pixels(*raster, 2.0, std::optional<double>(18.0));
+    // The redraw went through the kept mask: it built one for the clip and
+    // drew the second fill through it. Without both, the comparison below
+    // would pass whatever the kept mask is matched by.
+    require(changed.during.built != 0U, "the redraw built no clip mask: the kept-mask path did not run");
+    require(changed.during.reused != 0U, "the redraw drew nothing through a kept clip mask");
+    require(changed.pixels == round.pixels, "a clip re-recorded with another outline drew through the kept mask");
 }
 
 int main() {

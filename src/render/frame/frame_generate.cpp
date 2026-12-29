@@ -484,6 +484,22 @@ bool FrameGenerator::draw_now(FrameKernelInput& input, const FrameTarget& target
     return true;
 }
 
+std::uint64_t FrameGenerator::clip_masks_built() const noexcept {
+    std::uint64_t total = 0U;
+    for (const std::unique_ptr<FrameWorker>& entry : workers_) {
+        total += (*entry).scratch.clip_masks_built;
+    }
+    return total;
+}
+
+std::uint64_t FrameGenerator::clip_masks_reused() const noexcept {
+    std::uint64_t total = 0U;
+    for (const std::unique_ptr<FrameWorker>& entry : workers_) {
+        total += (*entry).scratch.clip_masks_reused;
+    }
+    return total;
+}
+
 FrameWorker& FrameGenerator::worker(const std::size_t slot) {
     while (workers_.size() <= slot) {
         workers_.push_back(std::make_unique<FrameWorker>());

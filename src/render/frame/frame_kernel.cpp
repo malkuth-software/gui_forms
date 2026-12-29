@@ -2591,6 +2591,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
                       kept.a == map.a && kept.b == map.b && kept.c == map.c && kept.d == map.d && kept.e == map.e &&
                       kept.f == map.f && area == scratch.clip_area && scratch.clip_outline == device;
     if (same) {
+        ++scratch.clip_masks_reused;
         return scratch.clip_empty ? Generated::nothing : Generated::blend;
     }
     scratch.clip_identity = nullptr;
@@ -2607,6 +2608,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     if (made == Generated::refused) {
         return made;
     }
+    ++scratch.clip_masks_built;
     scratch.clip_identity = input.clip_identity;
     scratch.clip_outline = device;
     scratch.clip_map = map;
