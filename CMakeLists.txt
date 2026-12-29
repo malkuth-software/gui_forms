@@ -2011,6 +2011,10 @@ endif()
 # SDK consumers.
 include(cmake/GUIFormsForms.cmake)
 install(FILES cmake/GUIFormsForms.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+# The component check (tools/sdk_components.py): a consumer's CI runs the
+# SDK's own copy to see that the SDK installs every component its
+# find_package(GUIForms ... COMPONENTS ...) calls request.
+install(FILES tools/sdk_components.py DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/tools)
 # The host-tool mechanism, for consumers (GUIFormsConfig.cmake includes it):
 # a cross-compiled SDK's form compiler and theme check are target programs.
 install(FILES cmake/HostTools.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms RENAME GUIFormsHostTools.cmake)

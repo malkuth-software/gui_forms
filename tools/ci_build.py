@@ -36,8 +36,8 @@ from ci_compile_shard import parse_shard
 from ci_build_steps import (BUILT_EVERYTHING, BUILT_NOTHING, BUILT_SELECTED, DEBUG_INFO_FLAGS,  # noqa: F401
                             DEBUG_INFO_VARIABLE, SANITIZER_FLAGS, SANITIZER_LINK_FLAGS, build_record_path,
                             configure_tree, debug_info_mode, run, sanitizer_options, write_build_record)
-from toolkit_configure import (HOST_OPTION_NAMES, host_label, host_name, host_options, macos_target,  # noqa: F401
-                               prepare_host, stx_options,
+from toolkit_configure import (FEATURE_OPTIONS, HOST_OPTION_NAMES, host_label, host_name,  # noqa: F401
+                               host_options, macos_target, prepare_host, stx_options,
                                toolchain_options, toolkit_options)
 
 ROOT: Path = Path(__file__).resolve().parents[2]
@@ -552,12 +552,17 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         # 2026-11-11); the plain tree compiles the plain views.
         options.append('-DGUI_FORMS_CHECKED_BORROWS=ON')
         os.environ.update(sanitizer_environment)
-    # The text masks, as build_sdk.py --features all builds them: the
-    # tests' SDK-consumer link test (gui_forms_sdk_consumer_link) then links
-    # GUIForms::TextMasks from the installed Application archive, which the
-    # one-module SDK once shipped without the masks (b68c80ecc, 2d4bb797b)
-    # while a tree without them passed.
-    options.append('-DGUI_FORMS_BUILD_TEXT_MASKS=ON')
+    # Every optional component, as build_sdk.py --features all builds them
+    # (toolkit_configure.FEATURE_OPTIONS: the text masks and the audio loop
+    # transport), on every platform: this tree's install is the build-<sha>
+    # SDK every application links, so it carries each component a consumer
+    # may request (tools/sdk_components.py checks it before it is
+    # published). The tests' SDK-consumer link test
+    # (gui_forms_sdk_consumer_link) links GUIForms::TextMasks from the
+    # installed Application archive, which the one-module SDK once shipped
+    # without the masks (b68c80ecc, 2d4bb797b) while a tree without them
+    # passed.
+    options.extend(FEATURE_OPTIONS)
     # The C++20 module (cmake/Module.cmake), on macOS and Linux: the tests'
     # module consumer (gui_forms_tests tests/module_consumer, the test
     # gui_forms_module_consumer) then builds `import gui_forms;` against the

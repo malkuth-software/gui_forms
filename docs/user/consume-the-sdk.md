@@ -94,6 +94,14 @@ Each component `X` is the imported target `GUIForms::X`. A component the
 prefix lacks fails `find_package` at configure time, naming the build that
 provides it; [Build and install GUI.Forms from source](install.md) gives the
 build options, and `tools/build_sdk.py --features all` installs them all.
+The SDK each build publishes (the `build-<sha>` release assets) is that
+build on every platform, so it carries every component below that its
+platform builds. `share/GUIForms/tools/sdk_components.py` checks an
+installed SDK against a project's `find_package(GUIForms ...)` calls:
+
+```sh
+python3 <sdk>/share/GUIForms/tools/sdk_components.py check --sdk <sdk> <project>
+```
 
 | Component | Kind | Use it for | Installed when |
 |---|---|---|---|
