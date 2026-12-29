@@ -114,10 +114,6 @@ struct MacDrawPlan final {
     // owns them; they stay valid until drawRect: returns.
     const NSRect* drawn_rects{nullptr};
     NSInteger drawn_count{0};
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    // The receipt of the front the raster presented before this draw.
-    PaintReceipt previous_receipt{};
-#endif
 };
 
 // What paintFrame:started: left for presentation.
@@ -126,10 +122,6 @@ struct MacPaintedFrame final {
     // was painted, the frame was not begun or the candidate was aborted.
     stxlib::Optional<PaintReceipt> receipt{};
     bool live_draws_succeeded{true};
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    // The prepared candidate became the front.
-    bool committed{false};
-#endif
 };
 
 // What presentFrame:... copied (stage DP).
@@ -329,7 +321,6 @@ void release_band_strip(void* info, const void*, std::size_t) {
     _lastCGDestinationArea = 0.0;
     _lastCGClipBoundsArea = 0.0;
     _lastCGSourceBytes = 0U;
-#if !defined(GUI_FORMS_PREPARED_TEXT)
     // At an unchanged scale the raster keeps its pixels where the old and
     // new extents overlap, and the window damaged what the resize exposed
     // (Window::resize); otherwise it starts clear and is painted whole.
@@ -337,7 +328,6 @@ void release_band_strip(void* info, const void*, std::size_t) {
         _rasterHasContent = NO;
         _pendingDamage.add(GFRect{0.0, 0.0, extent.logical_size.width, extent.logical_size.height});
     }
-#endif
     extent.native_damage = GFRect{dirtyRect.origin.x, dirtyRect.origin.y,
                                   dirtyRect.size.width, dirtyRect.size.height};
     return extent;
@@ -356,15 +346,10 @@ void release_band_strip(void* info, const void*, std::size_t) {
     const gui_forms::PaintLeaseSnapshot drawLease = (*_model).paint_lease_snapshot();
     gui_forms::detail::FrontReuse reuse{};
     reuse.raster_has_content = _rasterHasContent == YES;
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    reuse.front_matches_extent = _raster.prepared_front_matches(logicalSize, scale);
-    plan.previous_receipt = _raster.prepared_front_receipt();
-#else
     // The ordinary raster was resized to the view above (keeping the pixels
     // it carried, if any).
     static_cast<void>(logicalSize);
     reuse.front_matches_extent = true;
-#endif
     reuse.front_surface_epoch = _frontSurfaceEpoch;
     reuse.surface_epoch = drawLease.surface_epoch;
     reuse.lease_clean = drawLease.state == gui_forms::PaintLeaseState::clean;
@@ -599,14 +584,10 @@ void release_band_strip(void* info, const void*, std::size_t) {
     bool liveOnly = plan.live_only;
     const bool narrowedAny = plan.narrowed_any;
     MacPaintedFrame painted{};
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    const bool imagesReady = _raster.synchronize_images((*_model).image_resources());
-#else
     static_cast<void>(scale);
     static_cast<void>(logicalSize);
     static_cast<void>(reusableRaster);
     static_cast<void>(_raster.synchronize_images((*_model).image_resources()));
-#endif
     DamageRegion frameDamage = _pendingDamage;
     for (const GFRect region : _liveRegions) {
         frameDamage.add(region);
@@ -621,42 +602,9 @@ void release_band_strip(void* info, const void*, std::size_t) {
     // A copy-only draw begins no frame: the front is presented as it stands,
     // with no candidate, receipt or acknowledgement.
     bool frameReady{!plan.copy_only};
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    gui_forms::PreparedTextStatus admission = gui_forms::PreparedTextStatus::success;
-    if (frameReady) {
-        admission = imagesReady
-            ? _raster.begin_prepared_frame(logicalSize, scale, frameDamage)
-            : gui_forms::PreparedTextStatus::resource_failure;
-    }
-    frameReady = frameReady && admission == gui_forms::PreparedTextStatus::success;
-    if (frameReady) {
-        // Admission clears the candidate instead of copying the presented
-        // front when damage spans the raster (resize, revocation, full live
-        // damage). Then live surfaces draw complete clips and retained
-        // painting fills what they leave uncovered. Keep that damage until
-        // this exact candidate reaches native presentation.
-        const GFRect extent{0.0, 0.0, logicalSize.width, logicalSize.height};
-        if (frameDamage.bounds().contains(extent)) {
-            for (std::size_t index = 0; index < _liveRegions.size(); ++index) {
-                _liveRegions[index] = _pendingLivePresentations[index].clip;
-            }
-            _uncoveredDamage.clear();
-            if (reusableRaster) {
-                gui_forms::detail::append_uncovered_live_damage(extent, scale, _opaqueLiveClips, _uncoveredDamage);
-            } else {
-                _uncoveredDamage.push_back(extent);
-            }
-            for (const GFRect rectangle : _uncoveredDamage) {
-                _pendingDamage.add(rectangle);
-            }
-            liveOnly = _pendingDamage.empty();
-        }
-    }
-#else
     if (frameReady) {
         _raster.begin_frame(frameDamage);
     }
-#endif
     // The scroll copies move the begun frame's pixels before its damage is
     // painted. A frame not begun repaints their clips later; a copy the
     // raster refuses (it cannot, after the model checked the alignment)
@@ -697,19 +645,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
         // opposite corners cost their own areas, not the strip between them.
         _raster.save();
         _raster.clip_damage(_pendingDamage);
-#if defined(GUI_FORMS_PREPARED_TEXT)
-        // A control's exception is not caught here (the fail-fast boundary
-        // ends the process); core's typed prepared-text refusal (a stale or
-        // cancelled layout) is an expected alternative: no receipt, so the
-        // candidate is aborted below and the presented front stays.
-        try {
-            receipt = (*_model).paint(_raster, _pendingDamage.rectangles());
-        } catch (const gui_forms::detail::PreparedTextPaintFailure&) {
-            receipt.reset();
-        }
-#else
         receipt = (*_model).paint(_raster, _pendingDamage.rectangles());
-#endif
         _raster.restore();
         const std::chrono::steady_clock::time_point paintEnded =
             std::chrono::steady_clock::now();
@@ -743,23 +679,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
         }
         _raster.end_frame();
     }
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    bool committed{false};
-    if (frameReady && liveDrawsSucceeded && (receipt.present() || liveOnly)) {
-        // Live-only pixels retain the same coherent retained-tree revision.
-        // Do not manufacture or acknowledge another model paint transaction.
-        const PaintReceipt publicationReceipt = receipt.present() ? *receipt.value() : plan.previous_receipt;
-        const gui_forms::PreparedTextStatus publication = _raster.commit_prepared_frame(publicationReceipt);
-        committed = publication == gui_forms::PreparedTextStatus::success;
-    }
-    if (!committed) {
-        _raster.abort_prepared_frame();
-        receipt.reset();
-    }
-    painted.committed = committed;
-#else
     static_cast<void>(liveOnly);
-#endif
     // A frame that moved pixels and was not presented repaints the clips.
     if (receipt.absent()) {
         for (const GFRect clip : _appliedCopyClips) {
@@ -800,15 +720,6 @@ void release_band_strip(void* info, const void*, std::size_t) {
         _frontSurfaceEpoch = (*receipt.value()).surface_epoch;
     }
     GFSize presentationSize = logicalSize;
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    _rasterHasContent = _raster.prepared_front_receipt() ? YES : NO;
-    if (_rasterHasContent == YES) {
-        const double frontScale = _raster.prepared_front_scale();
-        presentationSize = {
-            static_cast<double>(_raster.pixel_width()) / frontScale,
-            static_cast<double>(_raster.pixel_height()) / frontScale};
-    }
-#endif
     bool presented = false;
     std::uint64_t copyNanoseconds = 0U;
     const void* pixels = _raster.pixels();
@@ -942,11 +853,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
     }
     const std::chrono::duration<long long, std::ratio<1, 1000000000>> elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now() - started);
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    const bool livePresented = presented && painted.committed;
-#else
     const bool livePresented = presented;
-#endif
     // Each surface shown learns the generation it showed and the display
     // timing of this pass (threaded sub-surfaces design note sections 7 and
     // 8), once per pass, before the presentations are released.
@@ -962,13 +869,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
         [self armInvalidationOverlayTimer];
     }
     if (presented) {
-#if defined(GUI_FORMS_PREPARED_TEXT)
-        if (painted.committed) {
-            _pendingLivePresentations.clear();
-        }
-#else
         _pendingLivePresentations.clear();
-#endif
     }
     // A taken region is validated only by a presented raster, as EndPaint
     // validates an update region. Otherwise the next pass copies everything.

@@ -127,18 +127,6 @@ void replay_command(const DisplayCommand& command, Painter& painter, const bool 
         return;
     }
     switch (command.operation) {
-    case DisplayOperation::draw_prepared_text: {
-        if (!command.prepared_text || !prepared_authority_current(*command.prepared_text, command.prepared_authority)) {
-            throw PreparedTextPaintFailure(PreparedTextStatus::stale);
-        }
-        PreparedTextLayout layout = PreparedTextAccess::retained_layout(command.prepared_text);
-        const PreparedTextPaintResult result = painter.draw_prepared_text(layout, command.prepared_authority,
-            command.first, command.color);
-        if (result.status != PreparedTextStatus::success || result.disposition == PreparedTextPaintDisposition::refused) {
-            throw PreparedTextPaintFailure(result.status);
-        }
-        return;
-    }
     case DisplayOperation::save: painter.save(); return;
     case DisplayOperation::restore: painter.restore(); return;
     case DisplayOperation::translate: painter.translate(command.first); return;
@@ -374,56 +362,6 @@ void replay_command(const DisplayCommand& command, Painter& painter, const bool 
 
 } // namespace
 
-namespace {
-
-// A prepared text drawn as replay_command draws it, or false (nothing
-// drawn) where replay_command would throw.
-bool replay_prepared_text_drawn(const DisplayCommand& command, Painter& painter) {
-    if (!command.prepared_text || !prepared_authority_current(*command.prepared_text, command.prepared_authority)) {
-        return false;
-    }
-    PreparedTextLayout layout = PreparedTextAccess::retained_layout(command.prepared_text);
-    const PreparedTextPaintResult result =
-        painter.draw_prepared_text(layout, command.prepared_authority, command.first, command.color);
-    const bool drawn =
-        result.status == PreparedTextStatus::success && result.disposition != PreparedTextPaintDisposition::refused;
-    return drawn;
-}
-
-} // namespace
-
-bool display_chunk_prepared_text_stale(const DisplayChunk& chunk) {
-    if (!chunk.draws_prepared_text()) {
-        return false;
-    }
-    for (const DisplayCommand& command : chunk.commands()) {
-        if (command.operation != DisplayOperation::draw_prepared_text) {
-            continue;
-        }
-        if (!command.prepared_text || !prepared_authority_current(*command.prepared_text, command.prepared_authority)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-std::uint64_t replay_display_chunk_drawn(const DisplayChunk& chunk, Painter& painter, bool& stale) {
-    stale = false;
-    if (!chunk.draws_prepared_text()) {
-        return replay_display_chunk(chunk, painter);
-    }
-    for (const DisplayCommand& command : chunk.commands()) {
-        if (command.operation == DisplayOperation::draw_prepared_text) {
-            if (!replay_prepared_text_drawn(command, painter)) {
-                stale = true;
-            }
-            continue;
-        }
-        replay_command(command, painter, true);
-    }
-    return chunk.commands().size();
-}
-
 std::uint64_t replay_display_chunk(const DisplayChunk& chunk, Painter& painter) {
     for (const DisplayCommand& command : chunk.commands()) {
         replay_command(command, painter, true);
@@ -431,8 +369,7 @@ std::uint64_t replay_display_chunk(const DisplayChunk& chunk, Painter& painter) 
     return chunk.commands().size();
 }
 
-std::uint64_t replay_source_call(const DisplayChunk& chunk, const PaintSourceCall& call, Painter& painter,
-                                 bool& stale) {
+std::uint64_t replay_source_call(const DisplayChunk& chunk, const PaintSourceCall& call, Painter& painter) {
     const DisplayCommandList& commands = chunk.commands();
     if (call.command >= commands.size()) {
         return 0U;
@@ -446,14 +383,7 @@ std::uint64_t replay_source_call(const DisplayChunk& chunk, const PaintSourceCal
     if (call.clipped) {
         painter.clip_rect(call.clip);
     }
-    const bool tolerant = chunk.draws_prepared_text() && command.operation == DisplayOperation::draw_prepared_text;
-    if (tolerant) {
-        if (!replay_prepared_text_drawn(command, painter)) {
-            stale = true;
-        }
-    } else {
-        replay_command(command, painter, true);
-    }
+    replay_command(command, painter, true);
     painter.restore();
     return 1U;
 }

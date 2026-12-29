@@ -31,7 +31,6 @@ DisplaySnapshotRefusal command_refusal(const DisplayCommand& command) noexcept {
     case DisplayOperation::draw_image_region_sampled:
     case DisplayOperation::draw_image_projected:
     case DisplayOperation::fill_image_pattern: return DisplaySnapshotRefusal::image;
-    case DisplayOperation::draw_prepared_text: return DisplaySnapshotRefusal::prepared_text;
     default:
         // Every other operation reads nothing UI-thread-only by its kind;
         // the flags below cover what it may still carry.
@@ -39,9 +38,6 @@ DisplaySnapshotRefusal command_refusal(const DisplayCommand& command) noexcept {
     }
     if (command.live_surface) {
         return DisplaySnapshotRefusal::live_surface;
-    }
-    if (command.prepared_text) {
-        return DisplaySnapshotRefusal::prepared_text;
     }
     return DisplaySnapshotRefusal::none;
 }
@@ -144,7 +140,7 @@ DisplaySnapshotResult make_display_snapshot(const DisplayChunk& chunk, const Siz
     }
     std::shared_ptr<DisplayChunk> made = gui_forms::detail::make_library_shared<DisplayChunk>(
         chunk.generation(), chunk.plane(), chunk.logical_bounds(), std::move(commands), chunk.opaque_cover(),
-        chunk.opaque_cover_seamed(), chunk.extent(), chunk.state_commands(), false, false);
+        chunk.opaque_cover_seamed(), chunk.extent(), chunk.state_commands(), false);
     // Its paint list (drawing plan): the window's items copied, so that the
     // items written straight to the list with no command behind them
     // (direct emission) reach the bake, which draws the list

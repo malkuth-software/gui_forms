@@ -148,9 +148,6 @@ draw_surface_material
     rasters bake it with the theme engine's material kernel, so a material
     looks the same as a control's face or in a control's own paint. The
     base implementation draws its layers as fills, strokes and shadows.
-draw_prepared_text
-    Draws a `PreparedTextLayout` at `baseline` when it still matches the
-    expected layout authority; a recording keeps its immutable storage.
 end_group
     Ends the paint group begun by the matching `begin_group` and composites
     it with its opacity, composite mode and effect. The base implementation

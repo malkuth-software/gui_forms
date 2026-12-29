@@ -44,10 +44,6 @@
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
 #include "../raster/dib_frame_store.hpp"
 #endif
-#if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT_TEST)
-#include "../../../core/text/prepared/prepared_storage.hpp"
-#include "../../../../tests/prepared_text_test_support.hpp"
-#endif
 // The window's painter (stage SK3): the private Skia CPU raster.
 #include "skia_raster.hpp"
 #include "skia_splash_bake.hpp"
@@ -1593,16 +1589,9 @@ void copy_raster_area(const std::byte* const source, const std::size_t source_ro
 // only by committing a complete candidate, and a failed frame leaves the
 // presented front and its key unchanged. Otherwise the presents copy the
 // painter's pixels to the window directly.
-//
-// With prepared text (GUI_FORMS_WINDOWS_PREPARED_TEXT, transactional only)
-// the painter runs its own prepared-frame transaction: its front is published
-// into the DIB only after the painter commits it against the frame's receipt.
 class WindowsRaster final {
 #if defined(GUI_FORMS_DIB_LIFECYCLE_TEST)
     friend struct DibHostFixture;
-#endif
-#if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT_TEST)
-    friend struct PreparedHostFixture;
 #endif
 public:
     WindowsRaster() = default;
@@ -1658,13 +1647,11 @@ public:
             return false;
         }
         extent_ = extent;
-#if !defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
         // The painter's surface is replaced, clear, when its extent changes;
         // the next frame then copies all of it.
         if (device.width > 0U && device.height > 0U && canvas_.resize(extent)) {
             dib_synchronized_ = false;
         }
-#endif
         return true;
 #else
         // The painter needs pixels: at least one a side.
@@ -1707,19 +1694,10 @@ public:
         }
 #endif
         frame_damage_ = damage;
-#if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
-        // Admission may widen the damage to the whole raster (a new extent or
-        // a revoked front); the copy into the DIB follows the widened damage.
-        const PreparedTextStatus admitted = canvas_.begin_prepared_frame(*extent_, frame_damage_);
-        if (admitted != PreparedTextStatus::success) {
-            return false;
-        }
-#else
         if (canvas_.pixels() == nullptr) {
             return false;
         }
         canvas_.begin_frame(frame_damage_);
-#endif
         frame_open_ = true;
         return true;
     }
@@ -1741,9 +1719,6 @@ public:
         frame_open_ = false;
         dib_synchronized_ = false;
         canvas_.end_frame();
-#if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
-        canvas_.abort_prepared_frame();
-#endif
     }
     [[nodiscard]] bool matches_front(const PaintLeaseSnapshot& lease) const noexcept {
         const detail::DibFrameKey key = frames_.front_key();
@@ -1766,13 +1741,6 @@ public:
             return false;
         }
         canvas_.end_frame();
-#if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
-        const PreparedTextStatus published = canvas_.commit_prepared_frame(receipt);
-        if (published != PreparedTextStatus::success) {
-            abort_frame();
-            return false;
-        }
-#endif
         const detail::DibFrameKey key{.revision = receipt.rendered_revision,
             .epoch = receipt.surface_epoch, .scale = scale()};
         const bool committed = publish(target, damage, key);
@@ -1883,13 +1851,6 @@ public:
         canvas_.draw_live_surface(presentation.surface, presentation.destination, 1.0);
         canvas_.restore();
         canvas_.end_frame();
-#if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
-        const PreparedTextStatus published = canvas_.commit_prepared_frame(canvas_.prepared_front_receipt());
-        if (published != PreparedTextStatus::success) {
-            abort_frame();
-            return false;
-        }
-#endif
         const DeviceArea area = device_area(presentation.clip, scale(), width(), height());
         const RECT damage{area.left, area.top, area.right, area.bottom};
         const std::span<const RECT> single(&damage, 1U);
@@ -2376,9 +2337,6 @@ class WindowsHostState final : private windows_detail::DirectManipulationInput::
     friend struct RequestClientSize;
 #if defined(GUI_FORMS_DIB_LIFECYCLE_TEST)
     friend struct DibHostFixture;
-#endif
-#if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT_TEST)
-    friend struct PreparedHostFixture;
 #endif
 #if defined(GUI_FORMS_WINDOWS_SCROLL_COPY_TEST)
     friend struct ScrollCopyHostFixture;
@@ -6687,9 +6645,6 @@ LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM wparam, LPAR
 #if defined(GUI_FORMS_DIB_LIFECYCLE_TEST)
 #include "windows_dib_lifecycle_fixture.inc"
 #endif
-#if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT_TEST)
-#include "windows_prepared_text_fixture.inc"
-#endif
 
 } // namespace
 
@@ -6703,9 +6658,6 @@ gui_forms::detail::BundledFontLocation offscreen_bundled_font_location() {
 void run_windows_dib_lifecycle_fixture() {
     DibHostFixture::run();
 }
-#endif
-#if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT_TEST)
-void run_windows_prepared_text_fixture(const std::span<const std::byte> fonts) { PreparedHostFixture::run(fonts); }
 #endif
 
 namespace {

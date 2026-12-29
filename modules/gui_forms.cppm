@@ -1774,7 +1774,6 @@ using gui_forms::PositionedGlyph;
 using gui_forms::PreparedGradientFill;
 using gui_forms::PreparedGradientKind;
 using gui_forms::PreparedGradientRamp;
-using gui_forms::PreparedTextLayout;
 using gui_forms::PreparedTextPaintResult;
 using gui_forms::PresentationAvailability;
 using gui_forms::PresentationDeclaration;

@@ -1576,31 +1576,6 @@ bool detail::FrameSequence::describe_control(Control& control, const detail::tra
     // paint walk kept them before the engines.
     Access::refresh_ancestor_summaries(surface_, control);
     const detail::DisplayChunk* const current = detail::ControlTreeAccess::root_display_chunk(control).get();
-    // A prepared text already stale when described is owed a new
-    // description (the next frame's) instead of failing while drawing; a
-    // second stale description in a row fails fast under checking, and is
-    // otherwise counted and not owed again until the control is next
-    // marked, so that the frame loop ends.
-    detail::tracker::SpecifiedParts* const specification =
-        detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
-    const bool stale = current != nullptr && detail::display_chunk_prepared_text_stale(*current);
-    if (specification != nullptr) {
-        const bool stale_before = (*specification).prepared_text_stale();
-        (*specification).note_prepared_text_stale(stale);
-        if (stale && stale_before) {
-            if (detail::published_checking()) {
-                std::string message = "published checking: control '";
-                message += control.stable_id().value();
-                message += "' described a stale prepared text twice in a row";
-                detail::fail_fast("surface_root.prepared_text", message);
-            }
-            ++frame_.frame_stale_texts;
-        } else if (stale) {
-            Access::note_describe_owed(surface_, control);
-        }
-    } else if (stale) {
-        Access::note_describe_owed(surface_, control);
-    }
     if (explicit_regions.localized || explicit_regions.scroll_copied || explicit_regions.resized) {
         // The rectangles the caller stated (or the copy's bands) are on the
         // repaint list already. Under published checking the claim is

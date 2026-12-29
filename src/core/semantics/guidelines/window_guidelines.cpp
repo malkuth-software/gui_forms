@@ -38,8 +38,8 @@ constexpr std::uint16_t bold_text_weight = 700U;
 constexpr double normal_text_contrast = 4.5;
 constexpr double large_text_contrast = 3.0;
 
-// A text run's box when the paint list gives no resolved layout for it
-// (prepared text, or a window with no text metrics): per UTF-8 byte this
+// A text run's box when the paint list gives no resolved layout for it (a
+// window with no text metrics): per UTF-8 byte this
 // fraction of the font size across, and the font size above the baseline
 // and this fraction below. Only where the region lies depends on them, not
 // what it reads; a box past the node is cut to the node.
@@ -447,7 +447,7 @@ bool plain_move(const VisualPaintOperationSnapshot& operation) noexcept {
     return identity;
 }
 
-// A draw_text or draw_prepared_text operation's box in the paint list's
+// A draw_text operation's box in the paint list's
 // units before its origin: from the baseline start (`first`), the resolved
 // layout's width, ascent and descent, or the estimate without one. False
 // for a run it cannot place: turned or rotated, empty, or with no size.
@@ -526,8 +526,7 @@ void place_text_runs(const VisualControlInspection& control, RunPlacementStacks&
                 stacks.transforms.pop_back();
             }
             break;
-        case VisualPaintOperation::draw_text:
-        case VisualPaintOperation::draw_prepared_text: {
+        case VisualPaintOperation::draw_text: {
             Rect local{};
             if (state.turned_transforms != 0U || !text_run_box(operation, local)) {
                 break;

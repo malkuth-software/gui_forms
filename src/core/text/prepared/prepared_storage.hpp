@@ -197,61 +197,13 @@ struct PreparedMaskStorage final : public LibraryAllocated {
     BorrowLender lender{BorrowThreading::any_thread};
 };
 
-struct PreparedServiceState final {
-    std::shared_ptr<PreparedLedger> ledger{};
-    std::weak_ptr<PreparedSessionState> session{};
-    stxlib::ThreadIdentity executor{};
-    std::uint64_t instance{};
-};
-
-struct PreparedSessionState final {
-    PreparedSessionClaim claim{};
-    std::shared_ptr<PreparedServiceState> service{};
-    std::shared_ptr<const PreparedFontBank> fonts{};
-    std::shared_ptr<PreparedAuthorityState> authority{};
-    stxlib::ThreadIdentity executor{};
-    stxlib::Mutex mutex{};
-    stxlib::ConditionVariable condition{};
-    stxlib::Thread worker{};
-    PreparedTextWakeTarget* wake{};
-    PreparedTextSessionSnapshot snapshot{};
-    std::unique_ptr<PreparedTextStorage> job{};
-    std::shared_ptr<const PreparedTextStorage> ready{};
-    bool wake_pending{};
-    // The worker's STXlib entry (`context` is the state) and its body.
-    static void thread_main(const stxlib::StopSignal& stop, void* context) noexcept;
-    void run() noexcept;
-    // run's wait predicate, under the mutex: a queued job or closing.
-    [[nodiscard]] static bool job_or_closing(const void* context) noexcept;
-    void close();
-    void join();
-    ~PreparedSessionState();
-};
-
 // Private typed access for the provider and retained integration; no native
 // handle, void payload or mutable prepared-storage alias crosses public headers.
 struct PreparedTextAccess final {
     static std::shared_ptr<const PreparedFontBank>& fonts(EncodedFontLease& value) noexcept { return value.storage_; }
     static const std::shared_ptr<const PreparedFontBank>& fonts(const EncodedFontLease& value) noexcept { return value.storage_; }
     static std::unique_ptr<PreparedInputStorage>& input(PrepareInput& value) noexcept { return value.storage_; }
-    static std::shared_ptr<const PreparedTextStorage>& layout(PreparedTextLayout& value) noexcept { return value.storage_; }
-    static const std::shared_ptr<const PreparedTextStorage>& layout(const PreparedTextLayout& value) noexcept { return value.storage_; }
     static std::unique_ptr<PreparedMaskStorage>& mask(GrayTextMask& value) noexcept { return value.storage_; }
-    static std::unique_ptr<PreparedTextSession> session(std::shared_ptr<PreparedSessionState> state);
-    static PreparedTextLayout retained_layout(std::shared_ptr<const PreparedTextStorage> storage) {
-        PreparedTextLayout layout{};
-        layout.storage_ = std::move(storage);
-        return layout;
-    }
-};
-
-class PreparedTextPaintFailure final : public std::exception {
-public:
-    explicit PreparedTextPaintFailure(const PreparedTextStatus status) noexcept : status_(status) {}
-    [[nodiscard]] PreparedTextStatus status() const noexcept { return status_; }
-    [[nodiscard]] const char* what() const noexcept override { return "Prepared text paint refused"; }
-private:
-    PreparedTextStatus status_{};
 };
 
 [[nodiscard]] PreparedTextStatus validate_prepared_key(const PreparedTextKey& key) noexcept;

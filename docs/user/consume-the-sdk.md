@@ -163,9 +163,8 @@ target_link_libraries(my_forms PRIVATE GUIForms::Application audio_adapter)
 
 ## Development text targets
 
-`GUIForms::TextMasks` (the logical text-mask service) and
-`GUIForms::PreparedText` (the prepared-text service) both use the text
-engine, which every build has.
+`GUIForms::TextMasks` (the logical text-mask service) uses the text engine,
+which every build has.
 
 - `TextMasks` is the `TextMasks` package component of a native-host build
   configured with `GUI_FORMS_BUILD_TEXT_MASKS`, such as
@@ -174,12 +173,8 @@ engine, which every build has.
   prepared-text types, layout and service headers the text-mask API uses
   for its vocabulary. Installing a hostless build with text masks stops with
   an error.
-- `PreparedText` stays development-only. It exists only when your project
-  adds the GUI.Forms source tree with `add_subdirectory` and turns
-  `GUI_FORMS_BUILD_PREPARED_TEXT` on, and installing such a build stops with
-  an error.
 
-They follow the linking rule. In a build with a native host, each is an
+It follows the linking rule. In a build with a native host, it is an
 interface target that links `GUIForms::Application` and nothing else; the
 implementation is already inside the Application library, so link it beside
 Application:
@@ -188,10 +183,8 @@ Application:
 target_link_libraries(my_forms PRIVATE GUIForms::Application GUIForms::TextMasks)
 ```
 
-Do not add `GUIForms::Core` to that program. With `PreparedText` enabled, Application also passes
-the `GUI_FORMS_PREPARED_TEXT` definition to its consumers, so your code sees
-the declarations the library was built with. In a build without a native host
-the two targets carry a static Core instead, for hostless programs, and
+Do not add `GUIForms::Core` to that program. In a build without a native
+host the target carries a static Core instead, for hostless programs, and
 cannot be combined with an Application library.
 `tests/application_text_consumer/` in the
 `malkuth-software/gui_forms_tests`

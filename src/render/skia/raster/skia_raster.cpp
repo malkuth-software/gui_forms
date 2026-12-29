@@ -13,9 +13,6 @@
 #include "skia_map_scale.hpp"
 #include "skia_paint_path.hpp"
 #include "retained_products.hpp"
-#if defined(GUI_FORMS_PREPARED_TEXT)
-#include "prepared_skia_frame.hpp"
-#endif
 #include "../../../core/resources/bundled_images/bundled_images.hpp"
 #include "../../../platform/library_files.hpp"
 
@@ -1310,10 +1307,6 @@ public:
     // Whether `surface` holds its predecessor's pixels in their overlap
     // (resize at an unchanged scale); false for a first or rescaled surface.
     bool surface_carried{false};
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    PreparedSkiaFrame prepared_frame{};
-    bool prepared_mode{false};
-#endif
     ImageMap images;
     // A patch run's base image -> the key its record now has (D4).
     std::unordered_map<std::uint64_t, std::uint64_t> patch_runs;
@@ -1925,19 +1918,6 @@ public:
         refused_transforms_open = 0U;
     }
 
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    // Lets prepared text composite through composite_coverage.
-    class PreparedSink final : public PreparedCoverageSink {
-    public:
-        explicit PreparedSink(Impl& owner) : owner_(owner) {}
-        bool composite(SkCanvas& target, const detail::TextCoverage& coverage, const Color color) override {
-            const bool composited = owner_.composite_coverage(target, coverage, color);
-            return composited;
-        }
-    private:
-        Impl& owner_;
-    };
-#endif
     Size logical_size{};
     double scale{1.0};
     std::int32_t save_floor{1};
@@ -2039,12 +2019,6 @@ public:
         if (result != nullptr) {
             return result;
         }
-#if defined(GUI_FORMS_PREPARED_TEXT)
-        if (prepared_mode) {
-            result = prepared_frame.canvas();
-            return result;
-        }
-#endif
         if (surface) {
             result = (*surface).getCanvas();
         }
@@ -2053,11 +2027,6 @@ public:
 
     [[nodiscard]] SkSurface* front_surface() const noexcept {
         SkSurface* result = surface.get();
-#if defined(GUI_FORMS_PREPARED_TEXT)
-        if (prepared_mode) {
-            result = prepared_frame.front();
-        }
-#endif
         return result;
     }
 };
@@ -2544,13 +2513,6 @@ std::unique_ptr<PaintFramebuffer> SkiaRaster::create_framebuffer(Size logical_si
 }
 
 bool SkiaRaster::resize(Size logical_size, double scale) {
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    // A host using transactions must not replace its coherent front via the
-    // historical resize path. Size admission belongs to begin_prepared_frame.
-    if ((*impl_).prepared_mode) {
-        return false;
-    }
-#endif
     if (!std::isfinite(scale) || scale <= 0.0 || logical_size.width <= 0.0 ||
         logical_size.height <= 0.0) {
         return false;
@@ -2567,11 +2529,6 @@ bool SkiaRaster::resize(Size logical_size, double scale) {
 }
 
 bool SkiaRaster::resize(const detail::RasterExtent& extent) {
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    if ((*impl_).prepared_mode) {
-        return false;
-    }
-#endif
     const DeviceExtent device = extent.device();
     constexpr std::uint32_t largest = static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max());
     if (device.width == 0U || device.height == 0U || device.width > largest || device.height > largest) {
@@ -2743,14 +2700,7 @@ std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
     }
     // The frame's own surface, never an open group's layer (as scroll_copy).
     SkCanvas* canvas = nullptr;
-    bool prepared = false;
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    prepared = impl.prepared_mode;
-    if (prepared) {
-        canvas = impl.prepared_frame.canvas();
-    }
-#endif
-    if (!prepared && impl.surface) {
+    if (impl.surface) {
         canvas = (*impl.surface).getCanvas();
     }
     if (canvas == nullptr) {
@@ -3049,14 +2999,7 @@ bool SkiaRaster::Impl::frame_image(const void* const context, const ImageId imag
 bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {
     // The frame's own surface, never an open group's layer.
     SkCanvas* canvas = nullptr;
-    bool prepared = false;
-#if defined(GUI_FORMS_PREPARED_TEXT)
-    prepared = (*impl_).prepared_mode;
-    if (prepared) {
-        canvas = (*impl_).prepared_frame.canvas();
-    }
-#endif
-    if (!prepared && (*impl_).surface) {
+    if ((*impl_).surface) {
         canvas = (*(*impl_).surface).getCanvas();
     }
     if (canvas == nullptr) {
@@ -3141,66 +3084,6 @@ void SkiaRaster::end_frame() {
     (*impl_).saved_offsets.clear();
 }
 
-#if defined(GUI_FORMS_PREPARED_TEXT)
-PreparedTextStatus SkiaRaster::begin_prepared_frame(const Size logical_size,
-    const double scale, DamageRegion& damage) {
-    if (!(*impl_).prepared_frame.on_executor()) {
-        return PreparedTextStatus::wrong_executor;
-    }
-    const PreparedTextStatus status = (*impl_).prepared_frame.begin(logical_size, scale, damage);
-    return enter_prepared_frame(status, logical_size, scale, damage);
-}
-PreparedTextStatus SkiaRaster::begin_prepared_frame(const detail::RasterExtent& extent, DamageRegion& damage) {
-    if (!(*impl_).prepared_frame.on_executor()) {
-        return PreparedTextStatus::wrong_executor;
-    }
-    painted_live_frames_.clear();
-    const PreparedTextStatus status = (*impl_).prepared_frame.begin(extent, damage);
-    return enter_prepared_frame(status, extent.logical().size(), extent.scale().value(), damage);
-}
-PreparedTextStatus SkiaRaster::enter_prepared_frame(const PreparedTextStatus status, const Size logical_size,
-                                                    const double scale, DamageRegion& damage) {
-    if (status == PreparedTextStatus::success) {
-        // Select the route only after admission. Failed initial geometry and
-        // allocation preserve any ordinary surface; it has no prepared receipt.
-        (*impl_).prepared_mode = true;
-        (*impl_).surface.reset();
-        (*impl_).raster_pixels.shrink_to(0U);
-        (*impl_).logical_size = logical_size;
-        (*impl_).scale = scale;
-        try { begin_frame(damage); }
-        catch (...) { (*impl_).prepared_frame.abort(); throw; }
-    }
-    return status;
-}
-PreparedTextStatus SkiaRaster::commit_prepared_frame(const PaintReceipt receipt) {
-    const PreparedTextStatus status = (*impl_).prepared_frame.commit(receipt);
-    return status;
-}
-void SkiaRaster::abort_prepared_frame() noexcept { (*impl_).prepared_frame.abort(); }
-PaintReceipt SkiaRaster::prepared_front_receipt() const noexcept {
-    const PaintReceipt result = (*impl_).prepared_frame.receipt();
-    return result;
-}
-double SkiaRaster::prepared_front_scale() const noexcept {
-    const double result = (*impl_).prepared_frame.front_scale();
-    return result;
-}
-bool SkiaRaster::prepared_front_matches(const Size logical_size, const double scale) const noexcept {
-    const bool result = (*impl_).prepared_frame.matches(logical_size, scale);
-    return result;
-}
-bool SkiaRaster::prepared_front_matches(const detail::RasterExtent& extent) const noexcept {
-    const bool result = (*impl_).prepared_frame.matches(extent);
-    return result;
-}
-PreparedTextPaintResult SkiaRaster::draw_prepared_text(const PreparedTextLayout& layout,
-    const LayoutAuthority expected, const Point baseline, const Color color) {
-    Impl::PreparedSink sink(*impl_);
-    const PreparedTextPaintResult result = (*impl_).prepared_frame.draw(layout, expected, baseline, color, &sink);
-    return result;
-}
-#endif
 
 // D4: brings a kept BGRA image up to date by copying only the rectangle
 // of its open patch run. The record found is the one synchronized before

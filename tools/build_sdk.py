@@ -75,9 +75,7 @@ MANIFEST_NAME: str = "SDK_MANIFEST.json"
 # (GUIForms::GalleryControls and GUIForms::GalleryGraphics with
 # GUIForms::Lab, GUIForms::DemoControls and
 # form_compiler_lab; toolkit_configure.toolkit_options). Left out of
-# "all": GUI_FORMS_BUILD_PREPARED_TEXT, a development interface that is not
-# installable and changes Application's declarations for every consumer;
-# the probes, benchmarks, fuzzers, diagnostics and the Windows transactional
+# "all": the probes, benchmarks, fuzzers, diagnostics and the Windows transactional
 # DIB experiment, which build programs or change behaviour rather than add
 # a linkable component; and the tests.
 # CMake's own Release flags for clang, which a CMAKE_<LANG>_FLAGS_RELEASE

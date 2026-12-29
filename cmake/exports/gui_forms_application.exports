@@ -1161,7 +1161,6 @@ __ZGVZN9gui_forms18PartRasterInterior*
 __ZGVZN9gui_forms18PieSliceActivation*
 __ZGVZN9gui_forms18PlotAnnotationItem*
 __ZGVZN9gui_forms18PreparedFontSource*
-__ZGVZN9gui_forms18PreparedTextLayout*
 __ZGVZN9gui_forms18PreparedTextLimits*
 __ZGVZN9gui_forms18PrimitiveSlicePlan*
 __ZGVZN9gui_forms18ProgressStripeView*
@@ -1291,8 +1290,6 @@ __ZGVZN9gui_forms19PartRasterSliceAxis*
 __ZGVZN9gui_forms19PlotHistogramSeries*
 __ZGVZN9gui_forms19PngValidationResult*
 __ZGVZN9gui_forms19PreparedTextMetrics*
-__ZGVZN9gui_forms19PreparedTextService*
-__ZGVZN9gui_forms19PreparedTextSession*
 __ZGVZN9gui_forms19PrimitiveDescriptor*
 __ZGVZN9gui_forms19PropertyGroupChange*
 __ZGVZN9gui_forms19PropertyMadeDefault*
@@ -3209,7 +3206,6 @@ __ZGVZNK9gui_forms18PartRasterInterior*
 __ZGVZNK9gui_forms18PieSliceActivation*
 __ZGVZNK9gui_forms18PlotAnnotationItem*
 __ZGVZNK9gui_forms18PreparedFontSource*
-__ZGVZNK9gui_forms18PreparedTextLayout*
 __ZGVZNK9gui_forms18PreparedTextLimits*
 __ZGVZNK9gui_forms18PrimitiveSlicePlan*
 __ZGVZNK9gui_forms18ProgressStripeView*
@@ -3339,8 +3335,6 @@ __ZGVZNK9gui_forms19PartRasterSliceAxis*
 __ZGVZNK9gui_forms19PlotHistogramSeries*
 __ZGVZNK9gui_forms19PngValidationResult*
 __ZGVZNK9gui_forms19PreparedTextMetrics*
-__ZGVZNK9gui_forms19PreparedTextService*
-__ZGVZNK9gui_forms19PreparedTextSession*
 __ZGVZNK9gui_forms19PrimitiveDescriptor*
 __ZGVZNK9gui_forms19PropertyGroupChange*
 __ZGVZNK9gui_forms19PropertyMadeDefault*
@@ -5921,7 +5915,6 @@ __ZN9gui_forms18PartRasterInterior*
 __ZN9gui_forms18PieSliceActivation*
 __ZN9gui_forms18PlotAnnotationItem*
 __ZN9gui_forms18PreparedFontSource*
-__ZN9gui_forms18PreparedTextLayout*
 __ZN9gui_forms18PreparedTextLimits*
 __ZN9gui_forms18PrimitiveSlicePlan*
 __ZN9gui_forms18ProgressStripeView*
@@ -6181,8 +6174,6 @@ __ZN9gui_forms19PartRasterSliceAxis*
 __ZN9gui_forms19PlotHistogramSeries*
 __ZN9gui_forms19PngValidationResult*
 __ZN9gui_forms19PreparedTextMetrics*
-__ZN9gui_forms19PreparedTextService*
-__ZN9gui_forms19PreparedTextSession*
 __ZN9gui_forms19PrimitiveDescriptor*
 __ZN9gui_forms19PropertyGroupChange*
 __ZN9gui_forms19PropertyMadeDefault*
@@ -7107,8 +7098,6 @@ __ZN9gui_forms23raster_cache_budget_forB*
 __ZN9gui_forms23raster_cache_budget_forE*
 __ZN9gui_forms23raster_view_defect_nameB*
 __ZN9gui_forms23raster_view_defect_nameE*
-__ZN9gui_forms23rasterize_prepared_textB*
-__ZN9gui_forms23rasterize_prepared_textE*
 __ZN9gui_forms23read_program_theme_bakeB*
 __ZN9gui_forms23read_program_theme_bakeE*
 __ZN9gui_forms23read_theme_command_lineB*
@@ -9621,7 +9610,6 @@ __ZNK[RO]9gui_forms18PartRasterInterior*
 __ZNK[RO]9gui_forms18PieSliceActivation*
 __ZNK[RO]9gui_forms18PlotAnnotationItem*
 __ZNK[RO]9gui_forms18PreparedFontSource*
-__ZNK[RO]9gui_forms18PreparedTextLayout*
 __ZNK[RO]9gui_forms18PreparedTextLimits*
 __ZNK[RO]9gui_forms18PrimitiveSlicePlan*
 __ZNK[RO]9gui_forms18ProgressStripeView*
@@ -9751,8 +9739,6 @@ __ZNK[RO]9gui_forms19PartRasterSliceAxis*
 __ZNK[RO]9gui_forms19PlotHistogramSeries*
 __ZNK[RO]9gui_forms19PngValidationResult*
 __ZNK[RO]9gui_forms19PreparedTextMetrics*
-__ZNK[RO]9gui_forms19PreparedTextService*
-__ZNK[RO]9gui_forms19PreparedTextSession*
 __ZNK[RO]9gui_forms19PrimitiveDescriptor*
 __ZNK[RO]9gui_forms19PropertyGroupChange*
 __ZNK[RO]9gui_forms19PropertyMadeDefault*
@@ -11669,7 +11655,6 @@ __ZN[KRO]9gui_forms18PartRasterInterior*
 __ZN[KRO]9gui_forms18PieSliceActivation*
 __ZN[KRO]9gui_forms18PlotAnnotationItem*
 __ZN[KRO]9gui_forms18PreparedFontSource*
-__ZN[KRO]9gui_forms18PreparedTextLayout*
 __ZN[KRO]9gui_forms18PreparedTextLimits*
 __ZN[KRO]9gui_forms18PrimitiveSlicePlan*
 __ZN[KRO]9gui_forms18ProgressStripeView*
@@ -11799,8 +11784,6 @@ __ZN[KRO]9gui_forms19PartRasterSliceAxis*
 __ZN[KRO]9gui_forms19PlotHistogramSeries*
 __ZN[KRO]9gui_forms19PngValidationResult*
 __ZN[KRO]9gui_forms19PreparedTextMetrics*
-__ZN[KRO]9gui_forms19PreparedTextService*
-__ZN[KRO]9gui_forms19PreparedTextSession*
 __ZN[KRO]9gui_forms19PrimitiveDescriptor*
 __ZN[KRO]9gui_forms19PropertyGroupChange*
 __ZN[KRO]9gui_forms19PropertyMadeDefault*
@@ -13717,7 +13700,6 @@ __ZT[VIST]N9gui_forms18PartRasterInterior*E
 __ZT[VIST]N9gui_forms18PieSliceActivation*E
 __ZT[VIST]N9gui_forms18PlotAnnotationItem*E
 __ZT[VIST]N9gui_forms18PreparedFontSource*E
-__ZT[VIST]N9gui_forms18PreparedTextLayout*E
 __ZT[VIST]N9gui_forms18PreparedTextLimits*E
 __ZT[VIST]N9gui_forms18PrimitiveSlicePlan*E
 __ZT[VIST]N9gui_forms18ProgressStripeView*E
@@ -13847,8 +13829,6 @@ __ZT[VIST]N9gui_forms19PartRasterSliceAxis*E
 __ZT[VIST]N9gui_forms19PlotHistogramSeries*E
 __ZT[VIST]N9gui_forms19PngValidationResult*E
 __ZT[VIST]N9gui_forms19PreparedTextMetrics*E
-__ZT[VIST]N9gui_forms19PreparedTextService*E
-__ZT[VIST]N9gui_forms19PreparedTextSession*E
 __ZT[VIST]N9gui_forms19PrimitiveDescriptor*E
 __ZT[VIST]N9gui_forms19PropertyGroupChange*E
 __ZT[VIST]N9gui_forms19PropertyMadeDefault*E
@@ -15765,7 +15745,6 @@ __ZT[hvc]*9gui_forms18PartRasterInterior*
 __ZT[hvc]*9gui_forms18PieSliceActivation*
 __ZT[hvc]*9gui_forms18PlotAnnotationItem*
 __ZT[hvc]*9gui_forms18PreparedFontSource*
-__ZT[hvc]*9gui_forms18PreparedTextLayout*
 __ZT[hvc]*9gui_forms18PreparedTextLimits*
 __ZT[hvc]*9gui_forms18PrimitiveSlicePlan*
 __ZT[hvc]*9gui_forms18ProgressStripeView*
@@ -15895,8 +15874,6 @@ __ZT[hvc]*9gui_forms19PartRasterSliceAxis*
 __ZT[hvc]*9gui_forms19PlotHistogramSeries*
 __ZT[hvc]*9gui_forms19PngValidationResult*
 __ZT[hvc]*9gui_forms19PreparedTextMetrics*
-__ZT[hvc]*9gui_forms19PreparedTextService*
-__ZT[hvc]*9gui_forms19PreparedTextSession*
 __ZT[hvc]*9gui_forms19PrimitiveDescriptor*
 __ZT[hvc]*9gui_forms19PropertyGroupChange*
 __ZT[hvc]*9gui_forms19PropertyMadeDefault*
@@ -17813,7 +17790,6 @@ __ZZN9gui_forms18PartRasterInterior*
 __ZZN9gui_forms18PieSliceActivation*
 __ZZN9gui_forms18PlotAnnotationItem*
 __ZZN9gui_forms18PreparedFontSource*
-__ZZN9gui_forms18PreparedTextLayout*
 __ZZN9gui_forms18PreparedTextLimits*
 __ZZN9gui_forms18PrimitiveSlicePlan*
 __ZZN9gui_forms18ProgressStripeView*
@@ -17943,8 +17919,6 @@ __ZZN9gui_forms19PartRasterSliceAxis*
 __ZZN9gui_forms19PlotHistogramSeries*
 __ZZN9gui_forms19PngValidationResult*
 __ZZN9gui_forms19PreparedTextMetrics*
-__ZZN9gui_forms19PreparedTextService*
-__ZZN9gui_forms19PreparedTextSession*
 __ZZN9gui_forms19PrimitiveDescriptor*
 __ZZN9gui_forms19PropertyGroupChange*
 __ZZN9gui_forms19PropertyMadeDefault*
@@ -19861,7 +19835,6 @@ __ZZNK9gui_forms18PartRasterInterior*
 __ZZNK9gui_forms18PieSliceActivation*
 __ZZNK9gui_forms18PlotAnnotationItem*
 __ZZNK9gui_forms18PreparedFontSource*
-__ZZNK9gui_forms18PreparedTextLayout*
 __ZZNK9gui_forms18PreparedTextLimits*
 __ZZNK9gui_forms18PrimitiveSlicePlan*
 __ZZNK9gui_forms18ProgressStripeView*
@@ -19991,8 +19964,6 @@ __ZZNK9gui_forms19PartRasterSliceAxis*
 __ZZNK9gui_forms19PlotHistogramSeries*
 __ZZNK9gui_forms19PngValidationResult*
 __ZZNK9gui_forms19PreparedTextMetrics*
-__ZZNK9gui_forms19PreparedTextService*
-__ZZNK9gui_forms19PreparedTextSession*
 __ZZNK9gui_forms19PrimitiveDescriptor*
 __ZZNK9gui_forms19PropertyGroupChange*
 __ZZNK9gui_forms19PropertyMadeDefault*

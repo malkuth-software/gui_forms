@@ -54,7 +54,6 @@ See Also
 --------
 TextMaskService : Makes font banks and opens sessions.
 TextMaskLease : A finished mask: coverage, lines and metrics.
-PreparedTextSession : The worker that prepares paragraph layouts.
 
 Notes
 -----

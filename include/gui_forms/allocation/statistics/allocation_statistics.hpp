@@ -26,7 +26,7 @@
 // - display_chunks: the command lists of retained display chunks and of the
 //   recording painter that records them (detail::DisplayCommandList), with
 //   the copies a display snapshot makes. The commands' own members (shared
-//   rasters, strings, prepared text) are not counted.
+//   rasters, strings) are not counted.
 // - damage_lists: a DamageRegion's rectangles (every window's damage planes,
 //   the damage hosts take) and a window's pending localized paint marks
 //   (Control::invalidate(Rect)).

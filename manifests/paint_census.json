@@ -18,7 +18,6 @@
     "draw_markers",
     "draw_part_raster",
     "draw_part_raster_scaled",
-    "draw_prepared_text",
     "draw_retained_baked_surface_material",
     "draw_retained_box_shadow",
     "draw_retained_inset_box_shadow",

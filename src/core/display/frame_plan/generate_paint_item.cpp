@@ -180,28 +180,6 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
     }
 }
 
-// A prepared text from its baseline origin, as replay_display_chunk draws
-// the recorded call: by the authority the recorder checked it against (the
-// storage's own, which the call's `expected` had to equal). One whose
-// authority is no longer current, or that the painter refuses, draws
-// nothing and sets `stale`: the text was laid out again since the list was
-// written, and the frame is drawn again once its picture is.
-void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& stale) {
-    const PreparedTextStorage& storage = *glyphs.prepared;
-    const LayoutAuthority authority = storage.authority;
-    if (!prepared_authority_current(storage, authority)) {
-        stale = true;
-        return;
-    }
-    const PreparedTextLayout layout = PreparedTextAccess::retained_layout(glyphs.prepared);
-    const PreparedTextPaintResult result = painter.draw_prepared_text(layout, authority, glyphs.origin, glyphs.color);
-    const bool drawn =
-        result.status == PreparedTextStatus::success && result.disposition != PreparedTextPaintDisposition::refused;
-    if (!drawn) {
-        stale = true;
-    }
-}
-
 // A pattern pixels item (PixelsPayload::tiled): a hatch through fill_hatch,
 // an image through fill_image_pattern, so a painter's kept device tile
 // still serves it. False for any other source.
@@ -219,9 +197,8 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
 }
 
 // A drawing kind, in its own coordinates (the painter already placed).
-// False for a kind it cannot draw. `stale` is set for a prepared text whose
-// layout is no longer current (draw_prepared_glyphs).
-[[nodiscard]] bool draw_own(Painter& painter, const PaintList& list, const PaintItem& item, bool& stale) {
+// False for a kind it cannot draw.
+[[nodiscard]] bool draw_own(Painter& painter, const PaintList& list, const PaintItem& item) {
     switch (item.kind) {
     case PaintItemKind::shape: {
         const ShapePayload& shape = list.shape(item);
@@ -260,10 +237,6 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
         // As the recorded call draws it: from the baseline origin, rotated,
         // turned a quarter, or level (replay_display_chunk's order).
         const GlyphsPayload& glyphs = list.glyphs(item);
-        if (glyphs.prepared) {
-            draw_prepared_glyphs(painter, glyphs, stale);
-            return true;
-        }
         const std::string_view text(glyphs.text);
         if (glyphs.degrees != 0.0) {
             painter.draw_rotated_text_utf8(glyphs.origin, text, glyphs.font, glyphs.color, glyphs.degrees);
@@ -588,8 +561,7 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
 
 } // namespace
 
-bool generate_paint_item(Painter& painter, const PaintList& list, const PaintItem& item, const double picture_scale,
-                         bool& stale) {
+bool generate_paint_item(Painter& painter, const PaintList& list, const PaintItem& item, const double picture_scale) {
     if (!std::isfinite(picture_scale) || picture_scale <= 0.0) {
         return false;
     }
@@ -738,15 +710,9 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
     if (!open_own(painter, item, picture_scale, transform, own_bounds, grouped)) {
         return false;
     }
-    const bool drawn = draw_own(painter, list, item, stale);
+    const bool drawn = draw_own(painter, list, item);
     close_own(painter, grouped);
     return drawn;
-}
-
-bool generate_paint_item(Painter& painter, const PaintList& list, const PaintItem& item, const double picture_scale) {
-    bool stale = false;
-    const bool drawn = generate_paint_item(painter, list, item, picture_scale, stale);
-    return drawn && !stale;
 }
 
 } // namespace gui_forms::detail

@@ -13,7 +13,6 @@ namespace gui_forms {
 namespace detail {
 struct PreparedFontBank;
 struct PreparedInputStorage;
-struct PreparedTextStorage;
 struct PreparedMaskStorage;
 struct PreparedTextAccess;
 }
@@ -41,30 +40,6 @@ public:
 private:
     friend struct detail::PreparedTextAccess;
     std::unique_ptr<detail::PreparedInputStorage> storage_{};
-};
-
-class GUI_FORMS_API PreparedTextLayout final {
-public:
-    PreparedTextLayout();
-    ~PreparedTextLayout();
-    PreparedTextLayout(PreparedTextLayout&& other) noexcept;
-    PreparedTextLayout& operator=(PreparedTextLayout&& other) noexcept;
-    PreparedTextLayout(const PreparedTextLayout&) = delete;
-    PreparedTextLayout& operator=(const PreparedTextLayout&) = delete;
-    [[nodiscard]] bool empty() const noexcept;
-    [[nodiscard]] PreparedTextMetrics metrics() const noexcept;
-    [[nodiscard]] LayoutAuthority authority() const noexcept;
-    // Requested payload capacity and first-party shaping peak; excludes native
-    // allocator memory and encoded fonts. Reservation remains a full 8 MiB.
-    [[nodiscard]] std::size_t storage_bytes() const noexcept;
-    [[nodiscard]] std::size_t workspace_peak_bytes() const noexcept;
-    // Borrows expire when this wrapper releases/replaces its owner. Immutable
-    // recorded commands will retain typed storage independently of the wrapper.
-    [[nodiscard]] const PreparedTextKey* key() const noexcept;
-    [[nodiscard]] std::string_view display_utf8() const noexcept;
-private:
-    friend struct detail::PreparedTextAccess;
-    std::shared_ptr<const detail::PreparedTextStorage> storage_{};
 };
 
 class GUI_FORMS_API GrayTextMask final {

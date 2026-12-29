@@ -8,9 +8,8 @@
 //   pixels) (sub-plan 4: fill and pixels); shapes (marks, bands, segments,
 //   markers, checkers and grids as the painter draws them), gradients
 //   (radial and focal with their ellipse's radii), shadows, glyphs (kept
-//   text with its renderer cache, sub-plan 4) and prepared text (sub-plan
-//   7); a
-//   live surface its live item. A shaped clip becomes a begin_clip_shape
+//   text with its renderer cache, sub-plan 4); a live surface its live
+//   item. A shaped clip becomes a begin_clip_shape
 //   and an end_clip_shape item, its coverage built here and multiplied by
 //   the clips around it. A paint group becomes a begin_group and an
 //   end_group item around its content, which is clipped to the group's

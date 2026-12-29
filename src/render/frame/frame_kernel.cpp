@@ -2114,9 +2114,6 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
 // coverage's offset. The source stays empty otherwise, and the run is the
 // painter's; the state says why (FrameTextState, asked in its order).
 [[nodiscard]] FrameTextState kept_text_coverage(const detail::GlyphsPayload& glyphs, FrameKernelInput& input) noexcept {
-    if (glyphs.prepared) {
-        return FrameTextState::prepared;
-    }
     if (glyphs.degrees != 0.0 || glyphs.orientation != TextOrientation::horizontal) {
         return kept_oriented_coverage(glyphs, input);
     }

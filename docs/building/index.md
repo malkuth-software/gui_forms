@@ -63,9 +63,8 @@ against the installed SDK.
 | `GUI_FORMS_MCP` | ON | Build the automation and MCP capability; a launch with `--mcp-shared` or `--mcp-fcfs` (or `GUI_FORMS_MCP=shared|fcfs`) serves MCP on standard input and output, the command folder and the socket, and `--mcp-script <file.jsonl>` runs an automation script; without a flag nothing is served. The transport needs STXlib's `stxlib::mcp`; without it the launch says so. Off in a high-integrity build |
 | `GUI_FORMS_MCP_TEST_CONTROLS` | ON in Debug, else OFF | Build the automation's test controls (`control suspend_input`); never in a shipped program |
 
-The `GUI_FORMS_BUILD_TEXT_*`, `GUI_FORMS_BUILD_PREPARED_TEXT` and
-`GUI_FORMS_BUILD_TEXT_MASKS` options build development-only text services
-and probes. They are not installed: a configure with them enabled makes
+The `GUI_FORMS_BUILD_TEXT_*` and `GUI_FORMS_BUILD_TEXT_MASKS` options build
+development-only text services and probes. They are not installed: a configure with them enabled makes
 `cmake --install` stop.
 
 ## Third-party dependencies
