@@ -80,6 +80,10 @@ bool ForeignWindowScope::absorbs(const ForeignWindowScope &scope, const XErrorEv
   case ForeignWindowErrors::guest_connection:
     absorbed = true;
     break;
+  case ForeignWindowErrors::embedded_window:
+    absorbed = ((bad_window || error.error_code == BadDrawable) && names_window) || error.error_code == BadGC ||
+               error.error_code == BadPixmap;
+    break;
   default:
     absorbed = false;
     break;

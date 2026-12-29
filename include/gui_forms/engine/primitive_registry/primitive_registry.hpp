@@ -505,6 +505,18 @@ enum class RasterOutcome : std::uint8_t {
     // Nothing was written: the preparation was made by another primitive,
     // or for another size, scale, read state or non-animated parameter.
     stale_preparation,
+    // Every pixel of the destination was written, plainer than asked: the
+    // fill could not get its working storage (FillOutcome). The raster is
+    // shown for this paint and not kept, so the next paint draws again.
+    painted_without_storage,
+};
+
+// What EnginePrimitive::fill drew: every pixel as asked, or every pixel
+// plainer than asked (clear, or without a layer) because its working
+// storage could not be had.
+enum class FillOutcome : std::uint8_t {
+    drawn,
+    drawn_without_storage,
 };
 
 // How a primitive behind the overlay seam is composited (E9-A, owner
@@ -640,8 +652,9 @@ public:
 
     // Validates the destination, the target, the parameters and the
     // preparation once, then fills every pixel of the destination with
-    // premultiplied BGRA8. Anything but `painted` leaves the destination's
-    // bytes unchanged.
+    // premultiplied BGRA8. painted_without_storage: written, plainer (the
+    // fill's FillOutcome). Anything else leaves the destination's bytes
+    // unchanged.
     [[nodiscard]] RasterOutcome rasterize(const PrimitiveParameterBlock& parameters,
                                           const PrimitiveTarget& target,
                                           const PrimitivePreparation& preparation,
@@ -656,7 +669,9 @@ private:
 
     // Called only with a validated, non-empty destination, a target and
     // parameters as for derive(), and the values derive() gave for them.
-    virtual void fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+    // Writes every pixel of the destination, and says whether it drew them
+    // as asked or plainer, short of its storage (FillOutcome).
+    virtual FillOutcome fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                       std::span<const double> prepared, const PartRasterView& destination) const noexcept = 0;
 };
 

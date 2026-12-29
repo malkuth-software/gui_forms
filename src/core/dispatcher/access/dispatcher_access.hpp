@@ -21,6 +21,7 @@
 #include "gui_forms/dispatcher/operation/dispatch_operation.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 
+#include <functional>
 #include <memory>
 
 namespace gui_forms::detail {
@@ -52,5 +53,15 @@ public:
         return handle.state_;
     }
 };
+
+// The library's own post of work that may be dropped (a wake, a notice):
+// posts `callback` to `dispatcher`'s window and returns whether it was
+// posted. A full queue, a closed dispatcher and a refusal are the false
+// result, never an exception, so a post behind a fail-fast gate or on
+// another thread cannot end the process for a state that clears by itself;
+// each caller says what a dropped post means for it. An unbound handle is
+// false. A failed host wake still throws (post_dispatch_outcome). The
+// throwing WindowDispatcher::begin_invoke is the program's.
+[[nodiscard]] bool post_droppable(const WindowDispatcher& dispatcher, std::function<void()> callback);
 
 } // namespace gui_forms::detail

@@ -1350,10 +1350,16 @@ std::shared_ptr<PartRaster> EnginePartTable::shared_bake(const PartRasterRequest
         return nullptr;
     }
     const RasterOutcome outcome = primitive.rasterize(request.parameters, target, preparation, (*baked).view());
-    if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty) {
+    if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty &&
+        outcome != RasterOutcome::painted_without_storage) {
         return nullptr;
     }
     (*baked).record_opacity();
+    // Drawn short of the fill's storage: shown for this paint, never kept.
+    if (outcome == RasterOutcome::painted_without_storage) {
+        awaited = drew_ground;
+        return baked;
+    }
     statistics_.bakes = statistics_.bakes + 1U;
     count_image_mask_fallback(request, lent);
     if (use == SharedUse::idle_keyframe) {
@@ -1595,7 +1601,8 @@ PartRasterResult EnginePartTable::raster_without_record(const PartRasterRequest&
     PrimitivePreparation preparation{};
     stxlib::Optional<std::uint64_t> awaited{};
     const RasterOutcome outcome = draw(request, preparation, (*storage).view(), paint_sequence, false, awaited, nullptr);
-    if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty) {
+    if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty &&
+        outcome != RasterOutcome::painted_without_storage) {
         return PartRasterResult{nullptr, PartRasterStatus::refused};
     }
     (*storage).record_opacity();
@@ -1744,10 +1751,18 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     stxlib::Optional<std::uint64_t> awaited{};
     const RasterOutcome outcome = draw(request, part.preparation, destination, paint_sequence, refresh, awaited,
                                        &part.generator_memo);
-    if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty) {
+    if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty &&
+        outcome != RasterOutcome::painted_without_storage) {
         return PartRasterResult{nullptr, PartRasterStatus::refused};
     }
     (*storage).record_opacity();
+    // Drawn short of the fill's storage: shown for this paint and not kept,
+    // so the next paint draws it again.
+    if (outcome == RasterOutcome::painted_without_storage) {
+        drop_raster(part);
+        statistics_.uncached = statistics_.uncached + 1U;
+        return PartRasterResult{storage, PartRasterStatus::uncached};
+    }
 
     // Commit. The part's former raster no longer shows it either way.
     if (status == PartRasterStatus::uncached) {

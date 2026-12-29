@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <iterator>
 #include <system_error>
+#include <unordered_set>
 #include <utility>
 
 namespace gui_forms::control_language {
@@ -947,7 +948,10 @@ void ModelBuilder::read_property(const std::uint32_t index, ControlModel& scratc
         report(DiagnosticCode::control_value_invalid, element_offset(index), name, "presentational",
                "a presentational property raises no event and takes no binding");
     }
-    // Its own elements: a description and, for an enumeration, choices.
+    // Its own elements: a description and, for an enumeration, choices. The
+    // choices written so far, borrowed from the document, so a repeat costs
+    // one lookup.
+    std::unordered_set<std::string_view> written_choices{};
     for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
         const std::uint32_t child_index = child;
         const std::string_view child_name = name_of(child_index);
@@ -961,7 +965,7 @@ void ModelBuilder::read_property(const std::uint32_t index, ControlModel& scratc
                 report(DiagnosticCode::control_value_invalid, value_offset(child_index, "name"), name, "name",
                        "'" + std::string(choice) + "' is not a kebab-case name");
             }
-            if (std::find(property.choices.begin(), property.choices.end(), choice) != property.choices.end()) {
+            if (!written_choices.insert(choice).second) {
                 report(DiagnosticCode::control_name_repeated, element_offset(child_index), name, "name",
                        "choice " + std::string(choice) + " is written twice");
             }
@@ -2289,6 +2293,9 @@ void ModelBuilder::check_style_properties(const ControlModel& scratch) {
     for (const std::string& part : part_names.view()) {
         parts.push_back(PartDeclaration{part, PartRole::region, {}, {}});
     }
+    // The (part, name) pairs declared so far, each as part + NUL + name (a
+    // name holds no NUL), so a repeat costs one lookup.
+    std::unordered_set<std::string> declared_styles{};
     for (std::size_t index = 0U; index < scratch.style_properties.size(); ++index) {
         const ControlStyleProperty& property = scratch.style_properties[index];
         const std::uint32_t element = property.source.element;
@@ -2302,14 +2309,12 @@ void ModelBuilder::check_style_properties(const ControlModel& scratch) {
                    "part " + property.part + " is not declared");
             continue;
         }
-        for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            const ControlStyleProperty& before = scratch.style_properties[earlier];
-            if (before.name != property.name || before.part != property.part) {
-                continue;
-            }
+        std::string style_key = property.part;
+        style_key.push_back('\0');
+        style_key.append(property.name);
+        if (!declared_styles.insert(std::move(style_key)).second) {
             report(DiagnosticCode::control_name_repeated, element_offset(element), property.name, {},
                    "style property " + property.name + " is declared twice for its part");
-            break;
         }
         std::vector<std::string_view> choices{};
         for (const std::string& choice : property.choices) {

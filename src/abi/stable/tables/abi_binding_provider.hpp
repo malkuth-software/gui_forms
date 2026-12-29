@@ -30,6 +30,9 @@ class AbiBindingProvider final : public BindingProvider {
 public:
     AbiBindingProvider(BindingSchema schema, const gf_binding_provider_callbacks& callbacks, std::uint64_t id);
     ~AbiBindingProvider() override;
+    // The call that made the provider failed: the library has not taken the
+    // callbacks (gf_abi.h, "Callbacks"), so release never runs.
+    void give_back() noexcept { callbacks_.release = nullptr; }
     AbiBindingProvider(const AbiBindingProvider&) = delete;
     AbiBindingProvider& operator=(const AbiBindingProvider&) = delete;
 

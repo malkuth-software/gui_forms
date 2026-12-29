@@ -451,6 +451,8 @@ struct ValueReader final {
     std::string_view property;
     SourcePositionCursor& positions;
     ThemeDiagnosticList& diagnostics;
+    // The read's bounded-length expressions (length_expression_table.hpp).
+    gui_forms::detail::LengthExpressionBuilder& expressions;
 };
 
 std::string_view token_text(std::string_view text GUI_FORMS_LIFETIMEBOUND, const Token& token) noexcept {
@@ -797,8 +799,9 @@ LengthExpressionNode operation_node(LengthExpressionOperation operation, std::ui
 // Appends the nodes that leave `operand`'s whole value: its expression,
 // then its linear part as a term added to it. A value without an
 // expression is one term.
-bool append_operand(LengthExpression& into, const LengthPercentage& operand) {
-    const LengthExpression* const expression = detail::length_expression(operand.expression);
+bool append_operand(LengthExpression& into, const LengthPercentage& operand,
+                    const gui_forms::detail::LengthExpressionBuilder& expressions) {
+    const LengthExpression* const expression = expressions.find(operand.expression);
     if (expression != nullptr && !append_nodes(into, *expression)) {
         return false;
     }
@@ -820,14 +823,15 @@ bool refuse_long_expression(ValueReader& reader, std::size_t index) {
     return refuse(reader, DiagnosticCode::value_out_of_range, index, "more than 16 terms in a bounded length");
 }
 
-// Gives `value` the interned `expression` (length_expression_table.hpp):
-// an equal one already read is shared. Refuses when the table is full.
+// Gives `value` `expression`, owned by the style being read
+// (length_expression_table.hpp): an equal one already read in it is shared.
+// Refuses past maximum_owned_length_expressions in one style.
 bool intern_expression(ValueReader& reader, std::size_t index, LengthPercentage& value,
                        const LengthExpression& expression) {
-    const LengthExpressionHandle handle = detail::intern_length_expression(expression);
+    const LengthExpressionHandle handle = reader.expressions.add(expression);
     if (!handle.present()) {
         return refuse(reader, DiagnosticCode::value_out_of_range, index,
-                      "more distinct bounded lengths than the table holds");
+                      "more distinct bounded lengths than one style holds");
     }
     value.expression = handle;
     return true;
@@ -838,7 +842,7 @@ bool intern_expression(ValueReader& reader, std::size_t index, LengthPercentage&
 // frames.
 __attribute__((noinline)) bool intern_scaled(ValueReader& reader, std::size_t index, LengthPercentage& value,
                                              double factor) {
-    const LengthExpression* const expression = detail::length_expression(value.expression);
+    const LengthExpression* const expression = reader.expressions.find(value.expression);
     if (expression == nullptr) {
         return true;
     }
@@ -854,8 +858,8 @@ __attribute__((noinline)) bool intern_scaled(ValueReader& reader, std::size_t in
 // leaf, as intern_scaled is.
 __attribute__((noinline)) bool intern_combined(ValueReader& reader, std::size_t index, LengthPercentage& value,
                                                LengthExpressionHandle added, bool subtract) {
-    const LengthExpression* const kept = detail::length_expression(value.expression);
-    const LengthExpression* const joined = detail::length_expression(added);
+    const LengthExpression* const kept = reader.expressions.find(value.expression);
+    const LengthExpression* const joined = reader.expressions.find(added);
     if (joined == nullptr) {
         return true;
     }
@@ -952,7 +956,7 @@ bool read_calc_function(ValueReader& reader, std::size_t& index, CalcValue& valu
             return refuse(reader, DiagnosticCode::value_form_not_admitted, argument_index,
                           "min(), max() and clamp() of a number");
         }
-        if (!append_operand(expression, argument.value)) {
+        if (!append_operand(expression, argument.value, reader.expressions)) {
             return refuse_long_expression(reader, argument_index);
         }
         ++operands;
@@ -2845,8 +2849,37 @@ bool bare_function(const LengthExpression& expression) noexcept {
 // A length as the reader reads it back to the same value: one component
 // bare (`24px`, `50%`, `1.5em`), more inside calc(), and a bounded
 // expression bare when nothing is added to it.
+// The expressions of the style describe_layout_style describes, for the
+// helpers below it (each describes one value, and the set is the style's).
+// Set for the call by DescribedExpressions; null elsewhere.
+thread_local const LengthExpressions* described_expressions = nullptr;
+
+class DescribedExpressions final {
+public:
+    explicit DescribedExpressions(const LengthExpressions& expressions) noexcept : previous_(described_expressions) {
+        described_expressions = &expressions;
+    }
+    ~DescribedExpressions() { described_expressions = previous_; }
+    DescribedExpressions(const DescribedExpressions&) = delete;
+    DescribedExpressions& operator=(const DescribedExpressions&) = delete;
+    DescribedExpressions(DescribedExpressions&&) = delete;
+    DescribedExpressions& operator=(DescribedExpressions&&) = delete;
+
+private:
+    const LengthExpressions* previous_;
+};
+
+// The expression `handle` names in the described style, or the process
+// table's for a shared handle.
+const LengthExpression* described_expression(const LengthExpressionHandle handle) noexcept {
+    if (handle.shared()) {
+        return detail::length_expression(handle);
+    }
+    return described_expressions != nullptr ? (*described_expressions).find(handle) : nullptr;
+}
+
 void append_length_percentage(std::string& text, const LengthPercentage& value) {
-    const LengthExpression* const expression = detail::length_expression(value.expression);
+    const LengthExpression* const expression = described_expression(value.expression);
     if (expression == nullptr) {
         if (single_component(value)) {
             append_linear_sum(text, value);
@@ -3259,6 +3292,9 @@ StyleReadOutcome LayoutStyleReader::read_inline_style(const ThemeSource& source,
         return StyleReadOutcome::refused;
     }
     scratch_ = style;
+    // The read's expressions start from the style's own, so the values it
+    // keeps keep their handles; a refused read drops what it made.
+    expressions_.start(style.expressions);
     SourcePositionCursor positions(lines_, source.text);
     const std::vector<Token>& tokens = tokens_.tokens;
     const std::size_t token_count = tokens.size();
@@ -3375,18 +3411,21 @@ StyleReadOutcome LayoutStyleReader::read_inline_style(const ThemeSource& source,
             report(diagnostics, positions, source.file, DiagnosticCode::value_syntax, offset, name, "an empty value");
             continue;
         }
-        ValueReader reader{source.text, tokens,          tokens_.numbers, value_tokens_, value_closers_,
-                           template_cells_, source.file, name,          positions,     diagnostics};
+        ValueReader reader{source.text,    tokens,      tokens_.numbers, value_tokens_, value_closers_,
+                           template_cells_, source.file, name,            positions,     diagnostics,
+                           expressions_};
         static_cast<void>(read_declaration_value(reader, property, scratch_));
     }
     if (diagnostics.error_count() != errors_before) {
         return StyleReadOutcome::refused;
     }
+    scratch_.expressions = expressions_.finish();
     style = scratch_;
     return StyleReadOutcome::applied;
 }
 
 std::string describe_layout_style(const LayoutStyle& style, const LayoutStyle& base) {
+    const DescribedExpressions described(style.expressions);
     std::string text;
     if (style.display != base.display) {
         begin_declaration(text, "display");

@@ -34,6 +34,20 @@ void serve_bus() noexcept {
 #endif
 }
 
+// The wait without GLib's context (another thread owns it, or its
+// descriptors changed between the two queries): polls the display, wake
+// and bus descriptors alone for `milliseconds` (negative: until one is
+// ready), serves the bus, and runs the deferred work. The caller still
+// sleeps on its own descriptors, so its loop does not spin.
+void wait_without_context(int display_fd, int wake_fd, int milliseconds) {
+    pollfd descriptors[3] = {{display_fd, POLLIN, 0}, {wake_fd, POLLIN, 0}, {bus_descriptor(), POLLIN, 0}};
+    static_cast<void>(poll(descriptors, 3U, milliseconds));
+    if (descriptors[2].revents != 0) {
+        serve_bus();
+    }
+    accessibility_run_deferred();
+}
+
 } // namespace
 
 void accessibility_dispatch() {
@@ -48,10 +62,13 @@ void accessibility_dispatch() {
 // connection, the host's wake descriptor and the bus loop: prepare, query
 // its descriptors (twice: once for the count), poll all of them for at most
 // `milliseconds` (negative: the context's own timeout) or not at all when a
-// source is ready, then check and dispatch, and serve the bus.
+// source is ready, then check and dispatch, and serve the bus. When the
+// context is another thread's, the wait is on the host's own descriptors
+// (wait_without_context): returning at once would spin the run loop.
 void accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
     GMainContext* context = g_main_context_default();
     if (!g_main_context_acquire(context)) {
+        wait_without_context(display_fd, wake_fd, milliseconds);
         return;
     }
     gint priority = 0;
@@ -65,6 +82,7 @@ void accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
     count = g_main_context_query(context, priority, &timeout, native.data(), capacity);
     if (count > capacity) {
         g_main_context_release(context);
+        wait_without_context(display_fd, wake_fd, milliseconds);
         return;
     }
     // The display, wake and bus descriptors first, then the context's, in

@@ -55,13 +55,18 @@ struct GUI_FORMS_API BlockFlowItemLayout final {
     // `aspect-ratio`, width over height (zero for `auto`): an `auto` size
     // takes the other, definite one through it (layout study, stage B).
     double aspect_ratio{};
+    // The expressions of this record's bounded lengths (LengthExpressions),
+    // taken whole from the style it was read from; resolved through the
+    // item's FontRelativeBasis.
+    LengthExpressions expressions{};
 
     friend bool operator==(const BlockFlowItemLayout& left, const BlockFlowItemLayout& right) noexcept {
         return left.level == right.level && left.width == right.width && left.height == right.height &&
                left.min_width == right.min_width && left.min_height == right.min_height &&
                left.max_width == right.max_width && left.max_height == right.max_height &&
                left.auto_margin == right.auto_margin && left.positioning == right.positioning &&
-               left.vertical_align == right.vertical_align && left.aspect_ratio == right.aspect_ratio;
+               left.vertical_align == right.vertical_align && left.aspect_ratio == right.aspect_ratio &&
+               left.expressions == right.expressions;
     }
 };
 
@@ -231,6 +236,9 @@ private:
     // Per item, parallel to children_: its font basis (zero where no unit
     // asks for it).
     std::vector<FontRelativeBasis> item_fonts_{};
+    // Per item, parallel to children_: its record's expressions, held for
+    // the pass so its basis never points into a record erased meanwhile.
+    std::vector<LengthExpressions> item_expressions_{};
     bool uses_rem_{};
     // Whether the last layout read a physical length (`dpx`): a display
     // scale change then lays the panel out again.

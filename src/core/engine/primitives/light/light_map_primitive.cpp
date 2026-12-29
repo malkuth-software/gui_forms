@@ -743,11 +743,11 @@ struct CapOctave final {
 // it. `lamp_light`, where given, is the bake's lamps' light alone (the room
 // off), the destination's extent: `cap_lamp` of it shines through the cap,
 // screened over it. Its storage is allocated: should that fail, the bake's
-// own top stays.
-void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, const engine_light::LightPlaneRect& box,
+// own top stays, and the answer is false (true: laid as asked).
+bool lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, const engine_light::LightPlaneRect& box,
              double device_scale, const PartRasterView* lamp_light, const PartRasterView& destination) noexcept {
     if (!key.sliced) {
-        return;
+        return true;
     }
     const double across = static_cast<double>(box.width) / static_cast<double>(key.width);
     const double down_scale = static_cast<double>(box.height) / static_cast<double>(key.height);
@@ -783,7 +783,7 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
                           shares[engine_light::light_slice_bottom] * height * bottom_cell;
     const double radius = declared.radius * width * left_cell;
     if (!(right - left > 2.0) || !(bottom - top > 2.0)) {
-        return;
+        return true;
     }
     const Color colour = parameters.values[light_map_cap_colour].colour;
     const double cloud = parameters.values[light_map_cap_cloud].number;
@@ -810,7 +810,7 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
     const std::int64_t last_row = std::min<std::int64_t>(static_cast<std::int64_t>(destination.extent.height),
                                                          static_cast<std::int64_t>(std::ceil(bottom)));
     if (first_column >= last_column || first_row >= last_row) {
-        return;
+        return true;
     }
     try {
         // The lightness table.
@@ -966,19 +966,20 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
         }
     } catch (const std::exception&) {
         // std::bad_alloc or std::length_error: the bake's own top.
+        return false;
     }
+    return true;
 }
 
 // The cap, with `cap_lamp` of the lamps' light through it: for that, the
 // bake composited again with the room off into a clear layer of its own (the
 // lamps' light alone), then the cap laid with it. With no light through, or
 // without the layer's storage, the cap alone.
-void cap_with_lamps(const PrimitiveParameterBlock& parameters, const DecodedKey& key,
+bool cap_with_lamps(const PrimitiveParameterBlock& parameters, const DecodedKey& key,
                     const engine_light::LightPlaneRect& box, double device_scale,
                     const PartRasterView& destination) noexcept {
     if (!(parameters.values[light_map_cap_lamp].number > 0.0)) {
-        lay_cap(parameters, key, box, device_scale, nullptr, destination);
-        return;
+        return lay_cap(parameters, key, box, device_scale, nullptr, destination);
     }
     try {
         const std::size_t row_bytes = static_cast<std::size_t>(destination.extent.width) * part_raster_bytes_per_pixel;
@@ -988,9 +989,11 @@ void cap_with_lamps(const PrimitiveParameterBlock& parameters, const DecodedKey&
         PrimitiveParameterBlock lamps_only = parameters;
         lamps_only.values[light_map_room].number = 0.0;
         composite_bake(lamps_only, key, box, light);
-        lay_cap(parameters, key, box, device_scale, &light, destination);
+        return lay_cap(parameters, key, box, device_scale, &light, destination);
     } catch (const std::exception&) {
-        lay_cap(parameters, key, box, device_scale, nullptr, destination);
+        // Without the lamps' layer: the cap alone, short of its storage.
+        static_cast<void>(lay_cap(parameters, key, box, device_scale, nullptr, destination));
+        return false;
     }
 }
 
@@ -1071,7 +1074,7 @@ std::size_t LightMapPrimitive::image_variants(const PrimitiveParameterBlock& par
 void LightMapPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&,
                                std::span<double>) const noexcept {}
 
-void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                              std::span<const double>, const PartRasterView& destination) const noexcept {
     // The margin round the box is transparent unless the material draws
     // there (its outer shadows and glows).
@@ -1088,7 +1091,7 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
     }
     const std::size_t chosen = static_cast<std::size_t>(parameters.values[light_map_bake].number);
     if (chosen >= light_map_bake_names.size()) {
-        return;
+        return FillOutcome::drawn;
     }
     const DecodedKey& key = decoded_keys()[chosen];
     if (!key.read) {
@@ -1100,11 +1103,11 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
         if (gui_forms::detail::theme_bake_left_out(stem)) {
             gui_forms::detail::report_left_out_theme_bake(stem);
         }
-        return;
+        return FillOutcome::drawn;
     }
     engine_light::LightPlaneRect box = box_rect(target, destination.extent);
     if (box.width <= 0 || box.height <= 0) {
-        return;
+        return FillOutcome::drawn;
     }
     // `travel`: pressed, the key's top edge moves down by it (at most a third
     // of the box), its foot kept; the rows above stay clear.
@@ -1116,10 +1119,10 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
     box.height -= sink;
     if (!over) {
         draw_bake(parameters, key, box, destination);
-        if (capped(parameters)) {
-            cap_with_lamps(parameters, key, box, target.scale.value, destination);
+        if (capped(parameters) && !cap_with_lamps(parameters, key, box, target.scale.value, destination)) {
+            return FillOutcome::drawn_without_storage;
         }
-        return;
+        return FillOutcome::drawn;
     }
     // Over the material: the bake into a clear raster of its own, laid over
     // the face. Without the storage, the face alone is drawn.
@@ -1134,12 +1137,15 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
         } else {
             lay_over(layer, destination);
         }
-        if (capped(parameters)) {
-            cap_with_lamps(parameters, key, box, target.scale.value, destination);
+        if (capped(parameters) && !cap_with_lamps(parameters, key, box, target.scale.value, destination)) {
+            return FillOutcome::drawn_without_storage;
         }
     } catch (const std::exception&) {
-        // std::bad_alloc or std::length_error: the face alone.
+        // std::bad_alloc or std::length_error: the face alone, shown for this
+        // paint and not kept (FillOutcome).
+        return FillOutcome::drawn_without_storage;
     }
+    return FillOutcome::drawn;
 }
 
 } // namespace gui_forms::engine_primitives

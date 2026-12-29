@@ -62,6 +62,8 @@ struct AbsoluteItem final {
     BoxSides<bool> auto_margin{};
     // Width over height; zero for `auto`.
     double aspect_ratio{};
+    // The record's bounded-length expressions, for the item's basis.
+    LengthExpressions expressions{};
 };
 
 // An item record's absolute-placement fields; FlexItemLayout,
@@ -77,6 +79,7 @@ template <typename ItemLayout> [[nodiscard]] AbsoluteItem absolute_item(const It
     item.max_height = layout.max_height;
     item.auto_margin = layout.auto_margin;
     item.aspect_ratio = layout.aspect_ratio;
+    item.expressions = layout.expressions;
     return item;
 }
 

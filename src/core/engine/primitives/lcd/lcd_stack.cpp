@@ -2,11 +2,16 @@
 
 #include "../kernel/pixel_kernel.hpp"
 #include "stxlib/rounding.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
+#include "../../../allocation/process_scope/process_lock.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <array>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <stdexcept>
 #include <vector>
@@ -344,6 +349,67 @@ void compose_face(const FacePlanes& planes, const FaceLevels& levels, const Part
     }
 }
 
+namespace {
+
+// A face's glass light as bytes, and what it was baked for: it depends on
+// the glass settings, the face's extent, the scale and the seed, none of
+// which a needle's value moves.
+struct FaceGlassLight final {
+    engine_lcd::LcdGlassSettings glass{};
+    DeviceExtent face{};
+    double scale{};
+    std::uint32_t seed{};
+    std::shared_ptr<const std::vector<std::uint8_t>> light{};
+};
+
+// The faces' glass lights the needles crop, the most recently made first:
+// one per gauge face on screen, at most face_glass_lights of them. Made
+// once for a face, so a needle's bake is its sprite's work.
+constexpr std::size_t face_glass_lights = 4U;
+struct FaceGlassLights final {
+    stxlib::Mutex mutex{};
+    std::array<FaceGlassLight, face_glass_lights> held{};
+};
+
+FaceGlassLights& glass_lights() {
+    static gui_forms::detail::ProcessStatic<FaceGlassLights> value{};
+    return value.get();
+}
+
+// The glass light over `face` for `glass`, `scale` and `seed`: the held one,
+// or baked now (outside the lock) and held in place of the oldest.
+std::shared_ptr<const std::vector<std::uint8_t>> face_glass_light(const engine_lcd::LcdGlassSettings& glass,
+                                                                  DeviceExtent face, double scale,
+                                                                  std::uint32_t seed) {
+    FaceGlassLights& lights = glass_lights();
+    {
+        const gui_forms::detail::ProcessLock lock(lights.mutex);
+        for (const FaceGlassLight& held : lights.held) {
+            if (held.light && held.glass == glass && held.face == face && held.scale == scale && held.seed == seed) {
+                return held.light;
+            }
+        }
+    }
+    engine_lcd::LcdGlassPlanes planes{};
+    engine_lcd::bake_lcd_glass(glass, face, scale, seed, planes);
+    // Made under the lock, which makes it the process heap's (ProcessLock):
+    // it is shared across threads and kept past any run.
+    const gui_forms::detail::ProcessLock lock(lights.mutex);
+    const std::shared_ptr<std::vector<std::uint8_t>> made =
+        gui_forms::detail::make_library_shared<std::vector<std::uint8_t>>(planes.light.size());
+    for (std::size_t at = 0U; at < planes.light.size(); ++at) {
+        (*made)[at] = to_byte(static_cast<double>(planes.light[at]));
+    }
+    FaceGlassLight entry{glass, face, scale, seed, made};
+    for (std::size_t index = face_glass_lights - 1U; index > 0U; --index) {
+        lights.held[index] = std::move(lights.held[index - 1U]);
+    }
+    lights.held[0] = std::move(entry);
+    return made;
+}
+
+} // namespace
+
 void prepare_sprite(const engine_lcd::LcdNeedleSettings& needle, const engine_lcd::LcdNeedlePlacement* placement,
                     double ratio, DeviceExtent extent, double scale, std::uint32_t seed, SpritePlanes& planes) {
     const std::size_t width = extent.width;
@@ -379,20 +445,18 @@ void prepare_sprite(const engine_lcd::LcdNeedleSettings& needle, const engine_lc
     if (placement == nullptr) {
         return;
     }
-    // The glass over the whole face, then the sprite's part of its light;
-    // what lies past the face has none.
-    engine_lcd::LcdGlassPlanes glass{};
-    engine_lcd::bake_lcd_glass((*placement).glass(), face, scale, seed, glass);
+    // The sprite's part of the face's glass light (made once for the face,
+    // face_glass_light); what lies past the face has none.
+    const std::shared_ptr<const std::vector<std::uint8_t>> glass =
+        face_glass_light((*placement).glass(), face, scale, seed);
     planes.light.assign(pixels, 0U);
     const std::size_t face_width = face.width;
     const std::size_t rows = std::min<std::size_t>(height, face.height > top ? face.height - top : 0U);
     const std::size_t columns = std::min<std::size_t>(width, face.width > left ? face.width - left : 0U);
     for (std::size_t y = 0U; y < rows; ++y) {
-        const float* const from = glass.light.data() + (y + top) * face_width + left;
+        const std::uint8_t* const from = (*glass).data() + (y + top) * face_width + left;
         std::uint8_t* const to = planes.light.data() + y * width;
-        for (std::size_t x = 0U; x < columns; ++x) {
-            to[x] = to_byte(static_cast<double>(from[x]));
-        }
+        std::copy(from, from + columns, to);
     }
     fill_bezel((*placement).glass(), scale, planes.bezel);
 }

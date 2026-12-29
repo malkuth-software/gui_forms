@@ -753,6 +753,7 @@ BindingValue GridPanel::style_property() const {
     style.alignment.align_items = align_items.read();
     style.row_gap = row_gap.read();
     style.column_gap = column_gap.read();
+    style.expressions = style_expressions_;
     std::string text = layout_style_property::describe(style, base);
     return BindingValue{std::move(text)};
 }
@@ -778,6 +779,7 @@ void require_grid_style(const LayoutStyle& read) {
     kept.alignment.align_items = read.alignment.align_items;
     kept.row_gap = read.row_gap;
     kept.column_gap = read.column_gap;
+    kept.expressions = read.expressions;
     layout_style_property::require_admitted(
         read, kept, name, "define spans with span blocks and place children with their area and cell properties");
     const GridContainerStyle& grid = read.grid;
@@ -826,6 +828,12 @@ void GridPanel::set_style_property(const BindingValue& value) {
     require_mutable();
     const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), LayoutStyle{}, grid_style_name);
     require_grid_style(read);
+    // The grid's style takes the read's expressions whole; values equal by
+    // handle under another set are a change, so it invalidates itself.
+    if (!(style_expressions_ == read.expressions)) {
+        style_expressions_ = read.expressions;
+        invalidate(invalidation::bounds);
+    }
     const GridContainerStyle& grid = read.grid;
     template_columns = grid.template_columns;
     template_rows = grid.template_rows;
@@ -1208,6 +1216,7 @@ void GridPanel::write_view(const decltype(template_columns)&, GridTrackList inco
     if (!admitted_track_list(incoming)) {
         throw std::invalid_argument("GridPanel template columns hold a track list grids do not admit");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "GridPanel template columns");
     if (style_.template_columns == incoming) {
         return;
     }
@@ -1225,6 +1234,7 @@ void GridPanel::write_view(const decltype(template_rows)&, GridTrackList incomin
     if (!admitted_track_list(incoming)) {
         throw std::invalid_argument("GridPanel template rows hold a track list grids do not admit");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "GridPanel template rows");
     if (style_.template_rows == incoming) {
         return;
     }
@@ -1281,6 +1291,7 @@ void GridPanel::write_view(const decltype(auto_columns)&, std::vector<GridTrackS
     if (incoming.empty() || incoming.size() > maximum_grid_tracks || !admitted_track_sizes(incoming)) {
         throw std::invalid_argument("GridPanel auto columns need one to 10000 admitted track sizes");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "GridPanel auto columns");
     if (style_.auto_columns == incoming) {
         return;
     }
@@ -1298,6 +1309,7 @@ void GridPanel::write_view(const decltype(auto_rows)&, std::vector<GridTrackSize
     if (incoming.empty() || incoming.size() > maximum_grid_tracks || !admitted_track_sizes(incoming)) {
         throw std::invalid_argument("GridPanel auto rows need one to 10000 admitted track sizes");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "GridPanel auto rows");
     if (style_.auto_rows == incoming) {
         return;
     }
@@ -1318,6 +1330,7 @@ void GridPanel::set_item_layout(const Control& child, const GridItemLayout& layo
     if (!admitted_item_layout(layout)) {
         throw std::invalid_argument("GridPanel item layout holds a value grid items do not admit");
     }
+    layout_style_property::require_item_held(layout, "GridPanel item layout");
     if (layout.contents && !out_of_flow::contents_capable(child)) {
         throw std::invalid_argument("GridPanel display: contents is for a FlexPanel, GridPanel or BlockPanel child");
     }
@@ -1491,9 +1504,16 @@ void GridPanel::gather_children() {
         effective_.push_back(record);
         item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use, scale));
     }
+    // Each item resolves its bounded lengths against its record's
+    // expressions, the copy in effective_, which no longer grows this pass;
+    // the tracks and gaps against the grid's own.
+    for (std::size_t index = 0U; index < item_fonts_.size() && index < effective_.size(); ++index) {
+        item_fonts_[index].expressions = &effective_[index].expressions;
+    }
     uses_rem_ = rem;
     uses_dpx_ = dpx;
     container_font_ = layout_style_property::font_relative_basis(*this, container_use, scale);
+    container_font_.expressions = &style_expressions_;
 }
 
 GridContainerInput GridPanel::container_input(const SolveRequest& request) const {
@@ -2185,6 +2205,7 @@ void GridPanel::prepare_write(const decltype(row_gap)&, LengthPercentage& incomi
     if (!admitted_length(incoming)) {
         throw std::invalid_argument("GridPanel row gap must be finite and nonnegative");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "GridPanel row gap");
 }
 
 void GridPanel::written(const decltype(row_gap)&) {
@@ -2196,6 +2217,7 @@ void GridPanel::prepare_write(const decltype(column_gap)&, LengthPercentage& inc
     if (!admitted_length(incoming)) {
         throw std::invalid_argument("GridPanel column gap must be finite and nonnegative");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "GridPanel column gap");
 }
 
 void GridPanel::written(const decltype(column_gap)&) {

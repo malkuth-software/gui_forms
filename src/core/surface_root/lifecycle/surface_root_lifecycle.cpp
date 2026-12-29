@@ -6,6 +6,7 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../control/control/control_tree_access.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../drag_engine/drag_engine.hpp"
@@ -514,15 +515,29 @@ void SurfaceRoot::compose_owed_presentation() const noexcept {
     owner.segment_.clear_owed_facts();
     ++owner.presentation_compositions_;
     owner.presentation_settings_ = composed_presentation(presentation_base_, presentation_overrides());
+    owner.publish_presentation();
     owner.publish_surface_facts();
 }
 
-const PresentationSettings& SurfaceRoot::presentation_settings() const noexcept {
-    // Another thread's read (the root's settings shared with a worker) and a
-    // read inside a frame's own phases compose nothing: a frame sees one
+// The settings in force, copied where other threads read them.
+void SurfaceRoot::publish_presentation() noexcept {
+    const gui_forms::detail::ProcessLock lock(presentation_mutex_);
+    presentation_published_ = presentation_settings_;
+}
+
+PresentationSettings SurfaceRoot::presentation_settings() const noexcept {
+    // Another thread's read (the root's settings shared with a worker)
+    // touches none of the root thread's state: it copies what the root
+    // published, under the lock it publishes under.
+    if (stxlib::current_thread() != root_thread_) {
+        const gui_forms::detail::ProcessLock lock(presentation_mutex_);
+        const PresentationSettings published = presentation_published_;
+        return published;
+    }
+    // A read inside a frame's own phases composes nothing: a frame sees one
     // composition throughout.
-    const bool within_frame = stxlib::current_thread() != root_thread_ || presenting_now() || describing_now() ||
-                              laying_out() || frame_phases_.within(detail::FramePhase::settling);
+    const bool within_frame =
+        presenting_now() || describing_now() || laying_out() || frame_phases_.within(detail::FramePhase::settling);
     if (presentation_owed_ && !within_frame) {
         compose_owed_presentation();
     }
@@ -613,6 +628,7 @@ void SurfaceRoot::record_media_readers(Control& control) {
 
 bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     presentation_settings_ = settings;
+    publish_presentation();
     publish_surface_facts();
     return settle_presentation_effects();
 }

@@ -113,6 +113,10 @@ struct RunCallbacks {
     // callback of the run, has failed.
     ApplicationWindowHandle window;
     WaitingCall* call = nullptr;
+    // Whether the run has taken the callbacks: its window opened (ready)
+    // or one of them was asked (closing, closed). A run that fails before
+    // has taken none, and releases none (gf_abi.h, "Callbacks").
+    bool taken = false;
 
     [[nodiscard]] bool failed() const noexcept { return call != nullptr && (*call).failed(); }
 };
@@ -197,6 +201,7 @@ std::uint32_t call_run_callback(const RunCallbacks& callbacks, const CallbackBin
 struct RunReady {
     RunCallbacks* callbacks = nullptr;
     void operator()(Window& model, ApplicationWindowHandle window) const {
+        (*callbacks).taken = true;
         registry().set_run_window(window);
         engine().attach_window(model);
         (*callbacks).model = model.window_ref();
@@ -226,6 +231,7 @@ struct RunDispatchPending {
 struct RunClosing {
     RunCallbacks* callbacks = nullptr;
     void operator()(HostCloseRequest& request) const {
+        (*callbacks).taken = true;
         if ((*callbacks).failed()) {
             // The run ends for a failure; the client is not asked.
             request.cancel = false;
@@ -242,6 +248,7 @@ struct RunClosing {
 struct RunClosed {
     RunCallbacks* callbacks = nullptr;
     void operator()() const {
+        (*callbacks).taken = true;
         // The wake stops before the window goes (ApplicationWindowOptions).
         registry().set_run_wake(std::function<void()>{});
         engine().detach_window();
@@ -452,8 +459,9 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
         registry().end_run();
         throw;
     }
-    // From here the callbacks are taken: they are released when this
-    // function returns, whatever the run's result.
+    // From here the run takes the callbacks when its window opens (taken):
+    // then they are released when this function returns, whatever the
+    // run's result. A run that fails before has taken none.
     if (handle != nullptr) {
         window = (*handle).take_for_run();
     }
@@ -476,6 +484,9 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
         }
         result = (*application).run(std::move(window), std::move(window_options));
     } catch (...) {
+        if (!callbacks.taken) {
+            disarm_all(callbacks);
+        }
         engine().detach_window();
         registry().end_run();
         if (handle != nullptr) {
@@ -495,6 +506,9 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
     // Content on other threads whose object is gone has no later call.
     deliver_ended_failures();
     const gf_status status = application_status(result);
+    if (status != GF_STATUS_OK && !callbacks.taken) {
+        disarm_all(callbacks);
+    }
     return status;
 }
 

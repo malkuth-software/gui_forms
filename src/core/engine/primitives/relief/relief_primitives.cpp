@@ -407,7 +407,7 @@ Insets PillPlatePrimitive::content_insets(const PrimitiveParameterBlock& paramet
 
 void PillPlatePrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void PillPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome PillPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                               std::span<const double>, const PartRasterView& destination) const noexcept {
     const double scale = target.scale.value;
     const AnatomyStateSet states = target.states;
@@ -452,6 +452,7 @@ void PillPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, const P
         look.bottom_colour = lower;
     }
     fill_plate(look, destination);
+    return FillOutcome::drawn;
 }
 
 // -- GoldPlatePrimitive ------------------------------------------------------------
@@ -474,7 +475,7 @@ Insets GoldPlatePrimitive::content_insets(const PrimitiveParameterBlock& paramet
 
 void GoldPlatePrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void GoldPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome GoldPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                               std::span<const double>, const PartRasterView& destination) const noexcept {
     const double scale = target.scale.value;
     const bool pressed = target.states.contains(AnatomyState::pressed);
@@ -493,6 +494,7 @@ void GoldPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, const P
     look.bottom_line = true;
     look.bottom_colour = colour_at(parameters, gold_lower);
     fill_plate(look, destination);
+    return FillOutcome::drawn;
 }
 
 // -- InsetWellPrimitive ------------------------------------------------------------
@@ -515,7 +517,7 @@ Insets InsetWellPrimitive::content_insets(const PrimitiveParameterBlock& paramet
 
 void InsetWellPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void InsetWellPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome InsetWellPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                               std::span<const double>, const PartRasterView& destination) const noexcept {
     const double scale = target.scale.value;
     PlateLook look{};
@@ -543,6 +545,7 @@ void InsetWellPrimitive::fill(const PrimitiveParameterBlock& parameters, const P
             store(destination, start + static_cast<std::size_t>(column) * part_raster_bytes_per_pixel, pixel);
         }
     }
+    return FillOutcome::drawn;
 }
 
 // -- EtchedDividerPrimitive --------------------------------------------------------
@@ -554,7 +557,7 @@ const PrimitiveDescriptor& EtchedDividerPrimitive::descriptor() const noexcept {
 void EtchedDividerPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&,
                                     std::span<double>) const noexcept {}
 
-void EtchedDividerPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome EtchedDividerPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                                   std::span<const double>, const PartRasterView& destination) const noexcept {
     const double scale = target.scale.value;
     const double width = target.logical_size.width * scale;
@@ -582,6 +585,7 @@ void EtchedDividerPrimitive::fill(const PrimitiveParameterBlock& parameters, con
             store(destination, start + static_cast<std::size_t>(column) * part_raster_bytes_per_pixel, pixel);
         }
     }
+    return FillOutcome::drawn;
 }
 
 // -- SeamPrimitive -------------------------------------------------------------------
@@ -592,7 +596,7 @@ const PrimitiveDescriptor& SeamPrimitive::descriptor() const noexcept {
 
 void SeamPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void SeamPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome SeamPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                          std::span<const double>, const PartRasterView& destination) const noexcept {
     const double scale = target.scale.value;
     const double width = target.logical_size.width * scale;
@@ -615,6 +619,7 @@ void SeamPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primit
             store(destination, start + static_cast<std::size_t>(column) * part_raster_bytes_per_pixel, pixel);
         }
     }
+    return FillOutcome::drawn;
 }
 
 // -- GripPrimitive -------------------------------------------------------------------
@@ -625,7 +630,7 @@ const PrimitiveDescriptor& GripPrimitive::descriptor() const noexcept {
 
 void GripPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void GripPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome GripPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                          std::span<const double>, const PartRasterView& destination) const noexcept {
     const double scale = target.scale.value;
     const double logical_width = target.logical_size.width;
@@ -675,6 +680,7 @@ void GripPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primit
                   inked ? ink : clear);
         }
     }
+    return FillOutcome::drawn;
 }
 
 } // namespace gui_forms::engine_primitives

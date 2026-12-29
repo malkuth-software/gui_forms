@@ -1,6 +1,7 @@
 #include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/node_graph.hpp"
 
+#include "node_graph_input_order.hpp"
 #include "node_graph_room.hpp"
 #include "node_graph_text.hpp"
 #include "../../../core/failure/proven_calls.hpp"
@@ -1215,6 +1216,7 @@ GraphLoadResult NodeGraph::load(std::string_view document) {
     links_.reserve(link_total);
     free_links_.reserve(link_total);
     link_key_order_.reserve(link_total);
+    link_input_order_.reserve(link_total);
 
     // Nothing below allocates or fails; each push checks its reservation.
     require_room(nodes_, node_total - nodes_.size(), "node_graph.load");
@@ -1284,6 +1286,14 @@ GraphLoadResult NodeGraph::load(std::string_view document) {
     link_key_order_.clear();
     require_room(link_key_order_, parsed.link_order.size(), "node_graph.load");
     link_key_order_.assign(parsed.link_order.begin(), parsed.link_order.end());
+    // The live links by input port, sorted in place.
+    link_input_order_.clear();
+    require_room(link_input_order_, link_count, "node_graph.load");
+    for (std::size_t index = 0U; index < link_count; ++index) {
+        link_input_order_.push_back(static_cast<std::uint32_t>(index));
+    }
+    const node_graph_input_order::SlotsByInput by_input{&links_};
+    std::sort(link_input_order_.begin(), link_input_order_.end(), by_input);
     next_link_number_ = std::max(next_link_number_, loaded_next_number);
     live_nodes_ = node_count;
     live_links_ = link_count;

@@ -37,6 +37,17 @@ bool record_inline_invoke(detail::DispatcherState& state) {
 WindowDispatcher::WindowDispatcher(std::shared_ptr<detail::DispatcherState> state) noexcept
     : state_(std::move(state)) {}
 
+bool detail::post_droppable(const WindowDispatcher& dispatcher, std::function<void()> callback) {
+    const std::shared_ptr<detail::DispatcherState>& state = detail::DispatcherHandleAccess::state(dispatcher);
+    if (state == nullptr || !callback) {
+        return false;
+    }
+    DispatchOperation operation;
+    const detail::PostOutcome outcome =
+        detail::post_dispatch_outcome(state, {}, false, std::move(callback), false, true, operation);
+    return outcome == detail::PostOutcome::posted;
+}
+
 DispatchOperation WindowDispatcher::begin_invoke(std::function<void()> callback) const {
     if (!ic::admits_bound(state_ != nullptr)) {
         throw std::logic_error("GUI.Forms WindowDispatcher is bound to no window");

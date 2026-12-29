@@ -110,19 +110,30 @@ struct GUI_FORMS_API SankeyBand final {
 enum class SankeyCheck : std::uint8_t {
     ok,
     invalid_argument, // a node or link out of range, a link not running right, a value not positive and finite
-    too_small,        // `nodes` or `bands` shorter than the nodes or links
+    too_small,        // `nodes`, `bands` or `order` shorter than sankey_layout asks
 };
+
+// The entries sankey_layout's `order` needs: the larger of the node and
+// link counts.
+[[nodiscard]] constexpr std::size_t sankey_order_size(std::span<const std::size_t> columns,
+                                                      std::span<const SankeyLink> links) noexcept {
+    return columns.size() > links.size() ? columns.size() : links.size();
+}
 
 // Lays out nodes (node i in column columns[i]) and links: a node is as tall
 // as the larger of its inflow and outflow at one scale for the whole chart
 // (the tallest column filling the area less its gaps), columns spread
 // evenly across, each centred vertically; bands stack on their nodes in link
 // order. Writes columns.size() node boxes (data units) and links.size()
-// bands.
+// bands. `order` is the caller's scratch, sankey_order_size entries (its
+// contents on return are unspecified): the nodes and links are grouped
+// through it by sorting, so the cost is n log n in the nodes and links,
+// whatever the column numbers. A column number of SIZE_MAX is refused.
 [[nodiscard]] GUI_FORMS_API SankeyCheck sankey_layout(std::span<const std::size_t> columns,
                                                       std::span<const SankeyLink> links,
                                                       const SankeyLayoutOptions& options, std::span<Rect> nodes,
-                                                      std::span<SankeyBand> bands) noexcept;
+                                                      std::span<SankeyBand> bands,
+                                                      std::span<std::size_t> order) noexcept;
 
 // Points of a band's outline in data units: its top edge as a cubic from
 // source to target (horizontal at both ends), then its bottom edge back,

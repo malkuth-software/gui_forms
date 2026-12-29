@@ -23,6 +23,12 @@ namespace gui_forms {
 // element's own defaults (a fixture `div` is `display: block`) sets them
 // first.
 
+class LengthExpressions;
+namespace detail {
+struct LengthExpressionBlock;
+class LengthExpressionBuilder;
+} // namespace detail
+
 // What a length's font-relative units are worth for one element (layout
 // study, stage B), read at arrange from the fonts the settle resolved,
 // never at the write: `em` is the element's layout font size
@@ -34,15 +40,22 @@ namespace gui_forms {
 // display scale), what a physical length (`dpx`, gui-study item 25) is
 // counted in. Zero reads as a scale of 1 (one logical unit), so a
 // physical length never resolves to nothing.
+//
+// `expressions` is the bounded-length expressions of the holder whose
+// values are resolved against this basis (LengthExpressions): a container's
+// own for its style, an item layout's for its item. Borrowed for the layout
+// pass that made the basis; null resolves a bounded value as its linear
+// part only, unless its handle is shared.
 struct GUI_FORMS_API FontRelativeBasis final {
     double em{};
     double rem{};
     double ch{};
     double device_pixel{};
+    const LengthExpressions* expressions{};
 
     friend constexpr bool operator==(const FontRelativeBasis& left, const FontRelativeBasis& right) noexcept {
         return left.em == right.em && left.rem == right.rem && left.ch == right.ch &&
-               left.device_pixel == right.device_pixel;
+               left.device_pixel == right.device_pixel && left.expressions == right.expressions;
     }
 };
 
@@ -61,18 +74,52 @@ struct GUI_FORMS_API FontUnitUse final {
     [[nodiscard]] constexpr bool any() const noexcept { return em || rem || ch || dpx; }
 };
 
-// A bounded length's expression (LengthExpression, below), by handle: an
-// entry of the table the layout style reader interns expressions into when
-// it reads a value, never in a layout pass. An entry never changes or
-// moves, so the handle is a plain index that stays valid wherever the length
-// is copied. Index zero is none: a linear value.
+// A bounded length's expression (LengthExpression, below), by handle. Index
+// zero is none: a linear value. Otherwise the handle is one of two kinds:
+//
+// - owned (shared_bit clear): a position in the LengthExpressions of the
+//   value's holder, the style, item layout or panel style the value was
+//   read into (owner ruling R-118: whoever holds the values owns their
+//   expressions). The low 16 bits are the position from one; the bits
+//   above them summarise the expression's terms (owned_percent and the
+//   rest below), so font_units, depends_on_percent and finite_length need
+//   no lookup. It resolves against the holder's expressions, which reach
+//   resolve_length through FontRelativeBasis::expressions.
+// - shared (shared_bit set): an entry of the process's table, for a value
+//   handed out of its holder (share_length). The table is bounded
+//   (65,536 distinct expressions) and never gives an entry back.
+//
+// An owned handle means its holder's expression only, so a bounded value
+// moves to another holder together with its expression: adopt_length
+// copies it into the destination's set, share_length into the process
+// table. Every holder write (an item layout's set_item_layout, a panel's
+// typed gap and track properties) refuses a value whose expression the
+// holder does not hold, so a value moved without it is an error at the
+// write, never a wrong layout. `check` is the expression's own hash (its
+// low 32 bits), which a set compares with the entry at the position before
+// it answers it, so a value is never read as another expression that
+// happens to sit at the same position. The hash is of the
+// expression's content, so two reads of the same text make equal handles.
+// The field sits in what was LengthPercentage's tail padding: the struct
+// keeps its size.
 struct GUI_FORMS_API LengthExpressionHandle final {
     std::uint32_t index{};
+    std::uint32_t check{};
+
+    static constexpr std::uint32_t shared_bit = 1U << 31U;
+    static constexpr std::uint32_t owned_position_mask = 0xFFFFU;
+    static constexpr std::uint32_t owned_percent = 1U << 16U;
+    static constexpr std::uint32_t owned_em = 1U << 17U;
+    static constexpr std::uint32_t owned_rem = 1U << 18U;
+    static constexpr std::uint32_t owned_ch = 1U << 19U;
+    static constexpr std::uint32_t owned_nonfinite = 1U << 20U;
 
     [[nodiscard]] constexpr bool present() const noexcept { return index != 0U; }
+    [[nodiscard]] constexpr bool shared() const noexcept { return (index & shared_bit) != 0U; }
+    [[nodiscard]] constexpr bool owned() const noexcept { return present() && !shared(); }
     friend constexpr bool operator==(const LengthExpressionHandle& left,
                                      const LengthExpressionHandle& right) noexcept {
-        return left.index == right.index;
+        return left.index == right.index && left.check == right.check;
     }
 };
 
@@ -80,7 +127,8 @@ struct GUI_FORMS_API LengthExpressionHandle final {
 // font-relative units, summed: `24px` is {24, 0}, `50%` is {0, 50},
 // `calc(100% - 24px)` is {-24, 100}, `calc(2em + 4px)` is {4, 0, 2}. A
 // value bounded by min(), max() or clamp() adds `expression`, the handle of
-// its interned expression, read by resolve_length; none for a linear value.
+// its expression in its holder's LengthExpressions (or, handed out, in the
+// process's table), read by resolve_length; none for a linear value.
 //
 // Every length follows the display scale and the text scale (a scaled
 // length), except a physical one (gui-study item 25): `dpx`, a whole
@@ -89,8 +137,8 @@ struct GUI_FORMS_API LengthExpressionHandle final {
 // A physical length stands alone: the reader refuses it in a sum, a
 // calc() or a bounded expression, so `dpx` is never mixed with another
 // unit and its resolved value is exactly `dpx` device pixels.
-// Trivially copyable: copying a length copies seven numbers and allocates
-// nothing.
+// Trivially copyable: copying a length copies six numbers and its handle
+// and allocates nothing.
 struct GUI_FORMS_API LengthPercentage final {
     LogicalLength length{};
     // Percent, not a fraction: 50 means half.
@@ -132,15 +180,50 @@ struct GUI_FORMS_API LengthExpressionNode final {
 inline constexpr std::size_t maximum_length_expression_nodes = 16U;
 
 // A bounded length's expression: `count` live nodes of the fixed array, in
-// postfix order, leaving exactly one value. Made by the layout style reader,
-// interned, and never changed after.
+// postfix order, leaving exactly one value. Made by the layout style reader
+// into its holder's LengthExpressions, and never changed after.
 struct GUI_FORMS_API LengthExpression final {
     std::array<LengthExpressionNode, maximum_length_expression_nodes> nodes{};
     std::uint8_t count{};
 };
 
-// Value equality: the linear parts, and the expressions node by node (two
-// absent expressions are equal).
+// The most expressions one holder's LengthExpressions holds (the owned
+// handle's 16 position bits); the reader refuses a style past it (E403).
+inline constexpr std::size_t maximum_owned_length_expressions = 65'535U;
+
+// The bounded-length expressions a holder owns (owner ruling R-118): the
+// layout style the reader filled, and each holder its values are kept in
+// (FlexItemLayout, BlockFlowItemLayout, GridItemLayout, a panel's own
+// style), which takes the set its values came with and replaces it whole
+// on every write. Immutable once the reader has made it, and carried by
+// value: a copy shares the same storage (a reference count, 16 bytes,
+// nothing allocated), and the storage goes with its last holder. A
+// default set is empty and allocates nothing. Equality is by content, so a
+// holder whose values compare equal by handle compares its expressions
+// too.
+class GUI_FORMS_API LengthExpressions final {
+public:
+    // The expression an owned `handle` names; null for none, a shared
+    // handle, or a position this set does not hold.
+    [[nodiscard]] const LengthExpression* find(LengthExpressionHandle handle) const noexcept;
+    [[nodiscard]] std::size_t count() const noexcept;
+    [[nodiscard]] bool empty() const noexcept { return count() == 0U; }
+    // Whether `value` resolves exactly against this set: a linear value, a
+    // shared one the process table holds, or an owned one this set holds.
+    // A holder refuses a write of a value for which this is false.
+    [[nodiscard]] bool holds(const LengthPercentage& value) const noexcept;
+
+    friend GUI_FORMS_API bool operator==(const LengthExpressions& left, const LengthExpressions& right) noexcept;
+
+private:
+    friend class detail::LengthExpressionBuilder;
+    std::shared_ptr<const detail::LengthExpressionBlock> block_{};
+};
+
+// Value equality: the linear parts, and the expressions: two absent ones
+// are equal, two shared ones compare node by node, two owned ones by
+// handle (their holders compare their LengthExpressions), and an owned one
+// never equals a shared one.
 [[nodiscard]] GUI_FORMS_API bool operator==(const LengthPercentage& left, const LengthPercentage& right) noexcept;
 // Bit-equal fields (same_representation.hpp): a compare-and-skip test.
 [[nodiscard]] GUI_FORMS_API bool same_representation(const LengthPercentage& left,
@@ -175,6 +258,25 @@ GUI_FORMS_API void add_font_units(FontUnitUse& use, const LengthPercentage& valu
 // maximum_length_expression_nodes doubles, allocating nothing.
 [[nodiscard]] GUI_FORMS_API double resolve_length(const LengthPercentage& value, double percent_basis,
                                                   const FontRelativeBasis& font) noexcept;
+// `value`, handed out of its holder `owner`, made to resolve on its own: an
+// owned expression is interned into the process's table and the handle made
+// shared. The table is bounded (65,536 distinct expressions, never given
+// back), so this is for a value that leaves its holder, never for a value
+// written again and again. False, `value` unchanged, when the table is full
+// or the allocator refuses; true at once for a linear or shared value.
+[[nodiscard]] GUI_FORMS_API bool share_length(LengthPercentage& value, const LengthExpressions& owner) noexcept;
+// `value`, held by `source`, moved into the holder whose set is
+// `destination`: its expression is copied into `destination` (a new set,
+// the earlier values keeping their positions; an equal expression already
+// there is reused) and its handle made the one there. This is the typed
+// transfer between holders: copy an item layout's bounded value into
+// another item layout with it, the destination layout's `expressions` as
+// `destination`. False, both unchanged, when `source` does not hold the
+// value, the set is full (maximum_owned_length_expressions) or the
+// allocator refuses; true at once for a linear or shared value, or one
+// `destination` already holds.
+[[nodiscard]] GUI_FORMS_API bool adopt_length(LengthPercentage& value, const LengthExpressions& source,
+                                              LengthExpressions& destination) noexcept;
 
 // `width`, `height`, their minimums and maximums, and `flex-basis`.
 enum class SizeKind : std::uint8_t {
@@ -584,6 +686,10 @@ struct GUI_FORMS_API LayoutStyle final {
     GridItemStyle grid_item{};
     TextAlignment text_align{TextAlignment::start};
     InlineVerticalAlignment vertical_align{InlineVerticalAlignment::baseline};
+    // The expressions of this style's bounded lengths (LengthExpressions):
+    // what the reader made while it read the style, from those of the style
+    // it read over. A holder taking this style's values takes these too.
+    LengthExpressions expressions{};
 
     friend bool operator==(const LayoutStyle& left, const LayoutStyle& right) {
         return left.display == right.display && left.position == right.position &&
@@ -597,7 +703,7 @@ struct GUI_FORMS_API LayoutStyle final {
                left.alignment == right.alignment && left.flex == right.flex &&
                left.flex_item == right.flex_item && left.grid == right.grid &&
                left.grid_item == right.grid_item && left.text_align == right.text_align &&
-               left.vertical_align == right.vertical_align;
+               left.vertical_align == right.vertical_align && left.expressions == right.expressions;
     }
 };
 

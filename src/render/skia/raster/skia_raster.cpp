@@ -6320,8 +6320,18 @@ void SkiaRaster::fill_image_pattern(
 
 namespace {
 
+// A painter coordinate as Skia's float. A finite double past float's range
+// has no float (converting it is undefined behaviour), so it is held at
+// float's largest; the device admission (stx_skia's DevicePath, within
+// device_coordinate_limit) then refuses the shape that reaches that far.
+SkScalar to_sk_scalar(double value) noexcept {
+    constexpr double largest = static_cast<double>(std::numeric_limits<float>::max());
+    const double held = std::clamp(value, -largest, largest);
+    return static_cast<SkScalar>(held);
+}
+
 SkPoint to_sk_point(Point point) noexcept {
-    return SkPoint::Make(static_cast<SkScalar>(point.x), static_cast<SkScalar>(point.y));
+    return SkPoint::Make(to_sk_scalar(point.x), to_sk_scalar(point.y));
 }
 
 bool finite_mark_point(Point point) noexcept {

@@ -310,16 +310,14 @@ HostSession::HostSession(Window& window,
                          HostCapabilities capabilities,
                          HostServices* services)
     : window_(window.window_ref()), services_(services), ui_thread_(stxlib::current_thread()) {
+    // Refused before anything is changed or registered.
+    if (services_ != nullptr && window.host_services() != nullptr && window.host_services() != services_) {
+        throw std::logic_error("GUI.Forms Window already has an active host service seam");
+    }
     snapshot_.capabilities = std::move(capabilities);
     // The window's non-opaque declaration is fixed from here (stage T5).
     detail::SurfaceHostAccess::mark_session_bound(window);
-    // The automation core finds the session of a window here
-    // (session_directory.hpp); forgotten in shutdown and the destructor.
-    detail::note_window_session(window, *this);
     if (services_ != nullptr) {
-        if (window.host_services() != nullptr && window.host_services() != services_) {
-            throw std::logic_error("GUI.Forms Window already has an active host service seam");
-        }
         window.invalidate_cursor_interaction(CursorError::stale_window);
         detail::SurfaceHostAccess::set_host_services(window, services_);
         // The window's corners as the host makes them, which its band
@@ -347,6 +345,12 @@ HostSession::HostSession(Window& window,
     if (snapshot_.capabilities.supports(HostCapability::locale)) {
         window.install_host_locale(snapshot_.capabilities.locale);
     }
+    // The automation core finds the session of a window here
+    // (session_directory.hpp); forgotten in shutdown and the destructor.
+    // Last, after every step that can throw: a constructor that throws runs
+    // no destructor, so a session noted earlier would stay in the directory
+    // after its storage is gone.
+    detail::note_window_session(window, *this);
 }
 
 HostSession::~HostSession() {

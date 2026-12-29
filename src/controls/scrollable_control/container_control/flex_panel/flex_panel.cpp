@@ -399,6 +399,7 @@ BindingValue FlexPanel::style_property() const {
     style.alignment.align_items = align_items.read();
     style.row_gap = row_gap.read();
     style.column_gap = column_gap.read();
+    style.expressions = style_expressions_;
     std::string text = layout_style_property::describe(style, base);
     return BindingValue{std::move(text)};
 }
@@ -419,6 +420,7 @@ void require_flex_style(const LayoutStyle& read) {
     kept.alignment.align_items = read.alignment.align_items;
     kept.row_gap = read.row_gap;
     kept.column_gap = read.column_gap;
+    kept.expressions = read.expressions;
     layout_style_property::require_admitted(read, kept, name, "");
     const bool admitted = read.flex.direction <= FlexDirection::column_reverse &&
                           read.flex.wrap <= FlexWrap::balance_reverse &&
@@ -463,6 +465,12 @@ void FlexPanel::set_style_property(const BindingValue& value) {
     require_mutable();
     const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), LayoutStyle{}, flex_style_name);
     require_flex_style(read);
+    // The panel's style takes the read's expressions whole; values equal by
+    // handle under another set are a change, so it invalidates itself.
+    if (!(style_expressions_ == read.expressions)) {
+        style_expressions_ = read.expressions;
+        invalidate(invalidation::bounds);
+    }
     flex_direction = read.flex.direction;
     flex_wrap = read.flex.wrap;
     justify_content = read.alignment.justify_content;
@@ -480,6 +488,7 @@ void FlexPanel::set_item_layout(const Control& child, const FlexItemLayout& layo
     if (!admitted_item_layout(layout)) {
         throw std::invalid_argument("FlexPanel item layout holds a value flex items do not admit");
     }
+    layout_style_property::require_item_held(layout, "FlexPanel item layout");
     if (layout.contents && !out_of_flow::contents_capable(child)) {
         throw std::invalid_argument("FlexPanel display: contents is for a FlexPanel, GridPanel or BlockPanel child");
     }
@@ -652,11 +661,17 @@ void FlexPanel::gather_children() {
         item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use, surface_scale()));
         item_leads_.push_back(!horizontal && role == PairRole::subject ? (*operated).partner : Control::Ptr{});
     }
+    // Each item resolves its bounded lengths against its record's
+    // expressions, the copy in effective_, which no longer grows this pass.
+    for (std::size_t index = 0U; index < item_fonts_.size() && index < effective_.size(); ++index) {
+        item_fonts_[index].expressions = &effective_[index].expressions;
+    }
     uses_rem_ = rem_use.rem;
     uses_dpx_ = rem_use.dpx || geometry_.font_units().dpx;
     FontUnitUse gap_use = font_units(row_gap.read());
     add_font_units(gap_use, column_gap.read());
     container_font_ = layout_style_property::font_relative_basis(*this, gap_use, surface_scale());
+    container_font_.expressions = &style_expressions_;
 }
 
 void FlexPanel::resolve_pairs(const FlexAvailableExtent& width) {
@@ -1584,6 +1599,7 @@ void FlexPanel::prepare_write(const decltype(row_gap)&, LengthPercentage& incomi
     if (!admitted_gap(incoming)) {
         throw std::invalid_argument("FlexPanel row gap must be finite and nonnegative");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "FlexPanel row gap");
 }
 
 void FlexPanel::written(const decltype(row_gap)&) {
@@ -1595,6 +1611,7 @@ void FlexPanel::prepare_write(const decltype(column_gap)&, LengthPercentage& inc
     if (!admitted_gap(incoming)) {
         throw std::invalid_argument("FlexPanel column gap must be finite and nonnegative");
     }
+    layout_style_property::require_held(incoming, style_expressions_, "FlexPanel column gap");
 }
 
 void FlexPanel::written(const decltype(column_gap)&) {

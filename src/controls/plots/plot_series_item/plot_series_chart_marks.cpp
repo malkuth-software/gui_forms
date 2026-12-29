@@ -229,7 +229,8 @@ void PlotSankeySeries::set_flows(std::span<const std::size_t> columns, std::span
                                  const plots::SankeyLayoutOptions& options) {
     std::vector<Rect> nodes(columns.size());
     std::vector<plots::SankeyBand> bands(links.size());
-    const plots::SankeyCheck laid = plots::sankey_layout(columns, links, options, nodes, bands);
+    std::vector<std::size_t> order(plots::sankey_order_size(columns, links));
+    const plots::SankeyCheck laid = plots::sankey_layout(columns, links, options, nodes, bands, order);
     if (laid != plots::SankeyCheck::ok) {
         throw std::invalid_argument("Sankey links must join nodes in increasing columns with positive values");
     }

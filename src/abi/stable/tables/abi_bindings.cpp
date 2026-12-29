@@ -664,7 +664,18 @@ gf_status bindings_set_provider_body(gf_object source, const gf_binding_column* 
     }
     const std::uint64_t id = next_binding_provider_id();
     std::shared_ptr<AbiBindingProvider> made = gui_forms::detail::make_library_shared<AbiBindingProvider>(std::move(schema), copied, id);
-    (*typed).set_provider(std::move(made));
+    // A failed call takes nothing (gf_abi.h, "Callbacks"): when the source
+    // refuses the provider (it throws, and call_slot gives the failure), the
+    // provider nobody else holds gives the callbacks back, so release never
+    // runs for it.
+    try {
+        (*typed).set_provider(made);
+    } catch (...) {
+        if (made.use_count() == 1) {
+            (*made).give_back();
+        }
+        throw;
+    }
     *provider = id;
     return GF_STATUS_OK;
 }

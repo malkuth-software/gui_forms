@@ -528,6 +528,28 @@ std::size_t segment_chords(const PathSegment& segment, double tolerance) noexcep
     return gui_forms::detail::saturating_cast<std::size_t>(wanted);
 }
 
+// The whole path's chord plan: the counts segment_chords asks, summed. When
+// the sum passes maximum_measured_path_chords, every segment's count is
+// scaled down in the one proportion (at least one chord each), so a path's
+// measuring work is bounded by its own size whatever its curves, and the
+// measuring and cutting passes, which share the plan, still sum the same
+// chords in the same order.
+struct ChordPlan final {
+    std::uint64_t wanted{};
+};
+
+
+std::size_t planned_chords(const PathSegment& segment, double tolerance, const ChordPlan& plan) noexcept {
+    const std::size_t wanted = segment_chords(segment, tolerance);
+    if (plan.wanted <= maximum_measured_path_chords) {
+        return wanted;
+    }
+    // wanted <= 4096 and the budget is 2^22: the product fits 64 bits.
+    const std::uint64_t scaled = static_cast<std::uint64_t>(wanted) * maximum_measured_path_chords / plan.wanted;
+    const std::size_t result = scaled == 0U ? 1U : static_cast<std::size_t>(scaled);
+    return result;
+}
+
 // The segment's point at parameter `t` in [0, 1]: Bernstein forms for the
 // line and the curves (exactly the end points at 0 and 1), the angle
 // start + t sweep for the arc.
@@ -659,7 +681,17 @@ struct PathMeasure final {
     bool last_closed{};
 };
 
-PathMeasure measure_path(PaintPathView path, double tolerance) noexcept {
+ChordPlan plan_chords(PaintPathView path, double tolerance) noexcept {
+    ChordPlan plan{};
+    SegmentCursor cursor(path);
+    PathSegment segment{};
+    while (cursor.next(segment)) {
+        plan.wanted = plan.wanted + segment_chords(segment, tolerance);
+    }
+    return plan;
+}
+
+PathMeasure measure_path(PaintPathView path, double tolerance, const ChordPlan& plan) noexcept {
     PathMeasure measure{};
     SegmentCursor cursor(path);
     PathSegment segment{};
@@ -671,7 +703,7 @@ PathMeasure measure_path(PaintPathView path, double tolerance) noexcept {
         if (segment.closes_contour) {
             measure.last_closed = true;
         }
-        const double length = segment_length(segment, segment_chords(segment, tolerance));
+        const double length = segment_length(segment, planned_chords(segment, tolerance, plan));
         measure.length = measure.length + length;
     }
     return measure;
@@ -686,7 +718,8 @@ struct KeptRange final {
 // Appends the pieces of `path` within `range` to `kept`. With
 // `continues`, the range's first contour continues the contour `kept`
 // already ends with (the wrapped ring) instead of starting one.
-void append_range(PaintPathView path, double tolerance, KeptRange range, bool continues, PaintPath& kept) {
+void append_range(PaintPathView path, double tolerance, const ChordPlan& plan, KeptRange range, bool continues,
+                  PaintPath& kept) {
     SegmentCursor cursor(path);
     PathSegment segment{};
     double before = 0.0;
@@ -694,7 +727,7 @@ void append_range(PaintPathView path, double tolerance, KeptRange range, bool co
     bool contour_whole = false;
     bool first_contour = true;
     while (cursor.next(segment)) {
-        const std::size_t chords = segment_chords(segment, tolerance);
+        const std::size_t chords = planned_chords(segment, tolerance, plan);
         const double length = segment_length(segment, chords);
         const double after = before + length;
         if (segment.starts_contour) {
@@ -733,7 +766,8 @@ stxlib::Optional<double> paint_path_length(PaintPathView path, double tolerance)
     if (!(tolerance > 0.0) || !std::isfinite(tolerance) || !valid_paint_path(path)) {
         return stxlib::Optional<double>::none();
     }
-    const PathMeasure measure = measure_path(path, tolerance);
+    const ChordPlan plan = plan_chords(path, tolerance);
+    const PathMeasure measure = measure_path(path, tolerance, plan);
     const stxlib::Optional<double> result = stxlib::Optional<double>::of(measure.length);
     return result;
 }
@@ -743,6 +777,7 @@ stxlib::Optional<PathLocation> locate_paint_path(PaintPathView path, double dist
     if (!std::isfinite(distance) || !(tolerance > 0.0) || !std::isfinite(tolerance) || !valid_paint_path(path)) {
         return Result::none();
     }
+    const ChordPlan plan = plan_chords(path, tolerance);
     SegmentCursor cursor(path);
     PathSegment segment{};
     Result last = Result::none();
@@ -755,7 +790,7 @@ stxlib::Optional<PathLocation> locate_paint_path(PaintPathView path, double dist
             ++contour;
         }
         first = false;
-        const std::size_t chords = segment_chords(segment, tolerance);
+        const std::size_t chords = planned_chords(segment, tolerance, plan);
         Point a = segment_point(segment, 0.0);
         double along = 0.0;
         for (std::size_t index = 1U; index <= chords; ++index) {
@@ -804,7 +839,8 @@ PaintPathTrimResult trim_paint_path(PaintPathView path, StrokeTrim trim, double 
     }
     const double low = std::min(trim.start, trim.end);
     const double share = std::max(trim.start, trim.end) - low;
-    const PathMeasure measure = measure_path(path, tolerance);
+    const ChordPlan plan = plan_chords(path, tolerance);
+    const PathMeasure measure = measure_path(path, tolerance, plan);
     if (!(share > 0.0) || !(measure.length > 0.0)) {
         return PaintPathTrimResult::empty;
     }
@@ -819,17 +855,17 @@ PaintPathTrimResult trim_paint_path(PaintPathView path, StrokeTrim trim, double 
     const double from = from_fraction * measure.length;
     kept.reserve(path.verbs.size() * 2U + 8U, path.points.size() * 2U + 8U);
     if (to_fraction <= 1.0) {
-        append_range(path, tolerance, KeptRange{from, to_fraction * measure.length}, false, kept);
+        append_range(path, tolerance, plan, KeptRange{from, to_fraction * measure.length}, false, kept);
     } else {
         const double wrapped = (to_fraction - 1.0) * measure.length;
         const bool ring = measure.contour_count == 1U && measure.last_closed;
         if (ring) {
-            append_range(path, tolerance, KeptRange{from, measure.length}, false, kept);
+            append_range(path, tolerance, plan, KeptRange{from, measure.length}, false, kept);
             const bool continues = !kept.view().verbs.empty();
-            append_range(path, tolerance, KeptRange{0.0, wrapped}, continues, kept);
+            append_range(path, tolerance, plan, KeptRange{0.0, wrapped}, continues, kept);
         } else {
-            append_range(path, tolerance, KeptRange{0.0, wrapped}, false, kept);
-            append_range(path, tolerance, KeptRange{from, measure.length}, false, kept);
+            append_range(path, tolerance, plan, KeptRange{0.0, wrapped}, false, kept);
+            append_range(path, tolerance, plan, KeptRange{from, measure.length}, false, kept);
         }
     }
     if (kept.view().verbs.empty()) {

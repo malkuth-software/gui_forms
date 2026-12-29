@@ -1,5 +1,6 @@
 #include "sub_surface_alerts.hpp"
 #include "../access/surface_request_access.hpp"
+#include "../../dispatcher/access/dispatcher_access.hpp"
 
 #include "sub_surface_channel.hpp"
 #include "sub_surface_request_posts.hpp"
@@ -54,11 +55,15 @@ void SubSurfaceAlertRequester::raise(AlertRecord record) {
     forwarded.request = request.id;
     forwarded.id = record.id;
     forwarded.answer = std::move(record.answer);
-    forwarded_.push_back(std::move(forwarded));
     // Posted outside the channel's lock (lock order: the parent's dispatcher
-    // is never taken under it). A closed parent drops it; the host then
-    // withdraws nothing and the alert stays unanswered until the thread stops.
-    static_cast<void>(parent.begin_invoke(DeliverSubSurfaceRequest(std::move(target), std::move(request))));
+    // is never taken under it). A parent that closed, or whose queue is
+    // full, takes no alert: it is answered declined here, as one with no
+    // parent to show it is.
+    if (!post_droppable(parent, DeliverSubSurfaceRequest(std::move(target), std::move(request)))) {
+        answer(forwarded.id, forwarded.answer, SurfaceRequestResult::declined, HostDialogChoice::none);
+        return;
+    }
+    forwarded_.push_back(std::move(forwarded));
 }
 
 void SubSurfaceAlertRequester::withdraw(std::uint64_t id) {
@@ -86,7 +91,9 @@ void SubSurfaceAlertRequester::withdraw(std::uint64_t id) {
     if (target.expired()) {
         return;
     }
-    static_cast<void>(parent.begin_invoke(DeliverSubSurfaceRevoke(std::move(target), withdrawn.request)));
+    // A dropped revoke leaves the parent's alert shown; its answer then
+    // names a request no longer forwarded, and is ignored.
+    static_cast<void>(post_droppable(parent, DeliverSubSurfaceRevoke(std::move(target), withdrawn.request)));
 }
 
 void SubSurfaceAlertRequester::shutdown() noexcept {

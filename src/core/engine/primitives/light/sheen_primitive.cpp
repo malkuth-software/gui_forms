@@ -70,7 +70,7 @@ stxlib::Optional<PointerOverlay> SheenPrimitive::pointer_overlay(const Primitive
 
 void SheenPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void SheenPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome SheenPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                           std::span<const double>, const PartRasterView& destination) const noexcept {
     const Color colour = parameters.values[sheen_colour].colour;
     // The band spans the logical width at the target's scale; the raster's
@@ -89,6 +89,7 @@ void SheenPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
         std::copy(bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(row),
                   bytes.begin() + static_cast<std::ptrdiff_t>(start));
     }
+    return FillOutcome::drawn;
 }
 
 } // namespace gui_forms::engine_primitives
