@@ -164,13 +164,14 @@ void FormLoader::make_object(std::size_t index, LoadedForm& scratch) {
     }
     // A composite loaded at run time is made from its definition (cp34).
     const bool from_definition = type.create_composite != nullptr && type.composite != nullptr;
-    if (type.create == nullptr && !from_definition) {
+    const bool converted = !from_definition && type.create_converted != nullptr;
+    if (type.create == nullptr && !from_definition && !converted) {
         report(DiagnosticCode::form_load_refused, object.position, object.stable_id, {}, type.name + " has no creator");
         return;
     }
     // A composite's converters exist before its children are made: a name
     // the load does not give is refused here, as a field binding's is.
-    if (from_definition) {
+    if (from_definition || converted) {
         for (const std::string& converter : type.composite_converters) {
             if (converters_.find(converter) == nullptr) {
                 report(DiagnosticCode::form_binding_source_refused, object.position, object.stable_id, {},
@@ -183,6 +184,8 @@ void FormLoader::make_object(std::size_t index, LoadedForm& scratch) {
         if (from_definition) {
             scratch.objects[index] =
                 (*type.create_composite)(type.composite, StableId(object.stable_id), converters_);
+        } else if (converted) {
+            scratch.objects[index] = (*type.create_converted)(StableId(object.stable_id), converters_);
         } else {
             scratch.objects[index] = (*type.create)(StableId(object.stable_id));
         }

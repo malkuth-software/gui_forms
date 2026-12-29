@@ -45,15 +45,19 @@ Control::Ptr find_composite_slot(Control& owner) {
     return found;
 }
 
-form_language::FormSchemaType composite_form_type(const std::shared_ptr<const CompositeDefinition>& definition) {
-    std::vector<std::string> converter_names{};
-    for (const control_language::CompositeChildBinding& binding : (*definition).child_bindings) {
-        const bool listed = std::find(converter_names.begin(), converter_names.end(), binding.converter) !=
-                            converter_names.end();
+std::vector<std::string> composite_converter_names(const CompositeDefinition& definition) {
+    std::vector<std::string> names{};
+    for (const control_language::CompositeChildBinding& binding : definition.child_bindings) {
+        const bool listed = std::find(names.begin(), names.end(), binding.converter) != names.end();
         if (!binding.converter.empty() && !listed) {
-            converter_names.push_back(binding.converter);
+            names.push_back(binding.converter);
         }
     }
+    return names;
+}
+
+form_language::FormSchemaType composite_form_type(const std::shared_ptr<const CompositeDefinition>& definition) {
+    std::vector<std::string> converter_names = composite_converter_names(*definition);
     // The prototype is described, never shown: each converter it names is
     // the base, which converts nothing. Declared before the prototype, so
     // it outlives it.

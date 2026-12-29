@@ -202,7 +202,8 @@ CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const Com
 
 CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition,
                                    const FormConverters& converters)
-    : UserControl(std::move(stable_id)), definition_(required_definition(std::move(definition))) {
+    : UserControl(std::move(stable_id)), definition_(required_definition(std::move(definition))),
+      converters_(detail::make_library_shared<FormConverters>(converters)) {
     // The converters first: the children made later are written through them.
     binding_converters_.reserve((*definition_).child_bindings.size());
     for (const control_language::CompositeChildBinding& binding : (*definition_).child_bindings) {
