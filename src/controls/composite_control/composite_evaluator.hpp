@@ -77,6 +77,10 @@ public:
     // declaration order, from the client rectangle `client`.
     void evaluate_geometry(Rect client, CompositeControl::Geometry& geometry) const;
 
+    // A box expression's rectangle over the client rectangle `client`, in
+    // logical local coordinates (a placement drag's `range`).
+    [[nodiscard]] Rect box(const control_language::CompositeExpression& box, Rect client) const;
+
     // A property's value as an expression reads it.
     [[nodiscard]] static CompositeValue value_of(const BindingValue& value);
 

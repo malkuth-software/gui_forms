@@ -15,7 +15,10 @@
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
+#include "../../../core/theme_language/diagnostics/theme_diagnostics.hpp"
 
+#include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -26,6 +29,17 @@ namespace gui_forms::layout_style_property {
 // diagnostic, when the reader reports any error or warning; the caller's
 // state is untouched then.
 [[nodiscard]] LayoutStyle read(std::string_view text, const LayoutStyle& base, std::string_view property);
+
+// As `read`, for a checker (the form model's E831, form_style_check.hpp):
+// the reader's diagnostics go to `diagnostics` instead of a throw, and the
+// style is none when it reported any.
+[[nodiscard]] std::optional<LayoutStyle> read_reporting(std::string_view text, const LayoutStyle& base,
+                                                        std::string_view property,
+                                                        theme_language::ThemeDiagnosticList& diagnostics);
+
+// A panel's refusal of a style as a checker reports it: from "does not
+// admit" on when the refusal is require_admitted's, else the whole text.
+[[nodiscard]] std::string refusal_text(const std::invalid_argument& refusal);
 
 // Refuses what `read` declares beyond what the panel kept: `kept` is the
 // base with the admitted fields copied from `read`. Throws

@@ -22,6 +22,7 @@
 #include "gui_forms/control.hpp"
 
 #include "gui_forms/binding/binding_source/binding_source.hpp"
+#include "gui_forms/binding/form_binding/form_binding.hpp"
 #include "gui_forms/value.hpp"
 
 #include <cstdint>
@@ -68,6 +69,11 @@ public:
     void add(std::string name, std::shared_ptr<BindingSource> source);
     // The source added under `name`, or null.
     [[nodiscard]] const FormSourceReference* find(std::string_view name) const noexcept;
+    // The resources a document's image names (`image="<name>"`) are
+    // resolved in (form_image_resource); without them, the current
+    // Application's. Borrowed: they must outlive the load.
+    void use_resources(const ApplicationResources& resources) noexcept { resources_ = &resources; }
+    [[nodiscard]] const ApplicationResources* resources() const noexcept { return resources_; }
 
 private:
     struct NamedFormSource final {
@@ -76,6 +82,27 @@ private:
     };
     void add_entry(std::string name, FormSourceReference source);
     std::vector<NamedFormSource> entries_{};
+    const ApplicationResources* resources_{};
+};
+
+// The named converters a run-time load's field bindings name
+// (`converter="<name>"`), what generated code reaches as an owner member.
+// Caller-owned; borrowed by load_form for its call; each converter must
+// outlive the controls bound through it, or be disposed first.
+class FormConverters final : public LibraryAllocated {
+public:
+    // Adds `converter` under `name`. A name added before, or one that is
+    // not one C++ identifier, is std::invalid_argument, adding nothing.
+    void add(std::string name, FormConverter& converter);
+    // The converter added under `name`, or null.
+    [[nodiscard]] FormConverter* find(std::string_view name) const noexcept;
+
+private:
+    struct NamedFormConverter final {
+        std::string name{};
+        FormConverter* converter{};
+    };
+    std::vector<NamedFormConverter> entries_{};
 };
 
 // What a load made. Caller-owned: replaced whole by a load that succeeds,
@@ -108,6 +135,12 @@ enum class FormLoadOutcome : std::uint8_t {
 // built, or whose build was refused).
 [[nodiscard]] FormLoadOutcome load_form(const theme_language::ThemeSource& source, const FormSchema& schema,
                                         const FormModel& model, const FormSources& sources, LoadedForm& loaded,
+                                        theme_language::ThemeDiagnosticList& diagnostics);
+// The same, a binding's named converter found in `converters`: one it
+// lacks refuses the load (E819).
+[[nodiscard]] FormLoadOutcome load_form(const theme_language::ThemeSource& source, const FormSchema& schema,
+                                        const FormModel& model, const FormSources& sources,
+                                        const FormConverters& converters, LoadedForm& loaded,
                                         theme_language::ThemeDiagnosticList& diagnostics);
 
 } // namespace gui_forms::form_language

@@ -9,6 +9,10 @@
 
 #include "composite_internal.hpp"
 
+#include "gui_forms/controls/combo_box.hpp"
+#include "gui_forms/controls/date_time_picker.hpp"
+#include "gui_forms/controls/drop_down_button.hpp"
+#include "gui_forms/controls/popup_container_box.hpp"
 #include "gui_forms/controls/scroll_bar_metrics.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
@@ -28,6 +32,13 @@
 namespace gui_forms {
 
 namespace {
+
+// Whether `activated(self)` follows a double click rather than a click.
+[[nodiscard]] bool activates_on_double_click(const control_language::CompositeActivation activation) noexcept {
+    const bool doubled = activation == control_language::CompositeActivation::two_click ||
+                         activation == control_language::CompositeActivation::standard;
+    return doubled;
+}
 
 using control_language::CompositeActionDefinition;
 using control_language::CompositeDragDefinition;
@@ -193,7 +204,9 @@ CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const Com
     for (const CompositePropertyDefinition& property : (*definition_).properties) {
         values_.push_back(property.initial);
         std::unique_ptr<Event<>> changed{};
-        if (!property.presentational && !property.command && property.alias_child.empty()) {
+        // An alias (of a child's property, or of another of the
+        // composite's) raises its target's change, so it has none of its own.
+        if (!property.presentational && !property.command && property.alias_child.empty() && !property.alias_of) {
             changed = std::make_unique<Event<>>();
         }
         changed_events_.push_back(std::move(changed));
@@ -206,6 +219,11 @@ CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const Com
         focusable = true;
         // `tab-stop="no"`: focusable by pointer and mnemonic, skipped by Tab.
         tab_stop = (*definition_).focus.tab_stop;
+    }
+    // `activation="two-click"` (and `standard`, a double click on every
+    // platform): the second press of a double click is a double click.
+    if (activates_on_double_click((*definition_).focus.activation)) {
+        set_style(ControlStyles::standard_double_click, true);
     }
     if (!(*definition_).drags.empty()) {
         drag_ = std::make_unique<DragTracker>(*this);
@@ -283,6 +301,15 @@ void CompositeControl::register_properties() {
         registration.set = CompositePropertySetter{this, index};
         if (!property.alias_child.empty()) {
             registration.connect_changed = AliasChangeConnector{this, property.alias_child, property.alias_property};
+        } else if (property.alias_of) {
+            // A second name for another property: its change is the target's.
+            const CompositePropertyDefinition& aliased = (*definition_).properties[*property.alias_of];
+            if (!aliased.alias_child.empty()) {
+                registration.connect_changed =
+                    AliasChangeConnector{this, aliased.alias_child, aliased.alias_property};
+            } else {
+                registration.connect_changed = detail::EventChangeConnector<>(*changed_events_[*property.alias_of]);
+            }
         } else {
             registration.connect_changed = detail::EventChangeConnector<>(*changed_events_[index]);
         }
@@ -292,6 +319,11 @@ void CompositeControl::register_properties() {
 
 BindingValue CompositeControl::read_property(const std::size_t index) const {
     const CompositePropertyDefinition& property = (*definition_).properties[index];
+    if (property.alias_of) {
+        // The definition resolved alias_of to a property that is no
+        // self alias (its own, or a child's alias).
+        return read_property(*property.alias_of);
+    }
     if (!property.alias_child.empty()) {
         const Control::Ptr target = child(property.alias_child);
         if (!target) {
@@ -309,6 +341,11 @@ CompositeControl::WriteOutcome CompositeControl::write_property(const std::size_
     if (property.command) {
         ++statistics_.refused_writes;
         return WriteOutcome::refused;
+    }
+    if (property.alias_of) {
+        // One value under two names: the target converts, clamps and
+        // notifies (alias_of names a property that is no alias).
+        return write_property(*property.alias_of, value);
     }
     if (!property.alias_child.empty()) {
         const Control::Ptr target = child(property.alias_child);
@@ -373,6 +410,23 @@ void CompositeControl::property_changed(const std::size_t index) {
         return;
     }
     write_bound_children(stxlib::Optional<std::size_t>::of(index));
+    // The property's aliases changed with it: their `changed(<alias>)`
+    // rules fire and the children bound to them follow, in declaration
+    // order.
+    for (std::size_t alias = 0U; alias < (*definition_).properties.size(); ++alias) {
+        if (!is_alive()) {
+            return;
+        }
+        const std::optional<std::size_t> aliased = (*definition_).properties[alias].alias_of;
+        if (!aliased || *aliased != index) {
+            continue;
+        }
+        CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::changed, {}, alias, 0.0);
+        if (!is_alive()) {
+            return;
+        }
+        write_bound_children(stxlib::Optional<std::size_t>::of(alias));
+    }
 }
 
 void CompositeControl::raise(const std::size_t event, BindingValue payload) {
@@ -574,6 +628,12 @@ void CompositeInstanceAccess::run_actions(CompositeControl& control, const std::
         }
         const CompositeActionDefinition& action = definition.actions[first + offset];
         const CompositeEvaluator evaluator(control, firing);
+        if (!action.base_property.empty()) {
+            // set, toggle or step of a base type's property (`enabled`),
+            // through its registered property.
+            write_base(control, action.kind, action.base_property, evaluator, action.value);
+            continue;
+        }
         switch (action.kind) {
         case ControlActionKind::set: {
             const std::optional<BindingValue> value =
@@ -624,10 +684,114 @@ void CompositeInstanceAccess::run_actions(CompositeControl& control, const std::
         }
         case ControlActionKind::open:
         case ControlActionKind::close:
+            open_overlay(control, action.child, action.kind == ControlActionKind::open);
+            break;
         default:
             // Refused by the definition compiler.
             break;
         }
+    }
+}
+
+void CompositeInstanceAccess::open_overlay(CompositeControl& control, const std::string_view child, const bool open) {
+    const Control::Ptr target = control.child(child);
+    if (!target) {
+        return;
+    }
+    // The overlay types (form_catalog.hpp, form_overlay_types), each
+    // through its own opening: a popup closes as cancelled, as Escape does.
+    PopupContainerBox* const popup = dynamic_cast<PopupContainerBox*>(target.get());
+    DropDownButton* const drop_down = dynamic_cast<DropDownButton*>(target.get());
+    ComboBox* const combo = dynamic_cast<ComboBox*>(target.get());
+    DateTimePicker* const picker = dynamic_cast<DateTimePicker*>(target.get());
+    if (popup != nullptr && open) {
+        (*popup).show_popup();
+    } else if (popup != nullptr) {
+        static_cast<void>((*popup).close_popup(PopupCloseReason::cancelled));
+    } else if (drop_down != nullptr) {
+        (*drop_down).set_drop_down_open(open);
+    } else if (combo != nullptr) {
+        (*combo).dropped_down = open;
+    } else if (picker != nullptr) {
+        (*picker).dropped_down = open;
+    }
+}
+
+void CompositeInstanceAccess::write_base_call(CompositeControl& control, const std::string_view call,
+                                              const std::string& written_name, const CompositeEvaluator& evaluator,
+                                              const CompositeExpression& calls, const ExpressionNodeIndex value_node) {
+    const std::string name = control_language::composite_registered_name(written_name);
+    const std::optional<BindingValue> current = control.property_value(name);
+    if (!current) {
+        ++control.statistics_.refused_writes;
+        return;
+    }
+    std::optional<BindingValue> written{};
+    if (call == "toggle") {
+        const bool* truth = std::get_if<bool>(&*current);
+        if (truth != nullptr) {
+            written = BindingValue{!*truth};
+        }
+    } else {
+        const CompositeValue given = evaluator.evaluate(calls, value_node);
+        if (call == "step") {
+            written = BindingValue{CompositeEvaluator::value_of(*current).number + given.number};
+        } else if (given.kind == CompositeValueKind::boolean) {
+            written = BindingValue{given.boolean};
+        } else if (given.kind == CompositeValueKind::number) {
+            written = BindingValue{given.number};
+        } else if (given.kind == CompositeValueKind::text || given.kind == CompositeValueKind::word) {
+            written = BindingValue{given.text};
+        }
+    }
+    if (!written) {
+        ++control.statistics_.refused_writes;
+        return;
+    }
+    try {
+        control.set_property_value(name, *written);
+    } catch (const std::logic_error&) {
+        ++control.statistics_.refused_writes;
+    }
+}
+
+void CompositeInstanceAccess::write_base(CompositeControl& control, const ControlActionKind kind,
+                                         const std::string& name, const CompositeEvaluator& evaluator,
+                                         const CompositeExpression& value) {
+    const std::optional<BindingValue> current = control.property_value(name);
+    if (!current) {
+        ++control.statistics_.refused_writes;
+        return;
+    }
+    std::optional<BindingValue> written{};
+    if (kind == ControlActionKind::toggle) {
+        const bool* truth = std::get_if<bool>(&*current);
+        if (truth != nullptr) {
+            written = BindingValue{!*truth};
+        }
+    } else if (kind == ControlActionKind::step) {
+        const CompositeValue held = CompositeEvaluator::value_of(*current);
+        written = BindingValue{held.number + evaluator.number(value)};
+    } else if (kind == ControlActionKind::set) {
+        const CompositeValue given = evaluator.first(value);
+        if (given.kind == CompositeValueKind::boolean) {
+            written = BindingValue{given.boolean};
+        } else if (given.kind == CompositeValueKind::number) {
+            written = BindingValue{given.number};
+        } else if (given.kind == CompositeValueKind::text || given.kind == CompositeValueKind::word) {
+            written = BindingValue{given.text};
+        }
+    }
+    if (!written) {
+        ++control.statistics_.refused_writes;
+        return;
+    }
+    // The registered property converts (a number to an integer, a word to
+    // an enumeration choice); a value it refuses changes nothing.
+    try {
+        control.set_property_value(name, *written);
+    } catch (const std::logic_error&) {
+        ++control.statistics_.refused_writes;
     }
 }
 
@@ -655,6 +819,13 @@ void CompositeInstanceAccess::run_calls(CompositeControl& control, const Composi
         }
         const ExpressionNodeIndex value_node =
             node.argument_count >= 2U ? calls.parsed.arguments[node.first_argument + 1U] : ExpressionNodeIndex{};
+        const bool writes = node.text == "set" || node.text == "toggle" || node.text == "step";
+        if (writes && !property) {
+            // A base type's property (the definition compiler admitted only
+            // a declared one or the base's): through its registered property.
+            write_base_call(control, node.text, std::string(target), evaluator, calls, value_node);
+            continue;
+        }
         if (node.text == "set" && property && node.argument_count >= 2U) {
             const std::optional<BindingValue> value =
                 property_value_of(control, *property, evaluator.evaluate(calls, value_node));
@@ -1206,12 +1377,25 @@ void CompositeControl::on_mouse_click(MouseEventArgs& arguments) {
         return;
     }
     // The composite's own activation (`activated(self)`) is its click, as
-    // a child's that is no button (composite_children.cpp).
-    CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::activated, {}, std::nullopt, 0.0);
-    if (!is_alive()) {
-        return;
+    // a child's that is no button (composite_children.cpp), unless its
+    // `activation` takes a double click.
+    if (!activates_on_double_click((*definition_).focus.activation)) {
+        CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::activated, {}, std::nullopt, 0.0);
+        if (!is_alive()) {
+            return;
+        }
     }
     UserControl::on_mouse_click(arguments);
+}
+
+void CompositeControl::on_mouse_double_click(MouseEventArgs& arguments) {
+    if (activates_on_double_click((*definition_).focus.activation) && arguments.button == PointerButton::primary) {
+        CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::activated, {}, std::nullopt, 0.0);
+        if (!is_alive()) {
+            return;
+        }
+    }
+    UserControl::on_mouse_double_click(arguments);
 }
 
 void CompositeControl::on_mouse_leave() {
@@ -1441,6 +1625,17 @@ void CompositeControl::plan_drag(DragPlan& plan) {
         return;
     }
     ensure_geometry();
+    drag_state_.pressed_value = read_property(drag.maps_to);
+    drag_state_.planned = true;
+    plan.settles = drag.settles;
+    if (drag.kind == control_language::ControlDragKind::placement) {
+        CompositeInstanceAccess::plan_placement(*this, drag, plan);
+        return;
+    }
+    if (drag.kind == control_language::ControlDragKind::reorder) {
+        CompositeInstanceAccess::plan_reorder(*this, drag, plan);
+        return;
+    }
     const Rect box = geometry_.logical[(*drag_state_.part.value())];
     const bool block = drag.axis == control_language::ControlDragAxis::block_axis;
     const CompositeEvaluator evaluator(*this, CompositeFiring{});
@@ -1455,8 +1650,6 @@ void CompositeControl::plan_drag(DragPlan& plan) {
     const double half = (block ? box.height : box.width) * 0.5;
     drag_state_.range_start = std::min(start, end) + half;
     drag_state_.range_end = std::max(start, end) - half;
-    drag_state_.pressed_value = read_property(drag.maps_to);
-    drag_state_.planned = true;
     const bool mirrored = !block && effective_layout_direction() == LayoutDirection::right_to_left;
     plan.kind = DragKind::value;
     plan.value.axis = block ? DragAxis::y : DragAxis::x;
@@ -1465,7 +1658,126 @@ void CompositeControl::plan_drag(DragPlan& plan) {
     plan.value.minimum = drag_state_.range_start;
     plan.value.maximum = std::max(drag_state_.range_end, drag_state_.range_start);
     plan.value.keyboard_step = std::max((plan.value.maximum - plan.value.minimum) / 10.0, 1.0);
-    plan.settles = drag.settles;
+}
+
+// The window rectangle of a drag's place: a child's bounds, or a part's
+// published box; empty for a part that is absent or not declared.
+Rect CompositeInstanceAccess::place_bounds(const CompositeControl& control,
+                                           const control_language::CompositeDragPlace& place) {
+    if (!place.child.empty()) {
+        const Control::Ptr child = control.child(place.child);
+        if (!child) {
+            return Rect{};
+        }
+        const Rect bounds = (*child).absolute_bounds();
+        return bounds;
+    }
+    if (!place.part || *place.part >= control.geometry_.count || !control.geometry_.present[*place.part]) {
+        return Rect{};
+    }
+    const Rect bounds = frame_to_outer(control.window_frame(), control.geometry_.published[*place.part]);
+    return bounds;
+}
+
+void CompositeInstanceAccess::plan_placement(CompositeControl& control, const CompositeDragDefinition& drag,
+                                             DragPlan& plan) {
+    // The box the subject is held in: the range's box (a part named alone,
+    // or a box expression), else the client area; published, then in the
+    // window's coordinates, as the tracker takes them.
+    Rect held = control.client_rectangle();
+    if (drag.range.parsed.terms.size() == 1U) {
+        const ExpressionNode& term = drag.range.parsed.nodes[drag.range.parsed.terms[0].value];
+        std::optional<std::size_t> part{};
+        for (std::size_t index = 0U; index < (*control.definition_).parts.size(); ++index) {
+            if (term.kind == ExpressionNodeKind::word && (*control.definition_).parts[index].name == term.text) {
+                part = index;
+            }
+        }
+        if (part && *part < control.geometry_.count) {
+            held = control.geometry_.logical[*part];
+        } else {
+            const CompositeEvaluator evaluator(control, CompositeFiring{});
+            held = evaluator.box(drag.range, control.client_rectangle());
+        }
+    }
+    if (control.effective_layout_direction() == LayoutDirection::right_to_left) {
+        const Rect client = control.client_rectangle();
+        held.x = client.x + client.right() - held.right();
+    }
+    plan.kind = DragKind::placement;
+    plan.placement.bounds = frame_to_outer(control.window_frame(), held);
+    // inline and block lock the other axis; free moves on both; dominant
+    // follows the larger travel.
+    switch (drag.axis) {
+    case control_language::ControlDragAxis::inline_axis: plan.placement.axis_lock = DragAxisLock::horizontal; break;
+    case control_language::ControlDragAxis::block_axis: plan.placement.axis_lock = DragAxisLock::vertical; break;
+    case control_language::ControlDragAxis::dominant: plan.placement.axis_lock = DragAxisLock::dominant; break;
+    case control_language::ControlDragAxis::free:
+    default: plan.placement.axis_lock = DragAxisLock::none; break;
+    }
+    plan.placement.grid = Size{.width = drag.grid, .height = drag.grid};
+    plan.placement.grid_by_default = drag.grid > 0.0;
+    control.drag_state_.targets.clear();
+    for (std::size_t index = 0U; index < drag.targets.size(); ++index) {
+        DragTarget target{};
+        target.bounds = place_bounds(control, drag.targets[index]);
+        target.id = static_cast<std::uint32_t>(index);
+        control.drag_state_.targets.push_back(target);
+    }
+    plan.placement.targets = std::span<const DragTarget>(control.drag_state_.targets);
+    // Without targets every release places; with them, a release off every
+    // target places too (the point follows the pointer either way).
+    plan.placement.free_drop = true;
+}
+
+void CompositeInstanceAccess::plan_reorder(CompositeControl& control, const CompositeDragDefinition& drag,
+                                           DragPlan& plan) {
+    control.drag_state_.slots.clear();
+    for (const control_language::CompositeDragPlace& place : drag.slots) {
+        control.drag_state_.slots.push_back(place_bounds(control, place));
+    }
+    plan.kind = DragKind::reorder;
+    plan.reorder.axis = drag.axis == control_language::ControlDragAxis::inline_axis ? DragAxis::x : DragAxis::y;
+    plan.reorder.slots = std::span<const Rect>(control.drag_state_.slots);
+    // The dragged item is the slot the property names now.
+    const CompositeValue current = CompositeEvaluator::value_of(control.drag_state_.pressed_value);
+    const double last = control.drag_state_.slots.empty()
+        ? 0.0
+        : static_cast<double>(control.drag_state_.slots.size() - 1U);
+    plan.reorder.subject = static_cast<std::size_t>(std::clamp(current.number, 0.0, last));
+    if (control.drag_state_.slots.empty()) {
+        plan.refused = true;
+    }
+}
+
+// A drag's mapped value: the fraction of the range's travel `fraction`
+// over the property's range (its start plus the fraction of its extent),
+// or the frame's value for a property without one; with a grid, snapped to
+// start + k * grid of that range (start 0 without one), and held inside it.
+double CompositeInstanceAccess::mapped_drag_value(const CompositeControl& control, const CompositeDragDefinition& drag,
+                                                  const double fraction, const double frame_value,
+                                                  const CompositeFiring firing) {
+    const CompositePropertyDefinition& target = (*control.definition_).properties[drag.maps_to];
+    double mapped = frame_value;
+    double start = 0.0;
+    std::optional<double> end{};
+    if (!target.range.empty() && target.range.parsed.terms.size() == 2U) {
+        const CompositeEvaluator evaluator(control, firing);
+        const double low = evaluator.evaluate(target.range, target.range.parsed.terms[0]).number;
+        const double high = evaluator.evaluate(target.range, target.range.parsed.terms[1]).number;
+        mapped = low + (high - low) * fraction;
+        start = std::min(low, high);
+        end = std::max(low, high);
+    }
+    if (drag.grid > 0.0) {
+        mapped = start + std::round((mapped - start) / drag.grid) * drag.grid;
+        if (end && mapped > *end) {
+            // The last whole step inside the range.
+            mapped = start + std::floor((*end - start) / drag.grid) * drag.grid;
+        }
+        mapped = std::max(mapped, start);
+    }
+    return mapped;
 }
 
 void CompositeControl::preview_drag(const DragTrackerFrame& frame) {
@@ -1478,28 +1790,75 @@ void CompositeControl::preview_drag(const DragTrackerFrame& frame) {
     CompositeFiring firing{};
     firing.frame_value = frame.value;
     firing.frame_fraction = drag_fraction(frame.value);
-    if (drag.mode == ControlDragMode::commit) {
+    if (drag.mode == ControlDragMode::commit || drag.kind != control_language::ControlDragKind::value) {
+        // A placement or a reorder writes its property once, at the drop;
+        // its preview calls show the frame.
         CompositeInstanceAccess::run_calls(*this, drag.preview, firing);
         return;
     }
     // Live: the property follows every frame.
-    CompositeValue value{};
-    value.kind = CompositeValueKind::number;
-    value.number = firing.frame_fraction;
     const CompositePropertyDefinition& target = (*definition_).properties[drag.maps_to];
     if (target.kind == ControlPropertyKind::boolean) {
         static_cast<void>(write_property(drag.maps_to, BindingValue{firing.frame_fraction >= 0.5}));
         return;
     }
-    if (!target.range.empty() && target.range.parsed.terms.size() == 2U) {
-        const CompositeEvaluator evaluator(*this, firing);
-        const double low = evaluator.evaluate(target.range, target.range.parsed.terms[0]).number;
-        const double high = evaluator.evaluate(target.range, target.range.parsed.terms[1]).number;
-        value.number = low + (high - low) * firing.frame_fraction;
-    }
+    // Without a range the property takes the fraction itself.
+    const double unranged = target.range.empty() ? firing.frame_fraction : frame.value;
+    CompositeValue value{};
+    value.kind = CompositeValueKind::number;
+    value.number =
+        CompositeInstanceAccess::mapped_drag_value(*this, drag, firing.frame_fraction, unranged, firing);
     const std::optional<BindingValue> written = CompositeInstanceAccess::property_value_of(*this, drag.maps_to, value);
     if (written) {
         static_cast<void>(write_property(drag.maps_to, *written));
+    }
+}
+
+void CompositeInstanceAccess::finish_placement(CompositeControl& control, const CompositeDragDefinition& drag,
+                                               const DragTrackerFrame& frame, const double subject_width) {
+    // The subject's top-left, back in the composite's logical coordinates
+    // (the inline start mirrored under right-to-left), as expressions read
+    // it.
+    Point local = frame_to_inner(control.window_frame(), frame.point);
+    if (control.effective_layout_direction() == LayoutDirection::right_to_left) {
+        const Rect client = control.client_rectangle();
+        local.x = client.x + client.right() - (local.x + subject_width);
+    }
+    const BindingValue point{local};
+    static_cast<void>(control.write_property(drag.maps_to, point));
+}
+
+void CompositeInstanceAccess::finish_reorder(CompositeControl& control, const CompositeDragDefinition& drag,
+                                             const DragTrackerFrame& frame, const BindingValue& pressed) {
+    if (frame.hit != DragHit::slot || frame.target >= drag.slots.size()) {
+        return;
+    }
+    const std::size_t landed = frame.target;
+    const CompositeValue before = CompositeEvaluator::value_of(pressed);
+    const std::size_t subject = static_cast<std::size_t>(
+        std::clamp(before.number, 0.0, static_cast<double>(drag.slots.size() - 1U)));
+    // Children among the slots move in their parent: the dragged one takes
+    // the landed one's place, those between shift by one (the list rule).
+    const control_language::CompositeDragPlace& moved = drag.slots[subject];
+    const control_language::CompositeDragPlace& onto = drag.slots[landed];
+    if (!moved.child.empty() && !onto.child.empty() && subject != landed) {
+        const Control::Ptr dragged = control.child(moved.child);
+        const Control::Ptr target = control.child(onto.child);
+        const Control::Ptr parent = dragged ? (*dragged).parent() : Control::Ptr{};
+        if (dragged && target && parent && (*target).parent() == parent) {
+            const stxlib::Optional<std::size_t> place = (*parent).child_index_from_top((*target).runtime_id());
+            const std::size_t* const from_top = place.value();
+            if (from_top != nullptr) {
+                static_cast<void>((*parent).set_child_index_from_top((*dragged).runtime_id(), *from_top));
+            }
+        }
+    }
+    CompositeValue index{};
+    index.kind = CompositeValueKind::number;
+    index.number = static_cast<double>(landed);
+    const std::optional<BindingValue> written = property_value_of(control, drag.maps_to, index);
+    if (written) {
+        static_cast<void>(control.write_property(drag.maps_to, *written));
     }
 }
 
@@ -1510,36 +1869,45 @@ void CompositeControl::finish_drag(const DragTrackerFrame& frame) {
     const CompositePartDefinition& part = (*definition_).parts[(*drag_state_.part.value())];
     const CompositeDragDefinition& drag = (*definition_).drags[*part.drag];
     const bool commits = drag_end_commits(frame.end);
+    const std::size_t dragged_part = *drag_state_.part.value();
+    const double subject_width = dragged_part < geometry_.count ? geometry_.published[dragged_part].width : 0.0;
     const DragState ended = drag_state_;
     drag_state_ = DragState{};
     pressed_part_.reset();
     pressed_inside_ = false;
-    if (drag.mode == ControlDragMode::commit) {
+    const bool value_drag = drag.kind == control_language::ControlDragKind::value;
+    if (drag.mode == ControlDragMode::commit || !value_drag) {
         // The in-progress picture goes; the property is written once.
         for (std::size_t index = 0U; index < (*definition_).properties.size(); ++index) {
             if ((*definition_).properties[index].presentational) {
                 static_cast<void>(write_property(index, BindingValue{}));
             }
         }
-        if (commits) {
-            const double fraction = (ended.range_end - ended.range_start) > 0.0
-                ? std::clamp((frame.value - ended.range_start) / (ended.range_end - ended.range_start), 0.0, 1.0)
-                : 0.0;
-            const CompositePropertyDefinition& target = (*definition_).properties[drag.maps_to];
-            if (target.kind == ControlPropertyKind::boolean) {
-                static_cast<void>(write_property(drag.maps_to, BindingValue{fraction >= 0.5}));
-            } else {
-                CompositeValue value{};
-                value.kind = CompositeValueKind::number;
-                value.number = frame.value;
-                const std::optional<BindingValue> written =
-                    CompositeInstanceAccess::property_value_of(*this, drag.maps_to, value);
-                if (written) {
-                    static_cast<void>(write_property(drag.maps_to, *written));
-                }
+    }
+    if (commits && drag.kind == control_language::ControlDragKind::placement) {
+        CompositeInstanceAccess::finish_placement(*this, drag, frame, subject_width);
+    } else if (commits && drag.kind == control_language::ControlDragKind::reorder) {
+        CompositeInstanceAccess::finish_reorder(*this, drag, frame, ended.pressed_value);
+    } else if (drag.mode == ControlDragMode::commit && commits) {
+        const double fraction = (ended.range_end - ended.range_start) > 0.0
+            ? std::clamp((frame.value - ended.range_start) / (ended.range_end - ended.range_start), 0.0, 1.0)
+            : 0.0;
+        const CompositePropertyDefinition& target = (*definition_).properties[drag.maps_to];
+        if (target.kind == ControlPropertyKind::boolean) {
+            static_cast<void>(write_property(drag.maps_to, BindingValue{fraction >= 0.5}));
+        } else {
+            // The mapped value, as a live drag writes it every frame.
+            CompositeValue value{};
+            value.kind = CompositeValueKind::number;
+            value.number = CompositeInstanceAccess::mapped_drag_value(*this, drag, fraction, frame.value,
+                                                                      CompositeFiring{});
+            const std::optional<BindingValue> written =
+                CompositeInstanceAccess::property_value_of(*this, drag.maps_to, value);
+            if (written) {
+                static_cast<void>(write_property(drag.maps_to, *written));
             }
         }
-    } else if (!commits) {
+    } else if (!commits && value_drag && drag.mode == ControlDragMode::live) {
         // Live: Escape means as it was.
         static_cast<void>(write_property(drag.maps_to, ended.pressed_value));
     }

@@ -302,6 +302,41 @@
       "hooks": "generated",
       "effects": "Dirty::measure | Dirty::paint | Dirty::semantics",
       "sample": "false"
+    },
+    {
+      "name": "rotation",
+      "capability": "LabelRotation",
+      "value": "double",
+      "initial": "0.0",
+      "comment": "The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged. Finite (std::invalid_argument).",
+      "getter": "rotation",
+      "setter": "set_rotation",
+      "clear": null,
+      "field": "rotation_",
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "number",
+        "range": "PropertyRange::finite()",
+        "category": "Appearance",
+        "description": "The text's turn in degrees, anticlockwise as seen, about the box's centre.",
+        "default": "BindingValue{0.0}",
+        "effects": "Dirty::paint",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": null,
+        "reset": null,
+        "registry": false
+      },
+      "hooks": "generated",
+      "effects": "Dirty::paint",
+      "prepare": [
+        "if (!std::isfinite(incoming)) throw std::invalid_argument(\"Label rotation must be finite\");"
+      ],
+      "sample": "90.0"
     }
   ],
   "not_properties": [

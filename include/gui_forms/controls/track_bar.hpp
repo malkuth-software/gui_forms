@@ -79,6 +79,10 @@ protected:
 
 private:
     [[nodiscard]] bool ticks_drawn() const noexcept;
+    // Whether the minimum is at the far end of the track: the right of a
+    // horizontal bar (mirrored or reversed, not both), the top of a
+    // reversed vertical one.
+    [[nodiscard]] bool minimum_at_far_end() const noexcept;
     // `previous` is kept when nothing is hit (a disposed bar).
     [[nodiscard]] double value_from_window_point(Point point, double previous) const noexcept;
 
@@ -86,7 +90,7 @@ private:
     // property_codemod begin TrackBar (tools/property_families/track_bar.json; generated, do not edit)
 public:
     // TrackBar's property table: RangeControl's entries, then its own.
-    static constexpr std::size_t track_bar_property_count = RangeControl::range_control_property_count + 3U;
+    static constexpr std::size_t track_bar_property_count = RangeControl::range_control_property_count + 4U;
     [[nodiscard]] static const std::array<PropertyEntry, track_bar_property_count>& track_bar_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 
@@ -95,6 +99,7 @@ private:
     friend struct TrackBarShowTicksCapability<TrackBar>;
     friend struct TrackBarVisualStyleChoiceCapability<TrackBar>;
     friend struct TrackBarThumbExtentCapability<TrackBar>;
+    friend struct TrackBarReversedCapability<TrackBar>;
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     // ic: Requires finite(incoming) and incoming > 0, else failure invalid_argument, unchanged.
     void prepare_write(const decltype(tick_frequency)& cell, double& incoming);
@@ -106,6 +111,8 @@ private:
     // ic: Requires finite(incoming) and incoming >= 0 and incoming <= 64, else failure invalid_argument, unchanged.
     void prepare_write(const decltype(thumb_extent)& cell, double& incoming);
     void written(const decltype(thumb_extent)& cell);
+    void prepare_write(const decltype(reversed)& cell, bool& incoming);
+    void written(const decltype(reversed)& cell);
     // property_codemod end TrackBar
 };
 

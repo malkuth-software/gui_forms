@@ -111,6 +111,17 @@ constexpr ControlAnatomy track_bar_anatomy{
 
 } // namespace
 
+bool TrackBar::minimum_at_far_end() const noexcept {
+    // Horizontal: the minimum is at the inline start, the right of a
+    // mirrored bar, and `reversed` swaps the ends. Vertical: the minimum is
+    // at the bottom, and `reversed` puts it at the top.
+    if (orientation.read() == Orientation::horizontal) {
+        const bool far = mirrored_axis() != reversed.read();
+        return far;
+    }
+    return reversed.read();
+}
+
 Rect TrackBar::value_span_bounds() const noexcept {
     const Rect bounds = local_bounds();
     if (orientation.read() == Orientation::horizontal) {
@@ -142,15 +153,19 @@ Rect TrackBar::fill_bounds() const noexcept {
     }
     Rect filled = track_bounds();
     if (orientation.read() == Orientation::horizontal) {
-        // From the minimum's end: the right of a mirrored bar.
+        // From the minimum's end: the right of a mirrored bar (or of a
+        // reversed one).
         const double width = filled.width * normalized_value();
-        if (mirrored_axis()) {
+        if (minimum_at_far_end()) {
             filled.x += filled.width - width;
         }
         filled.width = width;
     } else {
+        // From the bottom, or from the top of a reversed bar.
         const double height = filled.height * normalized_value();
-        filled.y += filled.height - height;
+        if (!minimum_at_far_end()) {
+            filled.y += filled.height - height;
+        }
         filled.height = height;
     }
     return filled;
@@ -170,14 +185,15 @@ Rect TrackBar::thumb_bounds() const noexcept {
         thumb_side = thumb_extent.read();
     }
     if (orientation.read() == Orientation::horizontal) {
-        const double along = mirrored_axis() ? 1.0 - ratio : ratio;
+        const double along = minimum_at_far_end() ? 1.0 - ratio : ratio;
         const Rect thumb{span.x + along * span.width - thumb_side * 0.5,
                          std::max(2.0, (bounds.height - thumb_side) * 0.5),
                          thumb_side, thumb_side};
         return thumb;
     }
+    const double down = minimum_at_far_end() ? ratio : 1.0 - ratio;
     const Rect thumb{std::max(2.0, (bounds.width - thumb_side) * 0.5),
-                     span.y + (1.0 - ratio) * span.height - thumb_side * 0.5,
+                     span.y + down * span.height - thumb_side * 0.5,
                      thumb_side, thumb_side};
     return thumb;
 }
@@ -340,10 +356,11 @@ double TrackBar::value_from_window_point(Point point, double previous) const noe
     if (orientation.read() == Orientation::horizontal) {
         const double span = std::max(1.0, own.width - track_inset * 2.0);
         const double from_left = (local.x - track_inset) / span;
-        ratio = mirrored_axis() ? 1.0 - from_left : from_left;
+        ratio = minimum_at_far_end() ? 1.0 - from_left : from_left;
     } else {
         const double span = std::max(1.0, own.height - track_inset * 2.0);
-        ratio = 1.0 - (local.y - track_inset) / span;
+        const double from_top = (local.y - track_inset) / span;
+        ratio = minimum_at_far_end() ? from_top : 1.0 - from_top;
     }
     ratio = std::clamp(ratio, 0.0, 1.0);
     return minimum.read() + ratio * (maximum.read() - minimum.read());
@@ -412,13 +429,19 @@ void TrackBar::on_key_down(KeyEventArgs& arguments) {
     double next = value.read();
     RangeAction action = RangeAction::thumb_position;
     bool recognized = true;
-    // Left and Right move the thumb that way: on a mirrored bar Left
-    // increments.
+    // The arrows move the thumb their way: on a bar whose minimum is at
+    // the far end (mirrored, or reversed) Left and Up increment.
     std::uint32_t key = arguments.physical_key;
-    if (mirrored_axis() && key == PhysicalKey::left) {
+    const bool horizontal = orientation.read() == Orientation::horizontal;
+    const bool far = minimum_at_far_end();
+    if (far && horizontal && key == PhysicalKey::left) {
         key = PhysicalKey::right;
-    } else if (mirrored_axis() && key == PhysicalKey::right) {
+    } else if (far && horizontal && key == PhysicalKey::right) {
         key = PhysicalKey::left;
+    } else if (far && !horizontal && key == PhysicalKey::up) {
+        key = PhysicalKey::down;
+    } else if (far && !horizontal && key == PhysicalKey::down) {
+        key = PhysicalKey::up;
     }
     switch (key) {
     case PhysicalKey::left:
@@ -554,6 +577,17 @@ constexpr PropertySpec track_bar_thumb_extent_spec{
     .assignable_member = true,
 };
 
+constexpr PropertySpec track_bar_reversed_spec{
+    .name = "reversed",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the minimum is at the far end of the track.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
+
 } // namespace
 
 PropertyType PropertyValueTraits<TrackBarVisualStyle>::type() {
@@ -571,7 +605,7 @@ TrackBarVisualStyle PropertyValueTraits<TrackBarVisualStyle>::from_binding(const
 }
 
 const std::array<PropertyEntry, TrackBar::track_bar_property_count>& TrackBar::track_bar_property_entries() noexcept {
-    static constexpr stx::Array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"tick_frequency", &describe_property<track_bar_tick_frequency_spec>,
          &read_cell_entry<TrackBar, decltype(&TrackBar::tick_frequency), &TrackBar::tick_frequency>,
          &write_cell_entry<TrackBar, decltype(&TrackBar::tick_frequency), &TrackBar::tick_frequency>,
@@ -585,6 +619,11 @@ const std::array<PropertyEntry, TrackBar::track_bar_property_count>& TrackBar::t
         {"thumb_extent", &describe_property<track_bar_thumb_extent_spec>,
          &read_cell_entry<TrackBar, decltype(&TrackBar::thumb_extent), &TrackBar::thumb_extent>,
          &write_cell_entry<TrackBar, decltype(&TrackBar::thumb_extent), &TrackBar::thumb_extent>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"reversed", &describe_property<track_bar_reversed_spec>,
+         &read_cell_entry<TrackBar, decltype(&TrackBar::reversed), &TrackBar::reversed>,
+         &write_cell_entry<TrackBar, decltype(&TrackBar::reversed), &TrackBar::reversed>,
          nullptr, nullptr, nullptr,
          nullptr},
     }};
@@ -637,6 +676,14 @@ void TrackBar::prepare_write(const decltype(thumb_extent)&, double& incoming) {
 
 void TrackBar::written(const decltype(thumb_extent)&) {
     invalidate(Dirty::paint | Dirty::semantics);
+}
+
+void TrackBar::prepare_write(const decltype(reversed)&, bool&) {
+    require_mutable();
+}
+
+void TrackBar::written(const decltype(reversed)&) {
+    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 // property_codemod end TrackBar

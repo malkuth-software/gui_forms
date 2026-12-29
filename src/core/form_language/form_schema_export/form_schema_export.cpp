@@ -127,6 +127,11 @@ void append_properties(std::string& out, const std::span<const PropertyDescripto
         append_string(out, two_way ? "two_way" : "one_way");
         out += ", \"flags\": ";
         append_bool(out, property.enumeration != nullptr && (*property.enumeration).flags);
+        // Whether a document may write the property although its kind is a
+        // presentation kind (a colour or a font it shows as content; E813
+        // refuses the others).
+        out += ", \"content_value\": ";
+        append_bool(out, property.content_value);
         out += ", \"choices\": [";
         if (property.enumeration != nullptr) {
             const std::vector<PropertyEnumChoice>& choices = (*property.enumeration).choices;

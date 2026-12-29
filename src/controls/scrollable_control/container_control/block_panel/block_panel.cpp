@@ -15,6 +15,7 @@
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
+#include "../form_style_check.hpp"
 #include "../out_of_flow.hpp"
 #include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -209,17 +210,19 @@ BindingValue read_item_style(const Component& container, const Control& child) {
     return BindingValue{std::move(text)};
 }
 
-void write_item_style(Component& container, const Control& child, const BindingValue& value) {
-    BlockPanel& block = static_cast<BlockPanel&>(container);
+// The item layout an item style gives a child whose own inline box is
+// `child_inline` (Control::inline_display), or a throw naming what a block
+// item does not admit: the one rule the run-time write and the form's
+// checker (block_panel_style_check) apply.
+BlockFlowItemLayout item_layout_from(const LayoutStyle& read, const DisplayKind child_inline) {
     const LayoutStyle base = item_base();
-    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), base, item_style_name);
     LayoutStyle kept = base;
     BlockFlowItemLayout layout{};
     // inline-block on any child; inline-flex only on a FlexPanel and
     // inline-grid only on a GridPanel, which are the same inline box with
     // that container's first baseline. Any other display is refused below.
     const bool inline_box = read.display == DisplayKind::inline_block ||
-                            (read.display != DisplayKind::block && read.display == child.inline_display());
+                            (read.display != DisplayKind::block && read.display == child_inline);
     if (inline_box) {
         layout.level = BlockFlowLevel::inline_level;
         kept.display = read.display;
@@ -231,6 +234,13 @@ void write_item_style(Component& container, const Control& child, const BindingV
                                             "display is block or inline-block (inline-flex on a flex panel, "
                                             "inline-grid on a grid panel), and the child's margin lengths are its "
                                             "own margin");
+    return layout;
+}
+
+void write_item_style(Component& container, const Control& child, const BindingValue& value) {
+    BlockPanel& block = static_cast<BlockPanel&>(container);
+    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), item_base(), item_style_name);
+    const BlockFlowItemLayout layout = item_layout_from(read, child.inline_display());
     block.set_item_layout(child, layout);
 }
 
@@ -345,14 +355,62 @@ BindingValue BlockPanel::style_property() const {
     return BindingValue{std::move(text)};
 }
 
-void BlockPanel::set_style_property(const BindingValue& value) {
-    require_mutable();
-    constexpr std::string_view name = "BlockPanel.style";
+namespace {
+
+constexpr std::string_view block_style_name = "BlockPanel.style";
+
+// Throws naming what a block panel's style does not admit: the one rule
+// the run-time write and the form's checker apply.
+void require_block_style(const LayoutStyle& read) {
     const LayoutStyle base{};
-    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), base, name);
     LayoutStyle kept = base;
     kept.text_align = read.text_align;
-    layout_style_property::require_admitted(read, kept, name, "the line strut and font are their own properties");
+    layout_style_property::require_admitted(read, kept, block_style_name,
+                                            "the line strut and font are their own properties");
+}
+
+// The inline box of a child of the registered type `child_type`
+// (Control::inline_display): a flex panel's and a grid panel's are their
+// own, every other control's inline-block.
+DisplayKind inline_display_of(const std::string_view child_type) noexcept {
+    if (child_type == "flex_panel") {
+        return DisplayKind::inline_flex;
+    }
+    if (child_type == "grid_panel") {
+        return DisplayKind::inline_grid;
+    }
+    return DisplayKind::inline_block;
+}
+
+} // namespace
+
+std::string layout_style_property::block_panel_style_check(std::string_view property, std::string_view text,
+                                                           std::string_view child_type,
+                                                           theme_language::ThemeDiagnosticList& diagnostics) {
+    const bool item = property == "item_style";
+    const LayoutStyle base = item ? item_base() : LayoutStyle{};
+    const std::optional<LayoutStyle> read =
+        read_reporting(text, base, item ? item_style_name : block_style_name, diagnostics);
+    if (!read.has_value()) {
+        return {};
+    }
+    try {
+        if (item) {
+            static_cast<void>(item_layout_from(*read, inline_display_of(child_type)));
+        } else {
+            require_block_style(*read);
+        }
+    } catch (const std::invalid_argument& refusal) {
+        std::string refused = refusal_text(refusal);
+        return refused;
+    }
+    return {};
+}
+
+void BlockPanel::set_style_property(const BindingValue& value) {
+    require_mutable();
+    const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), LayoutStyle{}, block_style_name);
+    require_block_style(read);
     text_align = read.text_align;
 }
 

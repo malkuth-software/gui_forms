@@ -6,6 +6,7 @@
 #include "../../collections/vector.hpp"
 #include "../../collections/array.hpp"
 #include "form_generator.hpp"
+#include "form_base_members.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
@@ -417,8 +418,53 @@ bool FormGenerator::run(std::string& scratch) {
     return true;
 }
 
+// The most base classes check_objects walks above a derived class's base: a
+// bound on a table the generator wrote, never reached by GUI.Forms' classes.
+constexpr std::size_t maximum_base_depth = 64U;
+
+// The class `name` of form_base_classes, or null.
+const FormBaseClass* base_class_named(const std::string_view name) noexcept {
+    for (const FormBaseClass& candidate : form_base_classes) {
+        if (candidate.name == name) {
+            return &candidate;
+        }
+    }
+    return nullptr;
+}
+
+// Whether `member` is a public member of the class `name` or of one of its
+// bases (form_base_members.hpp), `depth` classes above the derived class.
+bool base_declares(const std::string_view name, const std::string_view member, const std::size_t depth) noexcept {
+    const FormBaseClass* const found = base_class_named(name);
+    if (found == nullptr || depth > maximum_base_depth) {
+        return false;
+    }
+    const bool own = std::binary_search((*found).members.begin(), (*found).members.end(), member);
+    if (own) {
+        return true;
+    }
+    for (const std::string_view base : (*found).bases) {
+        if (base_declares(base, member, depth + 1U)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void FormGenerator::check_objects() {
     members_.assign(model_.objects.size(), std::string{});
+    // The class a derived class derives from (gui_forms::Window for a form
+    // root, the root's type otherwise; a composed class derives from
+    // nothing): a member spelling one of its public members would hide it
+    // (E812).
+    std::string derived_base{};
+    if (options_.derived && form_root_) {
+        derived_base = "Window";
+    } else if (options_.derived && !composed_) {
+        constexpr std::string_view qualifier = "gui_forms::";
+        const std::string& written = type_of(0U).cpp_type;
+        derived_base = written.starts_with(qualifier) ? written.substr(qualifier.size()) : written;
+    }
     // The member spelling each object took, to find two IDs that spell one
     // name (settings.ok and settings-ok).
     std::unordered_map<std::string, std::size_t> taken{};
@@ -443,6 +489,11 @@ void FormGenerator::check_objects() {
         if (is_generated_member(name) || window_root || name == options_.class_name) {
             report(object.position, object.stable_id, {},
                    "the member " + name + " is one the generated class declares itself");
+            continue;
+        }
+        if (!derived_base.empty() && base_declares(derived_base, name, 0U)) {
+            report(object.position, object.stable_id, {},
+                   "the member " + name + " hides " + derived_base + "::" + name);
             continue;
         }
         const std::pair<std::unordered_map<std::string, std::size_t>::iterator, bool> inserted =
@@ -485,6 +536,19 @@ void FormGenerator::check_values() {
                 report(property.position, object.stable_id, descriptor.name,
                        "the binding's source " + bound_source + " is a reserved spelling");
             }
+            const std::string& converter = (*property.binding).converter;
+            if (!converter.empty() && !form_identifier(converter)) {
+                report(property.position, object.stable_id, descriptor.name,
+                       "the binding's converter " + converter + " is a reserved spelling");
+            }
+            continue;
+        }
+        // An image property holds its resource's name: the generated code
+        // resolves it when the object is made, throwing for a name no
+        // resource holds (form_binding.hpp, form_image_resource).
+        const std::string* const image_name = std::get_if<std::string>(&property.value);
+        if (descriptor.kind == BindingValueKind::image && image_name != nullptr) {
+            values_[index] = "gui_forms::form_image_resource(" + string_literal(*image_name) + ")";
             continue;
         }
         std::optional<std::string> literal = value_literal(property.value);
@@ -571,6 +635,9 @@ void FormGenerator::write_includes(std::string& out) const {
         if (property.binding) {
             headers.insert("gui_forms/binding/form_binding/form_binding.hpp");
             continue;
+        }
+        if (form_property_descriptor(schema_, model_, property).kind == BindingValueKind::image) {
+            headers.insert("gui_forms/binding/form_binding/form_binding.hpp");
         }
         if (property.object.value == 0U && form_root_) {
             continue;
@@ -916,8 +983,11 @@ void FormGenerator::write_binding(std::string& out, const FormProperty& property
         const std::string trigger = binding.trigger == FormUpdateTrigger::on_change
             ? "gui_forms::FormUpdateTrigger::on_change"
             : "gui_forms::FormUpdateTrigger::on_validate";
+        // A named converter is the owner's member of that name (FormConverter).
+        const std::string converter = binding.converter.empty() ? std::string{} : ", " + sources + binding.converter;
         out += "        gui_forms::bind_form_field(" + argument + ", \"" + property_name + "\", " + source +
-               ", std::string(" + string_literal(binding.field) + "), " + direction + ", " + trigger + ");\n";
+               ", std::string(" + string_literal(binding.field) + "), " + direction + ", " + trigger + converter +
+               ");\n";
         return;
     }
     // The model admits a Value source for these three kinds only.

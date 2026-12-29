@@ -98,7 +98,7 @@ private:
     // property_codemod begin RangeControl (tools/property_families/range_control.json; generated, do not edit)
 public:
     // RangeControl's property table: Control's entries, then its own.
-    static constexpr std::size_t range_control_property_count = Control::control_property_count + 3U;
+    static constexpr std::size_t range_control_property_count = Control::control_property_count + 4U;
     [[nodiscard]] static const std::array<PropertyEntry, range_control_property_count>& range_control_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 

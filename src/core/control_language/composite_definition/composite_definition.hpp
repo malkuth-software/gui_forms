@@ -26,13 +26,12 @@
 // compile_composite_definition, held by a shared_ptr and never moved or
 // copied. Every instance holds a reference until it is destroyed.
 //
-// What phase 2 runs and refuses: value drags (placement and reorder
-// drags are refused with E999), the key and pointer rules, commands,
-// semantics and focus. <open> and <close> actions and a rule on a child's
-// typed interaction other than a property change are refused with E999
-// until overlays and typed child events reach composites. The <look> sheet
-// is compiled once with the definition into a rule set of its own (phase
-// 3), which layers over the theme in effect.
+// What runs: value, placement and reorder drags, the key and pointer
+// rules (a child's typed interactions included), commands, <open> and
+// <close> of an overlay child, semantics and focus (roving arrows and the
+// activation setting). The <look> sheet is compiled once with the
+// definition into a rule set of its own (phase 3), which layers over the
+// theme in effect.
 
 #include "../control_expression/control_expression.hpp"
 #include "../control_model/control_model.hpp"
@@ -85,6 +84,9 @@ struct CompositePropertyDefinition final {
     BindingValue initial{};
     // Paint only: kept by the instance, not registered, raising nothing.
     bool presentational{};
+    // `localizable="yes"`: text a user reads; the generated write_<name>
+    // marks its parameter GUI_FORMS_LOCALIZABLE(<name>).
+    bool localizable{};
     // A command-kind property (Q7): bound with CompositeControl::
     // bind_command, not registered as a value.
     bool command{};
@@ -97,6 +99,10 @@ struct CompositePropertyDefinition final {
     // property's registered name; empty for a property of its own.
     std::string alias_child{};
     std::string alias_property{};
+    // An alias of another property of the composite (`alias="level"`): the
+    // property it is a second name for, which holds the one value; none
+    // for a property of its own or a child's alias.
+    std::optional<std::size_t> alias_of{};
     Dirty affects{Dirty::none};
 };
 
@@ -122,13 +128,28 @@ struct CompositeStateDefinition final {
     CompositeExpression when{};
 };
 
+// One part or child a placement drag may drop on, or a reorder drag's
+// slot: a part (`part`) or a child by local ID (`child`).
+struct CompositeDragPlace final {
+    std::optional<std::size_t> part{};
+    std::string child{};
+};
+
 struct CompositeDragDefinition final {
+    ControlDragKind kind{ControlDragKind::value};
     ControlDragMode mode{ControlDragMode::commit};
     ControlDragAxis axis{ControlDragAxis::inline_axis};
-    // Two geometry terms: the logical inline (or block) coordinates the
-    // dragged point travels between.
+    // A value drag: two geometry terms, the logical inline (or block)
+    // coordinates the dragged point travels between. A placement drag:
+    // one box term, the box the point is held in.
     CompositeExpression range{};
     std::size_t maps_to{};
+    // `grid`: a value drag's step of the mapped value (start + k * grid),
+    // a placement's step of the point in both axes; 0 for none.
+    double grid{};
+    // A placement's drop targets, a reorder's slots, in document order.
+    std::vector<CompositeDragPlace> targets{};
+    std::vector<CompositeDragPlace> slots{};
     double threshold{4.0};
     bool settles{};
     // The key that begins the keyboard path, none for `keyboard="none"`.
@@ -177,6 +198,9 @@ enum class CompositeTrigger : std::uint8_t {
     changed,
     // A child's property changed (`text-changed(@field)`).
     child_property_changed,
+    // Another interaction of a child's type, by its registered name
+    // (`committed(@field)`, CompositeRuleDefinition::child_interaction).
+    child_interaction,
     key,
 };
 
@@ -187,6 +211,8 @@ struct CompositeRuleDefinition final {
     // changed: the composite's property; child_property_changed: none.
     std::optional<std::size_t> property{};
     std::string child_property{};
+    // child_interaction: the interaction's registered (snake case) name.
+    std::string child_interaction{};
     std::uint32_t key{};
     Modifier modifiers{Modifier::none};
     ControlKeyPhase phase{ControlKeyPhase::key_down};
@@ -202,7 +228,12 @@ struct CompositeActionDefinition final {
     // The property (set, toggle, step, invoke), command (run) or event
     // (raise) the action names.
     std::size_t target{};
-    // focus: the child's local ID; empty for the composite itself.
+    // set, toggle, step: a property of the base type (UserControl's
+    // `enabled`) by its registered name, written through
+    // Control::set_property_value; empty for a declared property (target).
+    std::string base_property{};
+    // focus, open, close: the child's local ID; empty for the composite
+    // itself (focus only).
     std::string child{};
     // set's `to`, step's `by`.
     CompositeExpression value{};
@@ -214,6 +245,11 @@ struct CompositeChildBinding final {
     std::string child{};
     std::string property{};
     std::size_t source{};
+    // A property of the base type the child binds to instead (registered
+    // name); empty for a declared property (source).
+    std::string base_property{};
+    // The named converter (`converter="<name>"`); empty for none.
+    std::string converter{};
     // Whether the child's changes flow back: its property's default
     // direction, unless the document narrowed it with mode="one-way".
     bool two_way{};
@@ -257,12 +293,29 @@ struct CompositeSemanticsDefinition final {
     std::string from_child{};
 };
 
+// When a composite's `activated(self)` fires (`activation`).
+enum class CompositeActivation : std::uint8_t {
+    // Without `activation`: a click.
+    click,
+    // `one-click`: a click.
+    one_click,
+    // `two-click`: a double click.
+    two_click,
+    // `standard`: the platform's item activation, a double click on
+    // every platform GUI.Forms runs on (ListViewActivation::standard).
+    standard,
+};
+
 struct CompositeFocusDefinition final {
     ControlFocusTarget target{ControlFocusTarget::none};
     std::string child{};
     bool tab_stop{};
     std::optional<std::size_t> visible_cue{};
     std::optional<std::size_t> mnemonic{};
+    // `roving="arrows"`: the arrow keys move focus among the focusable
+    // children in document order; Tab enters at the last focused one.
+    bool roving{};
+    CompositeActivation activation{CompositeActivation::click};
 };
 
 } // namespace control_language
