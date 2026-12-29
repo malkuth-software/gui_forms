@@ -332,7 +332,6 @@
         "registry": false
       },
       "hooks": "generated",
-      "effects": "Dirty::paint",
       "prepare": [
         "if (!std::isfinite(incoming)) throw std::invalid_argument(\"Label rotation must be finite\");"
       ],

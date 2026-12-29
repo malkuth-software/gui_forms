@@ -81,6 +81,10 @@ public:
 private:
     struct NamedFormConverter final {
         std::string name{};
+        FormConverter* converter{};
+    };
+    std::vector<NamedFormConverter> entries_{};
+};
 
 // When a two-way binding of a text field writes the control's text back
 // (owner ruling FD-6 R1): when the control validates (`on_validate`, the

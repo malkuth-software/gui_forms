@@ -85,11 +85,6 @@ private:
     const ApplicationResources* resources_{};
 };
 
-        FormConverter* converter{};
-    };
-    std::vector<NamedFormConverter> entries_{};
-};
-
 // What a load made. Caller-owned: replaced whole by a load that succeeds,
 // left as it was by one that refuses.
 struct LoadedForm final {

@@ -245,7 +245,7 @@ src/core/surface_root/backplane/backplane_composite.cpp	4
 src/core/surface_root/backplane/window_backplane.cpp	2
 src/core/surface_root/engine_inputs/window_engine_inputs.cpp	1
 src/core/surface_root/model_sign/surface_root_model_veil.cpp	1
-src/core/surface_root/presentation/surface_root_presentation.cpp	2
+src/core/surface_root/presentation/surface_root_presentation.cpp	1
 src/core/surface_root/specification/surface_root_specification.cpp	1
 src/core/surface_root/sub_surface/sub_surface.cpp	2
 src/core/surface_root/sub_surface/sub_surface_host.cpp	2
@@ -311,7 +311,7 @@ src/plots/series_ring_channel/series_ring_channel.cpp	6
 src/plots/signal_program/signal_program.cpp	8
 src/plots/tick_generator/tick_generator.cpp	5
 src/render/frame/frame_corpus.cpp	6
-src/render/frame/frame_generate.cpp	5
+src/render/frame/frame_generate.cpp	4
 src/render/frame/frame_image_painter.cpp	8
 src/render/frame/frame_kernel.cpp	4
 src/render/skia/executor/drawing_raster_state.cpp	1
