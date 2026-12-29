@@ -641,9 +641,7 @@ std::span<const PropertyEntry> TrackBar::property_table() const noexcept {
 void TrackBar::prepare_write(const decltype(tick_frequency)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "tick frequency must be finite");
-    if (!ic::admits_tick_frequency(incoming)) {
-        throw std::invalid_argument("tick frequency must be positive");
-    }
+    if (!ic::admits_tick_frequency(incoming)) throw std::invalid_argument("tick frequency must be positive");
 }
 
 void TrackBar::written(const decltype(tick_frequency)&) {
@@ -669,9 +667,7 @@ void TrackBar::written(const decltype(visual_style)&) {
 void TrackBar::prepare_write(const decltype(thumb_extent)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "thumb extent must be finite");
-    if (!ic::admits_thumb_extent(incoming)) {
-        throw std::invalid_argument("thumb extent must be between 0 and 64");
-    }
+    if (!ic::admits_thumb_extent(incoming)) throw std::invalid_argument("thumb extent must be between 0 and 64");
 }
 
 void TrackBar::written(const decltype(thumb_extent)&) {
