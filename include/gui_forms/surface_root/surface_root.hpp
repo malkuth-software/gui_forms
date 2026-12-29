@@ -1415,9 +1415,11 @@ public:
     // The consequences (presentation_changed, remeasure, motion, overlays,
     // backdrop, the scheme's theme, the band) run once at the frame's settle
     // or perform_layout, never inside a read. While the window presents,
-    // describes, lays out or settles, and off the UI thread, the last
-    // composition's.
-    [[nodiscard]] const PresentationSettings& presentation_settings() const noexcept;
+    // describes, lays out or settles, the last composition's. Off the UI
+    // thread, a copy of the last composition the root published, taken under
+    // the lock it publishes under (a value, so no reference into state the
+    // root thread rewrites).
+    [[nodiscard]] PresentationSettings presentation_settings() const noexcept;
     // Sets the window's own settings; its overrides still win. A joined
     // window's own settings are its application's, and the application's
     // changes (Application::set_presentation_settings) and the host's
@@ -2784,6 +2786,8 @@ protected:
     // focus cue, and once at construction. The focused record is written
     // where the focus owner changes (note_focused_record).
     void publish_surface_facts() noexcept;
+    // presentation_settings_ into presentation_published_, under its lock.
+    void publish_presentation() noexcept;
     void note_focused_record(const Control* focused) noexcept;
     // The owner's teardown of the tree, on the root's thread: stops paint
     // and host wakes, tells the controls everything (popups, accelerators,
@@ -4970,6 +4974,10 @@ private:
     bool pointing_out_{};
     double scale_{1.0};
     PresentationSettings presentation_settings_{};
+    // presentation_settings_ as other threads read it: written by the root
+    // thread after each composition, under presentation_mutex_.
+    PresentationSettings presentation_published_{};
+    mutable stxlib::Mutex presentation_mutex_{};
     // The window's own settings (from its application, its host or the
     // program) and its overrides, null until the first (copy on write).
     PresentationSettings presentation_base_{};
