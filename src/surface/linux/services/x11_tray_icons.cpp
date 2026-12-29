@@ -67,6 +67,8 @@ X11TrayIcons::X11TrayIcons(Display* display, Sink sink) noexcept : display_(disp
 X11TrayIcons::~X11TrayIcons() {
     for (const Icon& icon : icons_) {
         if (icon.window != None) {
+            // The tray may have taken the window with it when it exited.
+            const ForeignWindowScope guard(display_, icon.window, ForeignWindowErrors::embedded_window);
             XDestroyWindow(display_, icon.window);
         }
     }
@@ -133,8 +135,13 @@ HostServiceStatus X11TrayIcons::update(HostTrayIconId icon_id, const HostTrayIco
             return {HostServiceError::backend_failure};
         }
         icon.images = request.images;
-        XClearWindow(display_, icon.window);
-        draw(icon);
+        {
+            // A tray that exited since the last report took the window:
+            // its errors are absorbed, and the next report finds it gone.
+            const ForeignWindowScope guard(display_, icon.window, ForeignWindowErrors::embedded_window);
+            XClearWindow(display_, icon.window);
+            draw(icon);
+        }
         XFlush(display_);
         return {};
     }
@@ -147,7 +154,10 @@ void X11TrayIcons::remove(HostTrayIconId icon_id) noexcept {
             continue;
         }
         if (icons_[index].window != None) {
-            XDestroyWindow(display_, icons_[index].window);
+            {
+                const ForeignWindowScope guard(display_, icons_[index].window, ForeignWindowErrors::embedded_window);
+                XDestroyWindow(display_, icons_[index].window);
+            }
             XFlush(display_);
         }
         icons_.erase(icons_.begin() + static_cast<std::ptrdiff_t>(index));
@@ -175,6 +185,7 @@ bool X11TrayIcons::handle_event(const XEvent& event) {
         // it, but no request names the destroyed window again.
         (*icon).window = None;
     } else if (event.type == Expose && event.xexpose.count == 0) {
+        const ForeignWindowScope guard(display_, (*icon).window, ForeignWindowErrors::embedded_window);
         draw(*icon);
     } else if (event.type == ConfigureNotify) {
         const int smaller = std::min(event.xconfigure.width, event.xconfigure.height);
