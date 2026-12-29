@@ -193,7 +193,7 @@ Step tree_list_step(TreeListView& list, Recorder& recorder) {
 Observed observe_tree_list_view() {
     Observed observed{};
     observed.control = "TreeListView";
-    const std::shared_ptr<TreeListView> list = make_control<TreeListView>(StableId("gate.collection.tree_list"));
+    const std::shared_ptr<TreeListView> list = make_control<TreeListView>(StableId("gate.collection.tree-list"));
     Window window(list, Size{200.0, 200.0});
     Recorder recorder;
     on((*list).selection_changed(), recorder, &Recorder::tree_list);

@@ -190,7 +190,7 @@ MarkResult check_caret(const MarkCase& mark) {
     return result;
 }
 
-std::shared_ptr<TextBox> text_box(const char* id, const char* text, const bool multiline) {
+std::shared_ptr<TextBox> text_box(const StableIdLiteral id, const char* text, const bool multiline) {
     std::shared_ptr<TextBox> box = make_control<TextBox>(StableId(id), std::string(text));
     (*box).multiline = multiline;
     return box;
