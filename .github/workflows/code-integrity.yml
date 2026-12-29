@@ -20,31 +20,64 @@ concurrency:
 # Runners: a Linux x64 job runs on the self-hosted NUC (the label in the org
 # variable LINUX_X64_RUNNER) for a same-repository event, and on GitHub's
 # ubuntu-24.04 for a fork's pull request or while the variable is unset.
+# A documentation-only pull request (tools/ci_docs_only.py, the changes job
+# below, as native.yml classifies it) changes no file under include/ or src/ and no
+# checker, so code-integrity passes at once on ubuntu-24.04 under its own
+# name, never queued behind builds on the NUC.
+# Only docs_only == 'true' does this; every other event, and a
+# classification that failed or never printed, runs as before.
 jobs:
+  # A checkout and one Python call: always on GitHub, in a public repository.
+  # Any failure to classify prints docs_only=false (tools/ci_docs_only.py).
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+          fetch-depth: 0
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - name: Classify the changed paths
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 -B gui_forms/tools/ci_docs_only.py --event "$EVENT" --base "$BASE" >> "$GITHUB_OUTPUT"
   code-integrity:
     name: code-integrity
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    # After changes whatever its result: a failed one leaves docs_only empty,
+    # and the scan runs as before on its usual runner.
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.changes.outputs.docs_only == 'true' && 'ubuntu-24.04' || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        if: needs.changes.outputs.docs_only != 'true'
       - uses: actions/setup-python@v5
+        if: needs.changes.outputs.docs_only != 'true'
         id: python
         with:
           python-version: '3.12'
       - name: Test the checker
+        if: needs.changes.outputs.docs_only != 'true'
         run: python3 -B -m unittest discover -s code_integrity_checker -p test_check.py
       - name: Test the web host's file bridge
-        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && (!cancelled() && steps.python.outcome == 'success') }}
         run: node tools/test_web_host_files.mjs
       # The page halves against the program (the bridge's arities) and the
       # static build's page half in a fake page (records, scale, restart, stop).
       - name: Test the web page halves
+        if: needs.changes.outputs.docs_only != 'true'
         run: node tools/test_web_page_halves.mjs
       - name: Check include and src
-        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && (!cancelled() && steps.python.outcome == 'success') }}
         run: python3 -B code_integrity_checker/check.py include src --gate --json build/code-integrity.json
       - name: Keep the report
-        if: always()
+        if: needs.changes.outputs.docs_only != 'true' && (always())
         uses: actions/upload-artifact@v4
         with:
           name: code-integrity-report
