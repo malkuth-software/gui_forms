@@ -57,6 +57,8 @@
 #include <gui_forms/controls/panel.hpp>
 #include <gui_forms/controls/text_box.hpp>
 #include <gui_forms/events/input_events/input_events.hpp>
+#include <gui_forms/events/key_events/key_events.hpp>
+#include <gui_forms/events/mouse_events/mouse_events.hpp>
 #include <gui_forms/dirty.hpp>
 #include <gui_forms/window.hpp>
 
@@ -98,24 +100,44 @@ public:
 };
 
 // The fault, on purpose: a control that asks for a layout from every
-// pointer move, wheel turn and key it receives.
+// pointer move, wheel turn and key it receives. It overrides the target
+// phase (on_mouse_move, on_mouse_wheel, on_key_down, on_key_up), which is
+// where the window delivers an event to the control under the pointer or
+// holding the focus; the bubble route (on_pointer_bubble, on_key_bubble)
+// runs on the target's ancestors only, so an offender there never hears
+// its own events. It counts what it received, so the check can tell a
+// missed delivery from a pass.
 class RelayoutPerEvent final : public Control {
 public:
     explicit RelayoutPerEvent(StableId stable_id) : Control(std::move(stable_id)) {
         focusable = true;
     }
 
-    void on_pointer_bubble(PointerEvent& event) override {
-        Control::on_pointer_bubble(event);
-        const bool moved = event.action == PointerAction::move;
-        const bool turned = event.action == PointerAction::wheel;
-        if (moved || turned) {
-            invalidate(Dirty::measure | Dirty::arrange);
-        }
+    std::uint32_t moves_received{};
+    std::uint32_t wheels_received{};
+    std::uint32_t key_downs_received{};
+
+protected:
+    void on_mouse_move(MouseEventArgs& arguments) override {
+        ++moves_received;
+        invalidate(Dirty::measure | Dirty::arrange);
+        Control::on_mouse_move(arguments);
     }
 
-    void on_key_bubble(KeyEvent& event) override {
-        Control::on_key_bubble(event);
+    void on_mouse_wheel(MouseEventArgs& arguments) override {
+        ++wheels_received;
+        invalidate(Dirty::measure | Dirty::arrange);
+        Control::on_mouse_wheel(arguments);
+    }
+
+    void on_key_down(KeyEventArgs& arguments) override {
+        Control::on_key_down(arguments);
+        ++key_downs_received;
+        invalidate(Dirty::measure | Dirty::arrange);
+    }
+
+    void on_key_up(KeyEventArgs& arguments) override {
+        Control::on_key_up(arguments);
         invalidate(Dirty::measure | Dirty::arrange);
     }
 };
@@ -309,13 +331,24 @@ void test_a_change_lays_out_once() {
 }
 
 // The negative control: the same script must count the offender's passes.
+// Each phase first checks that the offender received the events the
+// script aims at it (two moves inside it, one wheel turn over it, and the
+// Shift and Down keys while it holds the focus), so a missed delivery
+// fails here and can never pass for a check that found nothing.
 void test_the_check_finds_a_relayout_per_event() {
     Scene scene = make_scene(true);
+    const RelayoutPerEvent& offender = *scene.offender;
     const Passes pointer = pointer_phase(scene);
+    require(offender.moves_received == 2U,
+            "the offender received " + std::to_string(offender.moves_received) + " pointer moves, not 2");
     require(laid_something_out(pointer), "the check missed a control that lays out per pointer move");
     const Passes wheel = wheel_phase(scene);
+    require(offender.wheels_received == 1U,
+            "the offender received " + std::to_string(offender.wheels_received) + " wheel turns, not 1");
     require(laid_something_out(wheel), "the check missed a control that lays out per wheel turn");
     const Passes keys = key_phase(scene);
+    require(offender.key_downs_received >= 2U,
+            "the offender received " + std::to_string(offender.key_downs_received) + " key downs, not 2 or more");
     require(laid_something_out(keys), "the check missed a control that lays out per key");
 }
 
