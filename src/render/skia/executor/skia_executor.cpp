@@ -1291,7 +1291,33 @@ public:
 
     // Stores a face in one of a family's four slots and rebuilds the
     // family's engine from its records, so a replaced face takes effect.
+    // The faces, engine and rasterizer are built aside and take the
+    // family's place only once every face is admitted: a refused face
+    // throws and leaves the family as it was (its old faces, engine and
+    // rasterizer, or no entry for a new family).
     void install(std::string_view name, const std::size_t slot, FaceRecord record) {
+        std::array<std::optional<FaceRecord>, 4> faces{};
+        const TextFamily* const existing = direct(name);
+        if (existing != nullptr) {
+            faces = (*existing).faces;
+        }
+        faces[slot] = std::move(record);
+        std::unique_ptr<text::TextShapeEngine> engine = std::make_unique<text::TextShapeEngine>();
+        for (std::size_t index = 0; index < faces.size(); ++index) {
+            const std::optional<FaceRecord>& face = faces[index];
+            if (!face) {
+                continue;
+            }
+            const std::uint16_t weight = (index & bold_slot_bit) != 0U ? bold_weight : regular_weight;
+            const bool italic = (index & italic_slot_bit) != 0U;
+            if (!(*engine).register_owned_typeface(gui_forms::FontRole::control, weight, italic, (*face).bytes,
+                                                  (*face).owner, (*face).index)) {
+                throw std::runtime_error("font registration failed");
+            }
+        }
+        // The rasterizer holds the engine by reference: the engine is on the
+        // heap, so moving its owner below keeps that reference good.
+        std::unique_ptr<text::GlyphRunRasterizer> rasterizer = std::make_unique<text::GlyphRunRasterizer>(*engine);
         std::unique_ptr<TextFamily>& entry = family_entry(name);
         if (!entry) {
             entry = std::make_unique<TextFamily>();
@@ -1301,22 +1327,11 @@ public:
         if (registered != nullptr) {
             family.id = (*registered).id;
         }
-        family.faces[slot] = std::move(record);
+        // Commit: the rasterizer goes before the engine it refers to.
         family.rasterizer.reset();
-        family.engine = std::make_unique<text::TextShapeEngine>();
-        for (std::size_t index = 0; index < family.faces.size(); ++index) {
-            const std::optional<FaceRecord>& face = family.faces[index];
-            if (!face) {
-                continue;
-            }
-            const std::uint16_t weight = (index & bold_slot_bit) != 0U ? bold_weight : regular_weight;
-            const bool italic = (index & italic_slot_bit) != 0U;
-            if (!(*family.engine).register_owned_typeface(gui_forms::FontRole::control, weight, italic,
-                                                         (*face).bytes, (*face).owner, (*face).index)) {
-                throw std::runtime_error("font registration failed");
-            }
-        }
-        family.rasterizer = std::make_unique<text::GlyphRunRasterizer>(*family.engine);
+        family.faces = std::move(faces);
+        family.engine = std::move(engine);
+        family.rasterizer = std::move(rasterizer);
     }
 
     // Chooses the face of `bytes` (owned by `owner`) best matching `family` and style's weight
