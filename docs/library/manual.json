@@ -7338,25 +7338,6 @@
         "empty": "Whether the input holds nothing: default-made, or moved into a session by a successful `submit`."
       }
     },
-    "PreparedTextLayout": {
-      "declaration_header": "include/gui_forms/prepared_text/layout/prepared_text_layout.hpp",
-      "summary": "A shaped and laid-out text a `PreparedTextSession` produced, adopted with `adopt_ready`. It is immutable and shared: a painter's `draw_prepared_text` records it under the `LayoutAuthority` it was made for, and a recorded command keeps the storage alive after the wrapper lets it go. Move-only; a default layout is empty.",
-      "methods": {
-        "empty": "Whether the layout holds no prepared text.",
-        "metrics": "The laid-out text's advance, height, ascent and descent in device-independent pixels, with its device scale and size; default metrics when empty.",
-        "authority": "The session and epoch the layout was prepared under; a painter refuses it as stale once that authority is revoked. Zero when empty.",
-        "workspace_peak_bytes": "The most bytes the first-party shaping workspace held while preparing the layout; 0 when empty.",
-        "display_utf8": "The display text the layout was prepared from, borrowed from the layout's storage; empty when the layout is."
-      }
-    },
-    "PreparedTextService": {
-      "declaration_header": "include/gui_forms/prepared_text/service/prepared_text_service.hpp",
-      "summary": "The owner of prepared-text work for one view: it admits font banks and inputs against its budgets, opens one `PreparedTextSession` at a time on a worker, and charges every retained result, lease and layout to its ledger until it is released. Every member belongs to the thread that made the service: a call from another thread returns `wrong_executor`, and `begin_close` called from another thread ends the process. `begin_close` revokes admission and joins the session; shaping in progress is not interrupted.",
-      "methods": {
-        "instance": "The service's process-unique identity. A `PreparedTextKey` whose `provider_instance` differs is refused as stale.",
-        "create_input": "Copies `text`, `mapping` and `endpoints` into a new `PrepareInput` for `key` and puts it in `output`. The text must be valid UTF-8 of exactly the key's display length, with no line or paragraph separators (else `invalid_input` or `unsupported_profile`); the mapping must tile the key's source and display ranges; the endpoints must start and end at the key's bounds and `proof` must certify both paragraph boundaries (else `context_required`); the records and bytes must fit `PreparedTextLimits` (else `budget_exceeded`). A key of another service is `stale`. On any failure `output` is unchanged."
-      }
-    },
     "PreparedTextWakeTarget": {
       "declaration_header": "include/gui_forms/prepared_text/service/prepared_text_service.hpp",
       "methods": {
