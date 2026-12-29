@@ -3778,7 +3778,7 @@ Related types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   A whole frame's drawing (Painter::draw_frame): the items in drawing order, the group effects they name by index, the rectangles the frame paints and the device scale, all borrowed for the call. ``stale`` (one byte per item, zero on entry) is written by the call: 1 where a chunk item's prepared text was stale and drew nothing (the window then owes its control a description). Plain, owning nothing; the window that builds it owns every array and every chunk it names until the call returns.
+   A whole frame's drawing (Painter::draw_frame): the items in drawing order, the group effects they name by index, the rectangles the frame paints and the device scale, all borrowed for the call. Plain, owning nothing; the window that builds it owns every array and every chunk it names until the call returns.
 
    .. cpp:member:: std::span<const FrameBatchItem> items
 
@@ -3789,8 +3789,6 @@ Related types
    .. cpp:member:: double scale
 
       Default: ``{1.0}``.
-
-   .. cpp:member:: std::span<std::uint8_t> stale
 
    .. cpp:member:: FrameGenerateCounts* generated
 
@@ -5231,9 +5229,9 @@ Related types
 
    .. cpp:function:: MaterialColourFilter() noexcept
 
-   .. cpp:function:: MaterialColourFilter(const MaterialColourMatrix& matrix)
+   .. cpp:function:: explicit MaterialColourFilter(const MaterialColourMatrix& matrix)
 
-      Implicit, as std::optional's is: ``material.colour_filter = matrix;``. Throws std::bad_alloc when the matrix cannot be held.
+      The matrix alone: ``material.colour_filter = MaterialColourFilter(matrix);``. Explicit: it allocates the stages, and throws std::bad_alloc when they cannot be held.
 
    .. cpp:function:: MaterialColourFilter(const MaterialColourMatrix& matrix, const MaterialColourTable& table)
 
@@ -8636,7 +8634,7 @@ Related types
 
    .. cpp:function:: String(const char* text)
 
-      A copy of standard text (a null pointer is the empty string). Throws std::invalid_argument when the bytes are not well-formed UTF-8; an allocation refused ends the process through stxlib::fail_fast, as the copy does. Implicit, so a record field that was std::string still takes a literal, a view or a string.
+      A copy of standard text (a null pointer is the empty string). Implicit: String reflects the standard text types at the membrane, and takes each of them directly. The conversion does work: it validates the bytes, throws std::invalid_argument when they are not well-formed UTF-8, and copies them; an allocation refused ends the process through stxlib::fail_fast, as the copy does. copy_of reports both as a value instead.
 
    .. cpp:function:: String(std::string_view text)
 

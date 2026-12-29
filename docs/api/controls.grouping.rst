@@ -486,6 +486,10 @@ Related types
 
    .. cpp:member:: CompositeChildCreator create
 
+   .. cpp:member:: CompositeChildConvertingCreator create_converted
+
+   .. cpp:member:: CompositeChildDefinition definition
+
    .. cpp:member:: CompositeChildCommandBinder bind_command
 
 .. cpp:namespace:: gui_forms
@@ -2818,6 +2822,10 @@ Functions, constants and aliases
 
    The creator of a control type, for CompositeChildType::create.
 
+.. cpp:function:: template <typename ControlType> Component::Ptr create_converted_composite_child(StableId stable_id, const FormConverters& converters)
+
+   The creator of a composite type with converters, for CompositeChildType::create_converted.
+
 .. cpp:function:: template <typename ControlType> void bind_composite_child_command(Component& owner, Command& command)
 
    The Command binder of a control type with bind(Command&).
@@ -2836,7 +2844,11 @@ Functions, constants and aliases
 
 .. cpp:type:: CompositeChildCreator = Component::Ptr (*)(StableId stable_id)
 
-   One control type a composite's children may name, besides the base (user_control): its registered name and how to make one. A definition loaded at run time names the types its document uses; the generated header names them for the build. A type whose objects take a Command (a button's bind(Command&)) also names how to bind one, for a child bound to a command property.
+   One control type a composite's children may name, besides the base (user_control): its registered name and how to make one. A definition loaded at run time names the types its document uses; the generated header names them for the build. A type whose objects take a Command (a button's bind(Command&)) also names how to bind one, for a child bound to a command property. A composite type (a generated class) also names its definition and how to make one with the converters its child bindings name: a composite made as a child of another is made with its parent's FormConverters.
+
+.. cpp:type:: CompositeChildConvertingCreator = Component::Ptr (*)(StableId stable_id, const FormConverters& converters)
+
+.. cpp:type:: CompositeChildDefinition = std::shared_ptr<const CompositeDefinition> (*)()
 
 .. cpp:type:: CompositeChildCommandBinder = void (*)(Component& owner, Command& command)
 

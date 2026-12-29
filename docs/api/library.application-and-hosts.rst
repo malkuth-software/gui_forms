@@ -4322,6 +4322,8 @@ Enumerations
 
    .. cpp:enumerator:: invalid_payload
 
+   .. cpp:enumerator:: memory_refused
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: HostImageError
@@ -5233,7 +5235,7 @@ Functions, constants and aliases
 
 .. cpp:function:: int run_web_application(std::vector<WebApplicationWindow> windows, WebApplicationOptions application = {})
 
-   Runs the windows until the primary window closes and returns the exit code, as run_linux_application does: 0 after an ordinary close, 1 when the run failed, 2 when a window could not be opened. Call it on the program's thread (main under PROXY_TO_PTHREAD), never on the page's main thread, which must stay free for the browser (wrong_thread is reported as 3).
+   Runs the windows until the primary window closes and returns the exit code, as run_linux_application does: 0 after an ordinary close, 1 when the run failed, 2 when a window could not be opened. Call it on the program's thread (main under PROXY_TO_PTHREAD), never on the page's main thread, which must stay free for the browser (wrong_thread is reported as 3). The static build (GUI_FORMS_WEB_STATIC, docs/user/web-static.md) has only the page's thread: each window sits in the page element whose data-gf-window names its stable id, and this returns 0 once the windows are open; the page then runs them in turns for its life.
 
 .. cpp:function:: int run_web(std::unique_ptr<Window> window, WebHostOptions options = {})
 

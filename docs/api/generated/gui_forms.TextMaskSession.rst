@@ -9,7 +9,7 @@ gui_forms::TextMaskSession
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: TextMaskSession final
+.. cpp:class:: TextMaskSession final : public LibraryAllocated
 
    ``#include <gui_forms/text_mask/service/text_mask_service.hpp>`` (:src:`source <include/gui_forms/text_mask/service/text_mask_service.hpp>`)
 
@@ -62,9 +62,6 @@ gui_forms::TextMaskSession
 
       :cpp:class:`TextMaskLease <gui_forms::TextMaskLease>`
          A finished mask: coverage, lines and metrics.
-
-      :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>`
-         The worker that prepares paragraph layouts.
 
    .. rubric:: Notes
 

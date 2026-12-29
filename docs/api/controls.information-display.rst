@@ -318,6 +318,8 @@ Related types
      - The line height as a multiple of the font's; from 0.75 to 3.0 (std::invalid_argument).
    * - :cpp:class:`LabelMaximumLinesCapability <gui_forms::LabelMaximumLinesCapability>`
      - The most lines measured and painted; zero keeps every line.
+   * - :cpp:class:`LabelRotationCapability <gui_forms::LabelRotationCapability>`
+     - The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged.
    * - :cpp:class:`LabelTextCaseTransformCapability <gui_forms::LabelTextCaseTransformCapability>`
      - How the shown text is cased: none, uppercase_ascii or lowercase_ascii; the text itself is unchanged.
    * - :cpp:class:`LabelTextStyleRoleCapability <gui_forms::LabelTextStyleRoleCapability>`
@@ -2944,7 +2946,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: template <typename Declaring> LabelCapabilities : public TextCapability<Declaring>, public LabelFontCapability<Declaring>, public LabelAlignmentCapability<Declaring>, public LabelVerticalAlignmentCapability<Declaring>, public LabelTextWrappingCapability<Declaring>, public LabelMaximumLinesCapability<Declaring>, public LabelTextStyleRoleCapability<Declaring>, public LabelLineSpacingCapability<Declaring>, public LabelTextCaseTransformCapability<Declaring>, public LabelUseMnemonicCapability<Declaring>
+.. cpp:struct:: template <typename Declaring> LabelCapabilities : public TextCapability<Declaring>, public LabelFontCapability<Declaring>, public LabelAlignmentCapability<Declaring>, public LabelVerticalAlignmentCapability<Declaring>, public LabelTextWrappingCapability<Declaring>, public LabelMaximumLinesCapability<Declaring>, public LabelTextStyleRoleCapability<Declaring>, public LabelLineSpacingCapability<Declaring>, public LabelTextCaseTransformCapability<Declaring>, public LabelUseMnemonicCapability<Declaring>, public LabelRotationCapability<Declaring>
 
    ``#include <gui_forms/controls/label_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/label_capabilities.hpp>`)
 
@@ -2992,6 +2994,10 @@ Related types
    .. cpp:member:: bool use_mnemonic
 
       Whether an ampersand in the text marks the access key (UseMnemonic).
+
+   .. cpp:member:: double rotation
+
+      The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged. Finite (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -3049,6 +3055,25 @@ Related types
    .. cpp:member:: PropertyCell<std::uint32_t, LabelMaximumLinesCapability<Declaring>> maximum_lines
 
       The most lines measured and painted; zero keeps every line. Semantics keep the complete text. At most 4096 (std::out_of_range). Default: ``{0U}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LabelRotationCapability
+
+   ``#include <gui_forms/controls/label_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/label_capabilities.hpp>`)
+
+   The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged. Finite (std::invalid_argument).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(LabelRotationCapability& capability, double incoming)
+
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+
+   .. cpp:member:: PropertyCell<double, LabelRotationCapability<Declaring>> rotation
+
+      The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged. Finite (std::invalid_argument). Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 

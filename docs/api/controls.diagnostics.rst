@@ -1021,8 +1021,6 @@ Enumerations
 
    .. cpp:enumerator:: end_group
 
-   .. cpp:enumerator:: draw_prepared_text
-
    .. cpp:enumerator:: stroke_polyline
 
    .. cpp:enumerator:: fill_polygon

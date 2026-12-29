@@ -309,6 +309,8 @@ Related types
      - :cpp:class:`TrackBar <gui_forms::TrackBar>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`TrackBarCapabilities <gui_forms::TrackBarCapabilities>`
      - Every TrackBar capability, in the order the declaring class takes them.
+   * - :cpp:class:`TrackBarReversedCapability <gui_forms::TrackBarReversedCapability>`
+     - Whether the minimum is at the far end: the inline end (horizontal; mirrored under right-to-left) or the top (vertical).
    * - :cpp:class:`TrackBarShowTicksCapability <gui_forms::TrackBarShowTicksCapability>`
      - Whether the tick marks draw.
    * - :cpp:class:`TrackBarThumbExtentCapability <gui_forms::TrackBarThumbExtentCapability>`
@@ -3216,7 +3218,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: template <typename Declaring> TrackBarCapabilities : public TrackBarTickFrequencyCapability<Declaring>, public TrackBarShowTicksCapability<Declaring>, public TrackBarVisualStyleChoiceCapability<Declaring>, public TrackBarThumbExtentCapability<Declaring>
+.. cpp:struct:: template <typename Declaring> TrackBarCapabilities : public TrackBarTickFrequencyCapability<Declaring>, public TrackBarShowTicksCapability<Declaring>, public TrackBarVisualStyleChoiceCapability<Declaring>, public TrackBarThumbExtentCapability<Declaring>, public TrackBarReversedCapability<Declaring>
 
    ``#include <gui_forms/controls/track_bar_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/track_bar_capabilities.hpp>`)
 
@@ -3240,6 +3242,29 @@ Related types
    .. cpp:member:: double thumb_extent
 
       The thumb's side in pixels; 0 (the default) takes the visual style's (14 classic, 12 filled, 8 compact). Finite and between 0 and 64, else std::invalid_argument.
+
+   .. cpp:member:: bool reversed
+
+      Whether the minimum is at the far end: the inline end (horizontal; mirrored under right-to-left) or the top (vertical).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> TrackBarReversedCapability
+
+   ``#include <gui_forms/controls/track_bar_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/track_bar_capabilities.hpp>`)
+
+   Whether the minimum is at the far end: the inline end (horizontal; mirrored under right-to-left) or the top (vertical).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(TrackBarReversedCapability& capability, bool incoming)
+
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+
+   .. cpp:member:: PropertyCell<bool, TrackBarReversedCapability<Declaring>> reversed
+
+      Whether the minimum is at the far end: the inline end (horizontal; mirrored under right-to-left) or the top (vertical). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
