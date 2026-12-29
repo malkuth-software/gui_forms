@@ -852,9 +852,7 @@ void Label::on_font_changed() {}
 
 void Label::prepare_write(const decltype(alignment)&, HorizontalAlignment& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(HorizontalAlignment::end)) {
-        throw std::invalid_argument("Label horizontal alignment is invalid");
-    }
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(HorizontalAlignment::end)) throw std::invalid_argument("Label horizontal alignment is invalid");
 }
 
 void Label::written(const decltype(alignment)&) {
@@ -866,9 +864,7 @@ void Label::on_alignment_changed() {}
 
 void Label::prepare_write(const decltype(vertical_alignment)&, VerticalAlignment& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(VerticalAlignment::end)) {
-        throw std::invalid_argument("Label vertical alignment is invalid");
-    }
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(VerticalAlignment::end)) throw std::invalid_argument("Label vertical alignment is invalid");
 }
 
 void Label::written(const decltype(vertical_alignment)&) {
@@ -877,9 +873,7 @@ void Label::written(const decltype(vertical_alignment)&) {
 
 void Label::prepare_write(const decltype(text_wrapping)&, TextWrapping& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextWrapping::word)) {
-        throw std::invalid_argument("Label text wrapping mode is invalid");
-    }
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextWrapping::word)) throw std::invalid_argument("Label text wrapping mode is invalid");
 }
 
 void Label::written(const decltype(text_wrapping)&) {
@@ -888,9 +882,7 @@ void Label::written(const decltype(text_wrapping)&) {
 
 void Label::prepare_write(const decltype(maximum_lines)&, std::uint32_t& incoming) {
     require_mutable();
-    if (incoming > 4096U) {
-        throw std::out_of_range("Label maximum lines must be zero or at most 4096");
-    }
+    if (incoming > 4096U) throw std::out_of_range("Label maximum lines must be zero or at most 4096");
 }
 
 void Label::written(const decltype(maximum_lines)&) {
@@ -899,9 +891,7 @@ void Label::written(const decltype(maximum_lines)&) {
 
 void Label::prepare_write(const decltype(line_spacing)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_line_spacing(incoming)) {
-        throw std::invalid_argument("Label line spacing must be finite and between 0.75 and 3.0");
-    }
+    if (!ic::admits_line_spacing(incoming)) throw std::invalid_argument("Label line spacing must be finite and between 0.75 and 3.0");
 }
 
 void Label::written(const decltype(line_spacing)&) {
@@ -910,9 +900,7 @@ void Label::written(const decltype(line_spacing)&) {
 
 void Label::prepare_write(const decltype(text_case_transform)&, TextCaseTransform& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextCaseTransform::lowercase_ascii)) {
-        throw std::invalid_argument("Label text case transform is invalid");
-    }
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextCaseTransform::lowercase_ascii)) throw std::invalid_argument("Label text case transform is invalid");
 }
 
 void Label::written(const decltype(text_case_transform)&) {
@@ -929,9 +917,7 @@ void Label::written(const decltype(use_mnemonic)&) {
 
 void Label::prepare_write(const decltype(rotation)&, double& incoming) {
     require_mutable();
-    if (!std::isfinite(incoming)) {
-        throw std::invalid_argument("Label rotation must be finite");
-    }
+    if (!std::isfinite(incoming)) throw std::invalid_argument("Label rotation must be finite");
 }
 
 void Label::written(const decltype(rotation)&) {
