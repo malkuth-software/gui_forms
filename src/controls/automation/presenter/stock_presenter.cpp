@@ -38,16 +38,99 @@ constexpr std::chrono::milliseconds glint_moment{1800};
 constexpr double sweep_frequency = 0.6;
 constexpr Color white{255U, 255U, 255U, 255U};
 
-// The model as the title note names it: its own name when the client gives
-// one, else the client's, else "A model".
-std::string model_label(const ClientIdentity& client) {
-    if (!client.model_name.empty()) {
-        return client.model_name;
+// The most scalar values of a client's name the presenter shows.
+constexpr std::size_t maximum_label_scalars = 40U;
+
+// Whether a scalar value is left out of a shown name: C0 and C1 controls
+// and DEL, and the format characters that move or hide text (soft hyphen,
+// the zero-width and joiner marks, the bidirectional marks, embeddings,
+// overrides and isolates, the line and paragraph separators, the byte
+// order mark).
+bool hidden_scalar(const std::uint32_t scalar) noexcept {
+    const bool control = scalar < 0x20U || (scalar >= 0x7FU && scalar <= 0x9FU);
+    const bool format = scalar == 0xADU || (scalar >= 0x200BU && scalar <= 0x200FU) ||
+                        (scalar >= 0x2028U && scalar <= 0x202EU) || (scalar >= 0x2060U && scalar <= 0x2069U) ||
+                        scalar == 0xFEFFU;
+    return control || format;
+}
+
+// A name a client states, as the presenter shows it: one line, hidden
+// scalars dropped, each run of spaces one space, trimmed, and at most
+// maximum_label_scalars scalars (an ellipsis marks a cut). The name is the
+// client's own and unverified (ClientIdentity), from either path (MCP or
+// attach), so this is the one place both are cleaned. The text is valid
+// UTF-8 (both paths validate it); a byte that starts no sequence is dropped.
+std::string displayed_name(const std::string& name) {
+    std::string shown{};
+    std::size_t scalars = 0U;
+    bool space_pending = false;
+    std::size_t at = 0U;
+    while (at < name.size()) {
+        const unsigned char lead = static_cast<unsigned char>(name[at]);
+        std::size_t length = 1U;
+        std::uint32_t scalar = lead;
+        if (lead >= 0xF0U) {
+            length = 4U;
+            scalar = lead & 0x07U;
+        } else if (lead >= 0xE0U) {
+            length = 3U;
+            scalar = lead & 0x0FU;
+        } else if (lead >= 0xC0U) {
+            length = 2U;
+            scalar = lead & 0x1FU;
+        } else if (lead >= 0x80U) {
+            at += 1U;
+            continue;
+        }
+        if (length > name.size() - at) {
+            break;
+        }
+        for (std::size_t next = 1U; next < length; ++next) {
+            scalar = (scalar << 6U) | (static_cast<unsigned char>(name[at + next]) & 0x3FU);
+        }
+        const bool space = scalar == 0x20U || scalar == 0x09U || scalar == 0x0AU || scalar == 0x0DU ||
+                           scalar == 0xA0U || scalar == 0x2028U || scalar == 0x2029U;
+        if (space) {
+            space_pending = !shown.empty();
+        } else if (!hidden_scalar(scalar)) {
+            const std::size_t needed = scalars + (space_pending ? 1U : 0U) + 1U;
+            if (needed > maximum_label_scalars) {
+                shown.append("\u2026");
+                break;
+            }
+            if (space_pending) {
+                shown.push_back(' ');
+                scalars += 1U;
+                space_pending = false;
+            }
+            shown.append(name, at, length);
+            scalars += 1U;
+        }
+        at += length;
     }
-    if (!client.client_name.empty()) {
-        return client.client_name;
+    return shown;
+}
+
+// The model as the title note names it: its own name when the client gives
+// one, else the client's, else "A model"; shown as displayed_name makes it.
+std::string model_label(const ClientIdentity& client) {
+    const std::string model = displayed_name(client.model_name);
+    if (!model.empty()) {
+        return model;
+    }
+    const std::string named = displayed_name(client.client_name);
+    if (!named.empty()) {
+        return named;
     }
     return std::string("A model");
+}
+
+// The sentence that tells who asks, after the library's own question: the
+// name a client gives itself is quoted at the end, so it cannot change what
+// the question says.
+std::string stated_by(const ClientIdentity& client) {
+    const std::string text = " It names itself \u201c" + model_label(client) + "\u201d.";
+    return text;
 }
 
 constexpr Size dialog_size{480.0, 200.0};
@@ -487,10 +570,10 @@ void StockPresenter::control_changed(ControlState state, const ClientIdentity& c
 }
 
 std::string StockPresenter::take_text(std::int64_t seconds) const {
-    const std::string label = model_label(client_);
-    const std::string text = label + " wants to use this program. While it is in control your clicks and keys go "
-                                     "to a dialog that lets you take control back. Allowed in " +
-                             std::to_string(std::max<std::int64_t>(seconds, 0)) + " s unless you refuse.";
+    const std::string text = "A model wants to use this program. While it is in control your clicks and keys go "
+                             "to a dialog that lets you take control back. Allowed in " +
+                             std::to_string(std::max<std::int64_t>(seconds, 0)) + " s unless you refuse." +
+                             stated_by(client_);
     return text;
 }
 
@@ -499,8 +582,8 @@ void StockPresenter::ask_take(const ClientIdentity& client, std::chrono::millise
     countdown_end_ = FrameClock::now() + countdown;
     std::string why{};
     const std::int64_t seconds = std::chrono::duration_cast<std::chrono::seconds>(countdown).count();
-    const bool opened = open_dialog(PresenterDialog::take, "Allow " + model_label(client) + " to take control?",
-                                    take_text(seconds), std::string{}, why);
+    const bool opened = open_dialog(PresenterDialog::take, "Allow a model to take control?", take_text(seconds),
+                                    std::string{}, why);
     // Nobody can be asked: refused (a question that cannot be shown is
     // never Allow).
     if (!opened) {
@@ -583,12 +666,11 @@ void StockPresenter::offer_take_back(const ClientIdentity& client) {
 
 void StockPresenter::ask_consent(const ClientIdentity& client) {
     client_ = client;
-    const std::string label = model_label(client);
     std::string why{};
-    const bool opened = open_dialog(PresenterDialog::consent, "Allow " + label + "?",
-                                    "Allow " + label +
-                                        " to edit files and perform potentially destructive acts? Your answer holds "
-                                        "until the program closes.",
+    const bool opened = open_dialog(PresenterDialog::consent, "Allow file edits and destructive acts?",
+                                    "Allow the connected model to edit files and perform potentially destructive "
+                                    "acts? Your answer holds until the program closes." +
+                                        stated_by(client),
                                     std::string{}, why);
     // No windowing to ask with: the question stays unasked, and the act
     // says it could not be shown (round 2: never "the user did not allow").
