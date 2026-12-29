@@ -798,8 +798,11 @@ void SubSurfaceLoop::dispatch_inputs(SubSurface& root) {
             if (!handled && returns_keys) {
                 // Posted outside the channel's lock (lock order: the
                 // parent's dispatcher is never taken under it).
-                static_cast<void>(parent.begin_invoke(DeliverReturnedKey(target, input.key, record.sequence)));
-                ++returned;
+                // A parent whose queue is full or that closed drops the
+                // key, as a host drops input it cannot take.
+                if (post_droppable(parent, DeliverReturnedKey(target, input.key, record.sequence))) {
+                    ++returned;
+                }
             }
             break;
         }
@@ -1090,10 +1093,12 @@ void SubSurfaceLoop::publish_semantics(SubSurface& root) {
         }
     }
     // Posted outside the channel's lock (lock order: the parent's dispatcher
-    // is never taken under it). A parent that closed refuses the post; the
-    // sub-surface is being stopped then.
-    if (notify) {
-        static_cast<void>(parent.begin_invoke(NoticeSemantics(std::move(target))));
+    // is never taken under it). A parent that closed, or whose queue is
+    // full, drops the notice; it is no longer pending then, so the next
+    // publication notices again (the snapshot itself is in the channel).
+    if (notify && !post_droppable(parent, NoticeSemantics(std::move(target)))) {
+        const stxlib::ScopedLock lock((*channel_).mutex);
+        (*channel_).semantics_notice_pending = false;
     }
 }
 

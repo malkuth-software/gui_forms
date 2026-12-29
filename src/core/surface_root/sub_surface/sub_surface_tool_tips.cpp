@@ -1,5 +1,6 @@
 #include "sub_surface_tool_tips.hpp"
 #include "../access/surface_request_access.hpp"
+#include "../../dispatcher/access/dispatcher_access.hpp"
 
 #include "sub_surface_channel.hpp"
 #include "sub_surface_request_posts.hpp"
@@ -93,8 +94,9 @@ void SubSurfaceToolTipRequester::revoke(std::optional<OpenRequest>& slot) {
         return;
     }
     // Posted outside the channel's lock (lock order: the parent's
-    // dispatcher is never taken under it). A closed parent drops it.
-    static_cast<void>(parent.begin_invoke(DeliverSubSurfaceRevoke(std::move(target), id)));
+    // dispatcher is never taken under it). A parent that closed, or whose
+    // queue is full, drops it.
+    static_cast<void>(post_droppable(parent, DeliverSubSurfaceRevoke(std::move(target), id)));
 }
 
 void SubSurfaceToolTipRequester::post(SubSurfaceToolTipOrigin origin, ToolTipSubject subject, std::string description,
@@ -131,8 +133,11 @@ void SubSurfaceToolTipRequester::post(SubSurfaceToolTipOrigin origin, ToolTipSub
     open.subject = std::move(subject);
     open.description = std::move(description);
     open.content_epoch = request.content_epoch;
-    slot = std::move(open);
-    static_cast<void>(parent.begin_invoke(DeliverSubSurfaceRequest(std::move(target), std::move(request))));
+    // A parent that closed, or whose queue is full, drops the request; the
+    // slot is left empty, so the next pointer or focus asks again.
+    if (post_droppable(parent, DeliverSubSurfaceRequest(std::move(target), std::move(request)))) {
+        slot = std::move(open);
+    }
 }
 
 // --- Finding the things -----------------------------------------------------
