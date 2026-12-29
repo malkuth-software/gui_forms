@@ -32,12 +32,14 @@ primitives below; a program can register its own
 | a name the registry does not have | W102 `unknown_primitive`; the rule's parameters are dropped with it, without a warning each (a name from a left-out CSS family, such as `width`, is still W107); the rule's material fields select no `material` primitive |
 | a primitive that declares no cost bound, or more than 512 operations per device pixel | W109 `primitive_cost_unbounded`, W108 `primitive_over_budget`; dropped as an unknown one is |
 | a primitive that does not paint the role a `::role()` selector names | E402 `the primitive does not paint the role <role>` |
+| a primitive that does not paint the role of the part a `::part()` selector names, as the type's anatomy declares it | E402 `the primitive does not paint the part <part>'s role <role>` |
 | `inherit` | E402 |
 | `unset`, `revert`, `revert-layer` | E405 |
 | more than one word | E402 `a primitive's name` |
 
-The role check reads `::role()` selectors. A `::part()` selector is not checked against
-the primitive's roles when the sheet compiles.
+The role check reads both selectors: a `::role()` names its role, and a `::part()` names
+a part whose role the type's anatomy declares. A part the anatomy does not list (an item
+part) is left to the cascade.
 
 ```css
 lcd-pane::role(trace) { primitive: lcd-film; }
@@ -45,6 +47,14 @@ lcd-pane::role(trace) { primitive: lcd-film; }
 
 ```text
 demo/demo.theme.css:1:36: error E402 value_wrong_kind: the primitive does not paint the role trace (in lcd-pane::role(trace), primitive)
+```
+
+```css
+button::part(label) { primitive: bulge; }
+```
+
+```text
+demo/demo.theme.css:1:34: error E402 value_wrong_kind: the primitive does not paint the part label's role label (in button::part(label), primitive)
 ```
 
 ```css
@@ -99,23 +109,26 @@ A parameter's name may fall in a CSS family the language leaves out: `width` (sh
 `margin-x`, `margin-y` and `font-dots` (lcd-ink) are parameters in a rule that selects
 their primitive, and W107 in any other rule.
 
-### Parameters hidden by property names
+### Parameters that share a property's name
 
-The compiler classifies a name as a property before it looks for a parameter. Two
-parameter names are also property names, so a sheet cannot set these parameters; they
-keep their defaults:
-
-| Parameter | Primitives | What the declaration sets |
-|---|---|---|
-| `border` | `pill-plate`, `gold-plate`, `inset-well` | the material's `border` shorthand |
-| `corner-radius` | `pill-plate`, `gold-plate`, `inset-well` | the node canvas's `corner-radius` part field (W107 on a control or a role; a unitless number is E402) |
+A parameter the selected primitive declares is the primitive's, whatever else its name
+names. `border` and `corner-radius` of `pill-plate`, `gold-plate` and `inset-well` are
+those primitives' color and number parameters in a rule that selects them, and the
+material's `border` shorthand and the node canvas's `corner-radius` field in any other
+rule:
 
 ```css
-check-box::part(well) { primitive: inset-well; corner-radius: 3; }
+check-box::part(well) { primitive: inset-well; corner-radius: 3; border: #94acc8; }
+```
+
+The material's shorthand is no parameter there:
+
+```css
+check-box::part(well) { primitive: inset-well; border: 1px solid red; }
 ```
 
 ```text
-demo/demo.theme.css:1:63: error E402 value_wrong_kind: a length (in check-box::part(well), corner-radius)
+demo/demo.theme.css:1:60: error E401 value_syntax: one value (in check-box::part(well), border)
 ```
 
 ### Parameter values
@@ -390,7 +403,7 @@ ribbon::part(command-face):checked { primitive: dithered-plate; plate-backing: 1
 A plate of the relief set: a face gradient, a border, an upper and a lower line and a
 contact shadow, with hot, pressed and disabled faces, and a `perimeter` ring drawn in
 the `preselect` state unless the part is disabled. `text-padding` is the text slot's
-inset. Its `border` and `corner-radius` are [hidden by property names](#parameters-hidden-by-property-names).
+inset.
 
 | Field | Value |
 |---|---|
@@ -430,8 +443,7 @@ button::part(face) { primitive: pill-plate; shape: pill; face-top: #d2e4fb; face
 ### gold-plate
 
 The relief set's gold plate: a warm face gradient, a border, lit upper and left lines and
-a lower line, and a pressed face. Its `border` and `corner-radius` are
-[hidden by property names](#parameters-hidden-by-property-names).
+a lower line, and a pressed face.
 
 | Field | Value |
 |---|---|
@@ -461,8 +473,6 @@ badge::part(chip) { primitive: gold-plate; shape: rounded-rectangle; pressed-fac
 ### inset-well
 
 The relief set's well: a face gradient, a border, an inner shade and an outer highlight.
-Its `border` and `corner-radius` are
-[hidden by property names](#parameters-hidden-by-property-names).
 
 | Field | Value |
 |---|---|

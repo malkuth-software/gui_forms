@@ -227,7 +227,7 @@ button::part(face) {
   primitive: bulge;
   amplitude: mix(0.4, 1, smoothstep(0s, 0.3s, var(--time-in-state)));
 }
-check-box::part(indicator) {
+button.toolbar-key::part(face) {
   primitive: bulge;
   amplitude: choose(less(var(--pointer-x), 20px), 1, max(0.2, 0.3, 0.4));
 }
