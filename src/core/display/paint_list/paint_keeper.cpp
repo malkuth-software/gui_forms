@@ -182,6 +182,13 @@ void PaintKeeper::set_budget(const std::size_t budget_bytes) noexcept {
     static_cast<void>(make_room(0U, no_entry, false));
 }
 
+void PaintKeeper::yield_to_pressure() noexcept {
+    const std::size_t kept = budget_;
+    budget_ = std::min(budget_, minimum_kept_product_budget_bytes);
+    static_cast<void>(make_room(0U, no_entry, false));
+    budget_ = kept;
+}
+
 void PaintKeeper::clear() noexcept {
     entries_.clear();
     buckets_.fill(no_slot);

@@ -6296,15 +6296,16 @@ void SurfaceRoot::set_invalidation_overlay(stxlib::Optional<bool> enabled) {
     sync_invalidation_overlay();
 }
 
-// The overlay is made or dropped behind the fail-fast gate: making it can
-// only run out of memory, a defect on these noexcept reads.
+// The overlay is made or dropped behind the refusing gate: making it can
+// only run out of memory, a refusal noted for the turn; the reads then find
+// no overlay.
 bool SurfaceRoot::invalidation_overlay_enabled() noexcept {
-    detail::call_failing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
+    detail::call_refusing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
     return invalidation_overlay_ != nullptr;
 }
 
 InvalidationOverlay* SurfaceRoot::invalidation_overlay() noexcept {
-    detail::call_failing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
+    detail::call_refusing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
     return invalidation_overlay_.get();
 }
 
@@ -7395,7 +7396,18 @@ bool SurfaceRoot::settle_scale_change() {
         if (!(*control).is_alive()) {
             continue;
         }
-        if (!detail::call_out_to(caller, &detail::ControlTreeAccess::on_scale_settled, *control, scale)) {
+        bool survived = false;
+        try {
+            survived = detail::call_out_to(caller, &detail::ControlTreeAccess::on_scale_settled, *control, scale);
+        } catch (...) {
+            // A refused step (an override that ran out of memory rebuilding
+            // for the new scale) is owed again: the window manager's retry
+            // settles it whole, where before the step was lost and the
+            // controls it had not reached kept the old scale's resources.
+            scale_settle_owed_ = true;
+            throw;
+        }
+        if (!survived) {
             return false;
         }
         if (!(*control).is_alive()) {
@@ -11118,7 +11130,7 @@ bool SurfaceRoot::content_wash_group(const Rect bounds, PaintGroup& group) {
     detail::ModelSignState& sign = model_sign_state();
     if (!sign.wash_effect) {
         PaintGroupEffect wash{};
-        wash.colour_filter = MaterialColourMatrix::saturate(content_wash_);
+        wash.colour_filter = MaterialColourFilter(MaterialColourMatrix::saturate(content_wash_));
         sign.wash_effect = gui_forms::detail::make_library_shared<const PaintGroupEffect>(std::move(wash));
     }
     group.bounds = bounds;

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Gallery's instrument page: a custom control of the application's own
+   in a group box. gui_forms_add_form() compiles this document into
+   instrument_form.hpp at build time.
+
+   gallery-instrument (gallery_instrument.hpp) is an application type over
+   user-control. gallery.instrument.document is a declared boundary only: its
+   child moves into the shell's page body, at its bounds here. -->
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.instrument.document"
+    design-size="1000 660">
+  <group-box id="gallery.instrument-group"
+      text="Custom instrument"
+      bounds="0 0 660 150">
+    <gallery-instrument id="gallery.instrument" bounds="10 22 640 118"/>
+  </group-box>
+</scaled-panel>

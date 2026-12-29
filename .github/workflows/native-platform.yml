@@ -750,8 +750,8 @@ jobs:
           fi
       # This platform's record for gui-forms-sdk-manifest.json (tools/sdk_manifest.py):
       # the compiler and compile environment that built the installed SDK, whose
-      # GalleryModel, Lab and DemoControls components gui_forms_devkit's programs
-      # link. native.yml's devkit-dispatch joins the five records once every
+      # GalleryControls, GalleryGraphics, Lab and DemoControls components
+      # gui_forms_devkit's programs link. native.yml's devkit-dispatch joins the five records once every
       # platform passed. A pull request installs no SDK and records none.
       - name: Record the installed SDK for the devkit's manifest
         if: steps.promotion.outputs.reused != 'true' && github.event_name != 'pull_request'

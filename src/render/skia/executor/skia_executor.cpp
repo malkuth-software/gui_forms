@@ -38,6 +38,7 @@
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/resources/fonts/bundled_font_set.hpp"
 #include "sealed_pages.hpp"
@@ -1661,9 +1662,11 @@ bool SkiaExecutor::register_typeface(std::string_view family,
         return false;
     }
     try {
-        // A private copy, which the executor's faces share.
-        const std::shared_ptr<const std::vector<std::byte>> copy =
-            gui_forms::detail::make_library_shared<const std::vector<std::byte>>(encoded.begin(), encoded.end());
+        // A private copy, which the executor's faces share. The process heap's: the program's
+        // table of typefaces finds a font by its bytes' address (program_typefaces.hpp).
+        const std::shared_ptr<const gui_forms::ProcessVector<std::byte>> copy =
+            gui_forms::detail::make_process_shared<const gui_forms::ProcessVector<std::byte>>(encoded.begin(),
+                                                                                              encoded.end());
         const std::span<const std::byte> bytes(*copy);
         const std::shared_ptr<const void> owner = copy;
         const bool installed = (*impl_).install_face(family, bytes, owner, style);

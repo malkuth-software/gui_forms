@@ -32,6 +32,20 @@ void shutdown_skia_library();
 // (src/host/guest/guest_module.cpp); Application::shutdown never calls it.
 void restart_skia_library();
 
+// What stx_skia's resource cache holds now (decoded images, mipmaps, blur
+// masks; SkGraphics) and the most it may hold. In a fixed-region build the
+// limit is a sixteenth of the block (SkiaRaster's constructor sets it):
+// Skia's own default, 32 MiB, is half of a 64 MiB block.
+struct SkiaCacheBytes final {
+    std::size_t used{};
+    std::size_t limit{};
+};
+[[nodiscard]] SkiaCacheBytes skia_cache_bytes() noexcept;
+
+// Empties stx_skia's resource cache (SkGraphics::PurgeResourceCache): what
+// the window manager's pressure hook gives back besides its own caches.
+void purge_skia_caches() noexcept;
+
 class SkiaRaster final : public Painter {
 public:
     SkiaRaster();

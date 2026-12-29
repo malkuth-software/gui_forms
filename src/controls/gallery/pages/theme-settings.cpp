@@ -1,5 +1,6 @@
 #include "../../../core/collections/array.hpp"
 #include "pages.hpp"
+#include "../theme_choices.hpp"
 #include "gallery.hpp"
 
 #include "theme-settings_form.hpp"
@@ -49,29 +50,6 @@ struct ThemeRow final {
     }
     return rows;
 }
-
-// Synchronising the two selectors is a projection, never a second
-// request. A nested change restores its caller's synchronization state.
-class ReflectControls final {
-public:
-    explicit ReflectControls(bool& flag) noexcept : flag_(flag), saved_(flag) { flag_ = true; }
-    ~ReflectControls() { flag_ = saved_; }
-    ReflectControls(const ReflectControls&) = delete;
-    ReflectControls& operator=(const ReflectControls&) = delete;
-    ReflectControls(ReflectControls&&) = delete;
-    ReflectControls& operator=(ReflectControls&&) = delete;
-private:
-    bool& flag_;
-    bool saved_;
-};
-
-constexpr std::array<Color, 11> hints{{
-    Color::rgba(50, 108, 180), Color::rgba(80, 96, 177), Color::rgba(133, 83, 166),
-    Color::rgba(177, 69, 105), Color::rgba(183, 75, 65), Color::rgba(180, 99, 45),
-    Color::rgba(171, 127, 34), Color::rgba(115, 137, 54), Color::rgba(49, 133, 84),
-    Color::rgba(23, 127, 122), Color::rgba(28, 124, 157)}};
-constexpr std::size_t first_hint = 2U;
-constexpr std::size_t custom_hint = first_hint + hints.size();
 
 Color theme_seed(FamiliarTheme which) noexcept {
     return which == FamiliarTheme::gui_theme ? GuiThemeSeed{}.accent : Color{};
@@ -319,10 +297,10 @@ void ThemeSettingsPage::offer_accent() {
     }
     const Color seed = seed_for(*choice);
     (*document_.gallery_theme_settings_preview_seed).value = seed;
-    std::size_t preset = host ? 1U : 0U;
+    std::size_t preset = host ? host_accent_row : theme_accent_row;
     if (!host && manual_) {
-        const std::array<Color, 11>::const_iterator found = std::find(hints.begin(), hints.end(), seed);
-        preset = first_hint + static_cast<std::size_t>(found - hints.begin());
+        const std::array<Color, 11>::const_iterator found = std::find(accent_hints.begin(), accent_hints.end(), seed);
+        preset = first_accent_hint + static_cast<std::size_t>(found - accent_hints.begin());
     }
     if (quick_accent_ && global) {
         (*quick_accent_).selected_index = stxlib::Optional<std::size_t>::of(preset);
@@ -437,15 +415,15 @@ void ThemeSettingsPage::choose_accent() {
     if (selected_ != slot || scope() != ThemeScope::every_window) {
         choose_theme();
     }
-    if (preset == 0U) {
+    if (preset == theme_accent_row) {
         reset_accent();
         return;
     }
-    if (preset == 1U) {
+    if (preset == host_accent_row) {
         host_accent_.set(true);
         return;
     }
-    if (preset == custom_hint) {
+    if (preset == custom_accent_row) {
         // The list commits its selection before releasing its focus
         // scope. Wait for that release before opening a sibling overlay.
         if ((*quick_accent_).dropped_down.read()) {
@@ -455,9 +433,9 @@ void ThemeSettingsPage::choose_accent() {
         }
         return;
     }
-    const std::size_t index = preset - first_hint;
-    if (index < hints.size()) {
-        on_seed_changed(hints[index]);
+    const std::size_t index = preset - first_accent_hint;
+    if (index < accent_hints.size()) {
+        on_seed_changed(accent_hints[index]);
     }
 }
 

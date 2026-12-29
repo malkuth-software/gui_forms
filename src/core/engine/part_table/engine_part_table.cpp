@@ -728,6 +728,23 @@ bool EnginePartTable::make_room(const std::size_t incoming, const EnginePartReco
     return true;
 }
 
+void EnginePartTable::yield_to_pressure() noexcept {
+    while (statistics_.bytes > raster_cache_budget_bytes && oldest_raster_ != nullptr) {
+        drop_cached_raster(*oldest_raster_);
+        statistics_.evictions = statistics_.evictions + 1U;
+    }
+    for (const SharedBake& held : shared_bakes_) {
+        statistics_.shared_bytes = statistics_.shared_bytes - (*held.cached.raster).held_bytes();
+    }
+    shared_bakes_.clear();
+    statistics_.shared_rasters = 0U;
+    clear_image_variants();
+    statistics_.finish_tile_evictions = statistics_.finish_tile_evictions + static_cast<std::uint64_t>(finish_tiles_.size());
+    finish_tiles_.clear();
+    statistics_.finish_tiles = 0U;
+    statistics_.finish_tile_bytes = 0U;
+}
+
 void EnginePartTable::set_raster_cache_budget(const std::size_t bytes) noexcept {
     const std::size_t budget = std::clamp(bytes, raster_cache_budget_bytes, maximum_raster_cache_budget_bytes);
     raster_budget_ = budget;
@@ -1612,6 +1629,7 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
             part.generator_memo.reset();
         }
         statistics_.hits = statistics_.hits + 1U;
+        part.raster_hits = part.raster_hits + 1U;
         return PartRasterResult{(*part.cached).raster, PartRasterStatus::cached};
     }
     // The cache record is made once per part, before anything is drawn, so

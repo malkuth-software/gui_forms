@@ -79,6 +79,10 @@ if(GUI_FORMS_HIGH_INTEGRITY)
     string(REPLACE ";" " " _gui_stx_high_integrity "${GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS}")
     string(APPEND _gui_stx_choices "high_integrity = ${_gui_stx_high_integrity}\n")
 endif()
+if(GUI_FORMS_WEB_STATIC)
+    string(REPLACE ";" " " _gui_stx_web_static "${GUI_FORMS_WEB_STATIC_STX_ARGUMENTS}")
+    string(APPEND _gui_stx_choices "web_static = ${_gui_stx_web_static}\n")
+endif()
 
 # A moved pin configures again, so the package's stamp is compared and the
 # package rebuilt; without this an existing tree kept the old stx.
@@ -178,6 +182,8 @@ else()
         # ABI library, whose shared object needs position-independent code.
         -DSTXLIB_STATE_SHARED=OFF
         ${GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS}
+        # The static web build's single thread and fixed block (cmake/WebStatic.cmake).
+        ${GUI_FORMS_WEB_STATIC_STX_ARGUMENTS}
         # A guest build's STXlib state is private to its module (cmake/Guest.cmake).
         ${GUI_FORMS_GUEST_STX_ARGUMENTS}
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON

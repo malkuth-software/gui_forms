@@ -250,7 +250,6 @@ src/core/surface_root/surface_root_tree.cpp SurfaceRoot::measure_dirty_recursive
 src/core/surface_root/surface_root_tree.cpp SurfaceRoot::report_route 1
 src/core/surface_root/surface_root_tree.cpp SurfaceRoot::schedule_deferred_input_drain 1
 src/core/surface_root/surface_root_tree.cpp SurfaceRoot::set_accept_button 1
-src/core/text/text_mask/text_mask_budget.hpp T::allocate 1
 src/core/text/text_store/text_store.cpp TextStore::replace 1
 src/core/threading/worker.cpp Worker::~State 1
 src/core/window/frame/frame_sequence.cpp detail::FrameSequence::paint_rectangles_in_frame 1

@@ -8,10 +8,12 @@
 
 namespace gui_forms {
 
-// Leaving the scope flushes the deferred layout; from a destructor or a
-// move a throw there is a defect, stopped at the gate.
+// Leaving the scope flushes the deferred layout. From a destructor or a move
+// a refusal there is noted for the turn (call_refusing_fast: the turn drops
+// the frame and lays out again); any other throw is a defect, stopped at the
+// gate.
 UpdateScope::~UpdateScope() {
-    detail::call_failing_fast("update_scope.close", &UpdateScope::close, *this);
+    detail::call_refusing_fast("update_scope.close", &UpdateScope::close, *this);
 }
 
 UpdateScope::UpdateScope(UpdateScope&& other) noexcept
@@ -19,7 +21,7 @@ UpdateScope::UpdateScope(UpdateScope&& other) noexcept
 
 UpdateScope& UpdateScope::operator=(UpdateScope&& other) noexcept {
     if (this != &other) {
-        detail::call_failing_fast("update_scope.close", &UpdateScope::close, *this);
+        detail::call_refusing_fast("update_scope.close", &UpdateScope::close, *this);
         window_ = std::exchange(other.window_, nullptr);
     }
     return *this;

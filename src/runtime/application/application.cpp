@@ -704,7 +704,16 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
             static_cast<void>((*entry.model).declare_non_opaque());
         }
     }
+#if defined(GUI_FORMS_WEB_STATIC)
+    // The static web host returns once the windows are open, and the page
+    // makes the run's turns after (web_region_host.hpp): the bridges live
+    // as long as the page, and are never released.
+    static std::shared_ptr<BridgeScope> page_bridges{};
+    page_bridges = gui_forms::detail::make_library_shared<BridgeScope>();
+    BridgeScope& bridges = *page_bridges;
+#else
     BridgeScope bridges{};
+#endif
     const std::shared_ptr<CallbackFailure> failure = gui_forms::detail::make_library_shared<CallbackFailure>();
     const std::shared_ptr<detail::ApplicationRunState> run_state =
         gui_forms::detail::make_library_shared<detail::ApplicationRunState>();
@@ -786,6 +795,13 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
         result.error = ApplicationError::unsupported;
 #endif
     }
+#if defined(GUI_FORMS_WEB_STATIC)
+    // Started: the run goes on in the page's turns, holding its windowing,
+    // its bridges and the fonts the core start decoded.
+    if (!ran_surface && result.native_exit_code == 0 && !(*failure).exception) {
+        return result;
+    }
+#endif
     // The native host normally ends the windowing itself; this covers a
     // host that returned early.
     detail::detach_run_windowing(*run_state);

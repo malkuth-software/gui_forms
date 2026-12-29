@@ -467,7 +467,8 @@ void gloss_preset(const FeatureSampleInputs&, ThemeDefinition& definition) {
 void filter_colour_matrix(const FeatureSampleInputs&, ThemeDefinition& definition) {
     SurfaceMaterial material = lit_face();
     material.fills.push_back(MaterialFillLayer::linear(Point{0.0, 0.0}, Point{1.0, 0.0}, three_stops()));
-    material.colour_filter = MaterialColourMatrix::sepia(0.8).then(MaterialColourMatrix::hue_rotate(90.0));
+    material.colour_filter =
+        MaterialColourFilter(MaterialColourMatrix::sepia(0.8).then(MaterialColourMatrix::hue_rotate(90.0)));
     draw_material(definition, material, "filter_colour_matrix");
 }
 
@@ -588,7 +589,7 @@ void glass_colour_filter(const FeatureSampleInputs&, ThemeDefinition& definition
     }
     ControlRoleRecipes& button = definition.roles[button_role];
     for (ControlVisualRecipe& recipe : button.ordinary) {
-        recipe.material.colour_filter = MaterialColourMatrix::grayscale(1.0);
+        recipe.material.colour_filter = MaterialColourFilter(MaterialColourMatrix::grayscale(1.0));
     }
     ThemeRule rule = subject_rule("glass_colour_filter", PartRole::region);
     rule.declarations.push_back(RuleDeclaration::primitive("glass"));

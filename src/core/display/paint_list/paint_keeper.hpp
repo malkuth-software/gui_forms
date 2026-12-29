@@ -188,6 +188,10 @@ public:
 
     // Drops every entry (a theme or scale change makes them unreachable).
     void clear() noexcept;
+    // Memory was refused (SurfaceRoot's pressure hook): evicts, least
+    // recently used first, down to minimum_kept_product_budget_bytes; the
+    // budget is unchanged.
+    void yield_to_pressure() noexcept;
 
 private:
     // Where an item lands: its device box (rounded out to whole pixels) and

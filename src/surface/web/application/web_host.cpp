@@ -3,11 +3,19 @@
 #include "../../../core/collections/array.hpp"
 #include "gui_forms/detail/environment.hpp"
 #include "gui_forms/detail/process_static.hpp"
+#include "../../../host/surface/manager/surface_host.hpp"
 #include "../../../host/web/application/web_surface_host.hpp"
+#include "../../../host/web/application/web_region_host.hpp"
 #include "../../../host/web/fonts/sealed_pages_web.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
 #include "gui_forms/platform/web_host.hpp"
 #include "../../../platform/library_files.hpp"
+
+#if defined(GUI_FORMS_WEB_STATIC)
+#include <stxlib/fixed_region.hpp>
+#include "../../../core/resources/fonts/bundled_font_set.hpp"
+#include "../../../render/skia/raster/skia_raster.hpp"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -30,9 +38,13 @@
 #include <emscripten/proxying.h>
 #include <emscripten/heap.h>
 #include <emscripten/threading.h>
-#include <malloc.h>
 #include <pthread.h>
 #include <unistd.h>
+#if defined(STXLIB_WEB_OWN_MALLOC)
+#include "stxlib/web_memory.hpp"
+#else
+#include <malloc.h>
+#endif
 
 // The linker's end of the static data and the main stack.
 extern "C" char __heap_base;
@@ -51,18 +63,18 @@ namespace {
 // the run and the page may read it until the document goes away.
 WebPresentFrame present_record{};
 
-WebPresentVariant record_variant() noexcept {
+[[maybe_unused]] WebPresentVariant record_variant() noexcept {
     const WebPresentVariant variant = static_cast<WebPresentVariant>(present_record.variant.load());
     return variant;
 }
 
-bool presenter_variant(WebPresentVariant variant) noexcept {
+[[maybe_unused]] bool presenter_variant(WebPresentVariant variant) noexcept {
     const bool presenter = variant == WebPresentVariant::presenter ||
                            variant == WebPresentVariant::presenter_page_paced || variant == WebPresentVariant::bitmap;
     return presenter;
 }
 
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) && !defined(GUI_FORMS_WEB_STATIC)
 // On the presenter's thread: a ring delivered as a proxied call.
 void presenter_doorbell(void* unused) {
     static_cast<void>(unused);
@@ -103,7 +115,7 @@ bool start_presenter() {
 } // namespace
 
 void ring_presenter() noexcept {
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) && !defined(GUI_FORMS_WEB_STATIC)
     present_record.doorbell.fetch_add(1U);
     // Read after the ring: a presenter that sets its wake mode later reads
     // the record when it starts, so it sees this ring as well.
@@ -123,10 +135,16 @@ void ring_presenter() noexcept {
 
 void web_memory_census(double* out) noexcept {
 #if defined(__EMSCRIPTEN__)
-    // Linear memory and its break; dlmalloc's own statistics (C code, and
-    // what malloc serves; STXlib takes its regions from the break beside
-    // it); the surface; the stack a thread gets by default.
-    const struct mallinfo info = mallinfo();
+    // Linear memory and its break; the heap's figures; the surface; the
+    // stack a thread gets by default; which heap the figures are; and the
+    // fixed region's figures, or zeros where there is none.
+    // Where malloc is STXlib's (STXLIB_WEB_OWN_MALLOC: every allocation,
+    // C code and Emscripten's runtime included, is its allocator's, and
+    // only it moves the break) they are its census (stxlib/web_memory.hpp):
+    // held, its free list's bytes, what it has reserved in all, and the
+    // free list's ranges. Otherwise dlmalloc's (mallinfo): arena, mapped,
+    // in use and free.
+    std::fill_n(out, web_memory_census_doubles, 0.0);
     pthread_attr_t attributes;
     std::size_t stack = 0U;
     if (pthread_attr_init(&attributes) == 0) {
@@ -136,15 +154,139 @@ void web_memory_census(double* out) noexcept {
     out[0] = static_cast<double>(emscripten_get_heap_size());
     out[1] = static_cast<double>(reinterpret_cast<std::uintptr_t>(sbrk(0)));
     out[2] = static_cast<double>(reinterpret_cast<std::uintptr_t>(&__heap_base));
+#if defined(STXLIB_WEB_OWN_MALLOC)
+    const stxlib::WebMemoryUsage usage = stxlib::web_memory_usage();
+    out[3] = static_cast<double>(usage.held_bytes);
+    out[4] = static_cast<double>(usage.listed_bytes);
+    out[5] = static_cast<double>(usage.reserved_bytes);
+    out[6] = static_cast<double>(usage.listed_ranges);
+    out[9] = 1.0;
+#else
+    const struct mallinfo info = mallinfo();
     out[3] = static_cast<double>(static_cast<unsigned int>(info.arena));
     out[4] = static_cast<double>(static_cast<unsigned int>(info.hblkhd));
     out[5] = static_cast<double>(static_cast<unsigned int>(info.uordblks));
     out[6] = static_cast<double>(static_cast<unsigned int>(info.fordblks));
+    out[9] = 0.0;
+#endif
     out[7] = static_cast<double>(present_record.width) * static_cast<double>(present_record.height) * 4.0;
     out[8] = static_cast<double>(stack);
+#if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+    // out[10..15]: STXlib's fixed block, its span, what is committed now
+    // and the most ever committed, and what is in use now and at most
+    // (committed less the allocator's idle units, fixed_region.hpp).
+    const stxlib::FixedRegionUsage region = stxlib::fixed_region_usage();
+    out[10] = static_cast<double>(region.budget);
+    out[11] = static_cast<double>(region.span);
+    out[12] = static_cast<double>(region.committed);
+    out[13] = static_cast<double>(region.committed_peak);
+    out[14] = static_cast<double>(region.in_use);
+    out[15] = static_cast<double>(region.in_use_peak);
+    out[19] = static_cast<double>(region.refused_last);
+#endif
+#if defined(GUI_FORMS_WEB_STATIC)
+    // out[16..18]: what the window manager's caches hold, read on the one
+    // thread the static build has.
+    const surface_detail::SurfaceCacheBytes caches = surface_detail::surface_cache_bytes();
+    out[16] = static_cast<double>(caches.part_rasters);
+    out[17] = static_cast<double>(caches.finish_tiles);
+    out[18] = static_cast<double>(caches.shared_bakes);
+#endif
 #else
     static_cast<void>(out);
 #endif
+}
+
+namespace {
+
+#if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+// A byte count in KiB, rounded down, for the dump.
+void add_kib(std::string& text, const std::size_t bytes) {
+    text += std::to_string(bytes / 1024U);
+    text += " KiB";
+}
+
+void add_line(std::string& text, const std::string_view name, const std::size_t bytes) {
+    text += name;
+    text += ' ';
+    add_kib(text, bytes);
+    text += '\n';
+}
+
+// web_memory_dump's text.
+[[nodiscard]] std::string memory_dump_text() {
+    stxlib::FixedRegionCensus census{};
+    stxlib::fixed_region_census(census);
+    const stxlib::FixedRegionUsage usage = stxlib::fixed_region_usage();
+    std::string text;
+    add_line(text, "fixed region: budget", usage.budget);
+    add_line(text, "  committed", usage.committed);
+    add_line(text, "  in use", usage.in_use);
+    add_line(text, "  in use at most", usage.in_use_peak);
+    add_line(text, "  latest refused request", usage.refused_last);
+    text += "stxlib: " + std::to_string(census.regions) + " regions\n";
+    add_line(text, "  region tables", census.region_table_bytes);
+    add_line(text, "  idle units", census.idle_bytes);
+    add_line(text, "  free runs", census.free_run_bytes);
+    add_line(text, "  longest free run", census.longest_free_run);
+    text += "  class block pages page-bytes live-bytes\n";
+    std::size_t page_total = 0U;
+    for (std::size_t row = 0U; row < stxlib::FixedRegionCensus::classes; ++row) {
+        if (census.class_pages[row] == 0U) continue;
+        page_total += census.class_page_bytes[row];
+        const bool singletons = row + 1U == stxlib::FixedRegionCensus::classes;
+        text += singletons ? std::string("  one-block") : "  " + std::to_string(row);
+        text += ' ';
+        text += singletons ? std::string("-") : std::to_string(census.class_block_bytes[row]);
+        text += ' ';
+        text += std::to_string(census.class_pages[row]);
+        text += ' ';
+        add_kib(text, census.class_page_bytes[row]);
+        text += ' ';
+        add_kib(text, census.class_live_bytes[row]);
+        text += '\n';
+    }
+    add_line(text, "  pages in all", page_total);
+    text += "  mappings: " + std::to_string(census.mappings) + ", ";
+    add_kib(text, census.mapping_total);
+    for (std::size_t index = 0U; index < census.mappings && index < stxlib::FixedRegionCensus::mappings_listed;
+         ++index) {
+        text += index == 0U ? ": " : ", ";
+        add_kib(text, census.mapping_bytes[index]);
+    }
+    text += '\n';
+    const surface_detail::SurfaceCacheBytes caches = surface_detail::surface_cache_bytes();
+    const render::SkiaCacheBytes skia = render::skia_cache_bytes();
+    text += "gui_forms:\n";
+    add_line(text, "  part rasters", caches.part_rasters);
+    add_line(text, "  finish tiles", caches.finish_tiles);
+    add_line(text, "  shared bakes", caches.shared_bakes);
+    add_line(text, "  skia resource cache", skia.used);
+    add_line(text, "  skia resource cache limit", skia.limit);
+    add_line(text, "  sealed font faces", gui_forms::detail::SealedFontFace::held_bytes());
+    add_line(text, "  surface",
+             static_cast<std::size_t>(present_record.width) * static_cast<std::size_t>(present_record.height) * 4U);
+    return text;
+}
+#endif
+
+} // namespace
+
+std::size_t web_memory_dump(char* const out, const std::size_t capacity) noexcept {
+    if (out == nullptr || capacity == 0U) return 0U;
+    std::size_t length = 0U;
+#if defined(GUI_FORMS_WEB_STATIC) && defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+    try {
+        const std::string text = memory_dump_text();
+        length = std::min(text.size(), capacity - 1U);
+        std::copy_n(text.data(), length, out);
+    } catch (...) {
+        // Refused memory itself: an empty dump.
+        length = 0U;
+    }
+#endif
+    out[length] = '\0';
+    return length;
 }
 
 void note_web_input() noexcept {
@@ -200,6 +342,9 @@ std::filesystem::path web_fonts_directory() {
     return directory;
 }
 
+#if !defined(GUI_FORMS_WEB_STATIC)
+// The threaded page's host. The static build's is WebRegionHost
+// (web_region_host.cpp).
 HostCapabilities WebSurfaceHost::capabilities() const {
     const HostCapabilities offered = web_capabilities();
     return offered;
@@ -513,6 +658,7 @@ HostServiceStatus WebSurfaceHost::start_dialog(const HostDialogRequest& request,
     }
     return {HostServiceError::unsupported};
 }
+#endif
 
 } // namespace gui_forms::host::web_detail
 
@@ -648,6 +794,13 @@ HostCapabilities web_capabilities() {
 }
 
 int run_web_application(std::vector<WebApplicationWindow> windows, WebApplicationOptions application) {
+#if defined(GUI_FORMS_WEB_STATIC)
+    // The static build has one thread, the page's: the run is started here
+    // and made in turns the page schedules (web_region_host.cpp), and this
+    // returns once its windows are open.
+    const int code = web_detail::start_region_application(std::move(windows), std::move(application));
+    return code;
+#else
 #if defined(__EMSCRIPTEN__)
     if (emscripten_is_main_browser_thread()) {
         return 3;
@@ -656,6 +809,7 @@ int run_web_application(std::vector<WebApplicationWindow> windows, WebApplicatio
     web_detail::WebSurfaceHost host;
     const int code = surface_detail::run_surface_application(host, std::move(windows), std::move(application));
     return code;
+#endif
 }
 
 int run_web(std::unique_ptr<Window> window, WebHostOptions options) {

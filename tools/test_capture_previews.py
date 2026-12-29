@@ -105,12 +105,13 @@ class PngTests(unittest.TestCase):
 class RunTests(unittest.TestCase):
     def test_the_gallery_pages_are_read_from_their_specs(self) -> None:
         pages = capture.gallery_pages()
-        self.assertIn("control-spectrum", pages)
-        self.assertEqual(len(pages), len(set(pages)))
-        self.assertGreaterEqual(len(pages), 37)
+        self.assertEqual(pages["control-spectrum"], "controls")
+        self.assertEqual(pages["graphics-mesh"], "graphics")
+        self.assertEqual(set(pages.values()), {"controls", "graphics"})
+        self.assertGreaterEqual(len(pages), 54)
 
     def test_the_commands_capture_in_the_theme_at_scale_two(self) -> None:
-        commands = capture.capture_commands(Path("/b/cap"), Path("/b/gal"), Path("/o/c"), ["basics"], ["button"])
+        commands = capture.capture_commands(Path("/b/cap"), Path("/o/c"), {"basics": Path("/b/gal")}, ["button"])
         self.assertEqual(commands[0], ("controls", ["/b/cap", "--out", "/o/c/controls", "--scale", "2",
                                                     "--only", "button"]))
         self.assertEqual(commands[1][1], ["/b/gal", "--page", "basics", "--capture", "/o/c/pages/basics.png",
@@ -187,7 +188,7 @@ class RunTests(unittest.TestCase):
             capture.PIN = pin_path
             try:
                 status = capture.main(["--build-dir", str(out), "--out", str(out), "--commit", COMMIT,
-                                       "--capture-program", "/b/cap", "--gallery", "/b/gal", "--page", "basics",
+                                       "--capture-program", "/b/cap", "--controls", "/b/gal", "--page", "basics",
                                        "--pin"], runner)
             finally:
                 capture.PIN = original

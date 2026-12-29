@@ -177,16 +177,27 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
         bool replayed = false;
         const std::shared_ptr<PartRaster> made = make_backplane_image(region, skipped, replayed);
         if (!made) {
+            release_backplane_scratch();
             return;
         }
         backplane_image_writable_ = made;
         engine_parts_.hold_window_backplane(region, backplane_generation_, made, skipped, replayed);
         queue_backplane_readers(nullptr);
     }
+    release_backplane_scratch();
     backplane_facts_ = facts;
     backplane_inputs_changed_ = false;
     backplane_content_changed_ = false;
     backplane_dirty_ = DamageRegion{};
+}
+
+void SurfaceRoot::release_backplane_scratch() noexcept {
+    // The replay's framebuffer (replay_backplane) is scratch: the image
+    // holds what it drew, so it is not kept between bakes. A whole window
+    // at the drawing scale (at 1100 by 700 and a scale of 2, 12 MB) stays
+    // free for the window's other buffers; a later bake makes it again.
+    backplane_framebuffer_.reset();
+    backplane_framebuffer_scale_ = 0.0;
 }
 
 bool SurfaceRoot::remake_backplane_bands(const BackplaneRegion& region) {

@@ -11,6 +11,7 @@
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "stxlib/rounding.hpp"
 
@@ -43,6 +44,8 @@ namespace {
 
 constexpr std::size_t maximum_face_bytes = 64U * 1024U * 1024U;
 constexpr std::size_t maximum_faces = 64U;
+// The longest text shape() takes, in bytes.
+constexpr std::size_t maximum_shaped_text_bytes = 16U * 1024U * 1024U;
 constexpr std::uint32_t maximum_glyphs = 1'000'000U;
 
 void account_array(std::size_t count, std::size_t element_bytes,
@@ -79,14 +82,40 @@ std::size_t decode_scalars_to(std::string_view utf8, Utf8Range range,
     return written;
 }
 
+// The grapheme boundaries of `utf8` (already validated): byte zero, each
+// boundary and the end. std::length_error past maximum_shaped_text_bytes,
+// std::bad_alloc when the storage is refused.
+[[nodiscard]] gui_forms::detail::GraphemeBoundaryBuffer grapheme_boundaries_of(const std::string_view utf8) {
+    if (utf8.size() > maximum_shaped_text_bytes) {
+        throw std::length_error("Shaped text exceeds its byte limit");
+    }
+    gui_forms::detail::GraphemeBoundaryBuffer boundaries{};
+    const gui_forms::detail::GraphemeStorageStatus segmented = gui_forms::detail::bounded_grapheme_boundaries(
+        utf8, std::numeric_limits<std::size_t>::max(), boundaries);
+    if (segmented == gui_forms::detail::GraphemeStorageStatus::resource_failure) {
+        throw std::bad_alloc();
+    }
+    if (segmented != gui_forms::detail::GraphemeStorageStatus::success) {
+        throw std::length_error("Grapheme preparation failed");
+    }
+    return boundaries;
+}
+
+// A copy of a font's bytes on the process heap (TextShapeEngine's Memory).
+[[nodiscard]] std::shared_ptr<const ProcessVector<std::byte>> copied_font(const std::span<const std::byte> encoded) {
+    std::shared_ptr<const ProcessVector<std::byte>> copy =
+        gui_forms::detail::make_process_shared<const ProcessVector<std::byte>>(encoded.begin(), encoded.end());
+    return copy;
+}
+
 struct DirectionRun final { Utf8Range range{}; bool rtl{}; };
 
 // Each paragraph of `utf8` (already validated) reordered as one line: the
 // runs of every paragraph in visual order, paragraph after paragraph. The
 // analysis is local: its storage is counted under text_layout while the
 // call holds it.
-std::vector<DirectionRun> visual_direction_runs(std::string_view utf8) {
-    std::vector<DirectionRun> runs{};
+LibraryVector<DirectionRun> visual_direction_runs(std::string_view utf8) {
+    LibraryVector<DirectionRun> runs{};
     const stxlib::OperationResult<stxlib::TextView> validated = stxlib::validate_utf8(utf8.data(), utf8.size());
     const stxlib::TextView* const text = validated.value();
     if (text == nullptr) {
@@ -206,7 +235,7 @@ struct SizedLineMetrics final {
 // utf8 is already validated; range contains complete scalars. The caller owns
 // scratch storage and reserves at least range.length bytes as a scalar bound.
 void decode_scalars(std::string_view utf8, Utf8Range range,
-                    std::vector<char32_t>& scalars) {
+                    LibraryVector<char32_t>& scalars) {
     scalars.clear();
     std::size_t offset = range.start.value();
     while (offset < range.end.value()) {
@@ -413,7 +442,7 @@ public:
         std::uint16_t weight{};
         bool italic{};
         bool fallback{};
-        std::string family;
+        LibraryString family;
         std::shared_ptr<const void> encoded;
         // The program's typeface of the face's bytes (program_typeface: the
         // registry's when the bytes are a registered face's, else one shared
@@ -443,7 +472,7 @@ public:
 
         Face(FontFaceId id_value, std::optional<FontRole> role_value,
              std::uint16_t weight_value, bool italic_value,
-             bool fallback_value, std::string family_value,
+             bool fallback_value, LibraryString family_value,
              std::shared_ptr<const void> bytes_owner)
             : id(id_value), role(role_value), weight(weight_value),
               italic(italic_value), fallback(fallback_value),
@@ -487,7 +516,7 @@ public:
     // Candidate order: the families of the font's order first (font_family_order: its family,
     // then its stack's), in that order; then the role's faces, the content faces and the
     // fallback faces. Within a tier the face nearest the weight and slant comes first
-    // (font_face_nearer); a stable sort keeps registration order among equals.
+    // (font_face_nearer); equals keep registration order.
     struct FacePreference final {
         FontSpec font{};
         FontFamilyOrder order{};
@@ -532,7 +561,7 @@ public:
         }
     };
 
-    std::vector<Face> faces{};
+    LibraryVector<Face> faces{};
     // The scratch coverage's composition checks shape in (covers), reused.
     ShapeScratch coverage_scratch{};
     std::uint64_t next_face_id{1U};
@@ -625,7 +654,7 @@ public:
         bool italic{};
         TextLanguage language{};
         FontFamilyOrder order{};
-        std::vector<Face*> faces{};
+        LibraryVector<Face*> faces{};
     };
     static constexpr std::size_t kept_candidate_fonts = 8U;
     std::array<KeptCandidates, kept_candidate_fonts> kept_candidates{};
@@ -655,7 +684,7 @@ public:
         return true;
     }
 
-    [[nodiscard]] std::vector<Face*> candidates(FontSpec font) {
+    [[nodiscard]] LibraryVector<Face*> candidates(FontSpec font) {
         open_app_families(font);
         const FacePreference preference{font};
         for (const KeptCandidates& kept : kept_candidates) {
@@ -665,14 +694,20 @@ public:
                 return kept.faces;
             }
         }
-        std::vector<Face*> result{};
+        // Each face goes in after those it does not precede, into room already
+        // reserved: std::stable_sort may take a buffer from the program's
+        // operator new.
+        LibraryVector<Face*> result{};
         result.reserve(faces.size());
         for (Face& face : faces) {
-            if (admits(face, font, preference.order)) {
-                result.push_back(&face);
+            if (!admits(face, font, preference.order)) {
+                continue;
             }
+            Face* const admitted = &face;
+            const LibraryVector<Face*>::const_iterator place =
+                std::upper_bound(result.cbegin(), result.cend(), admitted, preference);
+            result.insert(place, admitted);
         }
-        std::stable_sort(result.begin(), result.end(), preference);
         // Admission may have opened a lazy face, which advanced face_revision: the answer is
         // kept at the revision it was made under.
         KeptCandidates& slot = kept_candidates[next_kept_candidates];
@@ -808,11 +843,11 @@ public:
     // A face's name for resolve(): its registry family's name (a role face's role family, a
     // family face's family). STXlib does not yet read a font's name table, so a fallback
     // face, which has no registry family, is named by the empty string.
-    [[nodiscard]] static std::string registry_family_name(const Face& face) {
+    [[nodiscard]] static LibraryString registry_family_name(const Face& face) {
         const FontFamilyRecord* const record = font_family_record(family_of(face));
-        std::string name{};
+        LibraryString name{};
         if (record != nullptr) {
-            name = std::string((*record).name);
+            name = to_library((*record).name);
         }
         return name;
     }
@@ -837,7 +872,7 @@ public:
             return false;
         }
         ++face_revision;
-        std::string family{};
+        LibraryString family{};
         if (bounded_face_limit == 0) {
             family = registry_family_name(face);
         }
@@ -870,7 +905,7 @@ public:
         // is released with this frame until the face holds it.
         const FontFaceId id{next_face_id++};
         ++face_revision;
-        Face& face = faces.emplace_back(id, role, weight, italic, !role.has_value(), std::string{}, std::move(owned));
+        Face& face = faces.emplace_back(id, role, weight, italic, !role.has_value(), LibraryString{}, std::move(owned));
         // Nothing below throws but the name's allocation, which leaves an
         // unnamed face.
         face.bytes = bytes;
@@ -893,7 +928,7 @@ public:
         }
         const FontFaceId id{next_face_id++};
         ++face_revision;
-        Face& face = faces.emplace_back(id, std::nullopt, weight, italic, true, std::string{},
+        Face& face = faces.emplace_back(id, std::nullopt, weight, italic, true, LibraryString{},
                                         std::shared_ptr<const void>{});
         face.coverage = coverage;
         face.loader = std::move(load);
@@ -910,7 +945,7 @@ public:
         }
         const FontFaceId id{next_face_id++};
         ++face_revision;
-        Face& face = faces.emplace_back(id, std::nullopt, weight, italic, false, std::string{},
+        Face& face = faces.emplace_back(id, std::nullopt, weight, italic, false, LibraryString{},
                                         std::shared_ptr<const void>{});
         face.loader = std::move(load);
         face.named_family = family;
@@ -1337,18 +1372,6 @@ std::size_t TextShapeEngine::configure_bounded_registration(std::size_t face_lim
     return bytes;
 }
 
-std::optional<FontFaceId> TextShapeEngine::register_shared_typeface(
-    std::optional<FontRole> role, std::uint16_t weight, bool italic,
-    std::shared_ptr<const std::vector<std::byte>> encoded, std::uint32_t face_index) {
-    if (!encoded) {
-        return std::nullopt;
-    }
-    const std::span<const std::byte> bytes(*encoded);
-    const std::optional<FontFaceId> result =
-        register_owned_typeface(role, weight, italic, bytes, std::move(encoded), face_index);
-    return result;
-}
-
 std::optional<FontFaceId> TextShapeEngine::register_owned_typeface(
     std::optional<FontRole> role, std::uint16_t weight, bool italic,
     std::span<const std::byte> encoded, std::shared_ptr<const void> owner,
@@ -1413,10 +1436,10 @@ std::optional<FontFaceId> TextShapeEngine::register_typeface(
         (*impl_).faces.size() >= maximum_faces || face_index > 255U) {
         return std::nullopt;
     }
-    std::shared_ptr<const std::vector<std::byte>> owner =
-        gui_forms::detail::make_library_shared<const std::vector<std::byte>>(encoded.begin(), encoded.end());
+    const std::shared_ptr<const ProcessVector<std::byte>> owner = copied_font(encoded);
+    const std::span<const std::byte> bytes(*owner);
     const std::optional<FontFaceId> result =
-        register_shared_typeface(role, weight, italic, std::move(owner), face_index);
+        register_owned_typeface(role, weight, italic, bytes, owner, face_index);
     return result;
 }
 
@@ -1427,10 +1450,10 @@ std::optional<FontFaceId> TextShapeEngine::register_fallback_typeface(
         (*impl_).faces.size() >= maximum_faces || face_index > 255U) {
         return std::nullopt;
     }
-    std::shared_ptr<const std::vector<std::byte>> owner =
-        gui_forms::detail::make_library_shared<const std::vector<std::byte>>(encoded.begin(), encoded.end());
+    const std::shared_ptr<const ProcessVector<std::byte>> owner = copied_font(encoded);
+    const std::span<const std::byte> bytes(*owner);
     const std::optional<FontFaceId> result =
-        register_shared_typeface(std::nullopt, weight, italic, std::move(owner), face_index);
+        register_owned_typeface(std::nullopt, weight, italic, bytes, owner, face_index);
     return result;
 }
 
@@ -1448,7 +1471,7 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
     if (!validate_utf8(utf8).valid() || !valid_font_spec(font)) {
         return result;
     }
-    std::vector<Impl::Face*> candidates = (*impl_).candidates(font);
+    const LibraryVector<Impl::Face*> candidates = (*impl_).candidates(font);
     if (!(*impl_).has_primary(font.role) || candidates.empty()) {
         result.missing_primary_face = true;
         return result;
@@ -1457,27 +1480,29 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     TextLayoutPhaseTimer store_timer(counters, TextLayoutPhase::store_graphemes);
 #endif
-    TextStore store(utf8);
+    const gui_forms::detail::GraphemeBoundaryBuffer boundaries = grapheme_boundaries_of(utf8);
+    // Where each grapheme ends; the next starts there.
+    const std::span<const std::size_t> grapheme_ends = boundaries.boundaries().subspan(1U);
     struct Segment final { Impl::Face* face{}; Utf8Range range{}; };
-    const std::size_t graphemes = store.grapheme_count().value();
     std::size_t maximum_cluster_bytes = 0U;
-    for (std::size_t index = 0U; index < graphemes; ++index) {
-        const Utf8Range range = store.grapheme_range(GraphemeIndex(index));
-        const std::size_t bytes = range.end.value() - range.start.value();
-        maximum_cluster_bytes = std::max(maximum_cluster_bytes, bytes);
+    std::size_t measured = 0U;
+    for (const std::size_t end : grapheme_ends) {
+        maximum_cluster_bytes = std::max(maximum_cluster_bytes, end - measured);
+        measured = end;
     }
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     store_timer.stop();
-    counters.graphemes = static_cast<std::uint64_t>(graphemes);
+    counters.graphemes = static_cast<std::uint64_t>(grapheme_ends.size());
     TextLayoutPhaseTimer fallback_timer(counters, TextLayoutPhase::fallback);
 #endif
-    std::vector<char32_t> scalars{};
+    LibraryVector<char32_t> scalars{};
     scalars.reserve(maximum_cluster_bytes);
-    std::vector<Segment> segments{};
+    LibraryVector<Segment> segments{};
     // Grow only when a distinct font run is published. Most text coalesces
     // into one run; reserving one Segment per grapheme wastes input-sized space.
-    for (std::size_t index = 0U; index < graphemes; ++index) {
-        const Utf8Range range = store.grapheme_range(GraphemeIndex(index));
+    std::size_t cluster_start = 0U;
+    for (const std::size_t end : grapheme_ends) {
+        const Utf8Range range{Utf8Offset(cluster_start), Utf8Offset(end)};
         decode_scalars(utf8, range, scalars);
         Impl::Face* selected = nullptr;
         for (Impl::Face* candidate : candidates) {
@@ -1496,6 +1521,7 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
         } else {
             segments.push_back({selected, range});
         }
+        cluster_start = end;
     }
 
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
@@ -1506,14 +1532,14 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
     // Unicode bidi ordering is independent of font fallback. Reorder whole
     // directional runs, then shape font fragments with the resolved direction;
     // never reverse UTF-8 bytes or reorder stored application text.
-    const std::vector<DirectionRun> directions = visual_direction_runs(utf8);
+    const LibraryVector<DirectionRun> directions = visual_direction_runs(utf8);
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     bidi_timer.stop();
     counters.directions = static_cast<std::uint64_t>(directions.size());
     TextLayoutPhaseTimer intersection_timer(counters, TextLayoutPhase::intersections);
 #endif
     struct VisualSegment final { Impl::Face* face{}; Utf8Range range{}; bool rtl{}; };
-    std::vector<VisualSegment> visual{};
+    LibraryVector<VisualSegment> visual{};
     stx::Vector<VisualSegment> parts{};
     parts.reserve_or_throw(segments.size());
     for (const DirectionRun& direction : directions) {
@@ -1624,8 +1650,8 @@ std::unique_ptr<BoundedShapedText> TextShapeEngine::shape_bounded(
 
     std::unique_ptr<BoundedShapedText> owner = std::make_unique<BoundedShapedText>();
     BoundedShapedText& output = *owner;
-    output.runs = std::make_unique<BoundedFontRun[]>(limits.runs);
-    output.glyphs = std::make_unique<ShapedGlyph[]>(limits.glyphs);
+    output.runs = gui_forms::detail::make_library_array<BoundedFontRun>(limits.runs);
+    output.glyphs = gui_forms::detail::make_library_array<ShapedGlyph>(limits.glyphs);
     output.run_capacity = limits.runs;
     output.glyph_capacity = limits.glyphs;
     output.controlled_output_bytes = output_bytes;
@@ -1648,10 +1674,14 @@ std::unique_ptr<BoundedShapedText> TextShapeEngine::shape_bounded(
     if (segmented != gui_forms::detail::GraphemeStorageStatus::success) {
         throw std::length_error("Bounded grapheme preparation failed");
     }
-    std::unique_ptr<char32_t[]> scalars = std::make_unique<char32_t[]>(scalar_capacity);
-    std::unique_ptr<Segment[]> segments = std::make_unique<Segment[]>(scalar_capacity);
-    std::unique_ptr<DirectionRun[]> directions = std::make_unique<DirectionRun[]>(scalar_capacity);
-    std::unique_ptr<VisualSegment[]> visual = std::make_unique<VisualSegment[]>(visual_capacity);
+    gui_forms::detail::LibraryArray<char32_t> scalars =
+        gui_forms::detail::make_library_array<char32_t>(scalar_capacity);
+    gui_forms::detail::LibraryArray<Segment> segments =
+        gui_forms::detail::make_library_array<Segment>(scalar_capacity);
+    gui_forms::detail::LibraryArray<DirectionRun> directions =
+        gui_forms::detail::make_library_array<DirectionRun>(scalar_capacity);
+    gui_forms::detail::LibraryArray<VisualSegment> visual =
+        gui_forms::detail::make_library_array<VisualSegment>(visual_capacity);
     const std::span<const std::size_t> edges = boundaries.boundaries();
     const std::span<char32_t> scalar_scratch(scalars.get(), scalar_capacity);
     const std::span<WorkspaceFontSegment> segment_scratch(segments.get(), scalar_capacity);
@@ -2063,7 +2093,7 @@ TextResolutionStatus TextShapeEngine::fill_cluster_advances_utf8(
     std::fill(advances.begin(), advances.end(), 0.0);
     // Without a primary face resolve() measures nothing, so every advance
     // stays zero, matching its zero width.
-    const std::vector<Impl::Face*> candidates = (*impl_).candidates(font);
+    const LibraryVector<Impl::Face*> candidates = (*impl_).candidates(font);
     if (!(*impl_).has_primary(font.role) || candidates.empty()) {
         return TextResolutionStatus::missing_primary_face;
     }
@@ -2100,12 +2130,12 @@ ResolvedTextLayout TextShapeEngine::resolve(std::string_view utf8,
         result.status = TextResolutionStatus::invalid_request;
         return result;
     }
-    const std::vector<Impl::Face*> candidates = (*impl_).candidates(font);
+    const LibraryVector<Impl::Face*> candidates = (*impl_).candidates(font);
     if (!(*impl_).has_primary(font.role) || candidates.empty()) {
         result.status = TextResolutionStatus::missing_primary_face;
         return result;
     }
-    result.primary_family = (*candidates.front()).family;
+    result.primary_family = to_public((*candidates.front()).family);
     const FontFamilyOrder order = font_family_order(font);
     const ShapedText shaped = shape(utf8, font);
     result.logical_size = {shaped.width, shaped.height};
@@ -2138,7 +2168,7 @@ ResolvedTextLayout TextShapeEngine::resolve(std::string_view utf8,
         result.runs.push_back({
             run.source_range.start.value(),
             run.source_range.end.value() - run.source_range.start.value(),
-            (*resolved).family, (*resolved).weight, (*resolved).italic,
+            to_public((*resolved).family), (*resolved).weight, (*resolved).italic,
             !family_face && ((*resolved).fallback || !(*resolved).role ||
                 *(*resolved).role != font.role)});
     }

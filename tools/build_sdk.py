@@ -10,9 +10,10 @@ The build entry point of the source SDK (SDK_MANIFEST.json's "build"):
 It runs the target's own preparation (on macOS and Linux, fetching and
 building the pinned CPU Skia; on Windows nothing more), configures the
 toolkit without tests, builds it and installs it into --prefix. Every SDK
-carries the Gallery model (GUIForms::GalleryModel, with GUIForms::Lab and
-GUIForms::DemoControls), which malkuth-software/gui_forms_devkit builds the
-Gallery and the other demonstrators from. The configure options are the ones tools/ci_build.py
+carries the Gallery model (GUIForms::GalleryControls and
+GUIForms::GalleryGraphics, with GUIForms::Lab and
+GUIForms::DemoControls), which malkuth-software/gui_forms_devkit builds
+GUI.Forms Controls, GUI.Forms Graphics and the other demonstrators from. The configure options are the ones tools/ci_build.py
 configures CI with (tools/toolkit_configure.py, imported rather than
 copied, and free of template_harness, which a source SDK does not carry), so
 a consumer's SDK is the build CI tests;
@@ -36,6 +37,13 @@ compilers, the theme check, the icon and font tools). --part tools builds
 those for this host and installs them into <prefix>/bin; --host-tools names
 that prefix to the target's build. The tools are made once per host and
 source, the SDK once per target.
+Without --host-tools, --host-runtime (this host's own runtime) has the
+target's build make them first, under --work. Every cross input left out is
+read from the variables its route's toolchain names (sdk_cross.py), so a job
+that ran a route's prepare step (for macOS: STXLIB_SOURCE,
+STXMAC_RUNTIMES_PREFIX, STXMAC_LLVM_BIN and GUI_FORMS_HOST_LLVM_RUNTIME, as
+template_harness's harness/macos_cross.py prepare writes them) runs
+build_sdk.py with --target and --prefix alone.
 """
 from __future__ import annotations
 
@@ -64,7 +72,8 @@ MANIFEST_NAME: str = "SDK_MANIFEST.json"
 #   GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT  GUIForms::AudioLoopTransport (inside Audio)
 # The default already builds Audio with the stx Vorbis decoder, the
 # text engine (STXlib), the host's Application and the Gallery model
-# (GUIForms::GalleryModel with GUIForms::Lab, GUIForms::DemoControls and
+# (GUIForms::GalleryControls and GUIForms::GalleryGraphics with
+# GUIForms::Lab, GUIForms::DemoControls and
 # form_compiler_lab; toolkit_configure.toolkit_options). Left out of
 # "all": GUI_FORMS_BUILD_PREPARED_TEXT, a development interface that is not
 # installable and changes Application's declarations for every consumer;
@@ -214,6 +223,7 @@ def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "def
     else:
         # The path maps are in the environment's flags (cross_runtime.set_path_maps),
         # which also reach the runtime this prepares.
+        cross = sdk_cross.ensure_host_tools(host_target(), ROOT, work, cross, jobs)
         toolchain = sdk_cross.prepare(target, ROOT, work, cross, jobs)
         if commit:
             only.append("-DGUI_FORMS_SOURCE_REVISION=" + commit)

@@ -854,21 +854,41 @@ addToLibrary({
         return stats;
       };
       // A memory census: the linear memory (which never shrinks, so its size
-      // is the high-water mark), the break, the static data, dlmalloc's
-      // statistics, the threads, and, with `scan`, the 64 KiB pages above the
-      // static data that hold any nonzero byte (an upper bound of what is
-      // live: STXlib zeroes what it reserves and decommits), per 64 MiB.
+      // is the high-water mark), the break, the static data, the heap's
+      // figures (STXlib's allocator's where malloc is STXlib's, v[9] = 1;
+      // dlmalloc's otherwise), the fixed region where the build has one
+      // (v[10..15]: budget, span, committed, peak committed, in use, peak in
+      // use; v[10] = 0 otherwise), the window manager's cache bytes and the
+      // fixed region's latest refused request (v[16..19]), the threads, and, with `scan`, the 64 KiB
+      // pages above the static data that hold any nonzero byte (an upper
+      // bound of what is live: STXlib zeroes what it reserves and
+      // decommits), per 64 MiB. The census's length is the program's
+      // (gf_web_memory_census_length; web_surface_host.hpp).
       window.gfMemory = (scan) => {
-        const out = _malloc(9 * 8);
+        const length = _gf_web_memory_census_length();
+        const out = _malloc(length * 8);
         _gf_web_memory_census(out);
-        const v = Array.from(HEAPF64.subarray(out >> 3, (out >> 3) + 9));
+        const v = Array.from(HEAPF64.subarray(out >> 3, (out >> 3) + length));
         _free(out);
         const mib = (x) => +(x / 1048576).toFixed(1);
-        const census = { heapMiB: mib(v[0]), breakMiB: mib(v[1]), staticMiB: mib(v[2]),
-                         mallocArenaMiB: mib(v[3]), mallocMappedMiB: mib(v[4]), mallocInUseMiB: mib(v[5]),
-                         mallocFreeMiB: mib(v[6]), surfaceMiB: mib(v[7]), threadStackKiB: v[8] / 1024,
+        const heap = v[9] === 1
+          ? { heapOwner: 'stxlib', heldMiB: mib(v[3]), freeListMiB: mib(v[4]), reservedMiB: mib(v[5]),
+              freeRanges: v[6] }
+          : { heapOwner: 'dlmalloc', mallocArenaMiB: mib(v[3]), mallocMappedMiB: mib(v[4]),
+              mallocInUseMiB: mib(v[5]), mallocFreeMiB: mib(v[6]) };
+        const census = Object.assign({ heapMiB: mib(v[0]), breakMiB: mib(v[1]), staticMiB: mib(v[2]) }, heap, {
+                         surfaceMiB: mib(v[7]), threadStackKiB: v[8] / 1024,
                          threads: Object.keys(PThread.pthreads).length, idleWorkers: PThread.unusedWorkers.length,
-                         hardwareConcurrency: navigator.hardwareConcurrency || 0 };
+                         hardwareConcurrency: navigator.hardwareConcurrency || 0 });
+        if (v[10] > 0) {
+          census.fixedRegion = { budgetMiB: mib(v[10]), spanMiB: mib(v[11]), committedMiB: mib(v[12]),
+                                 peakMiB: mib(v[13]), inUseMiB: mib(v[14]), peakInUseMiB: mib(v[15]) };
+          if (length >= 20) census.fixedRegion.refusedLastMiB = mib(v[19]);
+        }
+        // The window manager's caches (v[16..18]; the static build only).
+        if (length >= 20) {
+          census.caches = { partRastersMiB: mib(v[16]), finishTilesMiB: mib(v[17]), sharedBakesMiB: mib(v[18]) };
+        }
         // Each thread's stack: its size, and how deep it has been written
         // (the lowest nonzero word above its low end: an upper bound, since
         // a stack reused from freed memory may start dirty).

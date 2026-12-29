@@ -563,14 +563,29 @@ BundledFontLocation locate_bundled_fonts(std::span<const BundledFontCandidate> c
     return location;
 }
 
+namespace {
+
+// SealedFontFace::held_bytes: counted as faces are made and destroyed.
+std::atomic<std::size_t> sealed_face_bytes{0U};
+
+} // namespace
+
 SealedFontFace::SealedFontFace(const SealedPageFunctions& pages, std::byte* storage,
                                std::size_t size_bytes) noexcept
-    : release_(pages.release), storage_(storage), size_bytes_(size_bytes) {}
+    : release_(pages.release), storage_(storage), size_bytes_(size_bytes) {
+    sealed_face_bytes.fetch_add(size_bytes_, std::memory_order_relaxed);
+}
 
 SealedFontFace::~SealedFontFace() {
     // The typeface reads the pages: it goes first.
     typeface_.reset();
     (*release_)(storage_, size_bytes_);
+    sealed_face_bytes.fetch_sub(size_bytes_, std::memory_order_relaxed);
+}
+
+std::size_t SealedFontFace::held_bytes() noexcept {
+    const std::size_t bytes = sealed_face_bytes.load(std::memory_order_relaxed);
+    return bytes;
 }
 
 std::span<const std::byte> SealedFontFace::bytes() const noexcept {

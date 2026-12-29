@@ -1,4 +1,5 @@
 #include "../../core/text/prepared/prepared_storage.hpp"
+#include "../../core/allocation/library_memory/library_arrays.hpp"
 #include "../../core/resources/fonts/program_typefaces.hpp"
 #include "../../core/text/prepared/prepared_face_pool.hpp"
 #include "stxlib/rounding.hpp"
@@ -17,7 +18,6 @@
 #include <memory>
 #include <stdexcept>
 #include <utility>
-#include <vector>
 
 namespace gui_forms {
 namespace {
@@ -137,7 +137,7 @@ PreparedTextStatus validate_geometry(const detail::PreparedTextStorage& storage,
 // device pixels from the layout origin, y downward. validate_geometry has
 // bounded every position to a million pixels, so each fits 32 bits.
 void place_run(const render::text::BoundedShapedText& geometry, const render::text::BoundedFontRun& run,
-               std::vector<stxlib::glyphs::RunGlyph>& placed) {
+               ProcessVector<stxlib::glyphs::RunGlyph>& placed) {
     placed.clear();
     for (std::size_t offset = 0; offset < run.glyph_count; ++offset) {
         const render::text::ShapedGlyph& glyph = geometry.glyphs[run.glyph_begin + offset];
@@ -150,7 +150,7 @@ void place_run(const render::text::BoundedShapedText& geometry, const render::te
 }
 
 PreparedTextStatus measure_ink(const detail::PreparedTextStorage& storage, RasterFaces& faces,
-    std::vector<stxlib::glyphs::RunGlyph>& placed, InkBounds& bounds) {
+    ProcessVector<stxlib::glyphs::RunGlyph>& placed, InkBounds& bounds) {
     const render::text::BoundedShapedText& geometry = *storage.geometry;
     const stxlib::glyphs::DrawStyle style = raster_style(storage);
     for (std::size_t run_index = 0; run_index < geometry.run_count; ++run_index) {
@@ -187,7 +187,7 @@ PreparedTextStatus measure_ink(const detail::PreparedTextStorage& storage, Raste
 }
 
 PreparedTextStatus fill_mask(const detail::PreparedTextStorage& storage, RasterFaces& faces,
-    std::vector<stxlib::glyphs::RunGlyph>& placed, stxlib::glyphs::RunCoverage& coverage,
+    ProcessVector<stxlib::glyphs::RunGlyph>& placed, stxlib::glyphs::RunCoverage& coverage,
     detail::PreparedMaskStorage& mask) {
     const render::text::BoundedShapedText& geometry = *storage.geometry;
     const stxlib::glyphs::DrawStyle style = raster_style(storage);
@@ -267,6 +267,7 @@ PreparedTextStatus rasterize_prepared_text(const PreparedTextLayout& layout, con
             return PreparedTextStatus::incompatible_font;
         }
         // Returned to the bank's pool before `storage`, which holds the bank.
+        // Its scope covers the mask too, which the program keeps.
         detail::PreparedFaceLease lease(*(*(*storage).fonts).face_pool);
         detail::PreparedRasterFaces& set = lease.set();
         RasterFaces& faces = set.faces;
@@ -278,7 +279,7 @@ PreparedTextStatus rasterize_prepared_text(const PreparedTextLayout& layout, con
         if (validated != PreparedTextStatus::success) {
             return validated;
         }
-        std::vector<stxlib::glyphs::RunGlyph>& placed = set.placed;
+        ProcessVector<stxlib::glyphs::RunGlyph>& placed = set.placed;
         placed.reserve((*(*storage).geometry).glyph_count);
         InkBounds bounds{};
         const PreparedTextStatus measured = measure_ink(*storage, faces, placed, bounds);
@@ -307,7 +308,7 @@ PreparedTextStatus rasterize_prepared_text(const PreparedTextLayout& layout, con
         mask.top = static_cast<std::int32_t>(bounds.top);
         mask.pixel_count = bytes;
         if (bytes != 0) {
-            mask.pixels = std::make_unique<std::uint8_t[]>(bytes);
+            mask.pixels = detail::make_process_array<std::uint8_t>(bytes);
         }
         const PreparedTextStatus painted = fill_mask(*storage, faces, placed, set.coverage, mask);
         charge_faces(*storage, faces);

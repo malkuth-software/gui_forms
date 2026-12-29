@@ -1,4 +1,6 @@
 #include "pages.hpp"
+#include "../raster_reuse.hpp"
+#include "gui_forms/controls/list_view.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "states-and-diagnostics_form.hpp"
@@ -13,6 +15,17 @@
 namespace gui_forms::gallery::pages {
 
 class StatesPage;
+
+namespace {
+
+// `bytes` in whole KiB, rounded up, so that no held raster reads as none.
+[[nodiscard]] std::string kibibytes(const std::size_t bytes) {
+    const std::size_t whole = (bytes + 1023U) / 1024U;
+    std::string text = std::to_string(whole);
+    return text;
+}
+
+} // namespace
 
 // One named step of the dispatcher demonstration. begin_invoke/invoke take an
 // owning callable, so this small posted record carries the step back to the
@@ -41,7 +54,8 @@ private:
 
 // Owns the states page: the controls demo/pages/states-and-diagnostics.form
 // describes and their behaviour (the border and lifecycle specimens, the
-// DiagnosticsCard and the UI dispatcher whose three buttons bind Commands).
+// DiagnosticsCard, the raster reuse of the page last shown and the UI
+// dispatcher whose three buttons bind Commands).
 class StatesPage final : public gui_forms::Component {
 public:
     StatesPage(const std::shared_ptr<Surface>& body,
@@ -56,7 +70,10 @@ private:
     void mount_document(const std::shared_ptr<Surface>& body);
     void build_diagnostics();
     void build_specimens();
+    void build_reuse();
     void build_dispatcher();
+    void on_page_shown(std::string_view page_id);
+    void show_reuse(const RasterReuse& reuse, std::string_view page_title);
     void on_post();
     void on_cancel();
     void on_invoke_from_worker();
@@ -66,6 +83,7 @@ private:
     [[nodiscard]] DispatcherSnapshot dispatcher_snapshot() const;
 
     std::weak_ptr<StatesPage> self_;
+    std::weak_ptr<PageContext> context_;
     Command post_{};
     Command cancel_{};
     Command invoke_{};
@@ -86,13 +104,15 @@ void PostedStep::operator()() const {
 }
 
 StatesPage::StatesPage(const std::shared_ptr<Surface>& body,
-                       const std::shared_ptr<PageContext>& context) {
-    static_cast<void>(context);
+                       const std::shared_ptr<PageContext>& context)
+    : context_(context) {
     document_.initialize_component(*this);
     mount_document(body);
     build_specimens();
     build_diagnostics();
+    build_reuse();
     build_dispatcher();
+    on((*context).page_shown, *this, &StatesPage::on_page_shown);
 }
 
 StatesPage::~StatesPage() {
@@ -120,6 +140,67 @@ void StatesPage::build_diagnostics() {
 // backgrounds are the page's.
 void StatesPage::build_specimens() {
     (*document_.gallery_states_visited).visited = true;
+}
+
+void StatesPage::build_reuse() {
+    ListView& list = *document_.gallery_states_reuse_list;
+    list.view = ListViewView::details;
+    list.full_row_select = true;
+    list.set_columns({
+        {.stable_id = "control", .text = "Control", .width = 180.0},
+        {.stable_id = "part", .text = "Part", .width = 160.0},
+        {.stable_id = "size", .text = "Pixels", .width = 110.0, .alignment = ListViewAlignment::right},
+        {.stable_id = "controls", .text = "Controls", .width = 90.0, .alignment = ListViewAlignment::right},
+        {.stable_id = "rasters", .text = "Rasters", .width = 90.0, .alignment = ListViewAlignment::right},
+        {.stable_id = "pictures", .text = "Different", .width = 90.0, .alignment = ListViewAlignment::right},
+        {.stable_id = "bytes", .text = "KiB", .width = 90.0, .alignment = ListViewAlignment::right},
+    });
+}
+
+// Reads the store when this page is shown, for the page shown before it: a
+// hidden page's parts keep their records and, until the store needs the
+// room, their rasters.
+void StatesPage::on_page_shown(const std::string_view page_id) {
+    if (page_id != "states-and-diagnostics") {
+        return;
+    }
+    const std::shared_ptr<PageContext> context = context_.lock();
+    const Window* const window = (*status_).attached_window();
+    if (!context || window == nullptr || (*context).previous_page >= (*context).pages.size()) {
+        return;
+    }
+    const std::size_t last = (*context).previous_page;
+    const RasterReuse reuse = read_raster_reuse((*window).engine_parts(), (*context).pages[last]);
+    show_reuse(reuse, (*context).page_titles[last]);
+}
+
+void StatesPage::show_reuse(const RasterReuse& reuse, const std::string_view page_title) {
+    std::string summary = std::string(page_title) + ": " + std::to_string(reuse.parts) + " parts hold " +
+                          std::to_string(reuse.rasters) + " rasters, " + kibibytes(reuse.bytes) + " KiB · " +
+                          std::to_string(reuse.draws_served) + " draws served without drawing again. ";
+    if (reuse.separate.empty()) {
+        summary += "Every part of one kind, size and state shares its raster.";
+    } else {
+        summary += "The parts below hold separate rasters at one size and state; Different counts their pictures.";
+    }
+    (*document_.gallery_states_reuse_summary).text = std::move(summary);
+    std::vector<ListViewItem> rows{};
+    rows.reserve(reuse.separate.size());
+    std::size_t number = 0U;
+    for (const SeparateRasters& separate : reuse.separate.view()) {
+        const std::uint32_t width = separate.extent.width;
+        const std::uint32_t height = separate.extent.height;
+        ListViewItem row{};
+        row.stable_id = "reuse." + std::to_string(number);
+        number = number + 1U;
+        row.text = std::string(separate.kind);
+        row.sub_items = {std::string(separate.part),
+                         std::to_string(width) + " × " + std::to_string(height),
+                         std::to_string(separate.controls), std::to_string(separate.rasters),
+                         std::to_string(separate.pictures), kibibytes(separate.bytes)};
+        rows.push_back(std::move(row));
+    }
+    (*document_.gallery_states_reuse_list).set_items(std::move(rows));
 }
 
 void StatesPage::build_dispatcher() {

@@ -16,9 +16,10 @@ It runs two programs of a build of the commit:
 
 - gui_forms_preview_capture (tools/preview_capture/) for one PNG per stock
   control, written as controls/<control id>.png;
-- the Gallery, ``--page <id> --capture ... --headless --theme-base
-  gui-theme --scheme light --scale 2``, for each page of
-  demo/gallery_page_specs.hpp, written as pages/<page id>.png.
+- GUI.Forms Controls and GUI.Forms Graphics, ``--page <id> --capture ...
+  --headless --theme-base gui-theme --scheme light --scale 2``, each for the
+  pages of its table in demo/gallery_page_specs.hpp, written as
+  pages/<page id>.png.
 
 Then it re-encodes each image (palette where it fits, deflate level 9; the
 smallest of the encoder's output and the re-encodings is kept) and checks the
@@ -47,7 +48,7 @@ import struct
 import subprocess
 import sys
 import zlib
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -62,10 +63,14 @@ PAGE_SPECS: Path = ROOT / "demo" / "gallery_page_specs.hpp"
 PIN: Path = ROOT / "docs" / "previews.json"
 SIGNATURE: bytes = b"\x89PNG\r\n\x1a\n"
 CAPTURE_PROGRAMS: tuple[str, ...] = ("gui_forms_preview_capture", "gui_forms_preview_capture.exe")
-GALLERY_PROGRAMS: tuple[str, ...] = (
-    "GUI.Forms Gallery.app/Contents/MacOS/GUI.Forms Gallery",
-    "gui_forms_gallery", "gui_forms_gallery.exe", "GUI.Forms Gallery.exe", "GUI.Forms Gallery",
-)
+# The Gallery's two programs, by the name of their page table
+# (gallery_<program>_pages in demo/gallery_page_specs.hpp).
+GALLERY_PROGRAMS: dict[str, tuple[str, ...]] = {
+    "controls": ("GUI.Forms Controls.app/Contents/MacOS/GUI.Forms Controls",
+                 "gui-forms-controls", "GUI.Forms Controls.exe", "GUI.Forms Controls"),
+    "graphics": ("GUI.Forms Graphics.app/Contents/MacOS/GUI.Forms Graphics",
+                 "gui-forms-graphics", "GUI.Forms Graphics.exe", "GUI.Forms Graphics"),
+}
 
 Runner = Callable[[Sequence[str]], subprocess.CompletedProcess]
 
@@ -232,10 +237,18 @@ def optimize(data: bytes) -> Optimized:
 
 # --- The capture run ----------------------------------------------------------------
 
-def gallery_pages(specs: Path = PAGE_SPECS) -> list[str]:
-    """The Gallery's page ids, in its navigation order (demo/gallery_page_specs.hpp)."""
+def gallery_pages(specs: Path = PAGE_SPECS) -> dict[str, str]:
+    """Each Gallery page id and the program that shows it ("controls" or
+    "graphics"), in navigation order (demo/gallery_page_specs.hpp)."""
     text = specs.read_text(encoding="utf-8")
-    return re.findall(r'^\s*\{"([a-z0-9][a-z0-9-]*)",\s*"', text, re.M)
+    pages: dict[str, str] = {}
+    for program in GALLERY_PROGRAMS:
+        table = re.search(r"\bgallery_" + program + r"_pages\s*\{\{(.*?)^\}\};", text, re.M | re.S)
+        if table is None:
+            raise SystemExit(f"capture_previews: {specs} has no gallery_{program}_pages table")
+        for page in re.findall(r'^\s*\{"([a-z0-9][a-z0-9-]*)",\s*"', table.group(1), re.M):
+            pages[page] = program
+    return pages
 
 
 def find_program(build_dir: Path, names: Sequence[str]) -> Path | None:
@@ -254,16 +267,16 @@ def resolve_commit(runner: Runner) -> str:
     return commit
 
 
-def capture_commands(capture: Path, gallery: Path | None, folder: Path, pages: Sequence[str],
+def capture_commands(capture: Path, folder: Path, pages: Mapping[str, Path],
                      only: Sequence[str]) -> list[tuple[str, list[str]]]:
-    """(what, command) for each program run, in order."""
+    """(what, command) for each program run, in order. `pages` names each
+    page to capture and the program that shows it."""
     controls = [str(capture), "--out", str(folder / "controls"), "--scale", SCALE]
     for control_id in only:
         controls += ["--only", control_id]
     commands: list[tuple[str, list[str]]] = [("controls", controls)]
-    if gallery is not None:
-        for page in pages:
-            commands.append((f"pages/{page}", page_command(gallery, folder, page, SCALE)))
+    for page, program in pages.items():
+        commands.append((f"pages/{page}", page_command(program, folder, page, SCALE)))
     return commands
 
 
@@ -311,7 +324,8 @@ def main(argv: list[str] | None = None, runner: Runner = run_subprocess) -> int:
     parser.add_argument("--out", type=Path, required=True, help="the previews repository's checkout")
     parser.add_argument("--commit", help="the commit the build is of (default: this checkout's HEAD)")
     parser.add_argument("--capture-program", type=Path, help="gui_forms_preview_capture (default: found in the build)")
-    parser.add_argument("--gallery", type=Path, help="the Gallery program (default: found in the build)")
+    parser.add_argument("--controls", type=Path, help="GUI.Forms Controls (default: found in the build)")
+    parser.add_argument("--graphics", type=Path, help="GUI.Forms Graphics (default: found in the build)")
     parser.add_argument("--no-pages", action="store_true", help="capture the controls only")
     parser.add_argument("--page", action="append", default=[], help="only this Gallery page (repeatable)")
     parser.add_argument("--only", action="append", default=[], help="only this control id (repeatable)")
@@ -320,17 +334,25 @@ def main(argv: list[str] | None = None, runner: Runner = run_subprocess) -> int:
     arguments = parser.parse_args(argv)
 
     capture = arguments.capture_program or find_program(arguments.build_dir, CAPTURE_PROGRAMS)
-    gallery = None if arguments.no_pages else arguments.gallery or find_program(arguments.build_dir, GALLERY_PROGRAMS)
-    if capture is None or (gallery is None and not arguments.no_pages):
-        print("capture_previews: gui_forms_preview_capture or the Gallery is not in the build "
-              "(build the Gallery targets, or name them)", file=sys.stderr)
+    shown_by = gallery_pages()
+    unknown = [page for page in arguments.page if page not in shown_by]
+    if unknown:
+        print(f"capture_previews: no such Gallery page: {', '.join(unknown)}", file=sys.stderr)
         return 2
+    wanted = [] if arguments.no_pages else arguments.page or list(shown_by)
+    named = {"controls": arguments.controls, "graphics": arguments.graphics}
+    programs = {program: named[program] or find_program(arguments.build_dir, GALLERY_PROGRAMS[program])
+                for program in GALLERY_PROGRAMS if any(shown_by[page] == program for page in wanted)}
+    if capture is None or None in programs.values():
+        print("capture_previews: gui_forms_preview_capture, GUI.Forms Controls or GUI.Forms Graphics is not in "
+              "the build (build their targets, or name them)", file=sys.stderr)
+        return 2
+    pages = {page: programs[shown_by[page]] for page in wanted}
     commit = arguments.commit or resolve_commit(runner)
     folder = arguments.out / commit
     (folder / "pages").mkdir(parents=True, exist_ok=True)
-    pages = arguments.page or gallery_pages()
     failed: list[str] = []
-    for what, command in capture_commands(capture, gallery, folder, pages, arguments.only):
+    for what, command in capture_commands(capture, folder, pages, arguments.only):
         completed = runner(command)
         if completed.returncode != 0:
             failed.append(f"{what}: exit {completed.returncode}: {completed.stderr.strip()[-400:]}")
@@ -338,12 +360,13 @@ def main(argv: list[str] | None = None, runner: Runner = run_subprocess) -> int:
     # A page over the budget is captured again at the fallback scale, listed,
     # never dropped.
     rescaled: dict[str, int] = {}
-    if gallery is not None:
+    if pages:
         for line in over:
             name = line.split(":", 1)[0]
             if not name.startswith("pages/"):
                 continue
-            completed = runner(page_command(gallery, folder, name[len("pages/"):], FALLBACK_SCALE))
+            page = name[len("pages/"):]
+            completed = runner(page_command(pages[page], folder, page, FALLBACK_SCALE))
             if completed.returncode != 0:
                 failed.append(f"{name} at scale {FALLBACK_SCALE}: exit {completed.returncode}: "
                               f"{completed.stderr.strip()[-400:]}")

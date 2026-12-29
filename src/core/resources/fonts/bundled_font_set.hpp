@@ -145,6 +145,9 @@ public:
     void adopt_typeface(std::unique_ptr<ProgramTypeface> typeface) noexcept;
     // The typeface, or null when STXlib refused the face. Borrowed while this lives.
     [[nodiscard]] const ProgramTypeface* typeface() const noexcept;
+    // The bytes every sealed face alive in the process holds (a memory
+    // dump's figure, web_memory_dump).
+    [[nodiscard]] static std::size_t held_bytes() noexcept;
 
 private:
     void (*release_)(std::byte* pages, std::size_t bytes) noexcept;

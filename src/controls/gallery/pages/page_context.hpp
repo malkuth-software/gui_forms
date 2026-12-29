@@ -2,13 +2,12 @@
 
 #include "../../../core/collections/vector.hpp"
 #include "gallery_pages.hpp"
+#include "gui_forms/animation.hpp"
 #include "gui_forms/application/application.hpp"
-#include "gui_forms/binding/binding_source/binding_source.hpp"
+#include "gui_forms/basic_controls.hpp"
 #include "gui_forms/components/error_provider/error_provider.hpp"
 #include "gui_forms/components/help_provider/help_provider.hpp"
-#include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
 #include "gui_forms/components/tool_tip/tool_tip.hpp"
-#include "gui_forms/controls/binding_navigator.hpp"
 #include "gui_forms/controls/date_time_format_provider.hpp"
 #include "gui_forms/controls/drawing_surface.hpp"
 #include "gui_forms/controls/list_view.hpp"
@@ -18,12 +17,12 @@
 #include "gui_forms/controls/scaled_panel.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/controls/track_bar.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/event/event/event.hpp"
 #include "gui_forms/timer/timer/timer.hpp"
 
 #include "gallery.hpp"
 #include "gallery_page_specs.hpp"
-#include "gui_forms_demo/easing_preview.hpp"
 
 #include <algorithm>
 #include <any>
@@ -69,76 +68,45 @@ using LayoutGroup = ScaledGroupBox;
 
 using Surface = ScaledPanel;
 
-using EasingBoard = EasingPreview;
-
 using DiagnosticsCard = MetricsView;
 using DrawingEffectsBoard = DrawingSurface;
 
-// Shared proofs. Each id belongs to this window's image registry.
-struct ShorePictures final {
-    ImageId sunset{};
-    ImageId morning{};
-    ImageId evening{};
-};
-
 struct PageContext final {
-    ShorePictures pictures{};
-    // The print page subscribes on first use. Its component and the
-    // version browser release their connections before this event dies.
-    Event<ImageId> print_requested;
+    // No page: the index of a page not yet shown.
+    static constexpr std::size_t no_page = static_cast<std::size_t>(-1);
+
     std::vector<Control::Ptr> pages;
     // The page navigation: one ListView whose rows are the pages in
     // navigation order (build_gallery_shell).
     std::shared_ptr<ListView> navigation;
     std::shared_ptr<Label> status;
-    std::shared_ptr<EasingBoard> easing;
-    std::shared_ptr<Button> motion_pause;
-    std::vector<std::shared_ptr<ProgressBar>> animated_progress;
     // The run's handle to the Gallery window and the stable id the run gave
     // it, once the program runs the Gallery as an application and hands
     // them over (attach_gallery_window); inactive and empty in a
     // single-window run and in tests without an application. Raised once,
     // then, for the pages that open windows of their own (docking-panels'
     // floating windows): a page built afterwards reads `main_window`.
-    // Declared before `components`, so the pages' subscriptions end first.
+    // The three events are declared before `components`, so the pages'
+    // subscriptions end first.
     ApplicationWindowHandle main_window;
     std::string main_window_id;
     Event<const ApplicationWindowHandle&, std::string_view> window_attached;
+    // Raised when what motion_policy() answers may have changed, with the
+    // policy: a page with continuous motion of its own follows it.
+    Event<MotionPolicy> motion_policy_changed;
+    // Raised after a page is shown, with its id.
+    Event<std::string_view> page_shown;
     ComponentContainer components;
-    std::shared_ptr<Timer> ui_timer;
-    std::shared_ptr<ToolTip> tooltips;
-    std::shared_ptr<RibbonToolTip> ribbon_tooltips;
-    std::shared_ptr<ErrorProvider> error_provider;
-    std::shared_ptr<HelpProvider> help_provider;
-    std::shared_ptr<BindingSource> binding_source;
-    std::shared_ptr<Label> timer_status;
-    std::shared_ptr<ProgressBar> timer_progress;
-    std::shared_ptr<TrackBar> timer_interval;
-    std::shared_ptr<ScaledPanel> timer_motion;
-    std::shared_ptr<Button> timer_motion_target;
-    std::shared_ptr<Button> timer_start;
-    std::shared_ptr<Button> timer_stop;
-    std::shared_ptr<Button> tooltip_show_disabled;
-    std::shared_ptr<Button> tooltip_disabled_target;
-    std::shared_ptr<TextBox> provider_error_target;
-    std::shared_ptr<Button> provider_error_toggle;
-    std::shared_ptr<TextBox> binding_editor;
-    std::shared_ptr<CheckBox> binding_enabled;
-    std::shared_ptr<TrackBar> binding_gain;
-    std::shared_ptr<Button> binding_previous;
-    std::shared_ptr<Button> binding_next;
-    std::shared_ptr<Label> binding_status;
-    std::shared_ptr<BindingNavigator> binding_navigator;
-    std::uint64_t timer_ticks{};
     std::size_t selected_page{};
-    // Registry-driven shell state: page ids and titles in navigation order,
-    // the index of the page whose UI Timer runs while shown, and the
-    // Gallery's context (its model and window) so page selection is
-    // observable in GalleryModel. The shell's root Tag owns this context,
-    // and this context owns the Gallery's.
+    // The page shown before the selected one; no_page until a second page
+    // is shown.
+    std::size_t previous_page{no_page};
+    // Page ids and titles in navigation order, and the Gallery's context
+    // (its model, window and program part) so page selection is observable
+    // in GalleryModel. The shell's root Tag owns this context, and this
+    // context owns the Gallery's.
     std::vector<std::string_view> page_ids;
     std::vector<std::string_view> page_titles;
-    std::size_t timing_page{static_cast<std::size_t>(-1)};
     std::shared_ptr<GalleryContext> compiled;
     bool live_motion{true};
     bool user_paused{};
@@ -168,21 +136,10 @@ struct PageContext final {
         }
     }
 
+    // Says the policy in the status strip and tells the pages.
     void apply_motion_policy() {
-        const MotionPolicy policy = motion_policy();
-        if (easing) {
-            (*easing).motion_policy = policy;
-        }
-        for (const std::shared_ptr<gui_forms::ProgressBar>& progress : animated_progress) {
-            (*progress).motion_policy = policy;
-        }
-        if (motion_pause) {
-            (*motion_pause).enabled = live_motion;
-            (*motion_pause).text = !live_motion ? "Motion disabled"
-                                                   : user_paused ? "Resume motion"
-                                                                 : "Pause motion";
-        }
         update_motion_status();
+        gui_forms::detail::call_out_last(motion_policy_changed, motion_policy());
     }
 
     // The model's live-motion switch changed (gallery.status.live writes it
@@ -200,6 +157,9 @@ struct PageContext final {
         if (index >= pages.size()) {
             return;
         }
+        if (index != selected_page) {
+            previous_page = selected_page;
+        }
         selected_page = index;
         for (std::size_t page = 0; page < pages.size(); ++page) {
             (*pages[page]).visible = page == selected_page;
@@ -210,13 +170,6 @@ struct PageContext final {
             (*navigation).set_focused_index(stxlib::Optional<std::size_t>::of(index));
             (*navigation).ensure_visible(index);
         }
-        if (ui_timer) {
-            if (selected_page == timing_page) {
-                (*ui_timer).start();
-            } else if ((*ui_timer).enabled()) {
-                (*ui_timer).stop();
-            }
-        }
         (*status).text = std::string(page_titles[index]) +
                          "  ·  public GUI.Forms behavior  ·  CPU retained renderer";
         if (compiled) {
@@ -224,6 +177,7 @@ struct PageContext final {
             (*compiled).synchronize(std::string(navigation_id_prefix) +
                                     std::string(page_ids[index]));
         }
+        gui_forms::detail::call_out_last(page_shown, page_ids[index]);
     }
 };
 

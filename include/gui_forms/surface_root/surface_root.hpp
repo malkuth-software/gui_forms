@@ -3558,6 +3558,9 @@ private:
     // backplane plane since it was made (backplane_dirty_), and holds it at
     // the current generation; false, holding nothing new, when it cannot.
     bool remake_backplane_bands(const BackplaneRegion& region);
+    // Lets the backplane replay's framebuffer go at the end of a bake: the
+    // held image keeps what it drew (window_backplane.cpp).
+    void release_backplane_scratch() noexcept;
     // The backplane material's facts as one value: its theme, the context
     // it is drawn in, and, for a material drawing images, the image
     // registry's revision. O(1) but for the material's fills; no tree walk.
@@ -4554,6 +4557,14 @@ private:
     [[nodiscard]] bool frame_takes_transaction() const noexcept;
     // The engine's two recorders, made at first use.
     [[nodiscard]] detail::EngineRecorders& engine_recorders();
+    // Memory was refused (a host's pressure hook, between frames,
+    // detail::SurfaceFrameAccess): the root's caches give back what they
+    // hold above their floors, the part rasters, finish tiles, shared bakes
+    // and image variants (EnginePartTable::yield_to_pressure) and the kept
+    // paint products (detail::PaintKeeper::yield_to_pressure). Nothing is
+    // damaged: what was drawn stays drawn, and a later paint makes again
+    // what it asks for. Nothing here allocates.
+    void yield_caches_to_pressure() noexcept;
     // Whether control routines may be running: a paint pass (paint, a
     // capture's lease) or the describe engine. What the paint flag guarded for
     // routines (published reads from the samples, marks settling at once and
@@ -5012,8 +5023,8 @@ private:
     TextMetricsProvider* text_metrics_provider_{};
     Painter* framebuffer_painter_{};
     // The backplane replay's framebuffer (C6), made from the framebuffer
-    // painter and reused while the region's extent and scale stay the
-    // same; released when the painter changes.
+    // painter for one bake (its bands reuse it) and released at the bake's
+    // end (release_backplane_scratch) and when the painter changes.
     std::unique_ptr<PaintFramebuffer> backplane_framebuffer_{};
     double backplane_framebuffer_scale_{};
     // The band composed at present time (set_band_presented): asked for by

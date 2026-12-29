@@ -9,6 +9,7 @@
 #include "../../surface/manager/surface_host.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <span>
@@ -90,10 +91,38 @@ namespace gui_forms::host::web_detail {
 // nothing while the presenter has not started (it reads the record then).
 void ring_presenter() noexcept;
 
-// A memory census for a test (gfMemory): out[0..8] are the linear memory's
-// size, the break, the static data's end, dlmalloc's arena, mapped bytes,
-// bytes in use and free, the surface's bytes and a thread's default stack.
+// The census's length in doubles, in every web build, defined here only:
+// the caller's buffer (gfMemory in web_host.js, the site's embeds.js) holds
+// this many, which the page reads through gf_web_memory_census_length.
+inline constexpr std::size_t web_memory_census_doubles = 20U;
+
+// A memory census for a test (gfMemory), web_memory_census_doubles
+// doubles: out[0..9] are the linear memory's size, the
+// break, the static data's end, four heap figures, the surface's bytes, a
+// thread's default stack, and 1 when the heap figures are STXlib's
+// allocator's (held, free-listed and reserved bytes, free ranges) or 0 when
+// they are dlmalloc's (arena, mapped, in use and free bytes); out[10..13]
+// are the fixed region's budget, span, committed and peak committed bytes,
+// and out[14..15] its bytes in use now and at most (committed less the
+// allocator's idle units), or zeros where the build has no fixed region;
+// out[16..18] are the window manager's cache bytes over its windows (part
+// rasters, finish tiles, shared bakes with image variants;
+// surface_cache_bytes), in the one-thread static build, zeros elsewhere;
+// out[19] is the size of the latest request the fixed region refused (0
+// before any, or without one).
 void web_memory_census(double* out) noexcept;
+
+// A one-shot memory dump, as text, into `out` (at most capacity - 1 bytes
+// and a terminating zero; the length written, without it): where the fixed
+// region's bytes in use are, by owner. STXlib's: per size class its pages'
+// bytes, live bytes and pages; the pages of one block; each mapping of its
+// own; the regions' committed tables, idle units and free runs, with the
+// longest (stxlib::fixed_region_census). GUI.Forms': the window manager's
+// caches, stx_skia's resource cache and its limit, the sealed font faces
+// and the surface. For a page to call when it asks (gfMemoryDump), never
+// per frame: the census walks every region. Empty where the build has no
+// fixed region.
+std::size_t web_memory_dump(char* out, std::size_t capacity) noexcept;
 
 // Notes that the page posted an input record (the frame-record ring's
 // input_at): the first since the last present is kept.

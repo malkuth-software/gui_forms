@@ -154,9 +154,9 @@ colours interpolated in linear light) lives in Core and is shared by the
 engine's meshes and the Skia executor's triangle path. The 3D scene and
 `Plot3DScene` share `stx_raster3d` and one colour and picture bridge.
 
-## Gallery
+## GUI.Forms Graphics
 
-In **Drawing**, try these three comparisons.
+In GUI.Forms Graphics, under **Drawing**, try these three comparisons.
 
 - Drag a Bézier handle and release it. The curve stops requesting frames
   until the next edit.

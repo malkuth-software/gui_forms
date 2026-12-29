@@ -321,7 +321,8 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
         "painted out. The in-use sign (the band, AI mode's stripes) is left out unless include_sign is true, so "
         "you see the program as its user does without a model. points [{x, y}, ...] (or [x, y] pairs; logical "
         "units from the captured area's top left, at most 1024) answers the color at each instead of an image, to "
-        "check a drawing cheaply. A read: it needs no control.",
+        "check a drawing cheaply. Given path (an absolute path ending .png), it writes the PNG there and replies "
+        "with the path, size and dimensions instead of the image. A read: it needs no control.",
         object_schema(targets + ",\"mode\":{\"type\":\"string\",\"enum\":[\"rendered\"],\"description\":"
                                 "\"rendered, the one mode: drawn afresh from the current state\"},"
                                 "\"points\":{\"type\":\"array\",\"maxItems\":1024,\"items\":" +
@@ -336,7 +337,11 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
                                 "true\"},\"popups\":{\"type\":\"boolean\",\"description\":\"a window "
                                 "capture's popup and tooltip windows composited over it; default true\"},"
                                 "\"include_sign\":{\"type\":\"boolean\",\"description\":\"the in-use sign drawn "
-                                "as the screen shows it; default false\"}"),
+                                "as the screen shows it; default false\"},"
+                                "\"path\":{\"type\":\"string\",\"description\":\"an absolute path ending .png: "
+                                "the PNG is written there and the reply names it, its size and dimensions, instead "
+                                "of the image\"},\"overwrite\":{\"type\":\"boolean\",\"description\":\"with "
+                                "path: replace a file already there; default false\"}"),
         ToolAccess::read_only));
     std::string section_items{};
     std::string section_names{};

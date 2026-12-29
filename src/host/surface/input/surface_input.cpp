@@ -62,6 +62,9 @@ bool SurfaceInputQueue::post(SurfaceInputRecord record) {
         records_.push_back(std::move(record));
     }
     ready_.notify_one();
+    if (ready_hook_ != nullptr) {
+        ready_hook_();
+    }
     return true;
 }
 
@@ -71,6 +74,9 @@ void SurfaceInputQueue::wake() noexcept {
         woken_ = true;
     }
     ready_.notify_one();
+    if (ready_hook_ != nullptr) {
+        ready_hook_();
+    }
 }
 
 bool SurfaceInputQueue::take(std::deque<SurfaceInputRecord>& taken,

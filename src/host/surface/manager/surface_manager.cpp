@@ -11,6 +11,8 @@
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/detail/lifetime_attributes.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
+#include "../../../core/surface_root/access/surface_frame_access.hpp"
+#include "../../../render/skia/raster/skia_raster.hpp"
 #include "../../../render/skia/raster/skia_splash_bake.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/metrics/font_sources/bundled_font_sources.hpp"
@@ -20,6 +22,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -28,10 +31,14 @@
 #include <functional>
 #include <iostream>
 #include <limits>
+#include <memory>
+#include <new>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
 #include <stxlib/casts.hpp>
+#include <stxlib/fixed_region.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -42,6 +49,10 @@
 
 namespace gui_forms::host::surface_detail {
 namespace {
+
+// The window manager that is running (surface_cache_bytes): set by Runtime's
+// constructor, cleared by its destructor.
+constinit std::atomic<Runtime*> running_runtime{nullptr};
 
 // Device rectangles one compose or one window's paint counts at most: the
 // program's DamageLimits::present_rectangles (32 unless set), more united
@@ -362,6 +373,29 @@ HostServiceStatus SurfaceHost::open_url(std::string_view url, HostUrlPlacement p
 
 bool SurfaceHost::presents_from_raster() const noexcept { return false; }
 
+bool SurfaceHost::presents_windows() const noexcept { return false; }
+
+std::optional<Rect> SurfaceHost::bind_window(std::string_view stable_id, HostWindowId window) {
+    static_cast<void>(stable_id);
+    static_cast<void>(window);
+    return std::nullopt;
+}
+
+SurfacePresentResult SurfaceHost::present_window(HostWindowId window, const SurfaceView& raster,
+                                                 std::span<const SurfaceDeviceRect> damage, bool blended) {
+    static_cast<void>(window);
+    static_cast<void>(raster);
+    static_cast<void>(damage);
+    static_cast<void>(blended);
+    return SurfacePresentResult::failed;
+}
+
+void SurfaceHost::place_window(HostWindowId window, Rect area, bool shown) {
+    static_cast<void>(window);
+    static_cast<void>(area);
+    static_cast<void>(shown);
+}
+
 SurfacePresentResult SurfaceHost::present_from(const SurfaceView& source, std::span<const SurfaceDeviceRect> damage,
                                                std::span<const SurfaceMove> moves) {
     static_cast<void>(source);
@@ -613,6 +647,11 @@ bool FrameChrome::paint(std::vector<Rect>& painted, bool& resized) {
     const std::uint32_t before_width = raster_.pixel_width();
     const std::uint32_t before_height = raster_.pixel_height();
     raster_.resize(size_, scale_);
+    // A raster whose memory was refused has no surface: the refusal is the
+    // window's update's to handle (NativeWindow::update), damage kept.
+    if (raster_.pixels() == nullptr && size_.width > 0.0 && size_.height > 0.0) {
+        throw std::bad_alloc();
+    }
     raster_resized_ = raster_resized_ || before != raster_.pixels() || before_width != raster_.pixel_width() ||
                       before_height != raster_.pixel_height();
     static_cast<void>(raster_.synchronize_images((*model_).image_resources()));
@@ -671,6 +710,12 @@ NativeWindow::~NativeWindow() {
 HostDispatchResult NativeWindow::dispatch(HostEventPayload payload) {
     ++sequence;
     const HostDispatchResult result = (*session).dispatch({sequence, now_ns(), std::move(payload)});
+    // The session recovered a refused delivery in place (the event dropped,
+    // the window's caches yielded); the turn that made the dispatch drops
+    // the frame and retries a geometry record (refused_while).
+    if (result.error == HostDispatchError::memory_refused) {
+        gui_forms::detail::note_memory_refused();
+    }
     return result;
 }
 
@@ -683,14 +728,40 @@ void NativeWindow::attach() {
     // The raster keeps its pixels between frames, so a scroll's pixels move
     // instead of repainting.
     (*entry.model).set_scroll_copies_supported(true);
-    if (!dispatch(HostAttachEvent{Size{content.width, content.height}, scale}).accepted()) {
-        throw std::runtime_error("Surface window attach rejected");
+    // A refused attach (std::bad_alloc in the window's first layout) is
+    // tried once more after the caches gave back, and else owed: the
+    // window opens, its next update attaches it, and it draws then. A
+    // refusal never ends the run (degrade on refusal).
+    try {
+        attach_session();
+    } catch (const std::bad_alloc&) {
+        runtime.yield_caches_to_pressure();
+        try {
+            attach_session();
+        } catch (const std::bad_alloc& error) {
+            attach_owed = true;
+            runtime.drop_refused_frames(error.what());
+        }
     }
-    static_cast<void>(dispatch(HostCompositorEvent{surface_compositor_state()}));
-    report_safe_insets();
     if (entry.options.initially_visible) {
         set_visible(true);
     }
+}
+
+void NativeWindow::attach_session() {
+    // The attach at the window's present size and scale (a resize while it
+    // was owed is in them); taken once, the reports after it may be tried
+    // again on their own.
+    if (!session_attached) {
+        if (!dispatch(HostAttachEvent{Size{content.width, content.height}, scale}).accepted()) {
+            throw std::runtime_error("Surface window attach rejected");
+        }
+        session_attached = true;
+    }
+    static_cast<void>(dispatch(HostCompositorEvent{surface_compositor_state()}));
+    report_safe_insets();
+    attach_owed = false;
+    damage.add({0.0, 0.0, content.width, content.height});
 }
 
 void NativeWindow::ready() {
@@ -832,13 +903,22 @@ void NativeWindow::apply_content(Rect next) {
         return;
     }
     const Size before{content.width, content.height};
+    const Rect previous = content;
     content = next;
     const Size after{content.width, content.height};
     if (after != before) {
-        static_cast<void>(dispatch(HostResizeEvent{after}));
-        damage.add({0.0, 0.0, after.width, after.height});
-        if (chrome) {
-            (*chrome).resize(after.width, scale);
+        // Refused (std::bad_alloc), the window keeps its old area, so the
+        // resize tried again (Runtime::handle_refusing) still differs and
+        // is made whole.
+        try {
+            static_cast<void>(dispatch(HostResizeEvent{after}));
+            damage.add({0.0, 0.0, after.width, after.height});
+            if (chrome) {
+                (*chrome).resize(after.width, scale);
+            }
+        } catch (const std::bad_alloc&) {
+            content = previous;
+            throw;
         }
     }
     report_safe_insets();
@@ -875,13 +955,21 @@ void NativeWindow::apply_scale(double next) {
     if (closed || !std::isfinite(next) || next <= 0.0 || next == scale) {
         return;
     }
+    // Refused (std::bad_alloc), the window keeps its old scale, so the
+    // change tried again still applies.
+    const double previous = scale;
     scale = next;
-    static_cast<void>(dispatch(HostScaleEvent{scale}));
-    if (closed) {
-        return;
-    }
-    if (chrome) {
-        (*chrome).resize(content.width, scale);
+    try {
+        static_cast<void>(dispatch(HostScaleEvent{scale}));
+        if (closed) {
+            return;
+        }
+        if (chrome) {
+            (*chrome).resize(content.width, scale);
+        }
+    } catch (const std::bad_alloc&) {
+        scale = previous;
+        throw;
     }
     // The whole window re-rasters at the new scale on the next frame.
     damage.add({0.0, 0.0, content.width, content.height});
@@ -1156,9 +1244,82 @@ void NativeWindow::compose_overlay(DamageRegion& screen, double slack) {
     overlay_composed = true;
 }
 
+namespace {
+
+// The text a refusal is said with (Runtime::drop_refused_frames).
+constexpr const char refusal_text[] = "std::bad_alloc";
+
+// Whether a call's memory was refused, once it returned: `thrown` (a
+// std::bad_alloc reached the caller), or a refusal a refusing gate under it
+// noted (gui_forms::detail::note_memory_refused: an event's handler, the
+// host session's delivery). A refusal noted before the call (noted_before)
+// is not the call's: it is kept for the turn that noted it.
+bool settle_refusal(const bool noted_before, const bool thrown) noexcept {
+    const bool refused = gui_forms::detail::take_memory_refused() || thrown;
+    if (noted_before) {
+        gui_forms::detail::note_memory_refused();
+    }
+    return refused;
+}
+
+// Calls `(owner.*work)(arguments...)` and answers whether its memory was
+// refused (settle_refusal).
+template <typename Owner, typename... Parameters, typename... Arguments>
+bool refused_while(Owner& owner, void (Owner::*work)(Parameters...), Arguments&... arguments) {
+    const bool noted_before = gui_forms::detail::take_memory_refused();
+    bool thrown = false;
+    try {
+        (owner.*work)(arguments...);
+    } catch (const std::bad_alloc&) {
+        thrown = true;
+    }
+    const bool refused = settle_refusal(noted_before, thrown);
+    return refused;
+}
+
+// As refused_while for a member, for a function.
+template <typename... Parameters, typename... Arguments>
+bool refused_while(void (*work)(Parameters...), Arguments&... arguments) {
+    const bool noted_before = gui_forms::detail::take_memory_refused();
+    bool thrown = false;
+    try {
+        work(arguments...);
+    } catch (const std::bad_alloc&) {
+        thrown = true;
+    }
+    const bool refused = settle_refusal(noted_before, thrown);
+    return refused;
+}
+
+} // namespace
+
+// Every part of a window's turn may have its memory refused (the posted
+// work, a layout, a bake's framebuffer, the raster's resize, the draw, a
+// handler the posted work calls): a refused update first takes what the
+// caches give back (Runtime::yield_caches_to_pressure) and is made again
+// once, the whole window owed; refused again, its frame is dropped, not the
+// run (degrade on refusal), and the window draws again at the next change.
 void NativeWindow::update() {
     if (closed) {
         return;
+    }
+    if (!refused_while(*this, &NativeWindow::update_frame)) {
+        return;
+    }
+    runtime.yield_caches_to_pressure();
+    drop_refused_frame();
+    if (closed) {
+        return;
+    }
+    if (refused_while(*this, &NativeWindow::update_frame)) {
+        drop_refused_frame();
+        runtime.drop_refused_frames(refusal_text);
+    }
+}
+
+void NativeWindow::update_frame() {
+    if (attach_owed) {
+        attach_session();
     }
     if (entry.options.dispatch_pending) {
         gui_forms::detail::call_out_held_relaying("surface.dispatch_pending", entry.options.dispatch_pending);
@@ -1238,7 +1399,36 @@ void NativeWindow::update() {
         live_frames.clear();
         return;
     }
+    // A refused draw is update's to handle: tried again whole, else dropped.
     paint(screen, regions_taken);
+}
+
+void NativeWindow::drop_refused_frame() noexcept {
+    // The raster's frame, if one was begun, is ended (its canvas state
+    // restored; the next begin_frame resets it whole in any case).
+    try {
+        raster.end_frame();
+    } catch (...) {
+    }
+    live_frames.clear();
+    pending_copies.clear();
+    applied_copies.clear();
+    applied_copy_clips.clear();
+    copies_composable = false;
+    // Nothing of the dropped frame is composed: the whole window is drawn
+    // again first (so a refused compose does not retry at every frame).
+    composed.clear();
+    composed_painted.clear();
+    composed_copies.clear();
+    live_region_lost = true;
+    // The whole window owed; a damage region that cannot grow now (memory
+    // refused again) keeps what it holds, and the next draw that has memory
+    // paints at least that.
+    try {
+        damage.add(Rect{0.0, 0.0, content.width, content.height});
+    } catch (...) {
+    }
+    drop_present();
 }
 
 void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
@@ -1247,6 +1437,12 @@ void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
     const std::uint32_t before_width = raster.pixel_width();
     const std::uint32_t before_height = raster.pixel_height();
     raster.resize(logical, scale);
+    // The raster's memory refused (SkiaRaster::replace_surface leaves no
+    // surface rather than the old one at the old size): update handles it,
+    // and the window draws again at the next change.
+    if (raster.pixels() == nullptr && logical.width > 0.0 && logical.height > 0.0) {
+        throw std::bad_alloc();
+    }
     raster_resized = raster_resized || before != raster.pixels() || before_width != raster.pixel_width() ||
                      before_height != raster.pixel_height();
     static_cast<void>(raster.synchronize_images((*entry.model).image_resources()));
@@ -1603,6 +1799,27 @@ Runtime::Runtime(SurfaceHost& surface_host, std::shared_ptr<gui_forms::detail::B
     device_rects_.reserve(compose_rect_room);
     present_rects_.reserve(compose_rect_room);
     policy_ = host.presentation_policy();
+    running_runtime.store(this, std::memory_order_release);
+}
+
+SurfaceCacheBytes surface_cache_bytes() noexcept {
+    SurfaceCacheBytes bytes{};
+    Runtime* const running = running_runtime.load(std::memory_order_acquire);
+    if (running == nullptr) {
+        return bytes;
+    }
+    const std::vector<std::shared_ptr<NativeWindow>>& windows = (*running).windows;
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        const NativeWindow& window = *windows[index];
+        if (!window.entry.model) {
+            continue;
+        }
+        const RasterCacheStatistics held = (*window.entry.model).engine_parts().cache_statistics();
+        bytes.part_rasters = bytes.part_rasters + held.bytes;
+        bytes.finish_tiles = bytes.finish_tiles + held.finish_tile_bytes;
+        bytes.shared_bakes = bytes.shared_bakes + held.shared_bytes;
+    }
+    return bytes;
 }
 
 HostCapabilities Runtime::capabilities() const {
@@ -1618,6 +1835,8 @@ HostCapabilities Runtime::capabilities() const {
 // from the destructor it goes through the fail-fast gate, so an exception is
 // reported and ends the process (STXC A5, class (b)).
 Runtime::~Runtime() {
+    Runtime* expected = this;
+    static_cast<void>(running_runtime.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel));
     gui_forms::detail::call_failing_fast("surface_manager.runtime_end", &Runtime::close_windows, *this);
     // The host's surface is its own, so nothing it may still read goes with
     // the windows.
@@ -1637,7 +1856,15 @@ std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostW
     const std::shared_ptr<NativeWindow> window =
         gui_forms::detail::make_library_shared<NativeWindow>(*this, std::move(entry), window_id, content, initial);
     windows.push_back(window);
-    (*window).attach();
+    try {
+        (*window).attach();
+    } catch (...) {
+        // A window whose attach failed is not the run's: open retires its
+        // id and layer, and nothing turns over it.
+        (*window).closed = true;
+        windows.pop_back();
+        throw;
+    }
     scene_request_.request();
     return window;
 }
@@ -1793,10 +2020,11 @@ void Runtime::show_cursor(CursorKind cursor) {
 }
 
 void Runtime::damage_surface() noexcept {
-    // Growing the damage list can only run out of memory: a defect, stopped
-    // at the gate.
+    // Growing the damage list can only run out of memory: a refusal, noted
+    // for the turn (which drops the frames and draws the whole surface
+    // again); anything else is a defect, stopped at the gate.
     const Rect whole{0.0, 0.0, extent.width, extent.height};
-    gui_forms::detail::call_failing_fast("surface.damage_surface", &DamageRegion::add, surface_damage_, whole);
+    gui_forms::detail::call_refusing_fast("surface.damage_surface", &DamageRegion::add, surface_damage_, whole);
     scene_request_.request();
 }
 
@@ -1848,6 +2076,10 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool
     const std::optional<std::chrono::steady_clock::time_point> hold = touch_deadline();
     if (hold.has_value() && (!deadline.has_value() || *hold < *deadline)) {
         deadline = hold;
+    }
+    // A draw owed after a refused frame (drop_refused_frames).
+    if (refusal_retry_.has_value() && (!deadline.has_value() || *refusal_retry_ < *deadline)) {
+        deadline = refusal_retry_;
     }
     // The capsule's animation, only while it runs.
     if (capsule.animating()) {
@@ -1907,15 +2139,34 @@ PendingDialog Runtime::wait_for_dialog(std::uint64_t ticket) {
 }
 
 void Runtime::step() {
+    // In turns no turn may begin inside another: a nested loop (a modal
+    // window's, a dialog's) would never return to the host that makes them.
+    if (turns && step_depth_ > 0U) {
+        gui_forms::detail::fail_fast("surface.nested_loop",
+                                     "a modal window or dialog runs a nested loop, which a host that runs the window "
+                                     "manager in turns (the static web build) cannot run");
+    }
+    ++step_depth_;
+    struct DepthEnd final {
+        std::uint32_t& depth;
+        ~DepthEnd() { --depth; }
+    } depth_end{step_depth_};
     bool immediate = false;
     const std::optional<std::chrono::steady_clock::time_point> deadline = next_deadline(immediate);
     std::optional<std::chrono::steady_clock::time_point> wait = deadline;
     // Records an outer turn took and has not handled yet (a nested loop
     // began under one of them) are handled now, so nothing waits for them.
-    if (immediate || !records_.empty()) {
+    // In turns nothing waits: the host makes the next turn when it is owed.
+    if (immediate || !records_.empty() || turns) {
         wait = std::chrono::steady_clock::now();
     }
     static_cast<void>(queue.take(records_, wait));
+    // The geometry records a refusal left owed go first, before the newer
+    // records (handle_refusing).
+    while (!owed_records_.empty()) {
+        records_.push_front(std::move(owed_records_.back()));
+        owed_records_.pop_back();
+    }
     // The queued show, hide, close and full-screen requests.
     std::deque<Action> queued;
     {
@@ -1938,9 +2189,10 @@ void Runtime::step() {
     while (!records_.empty()) {
         SurfaceInputRecord record = std::move(records_.front());
         records_.pop_front();
-        gui_forms::detail::call_failing_fast("surface.input_record", &Runtime::handle, *this, record);
+        gui_forms::detail::call_failing_fast("surface.input_record", &Runtime::handle_refusing, *this, record);
     }
-    gui_forms::detail::call_failing_fast("surface.touch_hold", &Runtime::service_touch_holds, *this);
+    // A touch hold's work may have its memory refused: noted for the turn.
+    gui_forms::detail::call_refusing_fast("surface.touch_hold", &Runtime::service_touch_holds, *this);
     advance_capsule();
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
     const FrameTime now = FrameClock::now();
@@ -1968,11 +2220,135 @@ void Runtime::step() {
     // at once (or a compose that handed it nothing) shows the drawn frames
     // now; a pending present waits for the presented record; a kept frame
     // waits for a later present.
-    const ComposeResult composed = compose();
-    if (composed == ComposeResult::presented || composed == ComposeResult::nothing) {
+    // A compose whose memory is refused drops the frame in every window
+    // (degrade on refusal); the run goes on and draws again.
+    // Refused, the caches give back what they hold first and the compose is
+    // tried once more, over every window whole (prepare_compose_retry).
+    ComposeResult composed = ComposeResult::nothing;
+    bool refused = false;
+    try {
+        composed = compose();
+    } catch (const std::bad_alloc&) {
+        yield_caches_to_pressure();
+        prepare_compose_retry();
+        try {
+            composed = compose();
+        } catch (const std::bad_alloc& error) {
+            refused = true;
+            drop_refused_frames(error.what());
+        }
+    }
+    if (!refused && (composed == ComposeResult::presented || composed == ComposeResult::nothing)) {
         acknowledge_presents();
     }
+    // A frame handed to the host ends a run of refusals.
+    if (!refused && (composed == ComposeResult::presented || composed == ComposeResult::pending)) {
+        note_frame_drawn();
+    }
     place_input();
+}
+
+void Runtime::yield_caches_to_pressure() noexcept {
+    ++pressure_yields_;
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        NativeWindow& window = *windows[index];
+        if (window.entry.model) {
+            gui_forms::detail::SurfaceFrameAccess::yield_caches_to_pressure(*window.entry.model);
+        }
+    }
+    // stx_skia's resource cache (decoded images, mipmaps, masks) is made
+    // again from what the windows draw.
+    gui_forms::render::purge_skia_caches();
+}
+
+void Runtime::prepare_compose_retry() noexcept {
+    // Every window's raster is shown whole again, so nothing a refused
+    // compose took from the windows (their rectangles, their copies) is
+    // owed by name; the rasters hold what was drawn.
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        NativeWindow& window = *windows[index];
+        window.composed_copies.clear();
+        window.copies_composable = false;
+        window.raster_resized = true;
+    }
+    try {
+        surface_damage_.add(Rect{0.0, 0.0, extent.width, extent.height});
+    } catch (...) {
+    }
+    scene_request_.request();
+}
+
+void Runtime::drop_refused_frames(const char* const what) noexcept {
+    constexpr std::chrono::milliseconds refusal_first_wait{100};
+    constexpr std::chrono::milliseconds refusal_longest_wait{3200};
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        (*windows[index]).drop_refused_frame();
+    }
+    scene_request_.request();
+    ++refused_frames_;
+    const bool first = !refusal_retry_.has_value();
+    if (first) {
+        refusal_wait_ = refusal_first_wait;
+    } else if (refusal_wait_ < refusal_longest_wait) {
+        refusal_wait_ = refusal_wait_ * 2;
+    }
+    refusal_retry_ = std::chrono::steady_clock::now() + refusal_wait_;
+    // Said once per distinct refused size (with the fixed region), or once
+    // per run of refusals (without it, where the size is not known).
+    std::size_t refused = 0U;
+    bool say = first;
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+    const stxlib::FixedRegionUsage usage = stxlib::fixed_region_usage();
+    refused = usage.refused_last;
+    say = std::find(refused_sizes_.begin(), refused_sizes_.begin() + static_cast<std::ptrdiff_t>(refused_sizes_said_),
+                    refused) == refused_sizes_.begin() + static_cast<std::ptrdiff_t>(refused_sizes_said_);
+    if (say && refused_sizes_said_ == refused_sizes_.size()) {
+        ++refused_sizes_unsaid_;
+        say = false;
+    } else if (say) {
+        refused_sizes_[refused_sizes_said_] = refused;
+        ++refused_sizes_said_;
+    }
+#endif
+    if (!say) {
+        return;
+    }
+    try {
+        std::cerr << "GUI.Forms surface window manager: a frame was dropped, its memory refused (" << what << ")";
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+        constexpr double mebibyte = 1024.0 * 1024.0;
+        std::cerr << ": a request of " << static_cast<double>(refused) / mebibyte << " MiB, with "
+                  << static_cast<double>(usage.in_use) / mebibyte << " MiB of the block's "
+                  << static_cast<double>(usage.budget) / mebibyte << " MiB in use (peak "
+                  << static_cast<double>(usage.in_use_peak) / mebibyte << " MiB)";
+#endif
+        std::cerr << "; the windows draw again at the next change\n";
+    } catch (...) {
+    }
+    static_cast<void>(refused);
+}
+
+void Runtime::note_frame_drawn() noexcept {
+    refusal_retry_.reset();
+    refusal_wait_ = std::chrono::milliseconds{0};
+}
+
+std::optional<std::chrono::milliseconds> Runtime::turn_wait() {
+    bool immediate = false;
+    const std::optional<std::chrono::steady_clock::time_point> deadline = next_deadline(immediate);
+    if (immediate || !records_.empty()) {
+        return std::chrono::milliseconds{0};
+    }
+    if (!deadline.has_value()) {
+        return std::nullopt;
+    }
+    const std::chrono::steady_clock::duration left = *deadline - std::chrono::steady_clock::now();
+    if (left <= std::chrono::steady_clock::duration::zero()) {
+        return std::chrono::milliseconds{0};
+    }
+    // Rounded up, so the turn never comes before its deadline.
+    const std::chrono::milliseconds wait = std::chrono::ceil<std::chrono::milliseconds>(left);
+    return wait;
 }
 
 void Runtime::acknowledge_presents() {
@@ -2203,6 +2579,10 @@ Runtime::ComposeResult Runtime::compose() {
     // screen, the surface is left alone; the damage waits.
     if (present_pending_ || surface_inactive_) {
         return ComposeResult::kept;
+    }
+    if (host.presents_windows()) {
+        scene_request_.take();
+        return present_windows();
     }
     scrolling_.clear();
     scrolling_damage_.clear();
@@ -2468,6 +2848,103 @@ std::optional<Runtime::ComposeResult> Runtime::present_raster(std::uint32_t widt
     return result;
 }
 
+Runtime::ComposeResult Runtime::present_windows() {
+    ComposeResult result = ComposeResult::nothing;
+    // A window placed with the host and gone since is placed hidden, once.
+    for (std::size_t index = placed_windows_.size(); index > 0U; --index) {
+        const HostWindowId placed = placed_windows_[index - 1U];
+        if (window(placed) == nullptr) {
+            host.place_window(placed, Rect{}, false);
+            placed_windows_.erase(placed_windows_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
+        }
+    }
+    const double slack = 1.0 / scale;
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        NativeWindow& candidate = *windows[index];
+        if (candidate.closed) {
+            continue;
+        }
+        const bool shown = desk.shown(candidate.window_id) && candidate.raster.pixels() != nullptr;
+        if (!candidate.host_placed || candidate.host_shown != shown || candidate.host_area != candidate.content) {
+            if (!candidate.host_placed) {
+                placed_windows_.push_back(candidate.window_id);
+            }
+            candidate.host_placed = true;
+            candidate.host_shown = shown;
+            candidate.host_area = candidate.content;
+            host.place_window(candidate.window_id, candidate.content, shown);
+        }
+        if (!shown) {
+            continue;
+        }
+        // What changed in the window's own raster: painted rectangles and
+        // the clips its scroll copies moved (the raster holds them already),
+        // or all of it after a new size.
+        const Size logical{candidate.content.width, candidate.content.height};
+        DamageRegion shown_damage;
+        if (candidate.raster_resized) {
+            shown_damage.add(Rect{0.0, 0.0, logical.width, logical.height});
+        } else {
+            for (std::size_t rect = 0U; rect < candidate.composed.size(); ++rect) {
+                const Rect local = candidate.composed[rect];
+                shown_damage.add(Rect{local.x - slack, local.y - slack, local.width + 2.0 * slack,
+                                      local.height + 2.0 * slack});
+            }
+            for (std::size_t copy = 0U; copy < candidate.composed_copies.size(); ++copy) {
+                shown_damage.add(candidate.composed_copies[copy].clip);
+            }
+        }
+        candidate.composed.clear();
+        candidate.composed_painted.clear();
+        candidate.composed_copies.clear();
+        candidate.copies_composable = false;
+        candidate.raster_resized = false;
+        if (shown_damage.empty()) {
+            continue;
+        }
+        const render::SkiaRaster& raster = candidate.raster;
+        ComposeRects device{};
+        const std::size_t count = surface_device_rects(shown_damage.rectangles(), scale, raster.pixel_width(),
+                                                       raster.pixel_height(), compose_rects(device));
+        if (count == 0U) {
+            continue;
+        }
+        SurfaceView view{};
+        view.pixels = const_cast<std::uint8_t*>(static_cast<const std::uint8_t*>(raster.pixels()));
+        view.row_bytes = raster.row_bytes();
+        view.width = raster.pixel_width();
+        view.height = raster.pixel_height();
+        const bool blended = candidate.entry.popup.present() || candidate.present_alpha;
+        const SurfacePresentResult outcome = host.present_window(
+            candidate.window_id, view, std::span<const SurfaceDeviceRect>(device.data(), count), blended);
+        if (outcome == SurfacePresentResult::presented) {
+            result = ComposeResult::presented;
+            continue;
+        }
+        // Not shown: shown again from the raster on a later turn.
+        const std::span<const Rect> kept = shown_damage.rectangles();
+        for (std::size_t rect = 0U; rect < kept.size(); ++rect) {
+            candidate.composed.push_back(kept[rect]);
+        }
+        scene_request_.request();
+    }
+    return result;
+}
+
+void Runtime::handle_region(const SurfaceInputRecord& record) {
+    const HostWindowId target{record.request};
+    NativeWindow* found = window(target);
+    if (found == nullptr) {
+        return;
+    }
+    const Rect area{record.position.x, record.position.y, record.extent.width, record.extent.height};
+    const std::optional<Rect> placed = desk.set_content(target, area);
+    if (placed.has_value() && *placed != (*found).content) {
+        (*found).apply_content(*placed);
+    }
+    scene_request_.request();
+}
+
 void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign,
                               presentation::DirectGrant& grant) {
     const presentation::PresentExtent granted = grant.buffer().extent;
@@ -2605,10 +3082,45 @@ SurfaceDeskHit Runtime::pointer_target(Point point) const noexcept {
     return hit;
 }
 
+// A record whose memory is refused never ends the run, whether the refusal
+// is thrown here (std::bad_alloc) or the session's delivery was refused
+// (HostDispatchError::memory_refused, noted by NativeWindow::dispatch): the
+// caches give back what they hold and a geometry record (a resize, a
+// region's area, the safe insets), which is made the same however often it
+// is applied, is handled once more; refused again it is owed to the next
+// turn, and the frame is dropped and drawn later. Input (a press, a key,
+// text) is not handled twice, since its first try may have reached the
+// window; refused, it is dropped with the frame.
+void Runtime::handle_refusing(SurfaceInputRecord& record) {
+    const bool geometry = record.kind == SurfaceInputKind::resize || record.kind == SurfaceInputKind::region ||
+                          record.kind == SurfaceInputKind::safe_insets;
+    if (!refused_while(*this, &Runtime::handle, record)) {
+        return;
+    }
+    yield_caches_to_pressure();
+    if (!geometry) {
+        drop_refused_frames(refusal_text);
+        return;
+    }
+    if (!refused_while(*this, &Runtime::handle, record)) {
+        return;
+    }
+    try {
+        owed_records_.push_back(std::move(record));
+    } catch (const std::bad_alloc&) {
+        // Not even the record's place: a later one of its kind carries the
+        // geometry again.
+    }
+    drop_refused_frames(refusal_text);
+}
+
 void Runtime::handle(SurfaceInputRecord& record) {
     switch (record.kind) {
     case SurfaceInputKind::pointer:
         handle_pointer(record);
+        break;
+    case SurfaceInputKind::region:
+        handle_region(record);
         break;
     case SurfaceInputKind::wheel:
         handle_wheel(record);
@@ -3240,7 +3752,6 @@ void Runtime::handle_text(const SurfaceInputRecord& record, bool composition) {
 void Runtime::handle_resize(const SurfaceInputRecord& record) {
     const Size next{std::max(1.0, record.extent.width), std::max(1.0, record.extent.height)};
     const double ratio = std::isfinite(record.scale) && record.scale > 0.0 ? record.scale : scale;
-    const bool rescaled = ratio != scale;
     extent = next;
     scale = ratio;
     desk.set_extent(extent);
@@ -3251,9 +3762,10 @@ void Runtime::handle_resize(const SurfaceInputRecord& record) {
         if (candidate.closed) {
             continue;
         }
-        if (rescaled) {
-            candidate.apply_scale(scale);
-        }
+        // A window already at the scale is left as it is (apply_scale), so
+        // a resize tried again after a refusal rescales only the windows
+        // the refused one did not reach.
+        candidate.apply_scale(scale);
         if (candidate.closed) {
             continue;
         }
@@ -3383,79 +3895,179 @@ CompositorState surface_compositor_state() {
     return state;
 }
 
+// The run's parts, in the order they are made and the reverse of their
+// end: the font set the run holds (windows opened and closed during it
+// share one copy of each face), the Splash baker after the fonts it paints
+// with and before every window, so it outlives each tooltip that reads it,
+// the manager, and the guard that ends the windowing first.
+struct SurfaceTurnRun final : public LibraryAllocated {
+    std::shared_ptr<RunOpenState> open_state{gui_forms::detail::make_library_shared<RunOpenState>()};
+    SurfaceApplicationOptions application{};
+    std::shared_ptr<gui_forms::detail::BundledFontSet> fonts{};
+    std::optional<gui_forms::render::SkiaSplashBakeRun> splash_baking{};
+    std::optional<Runtime> runtime{};
+    std::optional<WindowingEndGuard> end_guard{};
+};
+
+namespace {
+
+// Makes the run's parts and opens its first windows: 0, or 2 when a window
+// could not be opened. Throws what the parts throw.
+std::int32_t begin_surface_run(SurfaceTurnRun& run, SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
+                               bool turns) {
+    // The faces come from the embedded font pack, as on the other hosts,
+    // or in a development build from the host's directory when it holds
+    // them (locate_bundled_fonts); an empty directory is skipped. None only
+    // when the pack does not open either.
+    std::array<gui_forms::detail::BundledFontCandidate, 1> font_candidates{};
+    font_candidates[0].source = gui_forms::BundledFontSource::environment;
+    font_candidates[0].directory = host.fonts_directory();
+    const gui_forms::detail::BundledFontLocation font_location =
+        gui_forms::detail::locate_bundled_fonts(font_candidates);
+    if (font_location.source == gui_forms::BundledFontSource::none) {
+        throw std::runtime_error(gui_forms::bundled_font_refusal());
+    }
+    run.fonts = gui_forms::detail::shared_bundled_font_set(font_location, host.sealed_pages());
+    run.splash_baking.emplace(run.fonts);
+    Runtime& runtime = run.runtime.emplace(host, run.fonts);
+    runtime.turns = turns;
+    runtime.windowing = std::make_unique<SurfaceWindowing>(runtime);
+    run.end_guard.emplace(run.open_state.get(), &run.application, runtime.windowing.get());
+    (*run.open_state).windowing = runtime.windowing.get();
+    if (run.application.windowing_ready) {
+        run.application.windowing_ready(*runtime.windowing, RunOpen{run.open_state});
+    }
+    // Owners first; a cycle or an unknown owner leaves windows unopened.
+    std::vector<bool> opened(windows.size(), false);
+    std::size_t remaining = windows.size();
+    bool progress = true;
+    while (remaining > 0U && progress) {
+        progress = false;
+        for (std::size_t index = 0U; index < windows.size(); ++index) {
+            if (opened[index]) {
+                continue;
+            }
+            if (!windows[index].owner_id.empty() && (*runtime.windowing).find(windows[index].owner_id).absent()) {
+                continue;
+            }
+            const HostWindowAdmission admission = (*runtime.windowing).open(std::move(windows[index]), false);
+            if (!admission.status.accepted()) {
+                return 2;
+            }
+            opened[index] = true;
+            --remaining;
+            progress = true;
+        }
+    }
+    if (remaining > 0U) {
+        return 2;
+    }
+    (*runtime.windowing).mark_started();
+    // The initial windows only: a ready callback may open a runtime
+    // window, which open made ready itself and appended; reaching it
+    // here would make it ready twice (A-gf-host-02-F11).
+    const std::size_t initial_windows = runtime.windows.size();
+    for (std::size_t index = 0U; index < initial_windows; ++index) {
+        (*runtime.windows[index]).ready();
+    }
+    return 0;
+}
+
+// A turn's work: the step, then the closed windows reclaimed.
+void step_and_reclaim(Runtime& runtime) {
+    runtime.step();
+    runtime.reclaim();
+}
+
+// One turn of the run. A refusal that reaches the turn from any path the
+// windows and step do not handle themselves (a std::bad_alloc thrown to
+// here, or one a refusing gate noted) never ends the run: the caches give
+// back, the frames are dropped, and the windows draw again at the next
+// change. Every other exception ends the run (owner, 2026-12-29).
+void step_refusing(Runtime& runtime) {
+    if (refused_while(&step_and_reclaim, runtime)) {
+        runtime.yield_caches_to_pressure();
+        runtime.drop_refused_frames(refusal_text);
+    }
+}
+
+// The run made in turns (start_surface_application), static storage: it
+// lives until end_surface_application, past the call that started it.
+std::unique_ptr<SurfaceTurnRun>& turn_run() noexcept {
+    static std::unique_ptr<SurfaceTurnRun> run{};
+    return run;
+}
+
+} // namespace
+
 std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
                             SurfaceApplicationOptions application) {
-    const std::shared_ptr<RunOpenState> open_state = gui_forms::detail::make_library_shared<RunOpenState>();
     try {
-        // The run holds the bundled font set, so windows opened and closed
-        // during it share one copy of each face. The faces come from the
-        // embedded font pack, as on the other hosts, or in a development
-        // build from the host's directory when it holds them
-        // (locate_bundled_fonts); an empty directory is skipped. None only
-        // when the pack does not open either.
-        std::array<gui_forms::detail::BundledFontCandidate, 1> font_candidates{};
-        font_candidates[0].source = gui_forms::BundledFontSource::environment;
-        font_candidates[0].directory = host.fonts_directory();
-        const gui_forms::detail::BundledFontLocation font_location =
-            gui_forms::detail::locate_bundled_fonts(font_candidates);
-        if (font_location.source == gui_forms::BundledFontSource::none) {
-            throw std::runtime_error(gui_forms::bundled_font_refusal());
+        SurfaceTurnRun run{};
+        run.application = std::move(application);
+        const std::int32_t begun = begin_surface_run(run, host, std::move(windows), false);
+        if (begun != 0) {
+            return begun;
         }
-        const std::shared_ptr<gui_forms::detail::BundledFontSet> run_fonts =
-            gui_forms::detail::shared_bundled_font_set(font_location, host.sealed_pages());
-        // The run's Splash baker, after the fonts it paints with and before
-        // every window, so it outlives each tooltip that reads it.
-        const gui_forms::render::SkiaSplashBakeRun splash_baking(run_fonts);
-        Runtime runtime(host, run_fonts);
-        runtime.windowing = std::make_unique<SurfaceWindowing>(runtime);
-        const WindowingEndGuard end_guard{open_state.get(), &application, runtime.windowing.get()};
-        (*open_state).windowing = runtime.windowing.get();
-        if (application.windowing_ready) {
-            application.windowing_ready(*runtime.windowing, RunOpen{open_state});
-        }
-        // Owners first; a cycle or an unknown owner leaves windows unopened.
-        std::vector<bool> opened(windows.size(), false);
-        std::size_t remaining = windows.size();
-        bool progress = true;
-        while (remaining > 0U && progress) {
-            progress = false;
-            for (std::size_t index = 0U; index < windows.size(); ++index) {
-                if (opened[index]) {
-                    continue;
-                }
-                if (!windows[index].owner_id.empty() &&
-                    (*runtime.windowing).find(windows[index].owner_id).absent()) {
-                    continue;
-                }
-                const HostWindowAdmission admission = (*runtime.windowing).open(std::move(windows[index]), false);
-                if (!admission.status.accepted()) {
-                    return 2;
-                }
-                opened[index] = true;
-                --remaining;
-                progress = true;
-            }
-        }
-        if (remaining > 0U) {
-            return 2;
-        }
-        (*runtime.windowing).mark_started();
-        // The initial windows only: a ready callback may open a runtime
-        // window, which open made ready itself and appended; reaching it
-        // here would make it ready twice (A-gf-host-02-F11).
-        const std::size_t initial_windows = runtime.windows.size();
-        for (std::size_t index = 0U; index < initial_windows; ++index) {
-            (*runtime.windows[index]).ready();
-        }
+        Runtime& runtime = *run.runtime;
         while (runtime.primary_open() && !runtime.quitting) {
-            runtime.step();
-            runtime.reclaim();
+            step_refusing(runtime);
         }
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
         return 1;
     }
+}
+
+std::int32_t start_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
+                                       SurfaceApplicationOptions application) {
+    std::unique_ptr<SurfaceTurnRun>& run = turn_run();
+    if (run) {
+        std::cerr << "GUI.Forms surface window manager: a run in turns is already under way\n";
+        return 1;
+    }
+    try {
+        run = std::make_unique<SurfaceTurnRun>();
+        (*run).application = std::move(application);
+        const std::int32_t begun = begin_surface_run(*run, host, std::move(windows), true);
+        if (begun != 0) {
+            run.reset();
+        }
+        return begun;
+    } catch (const std::exception& error) {
+        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        run.reset();
+        return 1;
+    }
+}
+
+bool turn_surface_application(std::optional<std::chrono::milliseconds>& next_turn) {
+    next_turn.reset();
+    std::unique_ptr<SurfaceTurnRun>& run = turn_run();
+    if (!run || !(*run).runtime.has_value()) {
+        return false;
+    }
+    Runtime& runtime = *(*run).runtime;
+    try {
+        if (!runtime.primary_open() || runtime.quitting) {
+            return false;
+        }
+        step_refusing(runtime);
+        if (!runtime.primary_open() || runtime.quitting) {
+            return false;
+        }
+        next_turn = runtime.turn_wait();
+        return true;
+    } catch (const std::exception& error) {
+        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        return false;
+    }
+}
+
+void end_surface_application() noexcept {
+    std::unique_ptr<SurfaceTurnRun>& run = turn_run();
+    run.reset();
 }
 
 } // namespace gui_forms::host::surface_detail

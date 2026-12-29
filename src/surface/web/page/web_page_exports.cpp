@@ -193,8 +193,22 @@ GF_WEB_EXPORT void gf_web_post_released(void) {
     post(std::move(record));
 }
 
-// A memory census into nine doubles at `out` (web_memory_census; gfMemory).
+// A memory census into gf_web_memory_census_length() doubles at `out`
+// (web_memory_census; gfMemory).
 GF_WEB_EXPORT void gf_web_memory_census(double* out) { gui_forms::host::web_detail::web_memory_census(out); }
+
+// A one-shot memory dump, as text, into `capacity` bytes at `out`; the
+// length written (web_memory_dump; gfMemoryDump).
+GF_WEB_EXPORT int gf_web_memory_dump(char* out, int capacity) {
+    const std::size_t room = capacity > 0 ? static_cast<std::size_t>(capacity) : 0U;
+    return static_cast<int>(gui_forms::host::web_detail::web_memory_dump(out, room));
+}
+
+// The census's length in doubles (web_surface_host.hpp,
+// web_memory_census_doubles), so a page sizes its buffer from the program.
+GF_WEB_EXPORT int gf_web_memory_census_length(void) {
+    return static_cast<int>(gui_forms::host::web_detail::web_memory_census_doubles);
+}
 
 // The page's animation frame rings the presenter (where the page paces).
 GF_WEB_EXPORT void gf_web_ring_presenter(void) { gui_forms::host::web_detail::ring_presenter(); }

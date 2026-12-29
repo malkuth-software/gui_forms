@@ -33,6 +33,7 @@
 #include "../../../core/engine/primitives/material/material_raster.hpp"
 #include "../../../core/display/group_effect/group_effect.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/theme/theme/material_layers.hpp"
 #include "../../../core/types/painter/text_turn.hpp"
@@ -62,6 +63,9 @@
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include "stxlib/rounding.hpp"
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+#include "stxlib/fixed_region.hpp"
+#endif
 
 #include <stxlib/conv.hpp>
 #include <stxlib/files.hpp>
@@ -697,7 +701,7 @@ constexpr std::size_t maximum_kept_text_entries = 2048;
 constexpr std::size_t maximum_kept_text_bytes = 256;
 
 struct KeptTextKey final {
-    std::string text;
+    LibraryString text;
     FontSpec font{};
 };
 
@@ -1360,8 +1364,8 @@ public:
     // engine's face_revision is kept_face_revision. References returned by
     // shaped_text and resolved_layout stay valid until the next call to
     // either.
-    std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual> kept_shapes;
-    std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual> kept_layouts;
+    LibraryUnorderedMap<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual> kept_shapes;
+    LibraryUnorderedMap<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual> kept_layouts;
     std::uint64_t kept_face_revision{};
     // measurement_identity's answer and the face revision it was taken at.
     std::uint64_t measured_face_revision{};
@@ -2317,6 +2321,10 @@ SkiaRaster::SkiaRaster() : impl_(std::make_unique<Impl>()) {
     static const bool skia_process_scope = install_skia_process_scope();
     static_cast<void>(skia_process_scope);
     SkGraphics::Init();
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+    // The resource cache's limit, from the block's budget (skia_cache_bytes).
+    static_cast<void>(SkGraphics::SetResourceCacheTotalByteLimit(stxlib::fixed_region_usage().budget / 16U));
+#endif
     // The keeper's generators (drawing plan sub-plan 11), for keepers made
     // from here on; one stateless maker for the process.
     detail::install_paint_product_maker(&skia_paint_product_maker());
@@ -2463,7 +2471,8 @@ std::unique_ptr<PaintFramebuffer> SkiaRaster::create_framebuffer(Size logical_si
         }
     }
     (*(*result).raster.impl_).bundled_fonts = (*impl_).bundled_fonts;
-    if (!(*result).raster.resize(logical_size, scale)) {
+    // Refused, the raster has no surface (replace_surface): no framebuffer.
+    if (!(*result).raster.resize(logical_size, scale) || (*result).raster.pixels() == nullptr) {
         return {};
     }
     return result;
@@ -2523,9 +2532,26 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
     const SkImageInfo info = SkImageInfo::Make(
         width, height, kBGRA_8888_SkColorType, kPremul_SkAlphaType,
         SkColorSpace::MakeSRGB());
+    // At a new scale nothing of the old pixels is carried, so the old
+    // surface goes before the new one is made: a resize never holds two
+    // rasters it does not need (a fixed block's memory cannot grow).
+    if ((*impl_).surface && scale != (*impl_).scale) {
+        (*impl_).surface.reset();
+        (*impl_).surface_carried = false;
+    }
     sk_sp<SkSurface> replacement = SkSurfaces::Raster(info);
+    if (!replacement && (*impl_).surface) {
+        // Refused while the old surface is held: the old one goes (nothing
+        // is carried) and the new one is asked for again in its memory.
+        (*impl_).surface.reset();
+        (*impl_).surface_carried = false;
+        replacement = SkSurfaces::Raster(info);
+    }
     if (!replacement) {
-        return false;
+        // Refused: no surface rather than the old one at the old size, so
+        // pixels() is null and the host's draw sees the refusal (the
+        // window manager's degrade on refusal); the next resize asks again.
+        return true;
     }
     (*(*replacement).getCanvas()).clear(SK_ColorTRANSPARENT);
     // At an unchanged scale the pixels both extents cover stay as they were,
@@ -4445,7 +4471,7 @@ const text::ShapedText& SkiaRaster::Impl::shaped_text(const std::string_view tex
         return unkept_shape;
     }
     const KeptTextProbe probe{text, font};
-    const std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::const_iterator found =
+    const LibraryUnorderedMap<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::const_iterator found =
         kept_shapes.find(probe);
     if (found != kept_shapes.end()) {
         return (*found).second;
@@ -4456,8 +4482,8 @@ const text::ShapedText& SkiaRaster::Impl::shaped_text(const std::string_view tex
     if (kept_shapes.size() >= maximum_kept_text_entries) {
         kept_shapes.clear();
     }
-    KeptTextKey key{std::string(text), font};
-    const std::pair<std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::iterator, bool>
+    KeptTextKey key{to_library(text), font};
+    const std::pair<LibraryUnorderedMap<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::iterator, bool>
         inserted = kept_shapes.emplace(std::move(key), std::move(shaped));
     return (*inserted.first).second;
 }
@@ -4469,7 +4495,7 @@ const ResolvedTextLayout& SkiaRaster::Impl::resolved_layout(const std::string_vi
         return unkept_layout;
     }
     const KeptTextProbe probe{text, font};
-    const std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::const_iterator found =
+    const LibraryUnorderedMap<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::const_iterator found =
         kept_layouts.find(probe);
     if (found != kept_layouts.end()) {
         return (*found).second;
@@ -4478,8 +4504,8 @@ const ResolvedTextLayout& SkiaRaster::Impl::resolved_layout(const std::string_vi
     if (kept_layouts.size() >= maximum_kept_text_entries) {
         kept_layouts.clear();
     }
-    KeptTextKey key{std::string(text), font};
-    const std::pair<std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::iterator, bool>
+    KeptTextKey key{to_library(text), font};
+    const std::pair<LibraryUnorderedMap<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::iterator, bool>
         inserted = kept_layouts.emplace(std::move(key), std::move(layout));
     return (*inserted.first).second;
 }
@@ -7321,5 +7347,14 @@ void shutdown_skia_library() {
 void restart_skia_library() {
     SkGraphics::Restart();
 }
+
+SkiaCacheBytes skia_cache_bytes() noexcept {
+    SkiaCacheBytes bytes{};
+    bytes.used = SkGraphics::GetResourceCacheTotalBytesUsed();
+    bytes.limit = SkGraphics::GetResourceCacheTotalByteLimit();
+    return bytes;
+}
+
+void purge_skia_caches() noexcept { SkGraphics::PurgeResourceCache(); }
 
 } // namespace gui_forms::render

@@ -142,7 +142,7 @@ private:
     template <typename Call>
     static void call_gated(const Call& call, std::exception_ptr* const delivered, Arguments&... arguments) noexcept {
         if (delivered == nullptr) {
-            detail::call_object_failing_fast("delegate.callback", call, arguments...);
+            detail::call_object_refusing("delegate.callback", call, arguments...);
         } else {
             detail::call_object_delivering("delegate.callback", call, *delivered, arguments...);
         }

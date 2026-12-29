@@ -42,8 +42,13 @@ public:
     };
 
     CountedAllocator() noexcept {}
+    // Explicit: a rebound allocator is made from this one only by a direct
+    // construction. The standard library's node containers and
+    // std::allocate_shared make theirs so ([allocator.requirements.general],
+    // X u(b)), for the node or the control block they allocate.
+    // The subsystem is the same one: no other subsystem's allocator is taken.
     template <typename Other>
-    CountedAllocator(const CountedAllocator<Other, Subsystem>&) noexcept {}
+    explicit CountedAllocator(const CountedAllocator<Other, Subsystem>&) noexcept {}
 
     // Storage for `count` values, uninitialized. std::bad_array_new_length
     // when count * sizeof(Value) overflows; std::bad_alloc when the library

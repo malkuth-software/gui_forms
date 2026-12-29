@@ -4,7 +4,7 @@ set -eu
 build_directory=${1:-"$(pwd)/build-windows-x64"}
 build_directory=$(CDPATH= cd -- "$build_directory" && pwd)
 wine_binary=${WINE_BINARY:-/opt/homebrew/bin/wine}
-gallery="$build_directory/GUI.Forms Gallery.exe"
+gallery="$build_directory/GUI.Forms Controls.exe"
 evidence_directory=${GUI_FORMS_EVIDENCE_DIR:-"$build_directory"}
 mkdir -p "$evidence_directory"
 evidence_directory=$(CDPATH= cd -- "$evidence_directory" && pwd)
@@ -14,7 +14,7 @@ log="$evidence_directory/wine-gallery-smoke.jsonl"
 test -x "$wine_binary"
 test -f "$gallery"
 
-# The Gallery runs an automation script (the library's MCP automation,
+# GUI.Forms Controls runs an automation script (the library's MCP automation,
 # --mcp-script): it waits for the first frame, clicks three page rows and
 # three controls by stable ID, captures the window and closes it.
 # Pages are registry-driven; a click on a navigation row ("gallery.page.<id>")

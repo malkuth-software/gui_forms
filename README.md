@@ -102,7 +102,7 @@ or change the toolkit, start here.
 | Repository | What it is |
 |---|---|
 | **GUI.Forms** (this repository) | The toolkit: controls, hosts, the CPU renderer, the C ABI and the SDK. |
-| [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit) | Where applications are built: the devkit harness and app template, Pocket Reference, the Gallery and the demonstrators. |
+| [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit) | Where applications are built: the devkit harness and app template, Pocket Reference, GUI.Forms Controls, GUI.Forms Graphics and the demonstrators. |
 | [STXlib](https://github.com/malkuth-software/stxlib) | The boundary library between GUI.Forms and the host: platform services, algorithms and the allocator. |
 | [stx](https://github.com/malkuth-software/stx) | Small self-contained C++20 packages: zlib, PNG, the CPU Skia derivative and others. |
 | [template_harness](https://github.com/malkuth-software/template_harness) | The shared build harness: the pinned toolchain, caches, checkers and reusable CI. |

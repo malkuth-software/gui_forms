@@ -57,6 +57,13 @@ detail::EngineRecorders& SurfaceRoot::engine_recorders() {
     return *frame_.engine_recorders;
 }
 
+void SurfaceRoot::yield_caches_to_pressure() noexcept {
+    engine_parts_.yield_to_pressure();
+    if (frame_.engine_recorders) {
+        (*frame_.engine_recorders).keeper.yield_to_pressure();
+    }
+}
+
 
 
 

@@ -1,4 +1,6 @@
 #include "splash_baker.hpp"
+
+#include <system_error>
 #include "../../threading/start_thread.hpp"
 #include "../../failure/fail_fast.hpp"
 
@@ -24,8 +26,15 @@ SplashBaker::SplashBaker(std::unique_ptr<SplashBakeRasterFactory> factory) : fac
     if (!factory_) {
         throw std::invalid_argument("SplashBaker requires a raster factory");
     }
-    // Started last, when every member it reads exists.
-    worker_ = start_library_thread(&SplashBaker::worker_main, this, "SplashBaker could not start its worker");
+    // Started last, when every member it reads exists. Where the host has
+    // no threads (the static web build: STXlib's Thread::start refuses),
+    // the baker paints each bake on the UI thread as it is submitted, with
+    // a raster it makes at the first; take() finds it finished.
+    try {
+        worker_ = start_library_thread(&SplashBaker::worker_main, this, "SplashBaker could not start its worker");
+    } catch (const std::system_error&) {
+        inline_bakes_ = true;
+    }
 }
 
 SplashBaker::~SplashBaker() {
@@ -77,9 +86,30 @@ SplashBakeTicket SplashBaker::submit(std::shared_ptr<const DisplaySnapshot> snap
         Job job{};
         job.ticket = ticket;
         job.snapshot = std::move(snapshot);
-        if (!waiting_.push(std::move(job))) {
+        if (!inline_bakes_ && !waiting_.push(std::move(job))) {
             fail_fast("splash.submit", "reserved lane unavailable");
         }
+        if (inline_bakes_) {
+            evicted = std::move(job);
+        }
+    }
+    if (inline_bakes_) {
+        // No worker: painted here, as the worker would, and published.
+        if (!inline_raster_made_) {
+            inline_raster_made_ = true;
+            try {
+                inline_raster_ = (*factory_).make();
+            } catch (const std::exception&) {
+                inline_raster_.reset();
+            }
+        }
+        std::shared_ptr<const PartRaster> baked = paint(inline_raster_.get(), *evicted);
+        std::optional<Done> retired{};
+        {
+            const stxlib::ScopedLock lock(mutex_);
+            retired = publish_locked(Done{ticket, std::move(baked)});
+        }
+        return ticket;
     }
     wake_.notify_one();
     return ticket;
