@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Whether an installed GUI.Forms SDK carries every component its consumers request.
+"""Whether an installed GUI.Forms SDK carries every component and tool its consumers name.
 
     python3 -B sdk_components.py check --sdk <prefix> [--complete] [<consumer> ...]
 
@@ -18,6 +18,14 @@ consumer's CI can both refuse the mismatch before anything is configured:
   without its build trees, SDKs and hidden folders). A component named after
   COMPONENTS, or after REQUIRED, is required; one after OPTIONAL_COMPONENTS
   is not, since the config accepts its absence.
+
+- the tools: a consumer names a tool the SDK installs by its path,
+  share/GUIForms/tools/<name> or ${GUIForms_TOOLS_DIR}/<name>, in a CMake
+  file or in a workflow or action under .github; the file must be in the
+  SDK. APP_TOOLS lists the ones GUI.Forms installs: each is one
+  standard-library file that reads nothing of the source tree, so it runs
+  from the SDK as from a checkout. A GUI.Forms tool that needs the source
+  tree (own_runtime.py, toolkit_configure.py, macos_cross.py) is not one.
 
 --complete also requires every component the installed config knows (its
 own component list, cmake/GUIFormsConfig.cmake.in), so an SDK published
@@ -47,12 +55,19 @@ KEYWORDS: frozenset[str] = frozenset({
     "NO_SYSTEM_ENVIRONMENT_PATH", "NO_CMAKE_PACKAGE_REGISTRY", "NO_CMAKE_BUILDS_PATH",
     "NO_CMAKE_SYSTEM_PATH", "NO_CMAKE_INSTALL_PREFIX", "NO_CMAKE_SYSTEM_PACKAGE_REGISTRY",
     "CMAKE_FIND_ROOT_PATH_BOTH", "ONLY_CMAKE_FIND_ROOT_PATH", "NO_CMAKE_FIND_ROOT_PATH"})
+# The tools the SDK installs at share/GUIForms/tools (CMakeLists.txt's install
+# rule; tools/test_sdk_components.py checks the two agree).
+APP_TOOLS: tuple[str, ...] = ("sdk_components.py", "message_packs.py", "check_allocator_startup.py")
+TOOLS_DIRECTORY: str = "share/" + PACKAGE + "/tools"
 # Folders a consumer walk leaves out: build trees, fetched SDKs and
-# dependencies, and hidden folders (.sdk, .devkit, .git, .ci).
+# dependencies, and hidden folders (.sdk, .devkit, .git, .ci) but .github,
+# whose workflows and actions name tools.
 SKIPPED_FOLDERS: frozenset[str] = frozenset({"build", "_deps", "node_modules", "out"})
 TARGET_DEFINITION: re.Pattern[str] = re.compile(r"add_library\(\s*" + PACKAGE + r"::(\w+)\s")
 COMPONENT_LIST: re.Pattern[str] = re.compile(
     r"foreach\(\s*_gui_forms_component\s+IN\s+ITEMS\s+([^)]*)\)")
+TOOL_REFERENCE: re.Pattern[str] = re.compile(
+    r"(?:share/" + PACKAGE + r"/tools|\$\{" + PACKAGE + r"_TOOLS_DIR\})/([A-Za-z0-9_.-]+)")
 FIND_PACKAGE: re.Pattern[str] = re.compile(r"\bfind_package\s*\(\s*" + PACKAGE + r"\b([^)]*)\)", re.IGNORECASE)
 
 
@@ -101,9 +116,19 @@ def requests(path: Path, text: str) -> list[Request]:
     return found
 
 
+def tool_references(text: str) -> list[tuple[int, str]]:
+    """Each SDK tool text names, by line: the file after share/GUIForms/tools/ or ${GUIForms_TOOLS_DIR}/."""
+    found: list[tuple[int, str]] = []
+    match: re.Match[str]
+    for match in TOOL_REFERENCE.finditer(text):
+        found.append((text.count("\n", 0, match.start()) + 1, match.group(1)))
+    return found
+
+
 def consumer_files(root: Path) -> list[Path]:
-    """The CMake sources of a consumer: root itself when it is a file, else its CMakeLists.txt
-    and *.cmake files, without build trees, fetched SDKs and hidden folders."""
+    """The sources of a consumer: root itself when it is a file, else its CMakeLists.txt and *.cmake
+    files and the *.yml and *.yaml files under .github, without build trees, fetched SDKs and
+    other hidden folders."""
     if root.is_file():
         return [root]
     files: list[Path] = []
@@ -112,11 +137,13 @@ def consumer_files(root: Path) -> list[Path]:
     names: list[str]
     for folder, folders, names in os.walk(root):
         folders[:] = sorted(name for name in folders
-                            if not name.startswith(".") and name not in SKIPPED_FOLDERS
+                            if (name == ".github" or not name.startswith(".")) and name not in SKIPPED_FOLDERS
                             and not name.startswith(("build-", "cmake-build-")))
+        workflows: bool = ".github" in Path(folder).relative_to(root).parts
         name: str
         for name in sorted(names):
-            if name == "CMakeLists.txt" or name.endswith(".cmake"):
+            if name == "CMakeLists.txt" or name.endswith(".cmake") \
+                    or (workflows and name.endswith((".yml", ".yaml"))):
                 files.append(Path(folder) / name)
     return files
 
@@ -154,6 +181,10 @@ def problems(prefix: Path, consumers: list[Path], complete: bool) -> list[str]:
     present: set[str] = installed(prefix)
     found: list[str] = []
     if complete:
+        tool: str
+        for tool in APP_TOOLS:
+            if not (prefix / TOOLS_DIRECTORY / tool).is_file():
+                found.append(f"{prefix}: the SDK does not install {TOOLS_DIRECTORY}/{tool}, an application tool")
         listed: list[str] = known(prefix)
         if not listed:
             found.append(f"{prefix}: the {PACKAGE} config names no component list")
@@ -168,8 +199,16 @@ def problems(prefix: Path, consumers: list[Path], complete: bool) -> list[str]:
             continue
         path: Path
         for path in consumer_files(root):
+            text: str = path.read_text(encoding="utf-8", errors="replace")
+            line: int
+            tool: str
+            for line, tool in tool_references(text):
+                if not (prefix / TOOLS_DIRECTORY / tool).is_file():
+                    found.append(f"{path}:{line}: runs {TOOLS_DIRECTORY}/{tool}, which the SDK does not install")
+            if path.suffix in (".yml", ".yaml"):
+                continue
             request: Request
-            for request in requests(path, path.read_text(encoding="utf-8", errors="replace")):
+            for request in requests(path, text):
                 component: str
                 for component in request.required:
                     if "${" in component:
@@ -188,7 +227,7 @@ def main(arguments: list[str]) -> int:
     check: argparse.ArgumentParser = commands.add_parser("check", help="check an installed SDK")
     check.add_argument("--sdk", type=Path, required=True, help="the installed SDK's prefix")
     check.add_argument("--complete", action="store_true",
-                       help="also require every component the SDK's config knows")
+                       help="also require every component the SDK's config knows and every application tool")
     check.add_argument("consumers", nargs="*", type=Path, help="consumer CMake files or source trees")
     options: argparse.Namespace = parser.parse_args(arguments)
     found: list[str] = problems(options.sdk, list(options.consumers), options.complete)
@@ -197,7 +236,8 @@ def main(arguments: list[str]) -> int:
         print(line, file=sys.stderr)
     if found:
         return 1
-    print(f"{options.sdk}: installs {', '.join(sorted(installed(options.sdk)))}; "
+    print(f"{options.sdk}: installs {', '.join(sorted(installed(options.sdk)))} and the tools "
+          f"{', '.join(sorted(path.name for path in (options.sdk / TOOLS_DIRECTORY).glob('*') if path.is_file()))}; "
           f"{len(options.consumers)} consumer root(s) served")
     return 0
 

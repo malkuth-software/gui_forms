@@ -9,6 +9,7 @@ control beside it that takes one component away and must fail.
 """
 from __future__ import annotations
 
+import ast
 import io
 from pathlib import Path
 import re
@@ -25,9 +26,11 @@ KNOWN: tuple[str, ...] = ("Core", "Controls", "Application", "Audio", "AudioLoop
                           "DemoControls")
 
 
-def make_sdk(prefix: Path, components: tuple[str, ...], known: tuple[str, ...] = KNOWN) -> Path:
-    """An installed package at prefix as CMake writes one: a config with its component list and an
-    exported targets file that defines a GUIForms:: target for each of components."""
+def make_sdk(prefix: Path, components: tuple[str, ...], known: tuple[str, ...] = KNOWN,
+             tools: tuple[str, ...] = sdk_components.APP_TOOLS) -> Path:
+    """An installed package at prefix as CMake writes one: a config with its component list, an
+    exported targets file that defines a GUIForms:: target for each of components, and tools at
+    share/GUIForms/tools."""
     package: Path = prefix / "lib" / "cmake" / "GUIForms"
     package.mkdir(parents=True)
     (package / "GUIFormsConfig.cmake").write_text(
@@ -37,6 +40,9 @@ def make_sdk(prefix: Path, components: tuple[str, ...], known: tuple[str, ...] =
         "    endif()\nendforeach()\n", encoding="utf-8")
     (package / "GUIFormsTargets.cmake").write_text("".join(
         "add_library(GUIForms::" + name + " STATIC IMPORTED)\n" for name in components), encoding="utf-8")
+    name: str
+    for name in tools:
+        write(prefix / "share" / "GUIForms" / "tools" / name, "")
     return prefix
 
 
@@ -158,6 +164,54 @@ class CheckTests(unittest.TestCase):
         self.assertIn("GUIForms::Lab", errors.getvalue())
 
 
+class ToolTests(unittest.TestCase):
+    """The class: an application runs a GUI.Forms tool from the SDK that the SDK does not install
+    (Plan Paint's catalogue test and tools/message_packs.py, 2026-12-29)."""
+
+    def setUp(self) -> None:
+        self.scratch: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory()
+        self.root: Path = Path(self.scratch.name)
+
+    def tearDown(self) -> None:
+        self.scratch.cleanup()
+
+    def test_both_spellings_name_a_tool(self) -> None:
+        self.assertEqual(sdk_components.tool_references(
+            'set(check "${CMAKE_CURRENT_SOURCE_DIR}/.sdk/gui-forms-sdk/share/GUIForms/tools/message_packs.py")\n'
+            'add_test(NAME t COMMAND python3 ${GUIForms_TOOLS_DIR}/check_allocator_startup.py x)\n'),
+            [(1, "message_packs.py"), (2, "check_allocator_startup.py")])
+
+    def test_a_tool_the_sdk_installs_serves_the_consumer(self) -> None:
+        sdk: Path = make_sdk(self.root / "sdk", KNOWN)
+        write(self.root / "app" / "CMakeLists.txt", "set(t ${GUIForms_TOOLS_DIR}/message_packs.py)\n")
+        write(self.root / "app" / ".github" / "workflows" / "build.yml",
+              "run: python3 .sdk/gui-forms-sdk/share/GUIForms/tools/check_allocator_startup.py app\n")
+        self.assertEqual(sdk_components.problems(sdk, [self.root / "app"], True), [])
+
+    def test_negative_control_a_tool_missing_from_the_sdk_fails_in_cmake_and_in_a_workflow(self) -> None:
+        sdk: Path = make_sdk(self.root / "sdk", KNOWN, ("sdk_components.py",))
+        cmake: Path = write(self.root / "app" / "CMakeLists.txt",
+                            "set(t ${GUIForms_TOOLS_DIR}/message_packs.py)\n")
+        workflow: Path = write(self.root / "app" / ".github" / "actions" / "a" / "action.yml",
+                               "x: 1\nrun: python3 .sdk/gui-forms-sdk/share/GUIForms/tools/"
+                               "check_allocator_startup.py\n")
+        self.assertEqual(sorted(sdk_components.problems(sdk, [self.root / "app"], False)), sorted([
+            f"{cmake}:1: runs share/GUIForms/tools/message_packs.py, which the SDK does not install",
+            f"{workflow}:2: runs share/GUIForms/tools/check_allocator_startup.py, which the SDK does not install"]))
+
+    def test_a_workflow_outside_github_and_its_find_package_text_are_not_read(self) -> None:
+        sdk: Path = make_sdk(self.root / "sdk", ("Controls",), ("Controls",))
+        write(self.root / "app" / "docs" / "example.yml", "run: share/GUIForms/tools/missing.py\n")
+        write(self.root / "app" / ".github" / "workflows" / "w.yml", "# find_package(GUIForms COMPONENTS Lab)\n")
+        self.assertEqual(sdk_components.problems(sdk, [self.root / "app"], False), [])
+
+    def test_negative_control_complete_refuses_an_sdk_without_an_application_tool(self) -> None:
+        sdk: Path = make_sdk(self.root / "sdk", KNOWN, ("sdk_components.py", "check_allocator_startup.py"))
+        found: list[str] = sdk_components.problems(sdk, [], True)
+        self.assertEqual(len(found), 1)
+        self.assertIn("message_packs.py", found[0])
+
+
 class SourceTreeTests(unittest.TestCase):
     """The checked-in package against itself: the list the check reads, and what the examples request."""
 
@@ -187,6 +241,30 @@ class SourceTreeTests(unittest.TestCase):
                 for component in request.required + request.optional:
                     with self.subTest(path=str(path), component=component):
                         self.assertIn(component, known)
+
+    def test_the_install_rule_installs_exactly_the_application_tools(self) -> None:
+        text: str = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
+        rules: list[str] = re.findall(
+            r"install\(FILES([^)]*)DESTINATION \$\{CMAKE_INSTALL_DATADIR\}/GUIForms/tools\)", text)
+        self.assertEqual(len(rules), 1, "one install rule puts the application tools at share/GUIForms/tools")
+        self.assertEqual(sorted(Path(word).name for word in rules[0].split()), sorted(sdk_components.APP_TOOLS))
+
+    def test_each_application_tool_runs_without_the_source_tree(self) -> None:
+        # A tool that imports another tool or finds files beside itself would
+        # fail when run from the SDK; the standard library only.
+        allowed: set[str] = set(sys.stdlib_module_names) | {"__future__"}
+        name: str
+        for name in sdk_components.APP_TOOLS:
+            with self.subTest(tool=name):
+                source: str = (ROOT / "tools" / name).read_text(encoding="utf-8")
+                tree: ast.Module = ast.parse(source)
+                node: ast.AST
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Import):
+                        self.assertTrue({alias.name.split(".")[0] for alias in node.names} <= allowed, name)
+                    elif isinstance(node, ast.ImportFrom):
+                        self.assertIn((node.module or "").split(".")[0], allowed, name)
+                self.assertNotIn("__file__", source, name)
 
     def test_the_published_tree_builds_the_optional_components(self) -> None:
         # Each component an option of FEATURE_OPTIONS installs is one the config knows.

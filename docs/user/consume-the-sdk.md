@@ -96,8 +96,13 @@ provides it; [Build and install GUI.Forms from source](install.md) gives the
 build options, and `tools/build_sdk.py --features all` installs them all.
 The SDK each build publishes (the `build-<sha>` release assets) is that
 build on every platform, so it carries every component below that its
-platform builds. `share/GUIForms/tools/sdk_components.py` checks an
-installed SDK against a project's `find_package(GUIForms ...)` calls:
+platform builds. It also carries the GUI.Forms tools an application runs
+at build time or in CI, at `share/GUIForms/tools` (`GUIForms_TOOLS_DIR`):
+`message_packs.py` (the message-pack catalogue check),
+`check_allocator_startup.py` (the allocator start-up check) and
+`sdk_components.py`. The last checks an installed SDK against a project's
+`find_package(GUIForms ...)` calls and the tools its CMake files and
+`.github` workflows name:
 
 ```sh
 python3 <sdk>/share/GUIForms/tools/sdk_components.py check --sdk <sdk> <project>

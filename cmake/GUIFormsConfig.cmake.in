@@ -195,6 +195,9 @@ endfunction()
 # The bundled faces' licences and attribution. Since font pack stage 4 no face file is installed:
 # the libraries read every face from the font pack compiled into them.
 set(GUIForms_FONT_DIR "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/GUIForms/fonts")
+# The tools an application runs at build time or in its CI (tools/sdk_components.py
+# APP_TOOLS: sdk_components.py, message_packs.py, check_allocator_startup.py).
+set(GUIForms_TOOLS_DIR "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/GUIForms/tools")
 # The reference custom control's sources (examples/link_page: link_page.hpp/.cpp and
 # sample_document.hpp/.cpp). A consumer compiles them into its own tests; the devkit's app template
 # does, so the SDK is their one copy.
