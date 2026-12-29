@@ -225,7 +225,7 @@ constexpr std::array<StylePropertyDeclaration, 4> tank_properties{{
      .minimum = 0.0, .maximum = 20.0, .initial_number = 4.0},
     {.name = "--head-shape", .kind = StylePropertyKind::choice,
      .choices = head_shapes, .initial_choice = 1U},
-    {.name = "--liquid-colour", .part = "liquid", .kind = StylePropertyKind::color,
+    {.name = "--liquid-colour", .part = "liquid", .kind = StylePropertyKind::colour,
      .initial_colour = Color::rgba(0x30, 0x80, 0xc0, 0xff)},
 }};
 // ControlAnatomy{..., .style_properties = tank_properties}
@@ -258,8 +258,8 @@ cascade every property follows.
 
 ```css
 process-tank { --wall-thickness: 3px; --level-marks: 5; --head-shape: dished; }
-process-tank::part(liquid) { --liquid-color: role(plant-liquid); }
-process-tank::part(liquid):state(high-level) { --liquid-color: role(plant-warning); }
+process-tank::part(liquid) { --liquid-colour: role(plant-liquid); }
+process-tank::part(liquid):state(high-level) { --liquid-colour: role(plant-warning); }
 ```
 
 Read the winner from your routine:
@@ -288,7 +288,7 @@ A property registered `animatable` (number, length, angle, color) may be
 moved by a transition, written as any transition is:
 
 ```css
-process-tank::part(liquid) { transition: --liquid-color 200ms ease-out; }
+process-tank::part(liquid) { transition: --liquid-colour 200ms ease-out; }
 ```
 
 When the value `part_value` answers for your published states changes

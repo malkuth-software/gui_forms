@@ -78,6 +78,10 @@ accessibility
 :maxdepth: 1
 
 forms
+form-language
+form-values
+form-generated-code
+control-language
 mockups
 converting-an-app
 values-commands-and-binding
@@ -114,6 +118,7 @@ themes
 design-language
 user-themes
 theme-language
+theme-reference/index
 svg
 ```
 

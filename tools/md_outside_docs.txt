@@ -24,11 +24,10 @@ examples/link_page/README.md -- installed with the example (CMakeLists.txt insta
 examples/reference/README.md -- the example's own instructions, beside its sources
 examples/relative_pointer/README.md -- the example's own instructions; docs/user/relative-pointer.md links the folder
 include/gui_forms/platform/README.md -- the platform headers' contract notes, beside them
-src/host/web/README.md -- the web host's own build and run notes, beside its sources; docs/user/the-window-manager.md links it
 src/surface/README.md -- the native hosts' source map, beside them
 tools/compat_capture/README.md -- the tool's own usage, beside it
 tools/d15_rewrite/README.md -- the tool's own usage, beside it
-tools/emsdk-patches/README.md -- the emsdk patches' own notes, beside them; cmake/emscripten.cmake and tools/web_ci.sh apply them
+tools/emsdk-patches/README.md -- the patch folder's own rules and startup study, beside the patches; docs/user/running-in-a-browser.md links it
 tools/house_policy_check/README.md -- the tool's own usage; agrees with docs/dev/tools-check.md
 tools/linux_vm/README.md -- the tool's own usage; agrees with docs/dev/tools-measure.md
 tools/one_display/release_exhibit.md -- written by tools/one_display/one_display.py --exhibit

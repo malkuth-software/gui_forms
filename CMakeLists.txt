@@ -2678,7 +2678,7 @@ if(GUI_FORMS_ENABLE_WEB_HOST)
     set_property(TARGET gui_forms_host_web APPEND PROPERTY INTERFACE_LINK_DEPENDS ${GUI_FORMS_WEB_HOST_LIBRARY})
     # The program runs on a worker (the page's main thread keeps the DOM and
     # WebGL2), its loop blocking there as on a desktop. Programs add their
-    # memory, pool and file-system settings (src/host/web/README.md).
+    # memory, pool and file-system settings (docs/build-on/web.md).
     target_link_options(gui_forms_host_web INTERFACE
         -pthread -sPROXY_TO_PTHREAD=1 -sENVIRONMENT=web,worker -sFORCE_FILESYSTEM=1 -sMAX_WEBGL_VERSION=2
         -sINVOKE_RUN=0 -lidbfs.js

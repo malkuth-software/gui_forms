@@ -130,7 +130,7 @@ A material's mask fades the whole finished part, its shadows and glows included.
 Each list is in CSS's order, the top layer first, and a short list repeats over the
 layers. Outside the box each layer continues at its edge value, so a shadow fades with
 the face beside it. The `mask` shorthand, `mask-clip`, `mask-origin` and `mask-type` are
-not admitted. A face that fades from the top, except under a hole the lower layer cuts:
+errors (E999) that refuse the theme. A face that fades from the top, except under a hole the lower layer cuts:
 
 ```css
 button::part(face) {
@@ -141,8 +141,8 @@ button::part(face) {
 
 ## Content effects
 
-On a rule that names no part, role or item, `filter` and `mask-*` are the control's
-content effect: the control and everything drawn inside it, its children included, are
+On a rule that names no part, role or item (a `:family()` rule included), `filter` and
+`mask-*` are the control's content effect: the control and everything drawn inside it, its children included, are
 drawn into one group, and the group's image passes the filter's color stages, then its
 blur, then the mask, before it is shown. `button { filter: grayscale(1) blur(1px); mask-image: linear-gradient(black, transparent) }`
 grays, softens and fades a button with its label and glyph together, where

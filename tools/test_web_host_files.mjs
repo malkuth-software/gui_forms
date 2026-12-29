@@ -8,12 +8,35 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-// The library is Emscripten's --js-library input: its {{{ ... }}} macros are
-// replaced at link time (C_STRUCTS offsets and the like), so each is a number here.
-const source = readFileSync(join(here, '..', 'src', 'surface', 'web', 'page', 'web_host.js'), 'utf8')
-  .replace(/\{\{\{[^}]*\}\}\}/g, '0');
+const source = readFileSync(join(here, '..', 'src', 'surface', 'web', 'page', 'web_host.js'), 'utf8');
+
+// web_host.js is an Emscripten JS library (--js-library): the library
+// preprocessor replaces each {{{ expression }}} at link time with the
+// expression's value, such as a struct field's offset. Each stands in an
+// expression's place, so a number keeps the source what the link makes of
+// it; nothing these checks run reads one.
+function expandMacros(text) {
+  return text.replace(/\{\{\{[^{}]*\}\}\}/g, '0');
+}
+function evaluates(text) {
+  try {
+    new Function('addToLibrary', expandMacros(text));
+    return true;
+  } catch (error) {
+    if (error instanceof SyntaxError) return false;
+    throw error;
+  }
+}
+// The control: a macro expands, and a stray brace outside one still fails.
+if (!evaluates('addToLibrary({ a: () => HEAPU32[({{{ C_STRUCTS.pthread.stack }}}) >> 2] });')) {
+  throw new Error('a {{{ }}} macro in an expression did not expand');
+}
+if (evaluates('addToLibrary({ a: () => HEAPU32[({{{ C_STRUCTS.pthread.stack }}}) >> 2] }});')) {
+  throw new Error('a stray brace outside a macro was not refused');
+}
+
 let library = null;
-new Function('addToLibrary', source)((entries) => { library = entries; });
+new Function('addToLibrary', expandMacros(source))((entries) => { library = entries; });
 const GFWeb = library.$GFWeb;
 globalThis.GFWeb = GFWeb;
 

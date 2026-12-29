@@ -5,6 +5,13 @@ exist, their stable IDs, where they sit, their property values and their
 bindings. It holds nothing else. The build turns each document into a C++
 class, and your program attaches the behavior.
 
+This page is the guide. The exact catalog is the [form language
+reference](form-language.md): every element, attribute, value form
+([Form values](form-values.md)) and diagnostic, with complete documents;
+the [generated code](form-generated-code.md) shows what the build makes of
+one, and the [control language reference](control-language.md) covers
+`.control` composites.
+
 A form has no theme and no handlers (a [mockup](mockups) may declare
 handlers that only record themselves):
 
@@ -69,16 +76,19 @@ keeps the `.form` extension.
 - **The namespace.** The root element declares
   `xmlns="urn:gui-forms:form:1"`, and no other element declares one. The
   version is in the name: an incompatible vocabulary takes a new number
-  (`:2`). An XML
-  editor that knows the namespace's schema offers completion and checks
-  the document as you type.
+  (`:2`). No XSD or other XML schema ships: the build checks a document
+  ([Refusals](#refusals)), and `gui_forms_add_form_schema` writes the form
+  schema as JSON.
+
 - **Objects.** Each object is an element named by its registered type in
   kebab case (`check-box`, `numeric-up-down`), and `form` is a window. The
   `id` attribute holds the object's stable ID and is required. Child
   elements are the object's children, in z-order and tab-traversal order
   as written. An object holds no text: only whitespace and comments
-  between its children. Two element names are reserved and are no
-  objects: `bind` (a binding, below) and `span` (a grid's region).
+  between its children. Ten element names are reserved and are no
+  objects: `bind` (a binding, below), `span` (a grid's region), `pair` and
+  `run` (below), the geometry `well`, `seam`, `fold`, `shelf` and `relief`
+  ([Layout](layout.md#geometry)), and `style`, which is refused (E810).
 - **Properties.** Each other attribute is a property: its schema name in
   kebab case, its value in the attribute (`tab-index="2"`,
   `anchor="top right"`, `padding="4 8"`). The property's type decides how
@@ -108,12 +118,13 @@ keeps the `.form` extension.
   `grid-panel`, `block-panel`) take their container declarations as their
   `style` property, and each child its `item-style`:
   `style="grid-template-columns: 1fr 2fr; column-gap: 6px"`. These are
-  layout declarations, in `px`, `em`, `rem`, `ch`, percentages and the
+  layout declarations, in `px`, `em`, `rem`, `ch`, `dpx`, percentages and the
   spacing names (`related`, `group`, ...; see
   [Spacing names](layout.md#spacing-names)); a theme sets no lengths.
-  `padding` and `margin` attributes take the names too. A flex panel can decorate its gaps with solid
-  rules using the panel's text colour (a draft CSS feature: see
-  [Draft CSS](layout.md#draft-css)).
+  `padding` and `margin` attributes take the names too. Each panel admits
+  its own set of declarations, and they are read when the control is made,
+  not when the document compiles: a declaration the panel does not admit
+  refuses the document at load (E811).
   See [Layout](layout.md). A grid's named spans are `span`
   elements directly inside it, before or between its children:
   `<span name="head" anchor="0 0" columns="2"/>`, placed with
@@ -121,8 +132,9 @@ keeps the `.form` extension.
 - **Placement.** A CSS layout panel places its children, so a child of
   one writes no `bounds` (E822): a size it must have is its `item-style`
   `width` and `height`, and without one it takes its content's size. A
-  panel, a group box, their scaled kinds, a tab page and a user control
-  place their children by `bounds`, with `dock` and `anchor`, as Windows
+  panel, a group box, their scaled kinds, a material panel, a splitter
+  panel, a tab page, a wizard page and a user control place their children
+  by `bounds`, with `dock` and `anchor`, as Windows
   Forms does. The container states it with the reserved attribute
   `placement="absolute"`, which changes nothing at run time; the docs, the
   examples and the templates write it wherever they place by coordinates,
@@ -157,7 +169,7 @@ A refused document generates nothing.
 
 | Code | Refused |
 |---|---|
-| E801 `form_root_invalid` | a root that is not an object, or an object without an `id` |
+| E801 `form_root_invalid` | an object without an `id`, a `form` element below the root, or a `form` root that does not hold exactly one control (a root of an unknown name is E802) |
 | E802 `form_type_unknown` | a type the form schema does not list |
 | E803 `form_identity_repeated` | one stable ID on two objects |
 | E804 `form_property_unknown` | a property the type does not list, set or named by a `bind` |
@@ -166,12 +178,12 @@ A refused document generates nothing.
 | E807 `form_value_invalid` | a value the property's kind does not admit, or that the property refuses |
 | E809 `form_children_not_admitted` | a child element inside a type that holds no children, or anything inside a `bind` |
 | E810 `form_style_block` | an element named `style`: the look belongs to the theme, reached by `classes` |
-| E812 `form_generation_refused` | something the C++ generator cannot spell: a type without a C++ name, a stable ID that is no member name or clashes with another, a reserved source spelling, or a binding without `MODEL` |
+| E812 `form_generation_refused` | something the C++ generator cannot spell: a type without a C++ name, a stable ID that is no member name or clashes with another, a root that is not a control, a binding source spelled with a leading `_`, a `__` or a C++ keyword, or a binding without `MODEL`. A stable ID that spells one of the generated class's own members is not refused here: the generated header fails to compile ([Generated form code](form-generated-code.md)) |
 | E813 `form_presentation_property` | a color or font property: it belongs in the theme |
 | E814 `form_span_conflict` | grid spans that overlap, a span past the grid's limit or over a placed child, an `area` naming no span, a `cell` inside a span |
 | E815 `form_escape_invalid` | an escape the language does not admit, in a quoted list item |
 | E816 `form_handler_removed` | an `on-<interaction>` handler attribute: attach behavior from program code |
-| E817 `form_binding_invalid` | a `bind` without `property` or `to`, a `to` that is not one C++ identifier, an empty `field`, a `field` or `mode` on a Command, or a binding on a property that is not bindable |
+| E817 `form_binding_invalid` | a `bind` without `property` or `to`, a `to` that is not one C++ identifier, an empty `field`, a `field` or `mode` on a Command, a binding on a property that is not bindable, on a property the parent provides, or on a `form` root's property, or a `bind` without `field` on a property no `Value` carries (anything but a boolean, signed integer or number) |
 | E818 `form_binding_option_invalid` | an unknown `bind` attribute, or a misplaced one, such as `mode="two-way"` on a one-way property |
 | E820 `form_property_renamed` | a property the language spells another way: `layout-direction` is written `right-to-left` (left-to-right is `no`, right-to-left is `yes`, inherit is `inherit`) |
 | E821 `form_xml_invalid` | a document that is not well-formed XML in the reader's subset (the detail names what the reader found), text inside an object, or a missing, wrong or extra `xmlns` |
@@ -184,7 +196,7 @@ A refused document generates nothing.
 | E828 `form_operator_placement` | a pair outside a `grid-panel` or a `flex-panel`, or a run outside a `flex-panel`: a container that places absolutely has no tracks |
 | E829 `form_operator_nesting` | a pair or a run inside a pair, or a run inside a run; a run of pairs is admitted |
 | E830 `form_operator_reference` | an operator attribute that names an object of the document: an operator names no control |
-| E999 `not_yet_built` | a reserved form, such as a binding's `converter` |
+| E999 `not_yet_built` | a reserved form: a binding's `converter`, or a value for an image, object or other collection property, which a document cannot write |
 
 Loading a document at run time adds two:
 
@@ -219,9 +231,10 @@ columns as the form compiler reports it.
 ## The window is the form
 
 A document whose root is `form` describes a window. Its root properties are
-the window's own attributes: `text` (the title), `client-size` or `size`,
-and the `accept-button` and `cancel-button`, each naming a button's stable
-ID. The form's single child element is the window's root control.
+the window's own attributes, and it takes exactly four: `text` (the
+title), `client-size`, and the `accept-button` and `cancel-button`, each
+naming a button's stable ID in the document (E807 otherwise). None of them
+can be bound (E817). The form's single child element is the window's root control.
 
 `gui_forms_add_form` with `MODEL` generates a class that is the window. It
 is a `gui_forms::Window` subclass whose controls are typed members, made in

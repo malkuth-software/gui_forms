@@ -159,6 +159,26 @@ sh gui_forms/tools/web_warm.sh path/to/app [site-target]
   image that has it (`WEB_WARM_IMAGE`, with `WEB_WARM_CPUS` CPUs).
 - The site's path is the last line printed. The target defaults to `paint-web-site`.
 
+## The toolchain file
+
+{src}`cmake/emscripten.cmake` is the toolchain file for GUI.Forms and for every consumer
+that builds with it.
+
+- **The emsdk.** It pins emsdk 7.0.3 and finds it through `GUI_FORMS_EMSDK` (a cache
+  entry or the environment) or `EMSDK` (set by `emsdk_env.sh`); no path is written in the
+  file. Emscripten's clang is its own snapshot, so on this target the emsdk release, not
+  LLVM 23.1, is the compiler contract.
+- **The flags.** Every unit, the stx package's included, takes `-pthread -msimd128
+  -fwasm-exceptions -sSUPPORT_LONGJMP=wasm`. `-msimd128` is the only SIMD flag: no target
+  passes `-msse*`, so no x86 intrinsic path or Emscripten's SSE emulation is compiled.
+  Exceptions and `longjmp` are native WebAssembly ones, with no JavaScript emulation and no
+  Asyncify.
+- **wasm32.** The target is wasm32: no `-sMEMORY64` and no `-m64`. The host's present
+  record and dialog tickets assume 4-byte addresses, and
+  {src}`src/surface/web/application/web_host.cpp` asserts it. The C ABI is not built for
+  the browser ({src}`cmake/CAbi.cmake`): `gf_abi.h` is a 64-bit contract.
+- **`malloc`.** C code's `malloc` is Emscripten's own; there is no mimalloc on the web.
+
 ## Memory and the thread pool
 
 `GUIForms::Application` carries the host's link options (`--js-library`,

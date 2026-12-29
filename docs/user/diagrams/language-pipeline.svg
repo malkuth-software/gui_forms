@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 738" width="680" height="738" font-family="Portsmouth, sans-serif" role="img" aria-label="Form, control and theme documents: what the build checks and what is checked when the control is made"><defs><marker id="a0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker><marker id="a8250df" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker><marker id="a1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs><rect width="680" height="738" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">Where each document is checked</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">The build reports every defect together, with file, line and column; a few are known</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">only when the control is made.</text>
+<rect x="20" y="100.0" width="640" height="150.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="122.0" font-size="14" fill="#1f2328" font-weight="700">YOU WRITE</text>
+<rect x="32.0" y="136.0" width="197.3" height="102.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="130.7" y="156.0" font-size="14" fill="#0b57d0" text-anchor="middle" font-weight="700">settings.form</text>
+<text x="130.7" y="174.0" font-size="14" fill="#57606a" text-anchor="middle">urn:gui-forms:form:1:</text>
+<text x="130.7" y="192.0" font-size="14" fill="#57606a" text-anchor="middle">objects, properties,</text>
+<text x="130.7" y="210.0" font-size="14" fill="#57606a" text-anchor="middle">bindings, layout</text>
+<text x="130.7" y="228.0" font-size="14" fill="#57606a" text-anchor="middle">declarations</text>
+<rect x="241.3" y="136.0" width="197.3" height="84.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="340.0" y="156.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">stepper.control</text>
+<text x="340.0" y="174.0" font-size="14" fill="#57606a" text-anchor="middle">urn:gui-forms:control:1:</text>
+<text x="340.0" y="192.0" font-size="14" fill="#57606a" text-anchor="middle">a composite control and</text>
+<text x="340.0" y="210.0" font-size="14" fill="#57606a" text-anchor="middle">its behavior</text>
+<rect x="450.7" y="136.0" width="197.3" height="66.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="549.3" y="156.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">a theme package</text>
+<text x="549.3" y="174.0" font-size="14" fill="#57606a" text-anchor="middle">CSS-family sheets:</text>
+<text x="549.3" y="192.0" font-size="14" fill="#57606a" text-anchor="middle">palette, rules, motion</text>
+<rect x="20" y="296.0" width="640" height="214.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<rect x="32.0" y="308.0" width="197.3" height="102.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="130.7" y="328.0" font-size="14" fill="#0b57d0" text-anchor="middle" font-weight="700">form compiler</text>
+<text x="130.7" y="346.0" font-size="14" fill="#57606a" text-anchor="middle">grammar, names, values,</text>
+<text x="130.7" y="364.0" font-size="14" fill="#57606a" text-anchor="middle">bindings: E801 to E830,</text>
+<text x="130.7" y="382.0" font-size="14" fill="#57606a" text-anchor="middle">E999</text>
+<text x="130.7" y="400.0" font-size="14" fill="#57606a" text-anchor="middle">writes &lt;stem&gt;_form.hpp</text>
+<rect x="241.3" y="308.0" width="197.3" height="156.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="340.0" y="328.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">form compiler</text>
+<text x="340.0" y="346.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">--control</text>
+<text x="340.0" y="364.0" font-size="14" fill="#57606a" text-anchor="middle">declarations,</text>
+<text x="340.0" y="382.0" font-size="14" fill="#57606a" text-anchor="middle">expressions,</text>
+<text x="340.0" y="400.0" font-size="14" fill="#57606a" text-anchor="middle">cross-checks: E900 to</text>
+<text x="340.0" y="418.0" font-size="14" fill="#57606a" text-anchor="middle">E925, W950</text>
+<text x="340.0" y="436.0" font-size="14" fill="#57606a" text-anchor="middle">writes the composite</text>
+<text x="340.0" y="454.0" font-size="14" fill="#57606a" text-anchor="middle">class</text>
+<rect x="450.7" y="308.0" width="197.3" height="120.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="549.3" y="328.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">theme check</text>
+<text x="549.3" y="346.0" font-size="14" fill="#57606a" text-anchor="middle">lexical, structure,</text>
+<text x="549.3" y="364.0" font-size="14" fill="#57606a" text-anchor="middle">selectors, values: E101</text>
+<text x="549.3" y="382.0" font-size="14" fill="#57606a" text-anchor="middle">to E701, E999, W codes</text>
+<text x="549.3" y="400.0" font-size="14" fill="#57606a" text-anchor="middle">compiles or bakes the</text>
+<text x="549.3" y="418.0" font-size="14" fill="#57606a" text-anchor="middle">package</text>
+<polyline points="130.7,238.0 130.7,308.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<polyline points="340.0,220.0 340.0,308.0" fill="none" stroke="#8250df" stroke-width="1.6" marker-end="url(#a8250df)"/>
+<polyline points="549.3,202.0 549.3,308.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<text x="32.0" y="498.0" font-size="14" fill="#1f2328" font-weight="700">THE BUILD CHECKS</text>
+<rect x="20" y="556.0" width="640" height="124.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<rect x="32.0" y="568.0" width="616.0" height="66.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="340.0" y="588.0" font-size="14" fill="#0b57d0" text-anchor="middle" font-weight="700">initialize_component, or the generated window&#x27;s constructor</text>
+<text x="340.0" y="606.0" font-size="14" fill="#57606a" text-anchor="middle">makes each object, sets its properties in document order, reads style and</text>
+<text x="340.0" y="624.0" font-size="14" fill="#57606a" text-anchor="middle">item-style (refused: E811), binds the sources (refused: E819)</text>
+<polyline points="205.3,410.0 205.3,568.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<polyline points="414.7,464.0 414.7,568.0" fill="none" stroke="#8250df" stroke-width="1.6" marker-end="url(#a8250df)"/>
+<text x="32.0" y="668.0" font-size="14" fill="#1f2328" font-weight="700">WHEN THE CONTROL IS MADE</text>
+<text x="20.0" y="702.0" font-size="14" fill="#57606a">A theme reaches the controls through the application&#x27;s theme, not through the form: a</text>
+<text x="20.0" y="720.0" font-size="14" fill="#57606a">form names each object&#x27;s role with classes, and the theme selects them.</text>
+</svg>
