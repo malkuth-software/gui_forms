@@ -4547,6 +4547,14 @@ private:
     [[nodiscard]] bool frame_takes_transaction() const noexcept;
     // The engine's two recorders, made at first use.
     [[nodiscard]] detail::EngineRecorders& engine_recorders();
+    // Memory was refused (a host's pressure hook, between frames,
+    // detail::SurfaceFrameAccess): the root's caches give back what they
+    // hold above their floors, the part rasters, finish tiles, shared bakes
+    // and image variants (EnginePartTable::yield_to_pressure) and the kept
+    // paint products (detail::PaintKeeper::yield_to_pressure). Nothing is
+    // damaged: what was drawn stays drawn, and a later paint makes again
+    // what it asks for. Nothing here allocates.
+    void yield_caches_to_pressure() noexcept;
     // Whether control routines may be running: a paint pass (paint, a
     // capture's lease) or the describe engine. What the paint flag guarded for
     // routines (published reads from the samples, marks settling at once and

@@ -94,7 +94,7 @@ void ring_presenter() noexcept;
 // The census's length in doubles, in every web build, defined here only:
 // the caller's buffer (gfMemory in web_host.js, the site's embeds.js) holds
 // this many, which the page reads through gf_web_memory_census_length.
-inline constexpr std::size_t web_memory_census_doubles = 16U;
+inline constexpr std::size_t web_memory_census_doubles = 20U;
 
 // A memory census for a test (gfMemory), web_memory_census_doubles
 // doubles: out[0..9] are the linear memory's size, the
@@ -104,7 +104,12 @@ inline constexpr std::size_t web_memory_census_doubles = 16U;
 // they are dlmalloc's (arena, mapped, in use and free bytes); out[10..13]
 // are the fixed region's budget, span, committed and peak committed bytes,
 // and out[14..15] its bytes in use now and at most (committed less the
-// allocator's idle units), or zeros where the build has no fixed region.
+// allocator's idle units), or zeros where the build has no fixed region;
+// out[16..18] are the window manager's cache bytes over its windows (part
+// rasters, finish tiles, shared bakes with image variants;
+// surface_cache_bytes), in the one-thread static build, zeros elsewhere;
+// out[19] is the size of the latest request the fixed region refused (0
+// before any, or without one).
 void web_memory_census(double* out) noexcept;
 
 // Notes that the page posted an input record (the frame-record ring's

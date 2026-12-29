@@ -3,6 +3,7 @@
 #include "../../../core/collections/array.hpp"
 #include "gui_forms/detail/environment.hpp"
 #include "gui_forms/detail/process_static.hpp"
+#include "../../../host/surface/manager/surface_host.hpp"
 #include "../../../host/web/application/web_surface_host.hpp"
 #include "../../../host/web/application/web_region_host.hpp"
 #include "../../../host/web/fonts/sealed_pages_web.hpp"
@@ -178,6 +179,15 @@ void web_memory_census(double* out) noexcept {
     out[13] = static_cast<double>(region.committed_peak);
     out[14] = static_cast<double>(region.in_use);
     out[15] = static_cast<double>(region.in_use_peak);
+    out[19] = static_cast<double>(region.refused_last);
+#endif
+#if defined(GUI_FORMS_WEB_STATIC)
+    // out[16..18]: what the window manager's caches hold, read on the one
+    // thread the static build has.
+    const surface_detail::SurfaceCacheBytes caches = surface_detail::surface_cache_bytes();
+    out[16] = static_cast<double>(caches.part_rasters);
+    out[17] = static_cast<double>(caches.finish_tiles);
+    out[18] = static_cast<double>(caches.shared_bakes);
 #endif
 #else
     static_cast<void>(out);

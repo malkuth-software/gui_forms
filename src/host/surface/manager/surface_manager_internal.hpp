@@ -563,6 +563,17 @@ public:
     // run of refusals (note_frame_drawn).
     void drop_refused_frames(const char* what) noexcept;
     void note_frame_drawn() noexcept;
+    // The pressure hook: a draw or compose whose memory was refused first
+    // asks every window's caches to give back what they hold above their
+    // floors (SurfaceRoot::yield_caches_to_pressure), then is tried once
+    // more; only a second refusal drops the frame (drop_refused_frames).
+    void yield_caches_to_pressure() noexcept;
+    // Before a compose is tried again: every window's raster shown whole
+    // and the surface damaged whole.
+    void prepare_compose_retry() noexcept;
+    // Times the caches were asked to yield since the run began (a test
+    // reads it).
+    [[nodiscard]] std::uint64_t pressure_yields() const noexcept { return pressure_yields_; }
     // Frames dropped for refused memory since the run began (a test and a
     // census read it).
     [[nodiscard]] std::uint64_t refused_frames() const noexcept { return refused_frames_; }
@@ -717,6 +728,7 @@ private:
     // Degrade on refusal (drop_refused_frames): the frames dropped, the
     // owed draw's time while a run of refusals lasts, and its wait.
     std::uint64_t refused_frames_{};
+    std::uint64_t pressure_yields_{};
     std::optional<std::chrono::steady_clock::time_point> refusal_retry_{};
     std::chrono::milliseconds refusal_wait_{};
     // The refused sizes already said (drop_refused_frames), with no

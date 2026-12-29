@@ -810,6 +810,15 @@ public:
     // evictions). The window sets it when its size or scale changes
     // (raster_cache_budget_for), never during a paint.
     void set_raster_cache_budget(std::size_t bytes) noexcept;
+    // Memory was refused (the window manager's pressure hook, between
+    // frames, no paint in progress): the part rasters are evicted, least
+    // recently painted first, down to raster_cache_budget_bytes (the
+    // floor), and every finish tile, shared bake and image variant goes
+    // (their floor is none; the procedural patterns, bounded and made from
+    // their parameters alone, and the window's backplane image stay). The
+    // budgets are unchanged: the caches fill again as paints ask. Nothing
+    // here allocates.
+    void yield_to_pressure() noexcept;
     [[nodiscard]] std::size_t raster_cache_budget() const noexcept { return raster_budget_; }
 
     // Records what a part's paint read and where it was drawn (E6; see

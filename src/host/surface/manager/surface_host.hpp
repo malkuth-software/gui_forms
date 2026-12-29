@@ -216,4 +216,16 @@ std::int32_t start_surface_application(SurfaceHost& host, std::vector<SurfaceApp
 [[nodiscard]] bool turn_surface_application(std::optional<std::chrono::milliseconds>& next_turn);
 void end_surface_application() noexcept;
 
+// The bytes the running window manager's caches hold, summed over its
+// windows (EnginePartTable's RasterCacheStatistics): part rasters, finish
+// tiles, and shared bakes with image variants; zeros while no run lasts.
+// Read on the run's thread (the web census reads it in the one-thread
+// static build).
+struct SurfaceCacheBytes final {
+    std::size_t part_rasters{};
+    std::size_t finish_tiles{};
+    std::size_t shared_bakes{};
+};
+[[nodiscard]] SurfaceCacheBytes surface_cache_bytes() noexcept;
+
 } // namespace gui_forms::host::surface_detail

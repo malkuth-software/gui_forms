@@ -59,6 +59,9 @@ public:
     [[nodiscard]] static WindowBackdropGrant& backdrop_grant(SurfaceRoot& root) noexcept {
         return root.backdrop_grant_;
     }
+    // The pressure hook (SurfaceRoot::yield_caches_to_pressure): the window
+    // manager calls it when a frame's memory is refused, before it retries.
+    static void yield_caches_to_pressure(SurfaceRoot& root) noexcept { root.yield_caches_to_pressure(); }
     [[nodiscard]] static std::unique_ptr<PaintFramebuffer>& backplane_framebuffer(SurfaceRoot& root) noexcept {
         return root.backplane_framebuffer_;
     }

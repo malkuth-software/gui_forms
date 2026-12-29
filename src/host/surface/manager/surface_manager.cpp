@@ -10,6 +10,7 @@
 #include "../../../core/resources/page_files/content_arrival.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
+#include "../../../core/surface_root/access/surface_frame_access.hpp"
 #include "../../../render/skia/raster/skia_splash_bake.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/metrics/font_sources/bundled_font_sources.hpp"
@@ -19,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -45,6 +47,10 @@
 
 namespace gui_forms::host::surface_detail {
 namespace {
+
+// The window manager that is running (surface_cache_bytes): set by Runtime's
+// constructor, cleared by its destructor.
+constinit std::atomic<Runtime*> running_runtime{nullptr};
 
 // Device rectangles one compose or one window's paint counts at most: the
 // program's DamageLimits::present_rectangles (32 unless set), more united
@@ -1264,13 +1270,23 @@ void NativeWindow::update() {
         live_frames.clear();
         return;
     }
-    // A draw whose memory is refused is dropped, not the run (degrade on
-    // refusal): the window paints whole at the next draw.
+    // A draw whose memory is refused first takes what the caches give back
+    // (Runtime::yield_caches_to_pressure) and is drawn again once, whole;
+    // refused again, it is dropped, not the run (degrade on refusal): the
+    // window paints whole at the next draw.
     try {
         paint(screen, regions_taken);
-    } catch (const std::bad_alloc& error) {
+    } catch (const std::bad_alloc&) {
+        runtime.yield_caches_to_pressure();
         drop_refused_frame();
-        runtime.drop_refused_frames(error.what());
+        try {
+            DamageRegion again = damage;
+            screen_painted = again;
+            paint(again, false);
+        } catch (const std::bad_alloc& error) {
+            drop_refused_frame();
+            runtime.drop_refused_frames(error.what());
+        }
     }
 }
 
@@ -1664,6 +1680,27 @@ Runtime::Runtime(SurfaceHost& surface_host, std::shared_ptr<gui_forms::detail::B
     device_rects_.reserve(compose_rect_room);
     present_rects_.reserve(compose_rect_room);
     policy_ = host.presentation_policy();
+    running_runtime.store(this, std::memory_order_release);
+}
+
+SurfaceCacheBytes surface_cache_bytes() noexcept {
+    SurfaceCacheBytes bytes{};
+    Runtime* const running = running_runtime.load(std::memory_order_acquire);
+    if (running == nullptr) {
+        return bytes;
+    }
+    const std::vector<std::shared_ptr<NativeWindow>>& windows = (*running).windows;
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        const NativeWindow& window = *windows[index];
+        if (!window.entry.model) {
+            continue;
+        }
+        const RasterCacheStatistics held = (*window.entry.model).engine_parts().cache_statistics();
+        bytes.part_rasters = bytes.part_rasters + held.bytes;
+        bytes.finish_tiles = bytes.finish_tiles + held.finish_tile_bytes;
+        bytes.shared_bakes = bytes.shared_bakes + held.shared_bytes;
+    }
+    return bytes;
 }
 
 HostCapabilities Runtime::capabilities() const {
@@ -1679,6 +1716,8 @@ HostCapabilities Runtime::capabilities() const {
 // from the destructor it goes through the fail-fast gate, so an exception is
 // reported and ends the process (STXC A5, class (b)).
 Runtime::~Runtime() {
+    Runtime* expected = this;
+    static_cast<void>(running_runtime.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel));
     gui_forms::detail::call_failing_fast("surface_manager.runtime_end", &Runtime::close_windows, *this);
     // The host's surface is its own, so nothing it may still read goes with
     // the windows.
@@ -2048,13 +2087,21 @@ void Runtime::step() {
     // waits for a later present.
     // A compose whose memory is refused drops the frame in every window
     // (degrade on refusal); the run goes on and draws again.
+    // Refused, the caches give back what they hold first and the compose is
+    // tried once more, over every window whole (prepare_compose_retry).
     ComposeResult composed = ComposeResult::nothing;
     bool refused = false;
     try {
         composed = compose();
-    } catch (const std::bad_alloc& error) {
-        refused = true;
-        drop_refused_frames(error.what());
+    } catch (const std::bad_alloc&) {
+        yield_caches_to_pressure();
+        prepare_compose_retry();
+        try {
+            composed = compose();
+        } catch (const std::bad_alloc& error) {
+            refused = true;
+            drop_refused_frames(error.what());
+        }
     }
     if (!refused && (composed == ComposeResult::presented || composed == ComposeResult::nothing)) {
         acknowledge_presents();
@@ -2064,6 +2111,33 @@ void Runtime::step() {
         note_frame_drawn();
     }
     place_input();
+}
+
+void Runtime::yield_caches_to_pressure() noexcept {
+    ++pressure_yields_;
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        NativeWindow& window = *windows[index];
+        if (window.entry.model) {
+            gui_forms::detail::SurfaceFrameAccess::yield_caches_to_pressure(*window.entry.model);
+        }
+    }
+}
+
+void Runtime::prepare_compose_retry() noexcept {
+    // Every window's raster is shown whole again, so nothing a refused
+    // compose took from the windows (their rectangles, their copies) is
+    // owed by name; the rasters hold what was drawn.
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        NativeWindow& window = *windows[index];
+        window.composed_copies.clear();
+        window.copies_composable = false;
+        window.raster_resized = true;
+    }
+    try {
+        surface_damage_.add(Rect{0.0, 0.0, extent.width, extent.height});
+    } catch (...) {
+    }
+    scene_request_.request();
 }
 
 void Runtime::drop_refused_frames(const char* const what) noexcept {
