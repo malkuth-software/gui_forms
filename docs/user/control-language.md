@@ -497,7 +497,7 @@ The rules that differ from a form:
   | `to` | yes | `self.<property>`, a property this document declares or one of the base | not `self.`: E817; naming nothing: E918 |
   | `mode` | no | `one-way`, `two-way` (default: the child property's direction) | E818; `two-way` on a property the user does not edit E818 |
   | `update` | no | `on-change`, `on-validate` | E818 |
-  | `converter` | no | the name of a converter the program registers ([Form language: bind](form-language.md#bind)) | E818 not one identifier |
+  | `converter` | no | the name of a converter the program registers on the composite (`CompositeControl::register_converter`), which converts the value both ways | E818 not one identifier; E819 when the composite is made without it |
 
   A property is written once on a child, as an attribute or a bind (E921).
 - **`slot`.** At most one `<slot id="@name" .../>`, directly inside
@@ -540,9 +540,9 @@ children's stable IDs are the instance's own ID followed by the local ID.
   the previous or next focusable child in document order (the inline arrows
   mirror under right-to-left). Tab enters the composite at the child focused
   last and leaves it.
-- **`activation`.** When `activated(self)` fires: `one-click` on a click,
-  `two-click` on a double click, `standard` as the platform sets item
-  activation. Without it, on a click.
+- **`activation`.** When `activated(self)` fires: `one-click` on a click;
+  `two-click` and `standard` on a double click, on every system. Without it,
+  on a click.
 - **`mnemonic="property(<name>)"`.** The access key is the character marked
   with `&` in that property's text, as in a button's text. Pressing it
   (Alt with the character, or the character alone where the window takes

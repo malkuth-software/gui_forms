@@ -156,7 +156,11 @@ mantissa = digit { digit } [ "." digit { digit } ] | "." digit { digit }
 
 One CSS number token: no unit, no percent sign, no comma, no expression.
 C++: `double`. A value outside the property's declared range, where its
-descriptor declares one, is E807 (`outside <minimum> to <maximum>`).
+descriptor declares one, is E807 (`outside <minimum> to <maximum>`). A bound
+the range takes from another property (a track bar's `minimum` and
+`maximum`) is that property's written value, or its default; a side with no
+bound prints its numeric limit (`1.7976931348623157e+308`). A bound value is
+not checked.
 
 | Valid | |
 |---|---|

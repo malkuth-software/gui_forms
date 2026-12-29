@@ -435,9 +435,11 @@ The generator refuses, with E812:
   in a derived window `root` (detail `the member <name> is one the generated
   class declares itself`);
 - with `--derived`, a member that spells a public member of the class
-  derived from, `gui_forms::Window` for a `form` root and the root's type
-  otherwise: an object `padding` in a derived control, `rules` in a derived
-  window (detail `the member <name> hides <Base>::<name>`);
+  derived from or one of its bases, `gui_forms::Window` for a `form` root
+  and the root's type otherwise: an object `padding` in a derived control,
+  `rules` in a derived window (detail `the member <name> hides
+  <Base>::<name>`). A composed root (a final type, which the class holds as
+  a member) hides nothing and is not checked;
 - a type without a C++ class or header (a type the run-time registry
   describes but the generator cannot spell);
 - a component as the root;
@@ -463,7 +465,7 @@ member per `to`, of the type the binding takes:
 | any property, with `field` | `std::shared_ptr<gui_forms::BindingSource>` | `bind_form_field(control, "text", owner.x, std::string("name"), direction, trigger)` |
 | `command` | `gui_forms::Command` | `(*control).bind(owner.x)` |
 | a composite's command property | `gui_forms::Command` | `(*control).bind_command("action_command", &owner.x)` |
-| any, with `converter="c"` | the source as above, and a converter member `c` | the call above with `owner.c` as its converter |
+| any, with `field` and `converter="c"` | the `BindingSource` as above, and a `gui_forms::FormConverter` member `c` | `bind_form_field(...)` with `owner.c` as its converter |
 
 A `Value` whose type does not carry the property's kind fails to compile
 (`static_assert`: `the Value's type does not carry the bound property's

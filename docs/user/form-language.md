@@ -260,7 +260,7 @@ binds one property and holds nothing (E809). See [Bind](#bind).
 | `field` | no | | a field of the records of a `BindingSource` `to` names; not empty | E817 empty, or on a Command |
 | `mode` | no | the property's | `one-way` or `two-way` | E818 another value; `two-way` on a one-way property; E817 on a Command |
 | `update` | no | `on-validate` | `on-change` or `on-validate` | E818 another value; on anything but a two-way text property bound to a field |
-| `converter` | no | | the name of a converter the program registers: one C++ identifier | E818 not one identifier; at run time E819 when the load has no converter of that name |
+| `converter` | no | | the name of a converter the program registers: one C++ identifier; only with `field` | E818 not one identifier, or without `field`; at run time E819 `no converter named <name>` when the load has none of that name |
 
 Any other attribute is E818.
 
@@ -592,11 +592,12 @@ alone (`field` or `mode` is E817), to a `gui_forms::Command`; an attribute
 for the `command` slot and `(*control).bind_command("action_command",
 &owner.x)` for a composite's, by the property's registered name.
 
-**The converter.** `converter="<name>"` passes the value through a
-converter the program registers under that name, both ways for a two-way
-binding: in generated code the owner's or model's member `<name>`, at a
-run-time load the converters given to the load (E819 when the load has none
-of that name).
+**The converter.** `converter="<name>"` on a field binding passes the
+value through a `gui_forms::FormConverter` (its `format` toward the
+control, its `parse` back for a two-way binding): in generated code the
+owner's or model's member `<name>`, at a run-time load the `FormConverters`
+given to the load (E819 `no converter named <name>` when it has none). A
+converter on a binding without `field` is E818.
 
 **Not bound.** The `form` root's four attributes and the properties a
 parent provides are never bound (E817). A property is either set or bound,
@@ -929,8 +930,8 @@ spelling`; `the form binds: a derived class needs its model type
 (gui_forms_add_form MODEL)`; `the root is not a control`; `the member
 <name> is one the generated class declares itself` (a stable ID spelling
 `initialize-component`, `root-control`, `make` and the rest, [the generated
-code](form-generated-code.md#members-and-their-names)); with `--derived`,
-`the member <name> hides <Base>::<name>`.
+code](form-generated-code.md#members-and-their-names)); with `--derived` and
+a derived (not composed) root, `the member <name> hides <Base>::<name>`.
 
 **`e812.form`**
 
