@@ -2464,7 +2464,8 @@ std::unique_ptr<PaintFramebuffer> SkiaRaster::create_framebuffer(Size logical_si
         }
     }
     (*(*result).raster.impl_).bundled_fonts = (*impl_).bundled_fonts;
-    if (!(*result).raster.resize(logical_size, scale)) {
+    // Refused, the raster has no surface (replace_surface): no framebuffer.
+    if (!(*result).raster.resize(logical_size, scale) || (*result).raster.pixels() == nullptr) {
         return {};
     }
     return result;
@@ -2524,9 +2525,26 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
     const SkImageInfo info = SkImageInfo::Make(
         width, height, kBGRA_8888_SkColorType, kPremul_SkAlphaType,
         SkColorSpace::MakeSRGB());
+    // At a new scale nothing of the old pixels is carried, so the old
+    // surface goes before the new one is made: a resize never holds two
+    // rasters it does not need (a fixed block's memory cannot grow).
+    if ((*impl_).surface && scale != (*impl_).scale) {
+        (*impl_).surface.reset();
+        (*impl_).surface_carried = false;
+    }
     sk_sp<SkSurface> replacement = SkSurfaces::Raster(info);
+    if (!replacement && (*impl_).surface) {
+        // Refused while the old surface is held: the old one goes (nothing
+        // is carried) and the new one is asked for again in its memory.
+        (*impl_).surface.reset();
+        (*impl_).surface_carried = false;
+        replacement = SkSurfaces::Raster(info);
+    }
     if (!replacement) {
-        return false;
+        // Refused: no surface rather than the old one at the old size, so
+        // pixels() is null and the host's draw sees the refusal (the
+        // window manager's degrade on refusal); the next resize asks again.
+        return true;
     }
     (*(*replacement).getCanvas()).clear(SK_ColorTRANSPARENT);
     // At an unchanged scale the pixels both extents cover stay as they were,

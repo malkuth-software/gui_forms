@@ -645,6 +645,11 @@ bool FrameChrome::paint(std::vector<Rect>& painted, bool& resized) {
     const std::uint32_t before_width = raster_.pixel_width();
     const std::uint32_t before_height = raster_.pixel_height();
     raster_.resize(size_, scale_);
+    // A raster whose memory was refused has no surface: the refusal is the
+    // window's update's to handle (NativeWindow::update), damage kept.
+    if (raster_.pixels() == nullptr && size_.width > 0.0 && size_.height > 0.0) {
+        throw std::bad_alloc();
+    }
     raster_resized_ = raster_resized_ || before != raster_.pixels() || before_width != raster_.pixel_width() ||
                       before_height != raster_.pixel_height();
     static_cast<void>(raster_.synchronize_images((*model_).image_resources()));
@@ -715,14 +720,40 @@ void NativeWindow::attach() {
     // The raster keeps its pixels between frames, so a scroll's pixels move
     // instead of repainting.
     (*entry.model).set_scroll_copies_supported(true);
-    if (!dispatch(HostAttachEvent{Size{content.width, content.height}, scale}).accepted()) {
-        throw std::runtime_error("Surface window attach rejected");
+    // A refused attach (std::bad_alloc in the window's first layout) is
+    // tried once more after the caches gave back, and else owed: the
+    // window opens, its next update attaches it, and it draws then. A
+    // refusal never ends the run (degrade on refusal).
+    try {
+        attach_session();
+    } catch (const std::bad_alloc&) {
+        runtime.yield_caches_to_pressure();
+        try {
+            attach_session();
+        } catch (const std::bad_alloc& error) {
+            attach_owed = true;
+            runtime.drop_refused_frames(error.what());
+        }
     }
-    static_cast<void>(dispatch(HostCompositorEvent{surface_compositor_state()}));
-    report_safe_insets();
     if (entry.options.initially_visible) {
         set_visible(true);
     }
+}
+
+void NativeWindow::attach_session() {
+    // The attach at the window's present size and scale (a resize while it
+    // was owed is in them); taken once, the reports after it may be tried
+    // again on their own.
+    if (!session_attached) {
+        if (!dispatch(HostAttachEvent{Size{content.width, content.height}, scale}).accepted()) {
+            throw std::runtime_error("Surface window attach rejected");
+        }
+        session_attached = true;
+    }
+    static_cast<void>(dispatch(HostCompositorEvent{surface_compositor_state()}));
+    report_safe_insets();
+    attach_owed = false;
+    damage.add({0.0, 0.0, content.width, content.height});
 }
 
 void NativeWindow::ready() {
@@ -864,13 +895,22 @@ void NativeWindow::apply_content(Rect next) {
         return;
     }
     const Size before{content.width, content.height};
+    const Rect previous = content;
     content = next;
     const Size after{content.width, content.height};
     if (after != before) {
-        static_cast<void>(dispatch(HostResizeEvent{after}));
-        damage.add({0.0, 0.0, after.width, after.height});
-        if (chrome) {
-            (*chrome).resize(after.width, scale);
+        // Refused (std::bad_alloc), the window keeps its old area, so the
+        // resize tried again (Runtime::handle_refusing) still differs and
+        // is made whole.
+        try {
+            static_cast<void>(dispatch(HostResizeEvent{after}));
+            damage.add({0.0, 0.0, after.width, after.height});
+            if (chrome) {
+                (*chrome).resize(after.width, scale);
+            }
+        } catch (const std::bad_alloc&) {
+            content = previous;
+            throw;
         }
     }
     report_safe_insets();
@@ -907,13 +947,21 @@ void NativeWindow::apply_scale(double next) {
     if (closed || !std::isfinite(next) || next <= 0.0 || next == scale) {
         return;
     }
+    // Refused (std::bad_alloc), the window keeps its old scale, so the
+    // change tried again still applies.
+    const double previous = scale;
     scale = next;
-    static_cast<void>(dispatch(HostScaleEvent{scale}));
-    if (closed) {
-        return;
-    }
-    if (chrome) {
-        (*chrome).resize(content.width, scale);
+    try {
+        static_cast<void>(dispatch(HostScaleEvent{scale}));
+        if (closed) {
+            return;
+        }
+        if (chrome) {
+            (*chrome).resize(content.width, scale);
+        }
+    } catch (const std::bad_alloc&) {
+        scale = previous;
+        throw;
     }
     // The whole window re-rasters at the new scale on the next frame.
     damage.add({0.0, 0.0, content.width, content.height});
@@ -1188,9 +1236,36 @@ void NativeWindow::compose_overlay(DamageRegion& screen, double slack) {
     overlay_composed = true;
 }
 
+// Every part of a window's turn may have its memory refused (the posted
+// work, a layout, a bake's framebuffer, the raster's resize, the draw): a
+// refused update first takes what the caches give back
+// (Runtime::yield_caches_to_pressure) and is made again once, the whole
+// window owed; refused again, its frame is dropped, not the run (degrade on
+// refusal), and the window draws again at the next change.
 void NativeWindow::update() {
     if (closed) {
         return;
+    }
+    try {
+        update_frame();
+    } catch (const std::bad_alloc&) {
+        runtime.yield_caches_to_pressure();
+        drop_refused_frame();
+        if (closed) {
+            return;
+        }
+        try {
+            update_frame();
+        } catch (const std::bad_alloc& error) {
+            drop_refused_frame();
+            runtime.drop_refused_frames(error.what());
+        }
+    }
+}
+
+void NativeWindow::update_frame() {
+    if (attach_owed) {
+        attach_session();
     }
     if (entry.options.dispatch_pending) {
         gui_forms::detail::call_out_held_relaying("surface.dispatch_pending", entry.options.dispatch_pending);
@@ -1270,24 +1345,8 @@ void NativeWindow::update() {
         live_frames.clear();
         return;
     }
-    // A draw whose memory is refused first takes what the caches give back
-    // (Runtime::yield_caches_to_pressure) and is drawn again once, whole;
-    // refused again, it is dropped, not the run (degrade on refusal): the
-    // window paints whole at the next draw.
-    try {
-        paint(screen, regions_taken);
-    } catch (const std::bad_alloc&) {
-        runtime.yield_caches_to_pressure();
-        drop_refused_frame();
-        try {
-            DamageRegion again = damage;
-            screen_painted = again;
-            paint(again, false);
-        } catch (const std::bad_alloc& error) {
-            drop_refused_frame();
-            runtime.drop_refused_frames(error.what());
-        }
-    }
+    // A refused draw is update's to handle: tried again whole, else dropped.
+    paint(screen, regions_taken);
 }
 
 void NativeWindow::drop_refused_frame() noexcept {
@@ -1324,6 +1383,12 @@ void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
     const std::uint32_t before_width = raster.pixel_width();
     const std::uint32_t before_height = raster.pixel_height();
     raster.resize(logical, scale);
+    // The raster's memory refused (SkiaRaster::replace_surface leaves no
+    // surface rather than the old one at the old size): update handles it,
+    // and the window draws again at the next change.
+    if (raster.pixels() == nullptr && logical.width > 0.0 && logical.height > 0.0) {
+        throw std::bad_alloc();
+    }
     raster_resized = raster_resized || before != raster.pixels() || before_width != raster.pixel_width() ||
                      before_height != raster.pixel_height();
     static_cast<void>(raster.synchronize_images((*entry.model).image_resources()));
@@ -1737,7 +1802,15 @@ std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostW
     const std::shared_ptr<NativeWindow> window =
         gui_forms::detail::make_library_shared<NativeWindow>(*this, std::move(entry), window_id, content, initial);
     windows.push_back(window);
-    (*window).attach();
+    try {
+        (*window).attach();
+    } catch (...) {
+        // A window whose attach failed is not the run's: open retires its
+        // id and layer, and nothing turns over it.
+        (*window).closed = true;
+        windows.pop_back();
+        throw;
+    }
     scene_request_.request();
     return window;
 }
@@ -2033,6 +2106,12 @@ void Runtime::step() {
         wait = std::chrono::steady_clock::now();
     }
     static_cast<void>(queue.take(records_, wait));
+    // The geometry records a refusal left owed go first, before the newer
+    // records (handle_refusing).
+    while (!owed_records_.empty()) {
+        records_.push_front(std::move(owed_records_.back()));
+        owed_records_.pop_back();
+    }
     // The queued show, hide, close and full-screen requests.
     std::deque<Action> queued;
     {
@@ -2055,7 +2134,7 @@ void Runtime::step() {
     while (!records_.empty()) {
         SurfaceInputRecord record = std::move(records_.front());
         records_.pop_front();
-        gui_forms::detail::call_failing_fast("surface.input_record", &Runtime::handle, *this, record);
+        gui_forms::detail::call_failing_fast("surface.input_record", &Runtime::handle_refusing, *this, record);
     }
     gui_forms::detail::call_failing_fast("surface.touch_hold", &Runtime::service_touch_holds, *this);
     advance_capsule();
@@ -2942,6 +3021,38 @@ SurfaceDeskHit Runtime::pointer_target(Point point) const noexcept {
     return hit;
 }
 
+// A record whose memory is refused (std::bad_alloc) never ends the run: the
+// caches give back what they hold and a geometry record (a resize, a
+// region's area, the safe insets), which is made the same however often it
+// is applied, is handled once more; refused again it is owed to the next
+// turn, and the frame is dropped and drawn later. Input (a press, a key,
+// text) is not handled twice, since its first try may have reached the
+// window; refused, it is dropped with the frame.
+void Runtime::handle_refusing(SurfaceInputRecord& record) {
+    const bool geometry = record.kind == SurfaceInputKind::resize || record.kind == SurfaceInputKind::region ||
+                          record.kind == SurfaceInputKind::safe_insets;
+    try {
+        handle(record);
+    } catch (const std::bad_alloc& refused) {
+        yield_caches_to_pressure();
+        if (!geometry) {
+            drop_refused_frames(refused.what());
+            return;
+        }
+        try {
+            handle(record);
+        } catch (const std::bad_alloc& error) {
+            try {
+                owed_records_.push_back(std::move(record));
+            } catch (const std::bad_alloc&) {
+                // Not even the record's place: a later one of its kind
+                // carries the geometry again.
+            }
+            drop_refused_frames(error.what());
+        }
+    }
+}
+
 void Runtime::handle(SurfaceInputRecord& record) {
     switch (record.kind) {
     case SurfaceInputKind::pointer:
@@ -3580,7 +3691,6 @@ void Runtime::handle_text(const SurfaceInputRecord& record, bool composition) {
 void Runtime::handle_resize(const SurfaceInputRecord& record) {
     const Size next{std::max(1.0, record.extent.width), std::max(1.0, record.extent.height)};
     const double ratio = std::isfinite(record.scale) && record.scale > 0.0 ? record.scale : scale;
-    const bool rescaled = ratio != scale;
     extent = next;
     scale = ratio;
     desk.set_extent(extent);
@@ -3591,9 +3701,10 @@ void Runtime::handle_resize(const SurfaceInputRecord& record) {
         if (candidate.closed) {
             continue;
         }
-        if (rescaled) {
-            candidate.apply_scale(scale);
-        }
+        // A window already at the scale is left as it is (apply_scale), so
+        // a resize tried again after a refusal rescales only the windows
+        // the refused one did not reach.
+        candidate.apply_scale(scale);
         if (candidate.closed) {
             continue;
         }
@@ -3801,6 +3912,20 @@ std::int32_t begin_surface_run(SurfaceTurnRun& run, SurfaceHost& host, std::vect
     return 0;
 }
 
+// One turn of the run. A refusal (std::bad_alloc) that reaches the turn from
+// any path the windows and step do not handle themselves never ends the
+// run: the caches give back, the frames are dropped, and the windows draw
+// again at the next change. Every other exception ends the run as before.
+void step_refusing(Runtime& runtime) {
+    try {
+        runtime.step();
+        runtime.reclaim();
+    } catch (const std::bad_alloc& error) {
+        runtime.yield_caches_to_pressure();
+        runtime.drop_refused_frames(error.what());
+    }
+}
+
 // The run made in turns (start_surface_application), static storage: it
 // lives until end_surface_application, past the call that started it.
 std::unique_ptr<SurfaceTurnRun>& turn_run() noexcept {
@@ -3821,8 +3946,7 @@ std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceAppli
         }
         Runtime& runtime = *run.runtime;
         while (runtime.primary_open() && !runtime.quitting) {
-            runtime.step();
-            runtime.reclaim();
+            step_refusing(runtime);
         }
         return 0;
     } catch (const std::exception& error) {
@@ -3864,8 +3988,7 @@ bool turn_surface_application(std::optional<std::chrono::milliseconds>& next_tur
         if (!runtime.primary_open() || runtime.quitting) {
             return false;
         }
-        runtime.step();
-        runtime.reclaim();
+        step_refusing(runtime);
         if (!runtime.primary_open() || runtime.quitting) {
             return false;
         }

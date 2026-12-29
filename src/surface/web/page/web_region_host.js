@@ -36,6 +36,11 @@ addToLibrary({
     framesWanted: false,
     started: false,
     ended: false,
+    // Why the instance ended: stop() (halted) or the program's own end
+    // (quit, wait -2). One that ended by an error is neither, and a change
+    // of scale still restarts it, with fresh memory.
+    halted: false,
+    quit: false,
     inTurn: false,
     input: null,
     cursor: 'default',
@@ -67,6 +72,7 @@ addToLibrary({
     // The options of a page or window listener: the instance's signal, so
     // that stop removes it.
     listenerOptions(options) {
+      if (!GFRegion.listening) return options || {};
       return Object.assign({}, options || {}, { signal: GFRegion.listening.signal });
     },
 
@@ -136,6 +142,7 @@ addToLibrary({
       GFRegion.drawDirty();
       if (wait === -2) {
         GFRegion.ended = true;
+        GFRegion.quit = true;
         return;
       }
       if (wait === 0 || GFRegion.framesWanted) {
@@ -234,12 +241,12 @@ addToLibrary({
       canvas.addEventListener('webglcontextlost', (event) => {
         event.preventDefault();
         entry.gl = null;
-      });
+      }, GFRegion.listenerOptions());
       canvas.addEventListener('webglcontextrestored', () => {
         GFRegion.setUpGl(entry);
         // The whole window again: its area as a new region record.
         if (entry.bound) GFRegion.postArea(entry, true);
-      });
+      }, GFRegion.listenerOptions());
       GFRegion.listen(entry);
       GFRegion.windows.set(id, entry);
       return entry;
@@ -274,16 +281,16 @@ addToLibrary({
         GFRegion.pointer(1, event);
         event.preventDefault();
         GFRegion.turnNow();
-      });
-      canvas.addEventListener('pointermove', (event) => GFRegion.pointer(0, event));
+      }, GFRegion.listenerOptions());
+      canvas.addEventListener('pointermove', (event) => GFRegion.pointer(0, event), GFRegion.listenerOptions());
       canvas.addEventListener('pointerup', (event) => {
         GFRegion.pointer(2, event);
         GFRegion.turnNow();
-      });
-      canvas.addEventListener('pointercancel', (event) => GFRegion.pointer(5, event));
-      canvas.addEventListener('pointerenter', (event) => GFRegion.pointer(3, event));
-      canvas.addEventListener('pointerleave', (event) => GFRegion.pointer(4, event));
-      canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+      }, GFRegion.listenerOptions());
+      canvas.addEventListener('pointercancel', (event) => GFRegion.pointer(5, event), GFRegion.listenerOptions());
+      canvas.addEventListener('pointerenter', (event) => GFRegion.pointer(3, event), GFRegion.listenerOptions());
+      canvas.addEventListener('pointerleave', (event) => GFRegion.pointer(4, event), GFRegion.listenerOptions());
+      canvas.addEventListener('contextmenu', (event) => event.preventDefault(), GFRegion.listenerOptions());
       // A window takes the wheel only where its element asks for it
       // (data-gf-wheel); elsewhere the page scrolls.
       const wheel = !entry.bound || entry.element.hasAttribute('data-gf-wheel');
@@ -293,7 +300,7 @@ addToLibrary({
           _gf_web_post_wheel(event.pageX, event.pageY, event.deltaX, event.deltaY, event.deltaMode,
                              GFRegion.modifiers(event));
           event.preventDefault();
-        }, { passive: false });
+        }, GFRegion.listenerOptions({ passive: false }));
       }
     },
 
@@ -327,7 +334,7 @@ addToLibrary({
     // (no Module.gfRegionRestart) has the instance lay out again at the new
     // scale instead.
     watchScale() {
-      if (GFRegion.ended) return;
+      if (GFRegion.halted || GFRegion.quit) return;
       const query = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
       GFRegion.scaleQuery = query;
       query.addEventListener('change', () => {
@@ -340,7 +347,7 @@ addToLibrary({
 
     scaleChanged() {
       GFRegion.restartTimer = 0;
-      if (GFRegion.ended) return;
+      if (GFRegion.halted || GFRegion.quit) return;
       if (GFRegion.inTurn) {
         GFRegion.restartTimer = setTimeout(GFRegion.scaleChanged, 0);
         return;
@@ -361,6 +368,7 @@ addToLibrary({
     // passes. Nothing of the program runs after it.
     stop() {
       GFRegion.ended = true;
+      GFRegion.halted = true;
       if (GFRegion.frameRequest) cancelAnimationFrame(GFRegion.frameRequest);
       GFRegion.frameRequest = 0;
       clearTimeout(GFRegion.timer);
@@ -379,6 +387,9 @@ addToLibrary({
       for (const entry of GFRegion.windows.values()) {
         if (entry.bound && entry.live && entry.canvas.style.display !== 'none') {
           entry.canvas.classList.add('gf-stale');
+          // Its listeners went with the instance's signal; a press on it
+          // reaches what is beneath it (the next instance's canvas).
+          entry.canvas.style.pointerEvents = 'none';
           const element = entry.element;
           const canvas = entry.canvas;
           setTimeout(() => {

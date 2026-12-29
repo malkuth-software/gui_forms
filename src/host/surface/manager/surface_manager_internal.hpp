@@ -350,6 +350,10 @@ public:
     bool safe_insets_reported{};
     bool closed{};
     bool visible{};
+    // The session took the attach; a refused attach is owed to the next
+    // update (attach_session).
+    bool session_attached{};
+    bool attach_owed{};
     bool active{};
     bool composing{};
     // The layer composes the raster's alpha (a granted transparent
@@ -465,6 +469,10 @@ private:
     // acknowledge_present.
     void hold_present(const stxlib::Optional<PaintReceipt>& receipt, std::uint64_t elapsed, PresentedArea copied);
     void paint(DamageRegion& screen, bool regions_taken);
+    // update's turn, made again whole when its memory is refused.
+    void update_frame();
+    // The attach and the reports after it (attach); owed while refused.
+    void attach_session();
     // The layer shows its first frame (the desk composes it from this
     // turn); the window's own show follows at the acknowledgement.
     void first_frame_drawn();
@@ -648,6 +656,9 @@ public:
     [[nodiscard]] bool surface_free() const noexcept { return !present_pending_ && !surface_inactive_; }
 private:
     void handle(SurfaceInputRecord& record);
+    // handle, a refusal handled (degrade on refusal): geometry tried again
+    // and owed, input dropped with the frame.
+    void handle_refusing(SurfaceInputRecord& record);
     void handle_pointer(const SurfaceInputRecord& record);
     void handle_frame_press(const SurfaceInputRecord& record, const SurfaceDeskHit& hit);
     // Pointer input while a capsule press lasts; returns whether it took
@@ -720,6 +731,8 @@ private:
     [[nodiscard]] std::optional<std::chrono::steady_clock::time_point> next_deadline(bool& immediate);
 
     std::deque<SurfaceInputRecord> records_;
+    // Geometry records refused twice (handle_refusing), first next turn.
+    std::vector<SurfaceInputRecord> owed_records_;
     // Region hosts: the windows placed with the host, so that a closed one
     // is placed hidden once.
     std::vector<HostWindowId> placed_windows_;
