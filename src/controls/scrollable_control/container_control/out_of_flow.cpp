@@ -134,9 +134,11 @@ Rect place_absolute_child(Control& child, const AbsoluteItem& given, const Conta
     // The logical insets map by the containing block's direction, as its
     // over-constrained case does.
     const BoxSides<AutoLengthPercentage> inset = used_insets(item.positioning, block.direction);
-    const FontRelativeBasis font =
+    FontRelativeBasis font =
         layout_style_property::font_relative_basis(child, layout_style_property::absolute_item_units(item),
                                                    container.scale);
+    // The item's own expressions (`item` lives through the placement).
+    font.expressions = &item.expressions;
     layout_style_property::transfer_aspect_ratio(item.aspect_ratio, item.width, item.height, box.width, true,
                                                  box.height, true, font);
     const Insets margin = child.margin.read();

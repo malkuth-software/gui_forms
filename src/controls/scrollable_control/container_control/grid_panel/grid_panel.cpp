@@ -753,6 +753,7 @@ BindingValue GridPanel::style_property() const {
     style.alignment.align_items = align_items.read();
     style.row_gap = row_gap.read();
     style.column_gap = column_gap.read();
+    style.expressions = style_expressions_;
     std::string text = layout_style_property::describe(style, base);
     return BindingValue{std::move(text)};
 }
@@ -778,6 +779,7 @@ void require_grid_style(const LayoutStyle& read) {
     kept.alignment.align_items = read.alignment.align_items;
     kept.row_gap = read.row_gap;
     kept.column_gap = read.column_gap;
+    kept.expressions = read.expressions;
     layout_style_property::require_admitted(
         read, kept, name, "define spans with span blocks and place children with their area and cell properties");
     const GridContainerStyle& grid = read.grid;
@@ -826,6 +828,12 @@ void GridPanel::set_style_property(const BindingValue& value) {
     require_mutable();
     const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), LayoutStyle{}, grid_style_name);
     require_grid_style(read);
+    // The grid's style takes the read's expressions whole; values equal by
+    // handle under another set are a change, so it invalidates itself.
+    if (!(style_expressions_ == read.expressions)) {
+        style_expressions_ = read.expressions;
+        invalidate(invalidation::bounds);
+    }
     const GridContainerStyle& grid = read.grid;
     template_columns = grid.template_columns;
     template_rows = grid.template_rows;
@@ -1491,9 +1499,16 @@ void GridPanel::gather_children() {
         effective_.push_back(record);
         item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use, scale));
     }
+    // Each item resolves its bounded lengths against its record's
+    // expressions, the copy in effective_, which no longer grows this pass;
+    // the tracks and gaps against the grid's own.
+    for (std::size_t index = 0U; index < item_fonts_.size() && index < effective_.size(); ++index) {
+        item_fonts_[index].expressions = &effective_[index].expressions;
+    }
     uses_rem_ = rem;
     uses_dpx_ = dpx;
     container_font_ = layout_style_property::font_relative_basis(*this, container_use, scale);
+    container_font_.expressions = &style_expressions_;
 }
 
 GridContainerInput GridPanel::container_input(const SolveRequest& request) const {

@@ -127,6 +127,10 @@ struct GUI_FORMS_API GridItemLayout final {
     // and cell placed against this grid; other children's take the
     // defaults.
     bool contents{};
+    // The expressions of this record's bounded lengths (LengthExpressions),
+    // taken whole from the style it was read from; resolved through the
+    // item's FontRelativeBasis.
+    LengthExpressions expressions{};
 
     friend bool operator==(const GridItemLayout& left, const GridItemLayout& right) {
         return left.placement == right.placement && left.justify_self == right.justify_self &&
@@ -134,7 +138,8 @@ struct GUI_FORMS_API GridItemLayout final {
                left.min_width == right.min_width && left.min_height == right.min_height &&
                left.max_width == right.max_width && left.max_height == right.max_height &&
                left.auto_margin == right.auto_margin && left.positioning == right.positioning &&
-               left.aspect_ratio == right.aspect_ratio && left.contents == right.contents;
+               left.aspect_ratio == right.aspect_ratio && left.contents == right.contents &&
+               left.expressions == right.expressions;
     }
 };
 
@@ -393,6 +398,10 @@ private:
     Point contents_origin_{};
     // The grid's own font basis, for its tracks and gaps.
     FontRelativeBasis container_font_{};
+    // The expressions of the panel's own style's bounded lengths (its gaps,
+    // and a grid's tracks), taken whole from the last style written
+    // (set_style_property); container_font_ carries them to the solve.
+    LengthExpressions style_expressions_{};
     bool uses_rem_{};
     // Whether the last layout read a physical length (`dpx`): a display
     // scale change then lays the panel out again.

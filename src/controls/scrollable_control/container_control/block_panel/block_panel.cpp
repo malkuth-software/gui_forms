@@ -561,6 +561,7 @@ void BlockPanel::gather_children() {
     children_.reserve(all.size());
     absolute_children_.clear();
     item_fonts_.clear();
+    item_expressions_.clear();
     bool rem = false;
     bool dpx = geometry_.font_units().dpx;
     const double scale = surface_scale();
@@ -578,6 +579,12 @@ void BlockPanel::gather_children() {
         }
         children_.push_back(child);
         item_fonts_.push_back(layout_style_property::font_relative_basis(*child, use, scale));
+        item_expressions_.push_back(record.expressions);
+    }
+    // Each item resolves its bounded lengths against its record's
+    // expressions, held in item_expressions_, which no longer grows this pass.
+    for (std::size_t index = 0U; index < item_fonts_.size() && index < item_expressions_.size(); ++index) {
+        item_fonts_[index].expressions = &item_expressions_[index];
     }
     uses_rem_ = rem;
     uses_dpx_ = dpx;

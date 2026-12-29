@@ -130,6 +130,10 @@ void keep_item_box(const LayoutStyle& read, LayoutStyle& kept, ItemLayout& item)
     kept.inset = read.inset;
     kept.inset_inline = read.inset_inline;
     kept.aspect_ratio = read.aspect_ratio;
+    // The values' expressions go with them (LengthExpressions): the item
+    // takes the read's whole set, replacing the one it had.
+    item.expressions = read.expressions;
+    kept.expressions = read.expressions;
 }
 
 template <typename ItemLayout>
@@ -145,6 +149,7 @@ void describe_item_box(const ItemLayout& item, LayoutStyle& style) {
     style.inset = item.positioning.inset;
     style.inset_inline = item.positioning.inset_inline;
     style.aspect_ratio = item.aspect_ratio;
+    style.expressions = item.expressions;
 }
 
 } // namespace gui_forms::layout_style_property

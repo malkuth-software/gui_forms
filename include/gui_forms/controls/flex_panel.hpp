@@ -56,6 +56,10 @@ struct GUI_FORMS_API FlexItemLayout final {
     // in its place, with the records it keeps for them when it is a
     // FlexPanel and the defaults otherwise.
     bool contents{};
+    // The expressions of this record's bounded lengths (LengthExpressions),
+    // taken whole from the style it was read from; resolved through the
+    // item's FontRelativeBasis.
+    LengthExpressions expressions{};
 
     friend bool operator==(const FlexItemLayout& left, const FlexItemLayout& right) noexcept {
         return left.flex == right.flex && left.align_self == right.align_self && left.width == right.width &&
@@ -63,7 +67,7 @@ struct GUI_FORMS_API FlexItemLayout final {
                left.min_height == right.min_height && left.max_width == right.max_width &&
                left.max_height == right.max_height && left.auto_margin == right.auto_margin &&
                left.positioning == right.positioning && left.aspect_ratio == right.aspect_ratio &&
-               left.contents == right.contents;
+               left.contents == right.contents && left.expressions == right.expressions;
     }
 };
 
@@ -250,6 +254,10 @@ private:
     Point contents_origin_{};
     // The panel's own font basis, for its gaps.
     FontRelativeBasis container_font_{};
+    // The expressions of the panel's own style's bounded lengths (its gaps,
+    // and a grid's tracks), taken whole from the last style written
+    // (set_style_property); container_font_ carries them to the solve.
+    LengthExpressions style_expressions_{};
     bool uses_rem_{};
     // Whether the last layout read a physical length (`dpx`): a display
     // scale change then lays the panel out again.
