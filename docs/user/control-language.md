@@ -497,7 +497,7 @@ The rules that differ from a form:
   | `to` | yes | `self.<property>`, a property this document declares or one of the base | not `self.`: E817; naming nothing: E918 |
   | `mode` | no | `one-way`, `two-way` (default: the child property's direction) | E818; `two-way` on a property the user does not edit E818 |
   | `update` | no | `on-change`, `on-validate` | E818 |
-  | `converter` | no | the name of a converter the program registers on the composite (`CompositeControl::register_converter`), which converts the value both ways | E818 not one identifier; E819 when the composite is made without it |
+  | `converter` | no | the name of a `gui_forms::FormConverter` among the converters the composite is made with, which converts the value both ways | E818 not one identifier; a make without that name is refused, naming it (E819 at a form load) |
 
   A property is written once on a child, as an attribute or a bind (E921).
 - **`slot`.** At most one `<slot id="@name" .../>`, directly inside
@@ -1188,6 +1188,12 @@ private:
 
 - An instance is made like any control,
   `gui_forms::make_control<app::MuteSwitch>(gui_forms::StableId("mixer.mute"))`.
+  A composite whose children bind through converters is made with them,
+  `gui_forms::make_control<app::StepperField>(id, converters)` (a
+  `gui_forms::FormConverters`); a form load passes the load's converters,
+  and a composite among another's children takes its parent's. A make
+  without a converter a binding names throws, naming it, and a form load
+  reports E819 `no converter named <name>`.
 - The generator refuses (E812) a class or namespace that is not an identifier
   path, a child type with no C++ class or header, a document over 60,000 bytes,
   and a document holding `)gfcontrol"`.
