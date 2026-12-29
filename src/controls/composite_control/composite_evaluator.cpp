@@ -13,6 +13,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
+#include <span>
+#include <utility>
 #include <variant>
 
 namespace gui_forms {
@@ -24,6 +27,31 @@ using control_language::ExpressionNode;
 using control_language::ExpressionNodeIndex;
 using control_language::ExpressionNodeKind;
 using control_language::ExpressionOperator;
+
+using ArgumentView = stx::View<const ExpressionNodeIndex>;
+using ArgumentHalves = std::pair<ArgumentView, ArgumentView>;
+
+// Operand `index` of `node`: the parsed arguments split at the node's first,
+// its own taken, then split at `index`. None past the node's operands.
+const ExpressionNodeIndex* operand_of(const CompositeExpression& expression, const ExpressionNode& node,
+                                      const std::uint32_t index) noexcept {
+    const ArgumentView arguments{std::span<const ExpressionNodeIndex>(expression.parsed.arguments)};
+    const std::optional<ArgumentHalves> from = arguments.split_at(node.first_argument);
+    if (!from) {
+        return nullptr;
+    }
+    ArgumentView after = (*from).second;
+    const std::optional<ArgumentView> own = after.take(node.argument_count);
+    if (!own) {
+        return nullptr;
+    }
+    const std::optional<ArgumentHalves> at = (*own).split_at(index);
+    if (!at) {
+        return nullptr;
+    }
+    const ExpressionNodeIndex* const operand = (*at).second.peek();
+    return operand;
+}
 
 // Counts one nested custom-state or command-enabled condition for a scope.
 class ConditionDepthScope final {
@@ -307,11 +335,11 @@ CompositeValue CompositeEvaluator::evaluate_word(const std::string_view word) co
 // recursion-bound: maximum_expression_depth; stack 16 bytes per level
 std::string_view CompositeEvaluator::argument_name(const CompositeExpression& expression, const ExpressionNode& node,
                                                    const std::uint32_t index) const {
-    if (index >= node.argument_count) {
+    const ExpressionNodeIndex* const operand = operand_of(expression, node, index);
+    if (operand == nullptr) {
         return {};
     }
-    const ExpressionNode& argument =
-        expression.parsed.nodes[expression.parsed.arguments[node.first_argument + index].value];
+    const ExpressionNode& argument = expression.parsed.nodes[(*operand).value];
     if (argument.kind == ExpressionNodeKind::self_reference) {
         return argument.member;
     }
@@ -325,10 +353,11 @@ std::string_view CompositeEvaluator::argument_name(const CompositeExpression& ex
 // recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 0 bytes per level (inlined into its caller at -O3)
 CompositeValue CompositeEvaluator::argument(const CompositeExpression& expression, const ExpressionNode& node,
                                             const std::uint32_t index) const {
-    if (index >= node.argument_count) {
+    const ExpressionNodeIndex* const operand = operand_of(expression, node, index);
+    if (operand == nullptr) {
         return CompositeValue{};
     }
-    const CompositeValue value = evaluate(expression, expression.parsed.arguments[node.first_argument + index]);
+    const CompositeValue value = evaluate(expression, *operand);
     return value;
 }
 
@@ -491,11 +520,11 @@ Rect CompositeEvaluator::part_box(const std::string_view name) const {
 
 bool CompositeEvaluator::argument_names_child(const CompositeExpression& expression, const ExpressionNode& node,
                                               const std::uint32_t index) const {
-    if (index >= node.argument_count) {
+    const ExpressionNodeIndex* const operand = operand_of(expression, node, index);
+    if (operand == nullptr) {
         return false;
     }
-    const ExpressionNode& argument =
-        expression.parsed.nodes[expression.parsed.arguments[node.first_argument + index].value];
+    const ExpressionNode& argument = expression.parsed.nodes[(*operand).value];
     if (argument.kind == ExpressionNodeKind::local_reference) {
         return true;
     }

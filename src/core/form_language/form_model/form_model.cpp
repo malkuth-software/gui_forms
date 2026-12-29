@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -621,17 +622,22 @@ struct ProvidedPropertyOrder final {
 } // namespace
 
 void ModelBuilder::order_provided_properties(FormModel& scratch) const {
-    std::vector<FormProperty>& properties = scratch.properties;
-    std::size_t start = 0U;
-    while (start < properties.size()) {
-        std::size_t end = start + 1U;
-        while (end < properties.size() && properties[end].object == properties[start].object) {
-            ++end;
+    // Each object's run of properties, taken from the front in turn.
+    stx::View<FormProperty> rest{std::span<FormProperty>(scratch.properties)};
+    while (!rest.empty()) {
+        const ObjectIndex object = (*rest.peek()).object;
+        std::size_t run = 0U;
+        for (const FormProperty& property : rest) {
+            if (property.object != object) {
+                break;
+            }
+            ++run;
         }
-        const std::vector<FormProperty>::iterator first = properties.begin() + static_cast<std::ptrdiff_t>(start);
-        const std::vector<FormProperty>::iterator last = properties.begin() + static_cast<std::ptrdiff_t>(end);
-        std::stable_sort(first, last, ProvidedPropertyOrder{});
-        start = end;
+        const std::optional<stx::View<FormProperty>> group = rest.take(run);
+        if (!group) {
+            return;
+        }
+        std::stable_sort((*group).begin(), (*group).end(), ProvidedPropertyOrder{});
     }
 }
 // A form root: one control among its children, and its button properties
@@ -1838,7 +1844,7 @@ std::optional<double> number_of_value(const BindingValue& value) noexcept {
 // A bound as the detail writes it: shortest round-trip form.
 std::string bound_text(const double bound) {
     std::array<char, 32> buffer{};
-    const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), bound);
+    const std::to_chars_result written = std::to_chars(buffer.data(), std::to_address(buffer.end()), bound);
     const std::string text(buffer.data(), written.ptr);
     return text;
 }
@@ -2477,16 +2483,20 @@ std::optional<Color> ModelBuilder::color_at(std::uint32_t index) const {
     }
     std::array<std::uint8_t, 4> channels{0U, 0U, 0U, 255U};
     const std::size_t channel_count = short_form ? length : length / 2U;
+    // The digits not yet read: one per channel in the short form, two in the long.
+    std::string_view rest = digits;
     for (std::size_t channel = 0U; channel < channel_count; ++channel) {
         if (short_form) {
-            const std::optional<std::uint8_t> digit = hex_digit(digits[channel]);
+            const std::optional<std::uint8_t> digit = hex_digit(rest.front());
+            rest.remove_prefix(1U);
             if (!digit) {
                 return std::nullopt;
             }
             channels[channel] = static_cast<std::uint8_t>(*digit * 17U);
         } else {
-            const std::optional<std::uint8_t> high = hex_digit(digits[channel * 2U]);
-            const std::optional<std::uint8_t> low = hex_digit(digits[channel * 2U + 1U]);
+            const std::optional<std::uint8_t> high = hex_digit(rest.front());
+            const std::optional<std::uint8_t> low = hex_digit(rest[1U]);
+            rest.remove_prefix(2U);
             if (!high || !low) {
                 return std::nullopt;
             }
@@ -2839,7 +2849,9 @@ FormStringReading read_form_string(const std::string_view token) {
             ++index;
             continue;
         }
-        const char escaped = index + 1U < content.size() ? content[index + 1U] : '\0';
+        // The escape from its backslash on; `index` is inside `content`.
+        const std::string_view escape = content.substr(index);
+        const char escaped = escape.size() >= 2U ? escape[1U] : '\0';
         const char meaning = single_escape_meaning(escaped);
         if (meaning != '\0') {
             text.push_back(meaning);

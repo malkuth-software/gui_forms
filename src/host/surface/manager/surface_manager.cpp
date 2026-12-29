@@ -30,6 +30,7 @@
 #include <cstring>
 #include <functional>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <new>
@@ -42,6 +43,7 @@
 #include <stxlib/optional.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
+#include <vector>
 
 namespace gui_forms::host::surface_detail {
 namespace {
@@ -1844,8 +1846,10 @@ Runtime::~Runtime() {
 void Runtime::close_windows() {
     // A copy: a closed callback may open a replacement window.
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
-    for (std::size_t index = snapshot.size(); index > 0U; --index) {
-        (*snapshot[index - 1U]).close(HostCloseReason::application, true);
+    // Newest first.
+    for (std::vector<std::shared_ptr<NativeWindow>>::const_reverse_iterator at = snapshot.rbegin();
+         at != snapshot.rend(); ++at) {
+        (**at).close(HostCloseReason::application, true);
     }
 }
 
@@ -2026,15 +2030,35 @@ void Runtime::damage_surface() noexcept {
     scene_request_.request();
 }
 
+namespace {
+
+// A closed runtime window: one reclaim lets go of.
+struct ClosedRuntimeWindow final {
+    bool operator()(const std::shared_ptr<NativeWindow>& window) const noexcept {
+        return !(*window).initial && (*window).closed;
+    }
+};
+
+// A window placed with the host and gone since: placed hidden as it is
+// found, once, then dropped from the placed list.
+struct GonePlacement final {
+    Runtime& runtime;
+
+    bool operator()(const HostWindowId placed) const {
+        if (runtime.window(placed) != nullptr) {
+            return false;
+        }
+        runtime.host.place_window(placed, Rect{}, false);
+        return true;
+    }
+};
+
+} // namespace
+
 void Runtime::reclaim() {
     // The host never reads a window's raster (the surface holds copies), so
     // a closed runtime window goes at once.
-    for (std::size_t index = windows.size(); index > 0U; --index) {
-        const NativeWindow& candidate = *windows[index - 1U];
-        if (candidate.initial || !candidate.closed) {
-            continue;
-        }
-        windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(index - 1U));
+    if (std::erase_if(windows, ClosedRuntimeWindow{}) != 0U) {
         scene_request_.request();
     }
 }
@@ -2106,11 +2130,11 @@ public:
     PendingDialogEntry(PendingDialogEntry&&) = delete;
     PendingDialogEntry& operator=(PendingDialogEntry&&) = delete;
     ~PendingDialogEntry() {
-        for (std::size_t index = dialogs_.size(); index > 0U; --index) {
-            if (dialogs_[index - 1U] == &pending_) {
-                dialogs_.erase(dialogs_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
-                break;
-            }
+        // The newest entry for this dialog.
+        const std::vector<PendingDialog*>::reverse_iterator found =
+            std::find(dialogs_.rbegin(), dialogs_.rend(), &pending_);
+        if (found != dialogs_.rend()) {
+            dialogs_.erase(std::next(found).base());
         }
     }
 
@@ -2298,8 +2322,9 @@ void Runtime::drop_refused_frames(const char* const what) noexcept {
 #if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
     const stxlib::FixedRegionUsage usage = stxlib::fixed_region_usage();
     refused = usage.refused_last;
-    say = std::find(refused_sizes_.begin(), refused_sizes_.begin() + static_cast<std::ptrdiff_t>(refused_sizes_said_),
-                    refused) == refused_sizes_.begin() + static_cast<std::ptrdiff_t>(refused_sizes_said_);
+    // The sizes said so far: refused_sizes_said_ never passes the table.
+    const std::span<const std::size_t> said = std::span<const std::size_t>(refused_sizes_).first(refused_sizes_said_);
+    say = std::find(said.begin(), said.end(), refused) == said.end();
     if (say && refused_sizes_said_ == refused_sizes_.size()) {
         ++refused_sizes_unsaid_;
         say = false;
@@ -2849,13 +2874,7 @@ std::optional<Runtime::ComposeResult> Runtime::present_raster(std::uint32_t widt
 Runtime::ComposeResult Runtime::present_windows() {
     ComposeResult result = ComposeResult::nothing;
     // A window placed with the host and gone since is placed hidden, once.
-    for (std::size_t index = placed_windows_.size(); index > 0U; --index) {
-        const HostWindowId placed = placed_windows_[index - 1U];
-        if (window(placed) == nullptr) {
-            host.place_window(placed, Rect{}, false);
-            placed_windows_.erase(placed_windows_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
-        }
-    }
+    static_cast<void>(std::erase_if(placed_windows_, GonePlacement{*this}));
     const double slack = 1.0 / scale;
     for (std::size_t index = 0U; index < windows.size(); ++index) {
         NativeWindow& candidate = *windows[index];
@@ -3291,8 +3310,10 @@ void Runtime::handle(SurfaceInputRecord& record) {
     case SurfaceInputKind::close: {
         quitting = true;
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
-        for (std::size_t index = snapshot.size(); index > 0U; --index) {
-            (*snapshot[index - 1U]).close(HostCloseReason::session_end, true);
+        // Newest first.
+        for (std::vector<std::shared_ptr<NativeWindow>>::const_reverse_iterator at = snapshot.rbegin();
+             at != snapshot.rend(); ++at) {
+            (**at).close(HostCloseReason::session_end, true);
         }
         break;
     }

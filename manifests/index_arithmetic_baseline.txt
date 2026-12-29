@@ -43,7 +43,6 @@ src/controls/collections/column_strip.cpp	6
 src/controls/color_picker/color_picker.cpp	3
 src/controls/commands/command_directory/command_directory.cpp	1
 src/controls/composite_control/composite_control.cpp	3
-src/controls/composite_control/composite_evaluator.cpp	2
 src/controls/data_grid_view/data_grid_view.cpp	11
 src/controls/data_grid_view/data_grid_view_cells.cpp	2
 src/controls/data_grid_view/data_grid_view_row_order.cpp	11
@@ -190,7 +189,6 @@ src/core/failure/fail_fast.cpp	3
 src/core/failure/proven_calls.hpp	2
 src/core/form_language/form_editor/form_editor.cpp	6
 src/core/form_language/form_generator/form_generator.cpp	1
-src/core/form_language/form_model/form_model.cpp	5
 src/core/form_language/form_schema_export/form_schema_export.cpp	1
 src/core/help/help_contents/help_contents.cpp	5
 src/core/help/help_page/help_page.cpp	11
@@ -303,7 +301,6 @@ src/host/linux/settings/xsettings_parse.cpp	5
 src/host/macos/locale/icu_date_pattern.cpp	4
 src/host/surface/compose/surface_compose.cpp	13
 src/host/surface/desk/surface_desk.cpp	13
-src/host/surface/manager/surface_manager.cpp	6
 src/plots/colormap/colormap.cpp	5
 src/plots/mark_painters/mark_painters.cpp	1
 src/plots/plot3d_scene/plot3d_scene.cpp	10
