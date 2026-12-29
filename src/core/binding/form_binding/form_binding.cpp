@@ -209,6 +209,36 @@ void FormConverter::format(BindingConvertEvent&) {}
 
 void FormConverter::parse(BindingConvertEvent&) {}
 
+void FormConverters::add(std::string name, FormConverter& converter) {
+    bool identifier = !name.empty();
+    for (std::size_t index = 0U; identifier && index < name.size(); ++index) {
+        const char character = name[index];
+        const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
+                            character == '_';
+        const bool digit = character >= '0' && character <= '9';
+        identifier = letter || (digit && index != 0U);
+    }
+    if (!identifier) {
+        throw std::invalid_argument("FormConverters: a converter's name is one C++ identifier");
+    }
+    if (find(name) != nullptr) {
+        throw std::invalid_argument("FormConverters: a converter's name is added twice");
+    }
+    NamedFormConverter entry{};
+    entry.name = std::move(name);
+    entry.converter = &converter;
+    entries_.push_back(std::move(entry));
+}
+
+FormConverter* FormConverters::find(std::string_view name) const noexcept {
+    for (const NamedFormConverter& entry : entries_) {
+        if (entry.name == name) {
+            return entry.converter;
+        }
+    }
+    return nullptr;
+}
+
 namespace {
 
 // The binding bind_form_field adds, for a converter to subscribe to.

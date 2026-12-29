@@ -85,21 +85,6 @@ private:
     const ApplicationResources* resources_{};
 };
 
-// The named converters a run-time load's field bindings name
-// (`converter="<name>"`), what generated code reaches as an owner member.
-// Caller-owned; borrowed by load_form for its call; each converter must
-// outlive the controls bound through it, or be disposed first.
-class FormConverters final : public LibraryAllocated {
-public:
-    // Adds `converter` under `name`. A name added before, or one that is
-    // not one C++ identifier, is std::invalid_argument, adding nothing.
-    void add(std::string name, FormConverter& converter);
-    // The converter added under `name`, or null.
-    [[nodiscard]] FormConverter* find(std::string_view name) const noexcept;
-
-private:
-    struct NamedFormConverter final {
-        std::string name{};
         FormConverter* converter{};
     };
     std::vector<NamedFormConverter> entries_{};

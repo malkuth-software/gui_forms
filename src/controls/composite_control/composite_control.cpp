@@ -5,6 +5,7 @@
 
 #include "../../core/collections/vector.hpp"
 #include "gui_forms/composites/composite_control/composite_control.hpp"
+#include "gui_forms/binding/form_binding/form_binding.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "composite_internal.hpp"
@@ -197,7 +198,23 @@ struct CompositeRepeatTick final {
 // -- construction and properties ---------------------------------------------------
 
 CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition)
+    : CompositeControl(std::move(stable_id), std::move(definition), FormConverters{}) {}
+
+CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition,
+                                   const FormConverters& converters)
     : UserControl(std::move(stable_id)), definition_(required_definition(std::move(definition))) {
+    // The converters first: the children made later are written through them.
+    binding_converters_.reserve((*definition_).child_bindings.size());
+    for (const control_language::CompositeChildBinding& binding : (*definition_).child_bindings) {
+        FormConverter* found = nullptr;
+        if (!binding.converter.empty()) {
+            found = converters.find(binding.converter);
+            if (found == nullptr) {
+                throw std::invalid_argument("CompositeControl: no converter named " + binding.converter);
+            }
+        }
+        binding_converters_.push_back(found);
+    }
     const std::size_t count = (*definition_).properties.size();
     values_.reserve(count);
     changed_events_.reserve(count);

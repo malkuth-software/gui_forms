@@ -432,30 +432,11 @@ void CompositeControl::child_changed(const std::size_t binding) {
     static_cast<void>(write_property(declared.source, value));
 }
 
-void CompositeControl::register_converter(std::string name, FormConverter& converter) {
-    for (const NamedConverter& registered : converters_) {
-        if (registered.name == name) {
-            throw std::invalid_argument("CompositeControl: a converter's name is registered twice");
-        }
-    }
-    NamedConverter entry{};
-    entry.name = std::move(name);
-    entry.converter = &converter;
-    converters_.push_back(std::move(entry));
-    write_bound_children(stxlib::Optional<std::size_t>::none());
-}
-
 BindingValue CompositeControl::converted(const std::size_t binding, BindingValue value, const bool to_child) {
     const CompositeChildBinding& declared = (*definition_).child_bindings[binding];
-    if (declared.converter.empty()) {
-        return value;
-    }
-    FormConverter* found = nullptr;
-    for (const NamedConverter& registered : converters_) {
-        if (registered.name == declared.converter) {
-            found = registered.converter;
-        }
-    }
+    FormConverter* const found = binding_converters_[binding];
+    // A binding without a converter, or one whose converter was disposed,
+    // takes the standard conversion.
     if (found == nullptr || !(*found).is_alive()) {
         return value;
     }

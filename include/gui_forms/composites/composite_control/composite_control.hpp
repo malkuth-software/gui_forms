@@ -109,8 +109,10 @@ namespace gui_forms {
 
 // The compiled, immutable definition of one composite type (internal).
 struct CompositeDefinition;
-// A named converter (gui_forms/binding/form_binding/form_binding.hpp).
+// A named converter and a table of them
+// (gui_forms/binding/form_binding/form_binding.hpp).
 class FormConverter;
+class FormConverters;
 
 // One control type a composite's children may name, besides the base
 // (user_control): its registered name and how to make one. A definition
@@ -261,8 +263,18 @@ class GUI_FORMS_API CompositeControl : public UserControl {
 public:
     static constexpr bool initialize_tree_after_construction = true;
 
-    // Throws std::invalid_argument for a null definition.
+    // Throws std::invalid_argument for a null definition, and for one whose
+    // child bindings name a converter (`converter="<name>"`): those take
+    // the constructor below.
     CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition);
+    // The same, each converter a child binding names taken from
+    // `converters` before the children are made: the composite's value goes
+    // to the child through its format and comes back through its parse.
+    // Throws std::invalid_argument, naming it, for a converter `converters`
+    // does not give (a load reports it as E819). The converters are
+    // borrowed: each must outlive the composite or be disposed first.
+    CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition,
+                     const FormConverters& converters);
     ~CompositeControl() override;
     // Makes the children and their bindings (make_control calls it once,
     // after construction). Throws std::invalid_argument when a child is
@@ -288,16 +300,6 @@ public:
     // first. Throws std::invalid_argument for an unknown property or one of
     // another kind.
     void bind_command(std::string_view name, Command* command);
-
-    // Registers `converter` under `name`, the converter a child `bind`
-    // names (`converter="<name>"`): the composite's value goes to the child
-    // through its format and comes back through its parse. A binding whose
-    // converter is not registered takes the standard conversion (the
-    // child's own) until it is; registering writes the bound children
-    // again.
-    // Borrowed: the converter must outlive the composite or be disposed
-    // first. Throws std::invalid_argument for a name registered before.
-    void register_converter(std::string name, FormConverter& converter);
 
     // A child by its local ID (`title` for `@title`); null when none.
     [[nodiscard]] Control::Ptr child(std::string_view local_id) const;
@@ -543,12 +545,9 @@ private:
     stxlib::Optional<std::size_t> reading_binding_{};
     // Roving focus: the child (children_ index) Tab enters at.
     std::optional<std::size_t> roving_{};
-    // The registered converters (register_converter), by name; borrowed.
-    struct NamedConverter final {
-        std::string name{};
-        FormConverter* converter{};
-    };
-    std::vector<NamedConverter> converters_{};
+    // Each child binding's converter (definition child_bindings order),
+    // null for a binding that names none; borrowed.
+    std::vector<FormConverter*> binding_converters_{};
 };
 
 } // namespace gui_forms

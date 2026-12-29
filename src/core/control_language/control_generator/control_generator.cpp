@@ -217,7 +217,12 @@ void ControlGenerator::write_class(std::string& out) const {
     out += "    explicit ";
     out += name;
     out += "(gui_forms::StableId stable_id)\n        : gui_forms::CompositeControl(std::move(stable_id), "
-           "shared_definition()) {}\n\n";
+           "shared_definition()) {}\n";
+    out += "    // Made with the converters its child bindings name (`converter=\"<name>\"`).\n";
+    out += "    ";
+    out += name;
+    out += "(gui_forms::StableId stable_id, const gui_forms::FormConverters& converters)\n"
+           "        : gui_forms::CompositeControl(std::move(stable_id), shared_definition(), converters) {}\n\n";
     out += "    // The definition, loaded on first use and shared by every instance.\n";
     out += "    // std::logic_error when it is refused: the build checked it, so only a\n";
     out += "    // library that differs from the compiler's refuses it.\n";

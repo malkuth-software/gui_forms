@@ -31,7 +31,7 @@ namespace gui_forms {
 // The loader's creator and slot finder for composites (FormSchemaType::
 // create_composite, find_slot).
 [[nodiscard]] Component::Ptr create_composite_form_object(const std::shared_ptr<const CompositeDefinition>& definition,
-                                                          StableId stable_id);
+                                                          StableId stable_id, const FormConverters& converters);
 [[nodiscard]] Control::Ptr find_composite_slot(Control& owner);
 // The loader's binder of a composite's command property (FormSchemaType::
 // bind_named_command).

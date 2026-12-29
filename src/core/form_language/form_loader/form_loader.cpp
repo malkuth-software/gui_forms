@@ -168,9 +168,21 @@ void FormLoader::make_object(std::size_t index, LoadedForm& scratch) {
         report(DiagnosticCode::form_load_refused, object.position, object.stable_id, {}, type.name + " has no creator");
         return;
     }
+    // A composite's converters exist before its children are made: a name
+    // the load does not give is refused here, as a field binding's is.
+    if (from_definition) {
+        for (const std::string& converter : type.composite_converters) {
+            if (converters_.find(converter) == nullptr) {
+                report(DiagnosticCode::form_binding_source_refused, object.position, object.stable_id, {},
+                       "no converter named " + converter);
+                return;
+            }
+        }
+    }
     try {
         if (from_definition) {
-            scratch.objects[index] = (*type.create_composite)(type.composite, StableId(object.stable_id));
+            scratch.objects[index] =
+                (*type.create_composite)(type.composite, StableId(object.stable_id), converters_);
         } else {
             scratch.objects[index] = (*type.create)(StableId(object.stable_id));
         }
@@ -552,36 +564,6 @@ void FormSources::add_entry(std::string name, FormSourceReference source) {
     entry.name = std::move(name);
     entry.source = std::move(source);
     entries_.push_back(std::move(entry));
-}
-
-void FormConverters::add(std::string name, FormConverter& converter) {
-    bool identifier = !name.empty();
-    for (std::size_t index = 0U; identifier && index < name.size(); ++index) {
-        const char character = name[index];
-        const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
-                            character == '_';
-        const bool digit = character >= '0' && character <= '9';
-        identifier = letter || (digit && index != 0U);
-    }
-    if (!identifier) {
-        throw std::invalid_argument("FormConverters: a converter's name is one C++ identifier");
-    }
-    if (find(name) != nullptr) {
-        throw std::invalid_argument("FormConverters: a converter's name is added twice");
-    }
-    NamedFormConverter entry{};
-    entry.name = std::move(name);
-    entry.converter = &converter;
-    entries_.push_back(std::move(entry));
-}
-
-FormConverter* FormConverters::find(std::string_view name) const noexcept {
-    for (const NamedFormConverter& entry : entries_) {
-        if (entry.name == name) {
-            return entry.converter;
-        }
-    }
-    return nullptr;
 }
 
 FormLoadOutcome load_form(const theme_language::ThemeSource& source, const FormSchema& schema, const FormModel& model,
