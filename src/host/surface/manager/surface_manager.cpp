@@ -703,6 +703,55 @@ NativeWindow::~NativeWindow() {
     gui_forms::detail::call_failing_fast("surface.release_dispatch_wake", &release_dispatch_wake, *entry.model);
 }
 
+namespace {
+
+// The text a refusal is said with (Runtime::drop_refused_frames).
+constexpr const char refusal_text[] = "std::bad_alloc";
+
+// Whether a call's memory was refused, once it returned: `thrown` (a
+// std::bad_alloc reached the caller), or a refusal a refusing gate under it
+// noted (gui_forms::detail::note_memory_refused: an event's handler, the
+// host session's delivery). A refusal noted before the call (noted_before)
+// is not the call's: it is kept for the turn that noted it.
+bool settle_refusal(const bool noted_before, const bool thrown) noexcept {
+    const bool refused = gui_forms::detail::take_memory_refused() || thrown;
+    if (noted_before) {
+        gui_forms::detail::note_memory_refused();
+    }
+    return refused;
+}
+
+// Calls `(owner.*work)(arguments...)` and answers whether its memory was
+// refused (settle_refusal).
+template <typename Owner, typename... Parameters, typename... Arguments>
+bool refused_while(Owner& owner, void (Owner::*work)(Parameters...), Arguments&... arguments) {
+    const bool noted_before = gui_forms::detail::take_memory_refused();
+    bool thrown = false;
+    try {
+        (owner.*work)(arguments...);
+    } catch (const std::bad_alloc&) {
+        thrown = true;
+    }
+    const bool refused = settle_refusal(noted_before, thrown);
+    return refused;
+}
+
+// As refused_while for a member, for a function.
+template <typename... Parameters, typename... Arguments>
+bool refused_while(void (*work)(Parameters...), Arguments&... arguments) {
+    const bool noted_before = gui_forms::detail::take_memory_refused();
+    bool thrown = false;
+    try {
+        work(arguments...);
+    } catch (const std::bad_alloc&) {
+        thrown = true;
+    }
+    const bool refused = settle_refusal(noted_before, thrown);
+    return refused;
+}
+
+} // namespace
+
 HostDispatchResult NativeWindow::dispatch(HostEventPayload payload) {
     ++sequence;
     const HostDispatchResult result = (*session).dispatch({sequence, now_ns(), std::move(payload)});
@@ -724,19 +773,16 @@ void NativeWindow::attach() {
     // The raster keeps its pixels between frames, so a scroll's pixels move
     // instead of repainting.
     (*entry.model).set_scroll_copies_supported(true);
-    // A refused attach (std::bad_alloc in the window's first layout) is
-    // tried once more after the caches gave back, and else owed: the
-    // window opens, its next update attaches it, and it draws then. A
-    // refusal never ends the run (degrade on refusal).
-    try {
-        attach_session();
-    } catch (const std::bad_alloc&) {
+    // A refused attach (std::bad_alloc in the window's first layout, thrown
+    // or recovered by the session's delivery and noted) is tried once more
+    // after the caches gave back, and else owed: the window opens, its next
+    // update attaches it, and it draws then. A refusal never ends the run
+    // (degrade on refusal).
+    if (refused_while(*this, &NativeWindow::attach_session)) {
         runtime.yield_caches_to_pressure();
-        try {
-            attach_session();
-        } catch (const std::bad_alloc& error) {
+        if (refused_while(*this, &NativeWindow::attach_session)) {
             attach_owed = true;
-            runtime.drop_refused_frames(error.what());
+            runtime.drop_refused_frames(refusal_text);
         }
     }
     if (entry.options.initially_visible) {
@@ -749,7 +795,12 @@ void NativeWindow::attach_session() {
     // was owed is in them); taken once, the reports after it may be tried
     // again on their own.
     if (!session_attached) {
-        if (!dispatch(HostAttachEvent{Size{content.width, content.height}, scale}).accepted()) {
+        const HostDispatchResult attached = dispatch(HostAttachEvent{Size{content.width, content.height}, scale});
+        // A refused attach was noted by dispatch; it stays owed.
+        if (attached.error == HostDispatchError::memory_refused) {
+            return;
+        }
+        if (!attached.accepted()) {
             throw std::runtime_error("Surface window attach rejected");
         }
         session_attached = true;
@@ -1239,55 +1290,6 @@ void NativeWindow::compose_overlay(DamageRegion& screen, double slack) {
     (*overlay).compose(target, scale, now, whole);
     overlay_composed = true;
 }
-
-namespace {
-
-// The text a refusal is said with (Runtime::drop_refused_frames).
-constexpr const char refusal_text[] = "std::bad_alloc";
-
-// Whether a call's memory was refused, once it returned: `thrown` (a
-// std::bad_alloc reached the caller), or a refusal a refusing gate under it
-// noted (gui_forms::detail::note_memory_refused: an event's handler, the
-// host session's delivery). A refusal noted before the call (noted_before)
-// is not the call's: it is kept for the turn that noted it.
-bool settle_refusal(const bool noted_before, const bool thrown) noexcept {
-    const bool refused = gui_forms::detail::take_memory_refused() || thrown;
-    if (noted_before) {
-        gui_forms::detail::note_memory_refused();
-    }
-    return refused;
-}
-
-// Calls `(owner.*work)(arguments...)` and answers whether its memory was
-// refused (settle_refusal).
-template <typename Owner, typename... Parameters, typename... Arguments>
-bool refused_while(Owner& owner, void (Owner::*work)(Parameters...), Arguments&... arguments) {
-    const bool noted_before = gui_forms::detail::take_memory_refused();
-    bool thrown = false;
-    try {
-        (owner.*work)(arguments...);
-    } catch (const std::bad_alloc&) {
-        thrown = true;
-    }
-    const bool refused = settle_refusal(noted_before, thrown);
-    return refused;
-}
-
-// As refused_while for a member, for a function.
-template <typename... Parameters, typename... Arguments>
-bool refused_while(void (*work)(Parameters...), Arguments&... arguments) {
-    const bool noted_before = gui_forms::detail::take_memory_refused();
-    bool thrown = false;
-    try {
-        work(arguments...);
-    } catch (const std::bad_alloc&) {
-        thrown = true;
-    }
-    const bool refused = settle_refusal(noted_before, thrown);
-    return refused;
-}
-
-} // namespace
 
 // Every part of a window's turn may have its memory refused (the posted
 // work, a layout, a bake's framebuffer, the raster's resize, the draw, a
