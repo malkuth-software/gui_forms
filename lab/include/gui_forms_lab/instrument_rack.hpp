@@ -86,6 +86,15 @@ private:
     // set_modules' one pass over validated modules (set_modules runs it
     // again for modules a nested call recorded).
     void apply_modules(std::vector<InstrumentModuleSpec>& modules);
+    // The setters' bodies, run with the rack marked as setting its modules
+    // (a set_modules from a handler they raise is deferred) and followed by
+    // the deferred one (run_deferred_modules), as set_modules runs its own
+    // (audit 2026-12-20 Q42-002).
+    bool apply_module_enabled(std::string_view module_id, bool enabled);
+    bool apply_module_state(std::string_view module_id, InstrumentModuleState state, std::string status_text);
+    bool apply_field_value(std::string_view module_id, std::string_view field_id, std::string value);
+    bool apply_field_validation(std::string_view module_id, std::string_view field_id, std::string message);
+    void run_deferred_modules();
     struct Impl;
     std::unique_ptr<Impl> impl_;
     Event<const InstrumentFieldChange&> field_changed_;

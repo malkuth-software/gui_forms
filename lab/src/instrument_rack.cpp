@@ -898,6 +898,15 @@ void InstrumentRack::set_modules(std::vector<InstrumentModuleSpec> modules) {
     }
 }
 
+void InstrumentRack::run_deferred_modules() {
+    if (!(*impl_).modules_again.has_value() || !is_alive()) {
+        return;
+    }
+    std::vector<InstrumentModuleSpec> modules = std::move(*(*impl_).modules_again);
+    (*impl_).modules_again.reset();
+    set_modules(std::move(modules));
+}
+
 void InstrumentRack::apply_modules(std::vector<InstrumentModuleSpec>& modules) {
     Control::Ptr focused;
     std::optional<std::size_t> removed_focus_index;
@@ -993,8 +1002,23 @@ std::optional<Rect> InstrumentRack::module_bounds(
     return (module != nullptr) ? std::optional<Rect>((*module).bounds) : std::nullopt;
 }
 
-bool InstrumentRack::set_module_enabled(std::string_view module_id,
-                                        bool enabled) {
+bool InstrumentRack::set_module_enabled(std::string_view module_id, bool enabled) {
+    require_mutable();
+    if ((*impl_).setting_modules) {
+        return apply_module_enabled(module_id, enabled);
+    }
+    // Held for the call: the writes below raise application handlers.
+    const Control::Ptr lifetime = weak_from_this().lock();
+    bool applied = false;
+    {
+        const SettingModules running((*impl_).setting_modules);
+        applied = apply_module_enabled(module_id, enabled);
+    }
+    run_deferred_modules();
+    return applied;
+}
+
+bool InstrumentRack::apply_module_enabled(std::string_view module_id, bool enabled) {
     require_mutable();
     Impl::ModuleState* module = (*impl_).find_module(module_id);
     if ((module == nullptr) || (*module).spec.enabled == enabled) {
@@ -1010,9 +1034,23 @@ bool InstrumentRack::set_module_enabled(std::string_view module_id,
     return true;
 }
 
-bool InstrumentRack::set_module_state(std::string_view module_id,
-                                      InstrumentModuleState state,
-                                      std::string status_text) {
+bool InstrumentRack::set_module_state(std::string_view module_id, InstrumentModuleState state, std::string status_text) {
+    require_mutable();
+    if ((*impl_).setting_modules) {
+        return apply_module_state(module_id, state, std::move(status_text));
+    }
+    // Held for the call: the writes below raise application handlers.
+    const Control::Ptr lifetime = weak_from_this().lock();
+    bool applied = false;
+    {
+        const SettingModules running((*impl_).setting_modules);
+        applied = apply_module_state(module_id, state, std::move(status_text));
+    }
+    run_deferred_modules();
+    return applied;
+}
+
+bool InstrumentRack::apply_module_state(std::string_view module_id, InstrumentModuleState state, std::string status_text) {
     require_mutable();
     require_instrument_text(status_text, "module status");
     Impl::ModuleState* module = (*impl_).find_module(module_id);
@@ -1031,9 +1069,23 @@ bool InstrumentRack::set_module_state(std::string_view module_id,
     return true;
 }
 
-bool InstrumentRack::set_field_value(std::string_view module_id,
-                                     std::string_view field_id,
-                                     std::string value) {
+bool InstrumentRack::set_field_value(std::string_view module_id, std::string_view field_id, std::string value) {
+    require_mutable();
+    if ((*impl_).setting_modules) {
+        return apply_field_value(module_id, field_id, std::move(value));
+    }
+    // Held for the call: the writes below raise application handlers.
+    const Control::Ptr lifetime = weak_from_this().lock();
+    bool applied = false;
+    {
+        const SettingModules running((*impl_).setting_modules);
+        applied = apply_field_value(module_id, field_id, std::move(value));
+    }
+    run_deferred_modules();
+    return applied;
+}
+
+bool InstrumentRack::apply_field_value(std::string_view module_id, std::string_view field_id, std::string value) {
     require_mutable();
     require_instrument_text(value, "field value");
     Impl::ModuleState* module = (*impl_).find_module(module_id);
@@ -1076,9 +1128,23 @@ bool InstrumentRack::set_field_value(std::string_view module_id,
     return true;
 }
 
-bool InstrumentRack::set_field_validation(std::string_view module_id,
-                                          std::string_view field_id,
-                                          std::string message) {
+bool InstrumentRack::set_field_validation(std::string_view module_id, std::string_view field_id, std::string message) {
+    require_mutable();
+    if ((*impl_).setting_modules) {
+        return apply_field_validation(module_id, field_id, std::move(message));
+    }
+    // Held for the call: the writes below raise application handlers.
+    const Control::Ptr lifetime = weak_from_this().lock();
+    bool applied = false;
+    {
+        const SettingModules running((*impl_).setting_modules);
+        applied = apply_field_validation(module_id, field_id, std::move(message));
+    }
+    run_deferred_modules();
+    return applied;
+}
+
+bool InstrumentRack::apply_field_validation(std::string_view module_id, std::string_view field_id, std::string message) {
     require_mutable();
     require_instrument_text(message, "field validation message");
     Impl::ModuleState* module = (*impl_).find_module(module_id);

@@ -61,7 +61,30 @@
 // the view. The node keeps the selection wherever it moved; the old row's
 // item is never selected in its place (the position a stale index would
 // pick, checked first to differ). A view dropped by the handler is not
-// touched again (an address sanitizer build sees any touch).
+// touched again (an address sanitizer build sees any touch). The same class
+// is hunted over the other callers the audit found:
+// - a window whose closing handler destroys it: the close ends there, is
+//   reported refused, and no second close runs (the session refuses the
+//   host's closed event as after shutdown); the control is a handler that
+//   keeps the window, whose close is authorized;
+// - a docked tool strip whose focus move runs a losing control that
+//   reorders the strip or drops it: the strip focuses the item it was
+//   asked for, never the one now at its old position (checked first to
+//   differ);
+// - a model changed mid-drag: a row-resize drag on a DataGridView whose
+//   rows gain one above the dragged row resizes the dragged row, not the
+//   row now at its old position (checked first to differ), which keeps
+//   its height;
+// - a window destroyed and another made, at the same address where the
+//   allocator gives it back: the old window's lifetime observer (the key
+//   the session, style and help caches now hold) reads it gone and never
+//   names the new one, while its raw address may (the negative control,
+//   reported when the address came back);
+// - kept text: one label's text changed to another of the same length is
+//   drawn as a fresh label draws that text, and two such texts draw
+//   differently (the negative control for the comparison). Hash collisions
+//   of std::hash cannot be made on demand, so the class is hunted through
+//   the partial key the hash completed (font and length).
 
 #include <gui_forms/binding/form_binding/form_binding.hpp>
 #include <gui_forms/composites/composite_control/composite_control.hpp>
@@ -70,7 +93,11 @@
 #include <gui_forms/controls/label.hpp>
 #include <gui_forms/controls/panel.hpp>
 #include <gui_forms/controls/text_box.hpp>
+#include <gui_forms/capture/offscreen_raster/offscreen_raster.hpp>
+#include <gui_forms/controls/data_grid_view.hpp>
+#include <gui_forms/controls/tool_strip.hpp>
 #include <gui_forms/controls/tree_view.hpp>
+#include <gui_forms/host/session/host_session.hpp>
 #include <gui_forms/event/call_out/call_out.hpp>
 #include <gui_forms/events/input_events/input_events.hpp>
 #include <gui_forms/events/key_events/key_events.hpp>
@@ -841,6 +868,266 @@ void test_a_handler_that_changes_its_caller() {
     require(heard == 1 && dropped == "(dropped)", "the dropping handler did not run once");
 }
 
+// A window close whose handler destroys the window.
+class CloseHandler final : public Component {
+public:
+    void closing(HostCloseRequest&) {
+        ++heard;
+        if (destroy) {
+            held.reset();
+        }
+    }
+    std::unique_ptr<Window> held{};
+    bool destroy{};
+    int heard{};
+};
+
+struct CloseOutcome final {
+    bool close_allowed{};
+    bool closed_refused{};
+    HostLifecyclePhase phase{HostLifecyclePhase::constructed};
+    int heard{};
+    bool window_gone{};
+};
+
+CloseOutcome close_with(const bool destroy) {
+    CloseHandler handler;
+    handler.destroy = destroy;
+    const std::shared_ptr<Panel> root = make_control<Panel>(StableId("gate.close.root"));
+    handler.held = std::make_unique<Window>(root, Size{200.0, 120.0});
+    HostSession session(*handler.held, HostCapabilities{});
+    on(session.closing(), handler, &CloseHandler::closing);
+    HostEvent attach{};
+    attach.sequence = 1U;
+    attach.payload = HostAttachEvent{Size{200.0, 120.0}, 1.0};
+    require(session.dispatch(attach).accepted(), "the window close test's attach was refused");
+    HostEvent request{};
+    request.sequence = 2U;
+    request.payload = HostCloseRequest{};
+    const HostDispatchResult asked = session.dispatch(request);
+    CloseOutcome outcome{};
+    outcome.close_allowed = asked.close_allowed;
+    outcome.heard = handler.heard;
+    outcome.window_gone = handler.held == nullptr;
+    outcome.phase = session.snapshot().phase;
+    HostEvent closed{};
+    closed.sequence = 3U;
+    closed.payload = HostClosedEvent{};
+    const HostDispatchResult second = session.dispatch(closed);
+    outcome.closed_refused = second.error == HostDispatchError::after_shutdown;
+    return outcome;
+}
+
+void test_a_closing_handler_that_destroys_its_window() {
+    const CloseOutcome kept = close_with(false);
+    require(kept.heard == 1 && !kept.window_gone, "the keeping close handler did not run once");
+    require(kept.close_allowed && kept.phase == HostLifecyclePhase::close_authorized,
+            "a close whose handler kept the window was not authorized: the control sees nothing");
+    const CloseOutcome destroyed = close_with(true);
+    require(destroyed.heard == 1 && destroyed.window_gone, "the destroying close handler did not run once");
+    require(!destroyed.close_allowed, "a close whose handler destroyed the window was reported allowed");
+    require(destroyed.phase != HostLifecyclePhase::close_authorized,
+            "a close whose handler destroyed the window left the session close_authorized");
+    require(destroyed.closed_refused, "the host's closed event after the destroyed window was not refused");
+}
+
+// A focusable control whose loss of focus reorders a tool strip or drops it.
+enum class FocusReply : std::uint8_t {
+    none,
+    reorder,
+    drop,
+};
+
+std::vector<ToolStripItemSpec> strip_items(const std::vector<std::string>& ids) {
+    std::vector<ToolStripItemSpec> items;
+    for (const std::string& id : ids) {
+        ToolStripItemSpec item{};
+        item.stable_id = id;
+        item.text = id;
+        items.push_back(item);
+    }
+    return items;
+}
+
+class LosingFocus final : public Control {
+public:
+    explicit LosingFocus(StableId id) : Control(std::move(id)) { focusable = true; }
+    void on_lost_focus() override {
+        Control::on_lost_focus();
+        if (strip == nullptr) {
+            return;
+        }
+        ToolStrip* const acted = strip;
+        strip = nullptr;
+        if (reply == FocusReply::reorder) {
+            // "c" moves from the last place to the first; "b" takes its place.
+            (*acted).set_items(strip_items({"gate.strip.c", "gate.strip.a", "gate.strip.b"}));
+        } else if (reply == FocusReply::drop) {
+            static_cast<void>((*root).remove_child((*acted).runtime_id()));
+        }
+    }
+    FocusReply reply{FocusReply::none};
+    std::shared_ptr<Panel> root{};
+    ToolStrip* strip{};
+};
+
+std::string focus_strip_item(const FocusReply reply) {
+    const std::shared_ptr<Panel> root = make_control<Panel>(StableId("gate.strip.root"));
+    std::shared_ptr<ToolStrip> made = make_control<ToolStrip>(StableId("gate.strip"));
+    (*made).set_requested_bounds(Rect{0.0, 0.0, 300.0, 32.0});
+    (*made).set_items(strip_items({"gate.strip.a", "gate.strip.b", "gate.strip.c"}));
+    const std::shared_ptr<LosingFocus> loser = make_control<LosingFocus>(StableId("gate.strip.loser"));
+    (*loser).set_requested_bounds(Rect{0.0, 40.0, 100.0, 24.0});
+    (*root).add_child(made);
+    (*root).add_child(loser);
+    ToolStrip* const strip = made.get();
+    made.reset();
+    Window window(root, Size{320.0, 80.0});
+    settle(window);
+    static_cast<void>(window.request_focus(loser));
+    settle(window);
+    (*loser).reply = reply;
+    (*loser).root = root;
+    (*loser).strip = strip;
+    static_cast<void>((*strip).on_semantic_child_action("gate.strip.c", SemanticAction::focus, ""));
+    if (reply == FocusReply::drop) {
+        settle(window);
+        return "(dropped)";
+    }
+    settle(window);
+    const std::string focused = (*strip).focused_item_id();
+    return focused;
+}
+
+void test_a_focus_move_that_changes_the_docked_strip() {
+    const std::string kept = focus_strip_item(FocusReply::none);
+    require(kept == "gate.strip.c", "the strip focused \"" + kept + "\", not the item asked for");
+    const std::string reordered = focus_strip_item(FocusReply::reorder);
+    require(reordered != "gate.strip.b", "the strip focused the item now at the old place: a position was kept");
+    require(reordered == "gate.strip.c", "after the reorder the strip focused \"" + reordered + "\"");
+    const std::string dropped = focus_strip_item(FocusReply::drop);
+    require(dropped == "(dropped)", "the dropping focus move did not end the action");
+}
+
+// A row-resize drag on a DataGridView whose rows change under it.
+DataGridViewRow grid_row(const std::string& id) {
+    DataGridViewRow row{};
+    row.stable_id.value = id;
+    return row;
+}
+
+std::size_t position_of_row(const DataGridView& grid, const std::string& id) {
+    for (std::size_t position = 0U; position < grid.row_count(); ++position) {
+        if (grid.row_id(DataGridViewRowPosition{position}).value == id) {
+            return position;
+        }
+    }
+    throw std::runtime_error("the grid lost row " + id);
+}
+
+void test_a_model_changed_mid_drag() {
+    const std::shared_ptr<Panel> root = make_control<Panel>(StableId("gate.grid.root"));
+    const std::shared_ptr<DataGridView> grid = make_control<DataGridView>(StableId("gate.grid"));
+    (*grid).set_requested_bounds(Rect{0.0, 0.0, 300.0, 240.0});
+    DataGridViewColumn column{};
+    column.name = "value";
+    column.header_text = "Value";
+    (*grid).set_columns({column});
+    (*grid).rows = std::vector<DataGridViewRow>{grid_row("r1"), grid_row("r2"), grid_row("r3"), grid_row("r4")};
+    (*root).add_child(grid);
+    Window window(root, Size{320.0, 260.0});
+    settle(window);
+    // The divider under row "r2" (position 1), found through the grid's own
+    // hit test, in its row header band.
+    std::optional<Point> divider{};
+    for (double y = 0.0; y < 240.0 && !divider.has_value(); y += 0.5) {
+        for (double x = 1.0; x < 40.0 && !divider.has_value(); x += 1.0) {
+            const DataGridViewHitTestInfo hit = (*grid).hit_test_at(Point{x, y});
+            if (hit.type == DataGridViewHitTestType::row_divider && hit.row.present() && (*hit.row.value()).value == 1U) {
+                divider = Point{x, y};
+            }
+        }
+    }
+    require(divider.has_value(), "no row divider under the second row was found to drag");
+    const double before = (*grid).row_height_at(DataGridViewRowPosition{1U});
+    PointerEvent down{};
+    down.action = PointerAction::down;
+    down.button = PointerButton::primary;
+    down.position = *divider;
+    down.pointer_id = 1U;
+    static_cast<void>(window.dispatch_pointer(down));
+    PointerEvent move = down;
+    move.action = PointerAction::move;
+    move.position = Point{(*divider).x, (*divider).y + 8.0};
+    static_cast<void>(window.dispatch_pointer(move));
+    // The model changes mid-drag: a row above the dragged one.
+    (*grid).rows.insert(0U, grid_row("r0"));
+    require((*grid).row_id(DataGridViewRowPosition{1U}).value != "r2",
+            "the insert did not move the dragged row: the check would see nothing");
+    move.position = Point{(*divider).x, (*divider).y + 20.0};
+    static_cast<void>(window.dispatch_pointer(move));
+    PointerEvent up = move;
+    up.action = PointerAction::up;
+    static_cast<void>(window.dispatch_pointer(up));
+    settle(window);
+    const double dragged = (*grid).row_height_at(DataGridViewRowPosition{position_of_row(*grid, "r2")});
+    const double displaced = (*grid).row_height_at(DataGridViewRowPosition{1U});
+    require(dragged > before, "the dragged row kept its height: the drag lost its row");
+    require(displaced == before, "the row now at the dragged row's old position was resized");
+}
+
+// A window destroyed and another made where the allocator may give back its
+// block.
+void test_a_lifetime_observer_never_names_a_new_window() {
+    const std::shared_ptr<Panel> first_root = make_control<Panel>(StableId("gate.reuse.first"));
+    std::unique_ptr<Window> first = std::make_unique<Window>(first_root, Size{100.0, 60.0});
+    const WindowRef observed = (*first).window_ref();
+    const Window* const address = first.get();
+    require(observed.get() == address, "a live window's observer does not name it");
+    first.reset();
+    require(observed.get() == nullptr, "a destroyed window's observer still names it");
+    const std::shared_ptr<Panel> second_root = make_control<Panel>(StableId("gate.reuse.second"));
+    const std::unique_ptr<Window> second = std::make_unique<Window>(second_root, Size{100.0, 60.0});
+    require(observed.get() == nullptr, "the destroyed window's observer names the new window");
+    require((*second).window_ref().get() == second.get(), "the new window's own observer does not name it");
+    if (second.get() == address) {
+        std::cout << "layout_events_gate: the new window took the old one's address; an address key would match it\n";
+    }
+}
+
+// Kept text: one label's text replaced by another of the same length.
+std::vector<std::byte> label_pixels(OffscreenRaster& raster, const std::string& first,
+                                    const std::optional<std::string>& then) {
+    const std::shared_ptr<Panel> root = make_control<Panel>(StableId("gate.text.root"));
+    const std::shared_ptr<Label> label = make_control<Label>(StableId("gate.text.label"), first);
+    (*label).set_requested_bounds(Rect{0.0, 0.0, 160.0, 28.0});
+    (*root).add_child(label);
+    Window window(root, Size{180.0, 40.0});
+    OffscreenAttachment attached(raster, window);
+    OffscreenCaptureOptions options{};
+    options.scale = 2.0;
+    std::optional<WindowCapture> picture = attached.capture_control(label, options);
+    require(picture.has_value(), "the label could not be captured");
+    if (then.has_value()) {
+        (*label).text = *then;
+        settle(window);
+        picture = attached.capture_control(label, options);
+        require(picture.has_value(), "the relabelled label could not be captured");
+    }
+    return (*picture).bgra;
+}
+
+void test_kept_text_is_matched_by_its_text() {
+    OffscreenRasterCreateResult made = OffscreenRaster::create();
+    std::unique_ptr<OffscreenRaster> raster = made.take_raster();
+    require(raster != nullptr, "no offscreen raster for the kept text test");
+    const std::vector<std::byte> first = label_pixels(*raster, "Apply", std::nullopt);
+    const std::vector<std::byte> fresh = label_pixels(*raster, "Reset", std::nullopt);
+    require(first != fresh, "two texts of one length draw alike: the comparison would see nothing");
+    const std::vector<std::byte> changed = label_pixels(*raster, "Apply", std::optional<std::string>("Reset"));
+    require(changed == fresh, "a label's text changed to one of the same length drew the kept text");
+}
+
 int main() {
     try {
         test_events_lay_nothing_out();
@@ -851,6 +1138,11 @@ int main() {
         test_composite_converters_precede_children();
         test_the_token_sees_a_destroyed_caller();
         test_a_handler_that_changes_its_caller();
+        test_a_closing_handler_that_destroys_its_window();
+        test_a_focus_move_that_changes_the_docked_strip();
+        test_a_model_changed_mid_drag();
+        test_a_lifetime_observer_never_names_a_new_window();
+        test_kept_text_is_matched_by_its_text();
     } catch (const std::exception& error) {
         std::cerr << "layout_events_gate: " << error.what() << '\n';
         return EXIT_FAILURE;

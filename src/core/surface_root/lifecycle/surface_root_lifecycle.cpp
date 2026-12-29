@@ -583,6 +583,7 @@ void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
     set_presentation_settings(settings);
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 void SurfaceRoot::mark_text_class_readers(Control& control, std::uint8_t changed) {
     bool reads = false;
     for (std::size_t index = 0U; index < static_cast<std::size_t>(TextClass::count); ++index) {
@@ -594,7 +595,9 @@ void SurfaceRoot::mark_text_class_readers(Control& control, std::uint8_t changed
         mark_dirty(control, Dirty::measure | Dirty::arrange | Dirty::paint);
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
-        mark_text_class_readers(*child, changed);
+        if (child) {
+            mark_text_class_readers(*child, changed);
+        }
     }
 }
 
@@ -607,7 +610,9 @@ void SurfaceRoot::record_media_readers(Control& control) {
         mark_dirty(control, invalidation::style_only);
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
-        record_media_readers(*child);
+        if (child) {
+            record_media_readers(*child);
+        }
     }
 }
 

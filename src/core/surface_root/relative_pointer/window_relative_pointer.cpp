@@ -499,6 +499,15 @@ bool SurfaceRoot::dispatch_relative_motion(const HostRelativeMotionEvent& event)
     if (!relative_pointer_.hold.has_value() || (*relative_pointer_.hold).suspended) {
         return false;
     }
+    // A host's non-finite delta or position is dropped, as warp_pointer
+    // drops one: it would stay in the held position for the hold (audit
+    // 2026-12-20 Q17-005 e).
+    const Point* const position = event.position.value();
+    const bool finite_position = position == nullptr ||
+                                 (std::isfinite((*position).x) && std::isfinite((*position).y));
+    if (!std::isfinite(event.delta.x) || !std::isfinite(event.delta.y) || !finite_position) {
+        return false;
+    }
     const Control::Ptr owner = (*relative_pointer_.hold).owner.lock();
     if (!owner || !eligible(owner)) {
         static_cast<void>(end_relative_pointer(RelativePointerEnd::detached));

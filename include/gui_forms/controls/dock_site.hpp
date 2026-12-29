@@ -1405,9 +1405,12 @@ private:
     // the menu then does not count as leaving the flyout). Opening while
     // the ContextMenu shows; open from its open_changed(true) until its
     // open_changed(false). The ContextMenu is the menu's own record.
+    // The stack is named by its node, never its slot index: the slots are
+    // rebuilt by every realize while the menu is open (audit 2026-12-20
+    // Q29-003).
     struct PositionMenuTarget final {
         DockPanelId panel{};
-        std::size_t stack{};
+        DockNodeId stack{};
         bool from_flyout{};
     };
     OverlayPresentation<PositionMenuTarget> menu_presentation_{};

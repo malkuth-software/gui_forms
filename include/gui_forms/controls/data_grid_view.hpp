@@ -2259,6 +2259,8 @@ private:
     // declaration, cell_layout, reads them for the drawn states), and the
     // rows' overlay parts (reused likewise).
     std::vector<DataGridViewRowPrePaintEvent> row_paints_{};
+    // The structure_revision_ the answers were asked under.
+    std::uint64_t row_paints_revision_{};
     std::vector<DataGridViewRowOverlayPart> row_overlays_{};
     Event<const DataGridViewCellMouseEvent&> cell_mouse_enter_{};
     Event<const DataGridViewCellMouseEvent&> cell_mouse_leave_{};

@@ -2132,6 +2132,7 @@ bool DataGridView::prepare_row_paints(const GridLayout& layout) {
     row_paints_.clear();
     const IndexSpan rows = row_span(layout);
     const std::uint64_t revision = structure_revision_;
+    row_paints_revision_ = revision;
     const stxlib::Optional<std::size_t> current = current_position();
     row_paints_.reserve(rows.count());
     for (std::size_t position = rows.start(); position < rows.end; position = rows.next(position)) {
@@ -2157,6 +2158,12 @@ bool DataGridView::prepare_row_paints(const GridLayout& layout) {
 }
 
 const DataGridViewRowPrePaintEvent* DataGridView::row_paint_of(DataGridViewRowPosition row) const noexcept {
+    // The answers stand for the rows they were asked under: once the rows
+    // change (structure_revision_), a position names another row and no
+    // answer is kept for it (audit 2026-12-20 Q29-003).
+    if (row_paints_revision_ != structure_revision_) {
+        return nullptr;
+    }
     for (const DataGridViewRowPrePaintEvent& answer : row_paints_) {
         if (answer.row == row) {
             return &answer;

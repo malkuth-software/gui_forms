@@ -3281,7 +3281,7 @@ bool DockSite::show_position_menu(const DockPanelId& panel, MenuOpenMode mode) {
     Point anchor = frame_to_outer(local_frame, Point{slot.bounds.x, slot.bounds.y});
     PositionMenuTarget target{};
     target.panel = panel;
-    target.stack = index;
+    target.stack = slot.stack;
     // From the flyout, focus in the menu does not count as leaving it.
     target.from_flyout = from_flyout;
     if (slot.kind == DockNodeKind::tool_stack) {
@@ -3331,7 +3331,7 @@ void DockSite::on_menu_open_changed(bool open) {
 
 bool DockSite::menu_open_on(const std::size_t index) const noexcept {
     const PositionMenuTarget* const target = menu_presentation_.open_state();
-    return target != nullptr && (*target).stack == index;
+    return target != nullptr && index < stacks_.size() && (*target).stack == stacks_[index].stack;
 }
 
 bool DockSite::menu_from_flyout() const noexcept {

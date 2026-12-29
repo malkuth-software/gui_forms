@@ -524,7 +524,8 @@ enum class ControlLookupError : std::uint8_t {
 // window with no override stores none: SurfaceRoot holds a null pointer
 // until the first, which allocates this record; clearing the last releases
 // it. A read is one branch: the field when set, else the owner's.
-struct GUI_FORMS_API WindowOverrides final {
+// Allocated through the library allocator (audit 2026-12-20 Q17-005 b).
+struct GUI_FORMS_API WindowOverrides final : public LibraryAllocated {
     // Presentation fields that win over the window's own settings.
     PresentationOverrides presentation{};
     // A theme for this window alone (immutable, shared by reference); null
@@ -1044,6 +1045,9 @@ public:
     }
     // A capture made its framebuffer: its painter is new.
     void capture_framebuffer_made() noexcept { capture_made_ = true; }
+    // The host set another painter (Window::set_framebuffer_painter): new
+    // too, wherever it was allocated.
+    void painter_replaced() noexcept { capture_made_ = true; }
     // Preparation begins with `painter` at `epoch` (next_preparation_epoch).
     void begin(const Painter& painter, const std::uint64_t epoch) noexcept {
         painter_ = &painter;
