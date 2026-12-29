@@ -116,9 +116,14 @@ inline constexpr double paint_path_flattening_tolerance = 0.25;
 // `tolerance` (at most maximum_measured_curve_chords), an arc enough equal
 // angular steps that no chord's sagitta exceeds `tolerance` and none turns
 // more than a quarter (at most maximum_measured_arc_chords). These are
-// counts of their own, finer for arcs than flatten_paint_path's.
+// counts of their own, finer for arcs than flatten_paint_path's. A whole
+// path measures on at most maximum_measured_path_chords chords (and one a
+// segment): where its segments' counts would sum past that, each count is
+// scaled down in the one proportion, at least one chord each, so the
+// measure grows coarser and the work stays bounded by the path's own size.
 inline constexpr std::size_t maximum_measured_curve_chords = 1024U;
 inline constexpr std::size_t maximum_measured_arc_chords = 4096U;
+inline constexpr std::size_t maximum_measured_path_chords = std::size_t{1} << 22U;
 
 // The tolerance the painters measure a trimmed stroke at
 // (StrokeStyle::trim), in painter units: a sixteenth, so a cut lies within
