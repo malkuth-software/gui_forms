@@ -93,14 +93,14 @@ bool layout_invalidation_traced() noexcept {
     return SurfaceRoot::invalidation_traced();
 }
 
-// Whether GUI_FORMS_TRACE_PRESS was set when the first press was traced:
+// Whether GUI_FORMS_DIAGNOSTICS named press when the first press was traced:
 // then every primary press's trace (SurfaceRoot::last_press_trace) is also
 // written to stderr, one line. Read once, as above.
 bool press_traced() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    static const bool traced = gui_forms::detail::environment_value("GUI_FORMS_TRACE_PRESS") != nullptr;
+    static const bool traced = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::press);
     return traced;
 #endif
 }
@@ -6318,16 +6318,15 @@ void SurfaceRoot::record_presented_area(Rect bounds, InvalidationCause cause, st
     (*invalidation_overlay_).record(bounds, cause, source, InvalidationClock::now());
 }
 
-// Read once: a mark is a hot path, and getenv walks the environment on every
-// call. The trace is a diagnostic switch for a whole run, so a variable set
-// later in the process is not seen. A high-integrity build reads no
+// Read once: a mark is a hot path. The trace is a diagnostic switch for a
+// whole run (GUI_FORMS_DIAGNOSTICS=invalidation), so a variable set later in
+// the process is not seen. A high-integrity build reads no
 // environment variable (cmake/HighIntegrity.cmake): the trace is never on.
 bool SurfaceRoot::invalidation_traced() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    static const bool traced = gui_forms::detail::environment_value("GUI_FORMS_TRACE_INVALIDATION") != nullptr ||
-                               gui_forms::detail::environment_value("GUI_FORMS_TRACE_LAYOUT_INVALIDATION") != nullptr;
+    static const bool traced = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::invalidation);
     return traced;
 #endif
 }

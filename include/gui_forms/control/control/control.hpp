@@ -149,7 +149,7 @@ struct InlineRestyle;
 // to 11 and 17; Control's set_semantic_* setters), made on the first write
 // and kept, so a control without any pays one pointer. Debug builds make it
 // for every control made through make_control, to hold where it was made.
-struct GUI_FORMS_API ControlSemanticFacts final {
+struct GUI_FORMS_API ControlSemanticFacts final : public LibraryAllocated {
     std::string language{};
     bool required{};
     std::string labelled_by{};
@@ -180,7 +180,7 @@ struct GUI_FORMS_API ControlSemanticFacts final {
 // A control's help fields (Control::help_line, help and keywords), made on
 // the first non-empty write and released when all three are empty again,
 // so a control without help pays one pointer.
-struct GUI_FORMS_API ControlHelpFields final {
+struct GUI_FORMS_API ControlHelpFields final : public LibraryAllocated {
     std::string help_line{};
     std::string help{};
     std::string keywords{};
@@ -2966,7 +2966,7 @@ private:
     Event<const PointerEvent&> pointer_preview_observed_;
     // The WinForms mouse events (mouse_down and the rest), made on first
     // access; null while nobody has asked for one.
-    struct MouseEvents final {
+    struct MouseEvents final : public LibraryAllocated {
         Event<const MouseEventArgs&> mouse_down;
         Event<const MouseEventArgs&> mouse_up;
         Event<const MouseEventArgs&> mouse_move;
@@ -2986,7 +2986,7 @@ private:
     std::unique_ptr<MouseEvents> mouse_events_{};
     // The Windows Forms key events, made on first access; null while
     // nobody has asked for one.
-    struct KeyEvents final {
+    struct KeyEvents final : public LibraryAllocated {
         Event<PreviewKeyDownEventArgs&> preview_key_down;
         Event<KeyEventArgs&> key_down;
         Event<KeyPressEventArgs&> key_press;
@@ -2996,7 +2996,7 @@ private:
     std::unique_ptr<KeyEvents> key_events_{};
     // The relative pointer events, made on first access; null while nobody
     // has asked for one.
-    struct RelativePointerEvents final {
+    struct RelativePointerEvents final : public LibraryAllocated {
         Event<RelativePointerEventArgs&> relative_pointer;
         Event<const RelativePointerEnded&> relative_pointer_ended;
     };

@@ -43,6 +43,8 @@ class Exchange:
         self.replies: dict[int, dict] = {}
         self.arrived = threading.Condition()
         self.errors: list[str] = []
+        # What the program's 'GUI.Forms: allocator: ' line said, or ''.
+        self.allocator: str = ''
         threading.Thread(target=self._read, daemon=True).start()
         threading.Thread(target=self._read_errors, daemon=True).start()
 
@@ -59,7 +61,10 @@ class Exchange:
 
     def _read_errors(self) -> None:
         for raw in iter(self.process.stderr.readline, b''):
-            self.errors.append(raw.decode('utf-8', 'replace').rstrip())
+            line: str = raw.decode('utf-8', 'replace').rstrip()
+            if line.startswith('GUI.Forms: allocator: '):
+                self.allocator = line[len('GUI.Forms: allocator: '):].split(' ', 1)[0]
+            self.errors.append(line)
             del self.errors[:-5]
 
     def send(self, message: dict) -> bool:
@@ -102,17 +107,22 @@ def check(program: Path, timeout: float, environment: dict[str, str] | None = No
 
     `environment` is the program's whole environment (None inherits this one's).
     With `require_library_allocator`, the program also runs with
-    GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR=1, so one whose operator new is not
-    STXlib's allocator (gui_forms_use_library_allocator) exits at startup and
-    fails the check.
+    GUI_FORMS_DIAGNOSTICS=allocator, so it says at startup whether its
+    operator new is STXlib's allocator (gui_forms_use_library_allocator); one
+    that says "program", or says nothing, fails the check.
     """
     if not program.is_file():
         return False, 'no such program'
     if require_library_allocator:
         environment = dict(os.environ if environment is None else environment)
-        environment['GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR'] = '1'
+        environment['GUI_FORMS_DIAGNOSTICS'] = (environment.get('GUI_FORMS_DIAGNOSTICS', '') + ',allocator').lstrip(',')
     exchange = Exchange(program, environment)
     passed, detail = served(exchange, timeout)
+    if passed and require_library_allocator and exchange.allocator != 'library':
+        passed = False
+        detail = ('its operator new is not STXlib\'s allocator (gui_forms_use_library_allocator)'
+                  if exchange.allocator == 'program' else
+                  'it never said which allocator it runs on (GUI_FORMS_DIAGNOSTICS=allocator)')
     if not passed and exchange.errors:
         detail += '; stderr: ' + ' | '.join(exchange.errors)
     return passed, detail

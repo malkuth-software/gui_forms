@@ -8,6 +8,7 @@
 #include "appkit_desktop_notifications.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -122,7 +123,7 @@ constexpr int block_is_global = 1 << 28;
 
 using AuthorizationCompletion = void (^)(BOOL, NSError*);
 
-struct AuthorizationWork final {
+struct AuthorizationWork final : gui_forms::LibraryAllocated {
     bool granted{};
 };
 
@@ -160,7 +161,7 @@ void apply_authorization(void* context) {
 }
 
 void answer_authorization(BOOL granted) {
-    gui_forms::host::macos::post_main_work(new AuthorizationWork{granted != NO}, &apply_authorization);
+    gui_forms::host::macos::post_main_work(new AuthorizationWork{{}, granted != NO}, &apply_authorization);
 }
 
 // The block's invoke function: called by the notification center on a
@@ -189,7 +190,7 @@ void ask_authorization(CenterState& state) {
 // -- responses ----------------------------------------------------------------------
 
 // A response, carried to the main thread.
-struct ResponseWork final {
+struct ResponseWork final : gui_forms::LibraryAllocated {
     __strong NSString* identifier;
     __strong NSString* action;
 };
@@ -289,7 +290,7 @@ UNNotificationInterruptionLevel interruption_level(HostDesktopNotificationUrgenc
     if ([NSThread isMainThread]) {
         apply_response(identifier, action);
     } else {
-        gui_forms::host::macos::post_main_work(new ResponseWork{identifier, action}, &apply_response_work);
+        gui_forms::host::macos::post_main_work(new ResponseWork{{}, identifier, action}, &apply_response_work);
     }
     completionHandler();
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -24,7 +25,7 @@ inline constexpr std::size_t box_blur_lanes = 4U;
 
 // The work storage of one blur, owned by the caller and reusable from one
 // blur to the next.
-struct BoxBlurWork final {
+struct BoxBlurWork final : gui_forms::LibraryAllocated {
     // Two images of columns × rows pixels, lanes interleaved, rows
     // columns × lanes elements apart: the passes go back and forth between
     // them.

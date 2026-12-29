@@ -5,13 +5,14 @@
 #include "macos_window_delegates.hpp"
 #include "macos_values.hpp"
 #include "../view/macos_view.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host {
 
 namespace {
 // The pending-dispatch callback and the view it collects damage on, both
 // kept until the work runs, as the replaced block captured them.
-struct DispatchAndCollectWork final {
+struct DispatchAndCollectWork final : gui_forms::LibraryAllocated {
     GUIFormsView* view;
     std::function<void()> dispatch_pending;
 };
@@ -26,7 +27,7 @@ void dispatch_and_collect_on_main(void* context) {
 
 // A show or hide for one window and its view, which may be gone by the
 // time the work runs (the window is kept alive, as before).
-struct WindowViewWork final {
+struct WindowViewWork final : gui_forms::LibraryAllocated {
     NSWindow* window;
     __weak GUIFormsView* view;
 };
@@ -79,19 +80,19 @@ void order_out_on_main(void* context) {
 
 void DispatchAndCollectWake::operator()() const
 {
-    DispatchAndCollectWork* const work = new DispatchAndCollectWork{view_, dispatch_pending_};
+    DispatchAndCollectWork* const work = new DispatchAndCollectWork{{}, view_, dispatch_pending_};
     post_main_work(work, &dispatch_and_collect_on_main);
 }
 
 void RequestNativeClose::operator()() const
 {
-    WindowWork* const work = new WindowWork{window_};
+    WindowWork* const work = new WindowWork{{}, window_};
     post_main_work(work, &request_close_on_main);
 }
 
 void RequestNativeShow::operator()() const
 {
-    WindowViewWork* const work = new WindowViewWork{window_, view_};
+    WindowViewWork* const work = new WindowViewWork{{}, window_, view_};
     post_main_work(work, &make_key_and_activate_on_main);
 }
 
@@ -157,13 +158,13 @@ HostServiceStatus RequestNativeClientSize::operator()(const GFSize clientSize) c
 }
 
 void RequestNativeFullScreen::operator()() const {
-    WindowWork* const work = new WindowWork{window_};
+    WindowWork* const work = new WindowWork{{}, window_};
     post_main_work(work, &toggle_full_screen_on_main);
 }
 
 void RequestNativeHide::operator()() const
 {
-    WindowViewWork* const work = new WindowViewWork{window_, view_};
+    WindowViewWork* const work = new WindowViewWork{{}, window_, view_};
     post_main_work(work, &order_out_on_main);
 }
 

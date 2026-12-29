@@ -4,6 +4,7 @@
 // the AppKit host posts work to itself, so that it runs at any modal depth.
 
 #include "macos_host_private.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::macos {
 
@@ -17,7 +18,7 @@ void post_main_work(void* context, void (*function)(void*));
 void post_default_mode_work(void* context, void (*function)(void*));
 
 // A window the work keeps alive until it runs, as the replaced blocks did.
-struct WindowWork final {
+struct WindowWork final : gui_forms::LibraryAllocated {
     NSWindow* window;
 };
 

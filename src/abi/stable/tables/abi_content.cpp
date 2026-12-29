@@ -9,6 +9,7 @@
 // slot while the process exits finds it still there.
 
 #include "abi_control_entry.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "abi_managed_diagnostics.hpp"
 #include "abi_tables.hpp"
 
@@ -402,7 +403,7 @@ thread_local ContentContext* running_context = nullptr;
 // thread its ContentWorker starts. The worker always calls run once the
 // thread exists; a program destroyed without having run (the worker's
 // thread was refused) never releases the callback, so the caller keeps it.
-class AbiContentProgram final : public ContentProgram {
+class AbiContentProgram final : public ContentProgram, public gui_forms::LibraryAllocated {
 public:
     AbiContentProgram(const gf_callback& run, const ContentBudget budget, std::shared_ptr<FailureHome> failures)
         : failures_(std::move(failures)), run_(std::make_unique<CallbackBinding>(run)), budget_(budget) {}

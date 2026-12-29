@@ -1,0 +1,4 @@
+# Files that may read the environment outside the launch configuration
+# (include/gui_forms/detail/environment.hpp), each with its reason
+# (tools/check_environment_reads.py). The list only shrinks.
+src/abi/conformance/gf_conformance_settings.c -- the C ABI conformance kit is a consumer program written in C against gf_abi.h, not part of the library; it cannot include the C++ intake

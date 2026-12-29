@@ -17,7 +17,7 @@ namespace {
 
 // GUI.Forms Graphics' part of the Gallery. Its pages keep their own state;
 // the part drives the command strip's theme selectors.
-class GraphicsProgram final : public GalleryProgramPart {
+class GraphicsProgram final : public GalleryProgramPart, public gui_forms::LibraryAllocated {
 public:
     void attach(GalleryContext& gallery, GalleryWindow& window) override {
         static_cast<void>(gallery);

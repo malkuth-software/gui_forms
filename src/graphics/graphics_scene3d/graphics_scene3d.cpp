@@ -6,6 +6,7 @@
 // Part numbers follow visible objects in slot order.
 
 #include "gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "raster3d_bridge.hpp"
 
@@ -43,7 +44,7 @@ struct Object3D final {
     stxlib::Vector<std::uint32_t> indices{};
 };
 
-struct GraphicsScene3DState final {
+struct GraphicsScene3DState final : public gui_forms::LibraryAllocated {
     stxlib::Vector<Object3D> objects{};
     std::size_t live{};
     GraphicsCamera3D camera{};

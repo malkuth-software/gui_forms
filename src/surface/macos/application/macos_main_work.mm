@@ -83,7 +83,7 @@ void perform_close_on_main(void* context) {
 namespace gui_forms::host::macos {
 
 void post_perform_close(NSWindow* window) {
-    WindowWork* const work = new WindowWork{window};
+    WindowWork* const work = new WindowWork{{}, window};
     post_main_work(work, &perform_close_on_main);
 }
 

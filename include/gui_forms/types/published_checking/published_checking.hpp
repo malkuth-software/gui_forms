@@ -9,7 +9,7 @@ namespace gui_forms::detail {
 // virtual and ends the process, naming the control's type and the
 // question, when the two differ; off by default. For tests: the suite runs
 // once with it on. It is also on when the environment variable
-// GUI_FORMS_PUBLISHED_CHECKING is set at the first query (not in a
+// GUI_FORMS_DIAGNOSTICS names published-checking at the first query (not in a
 // high-integrity build). Below every area that checks (control, display,
 // surface_root), so that none names another for the switch.
 GUI_FORMS_API void set_published_checking(bool checking) noexcept;

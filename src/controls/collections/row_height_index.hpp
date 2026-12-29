@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <span>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
@@ -182,7 +183,7 @@ private:
     Index index_;
     // The staged heights in units (set_heights and the stage); the
     // capacity is kept between calls.
-    std::vector<stxlib::i64> batch_{};
+    LibraryVector<stxlib::i64> batch_{};
     std::uint64_t revision_{0U};
 };
 

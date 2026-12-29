@@ -174,7 +174,7 @@ invalidation_overlay_setting
     The window's own setting for the invalidation overlay, which outlines
     each damaged area as the window repaints: on, off, or none to follow the
     process switch (`set_invalidation_overlay_default`, read from
-    `GUI_FORMS_DEBUG_INVALIDATION` at first). `invalidation_overlay_enabled`
+    `GUI_FORMS_DIAGNOSTICS=invalidation-overlay` at first). `invalidation_overlay_enabled`
     tells whether it is on now.
 band_presented_requested
     Whether the window asked, with `set_band_presented`, for its outer band
@@ -185,7 +185,7 @@ blend_study_setting
     The window's own setting for the blend study, which counts how each
     paint wrote its frame's device pixels (`BlendFrameCounters`): a
     `BlendStudyMode`, or none to follow the process switch
-    (`GUI_FORMS_DEBUG_BLEND`). `blend_study_mode` gives the mode in force.
+    (`GUI_FORMS_DIAGNOSTICS=blend`). `blend_study_mode` gives the mode in force.
 text_metrics_provider
     The text engine the host installed for measuring and shaping text, or
     null; without one, text is measured by an estimate.

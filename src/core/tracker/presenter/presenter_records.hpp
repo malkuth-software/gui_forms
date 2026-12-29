@@ -13,6 +13,7 @@
 // when the control leaves its surface (Segment::release).
 // Threads: the surface root's thread only.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 
@@ -23,7 +24,7 @@
 
 namespace gui_forms::detail::tracker {
 
-class PresenterRecords final {
+class PresenterRecords final : public LibraryAllocated {
 public:
     PresenterRecords() = default;
     PresenterRecords(const PresenterRecords&) = delete;

@@ -14,6 +14,7 @@
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../services/appkit_drag_release.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #endif
 
 // Main-queue work without Objective-C blocks (house style section 9, owner
@@ -26,7 +27,7 @@
 
 namespace {
 // A view that may be gone by the time the work runs.
-struct WeakViewWork final {
+struct WeakViewWork final : gui_forms::LibraryAllocated {
     __weak GUIFormsView* view;
 };
 
@@ -74,7 +75,7 @@ void scheduled_wake_fired_steps(void* context) {
     if (view == nil) {
         return;
     }
-    WeakViewWork* const work = new WeakViewWork{view};
+    WeakViewWork* const work = new WeakViewWork{{}, view};
     post_main_work(work, &scheduled_wake_on_main);
 }
 
@@ -96,7 +97,7 @@ public:
 
     void operator()() const
     {
-        WeakViewWork* const work = new WeakViewWork{view_};
+        WeakViewWork* const work = new WeakViewWork{{}, view_};
         post_main_work(work, &drain_posted_work_on_main);
     }
 
@@ -112,7 +113,7 @@ public:
 
     void operator()() const
     {
-        WeakViewWork* const work = new WeakViewWork{view_};
+        WeakViewWork* const work = new WeakViewWork{{}, view_};
         post_main_work(work, &collect_damage_on_main<Turn>);
     }
 
@@ -408,7 +409,7 @@ void link_view_categories() noexcept {
         // use of _wakeSource allows (STXC F6).
         if (_wakeSource != nil) {
             // The source owns its context; its finalizer deletes it.
-            WeakViewWork* const wakeWork = new WeakViewWork{self};
+            WeakViewWork* const wakeWork = new WeakViewWork{{}, self};
             dispatch_set_context(_wakeSource, wakeWork);
             dispatch_set_finalizer_f(_wakeSource, &release_weak_view_work);
             dispatch_source_set_event_handler_f(_wakeSource, &scheduled_wake_fired);

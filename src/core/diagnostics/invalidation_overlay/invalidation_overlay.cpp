@@ -426,12 +426,7 @@ bool invalidation_overlay_requested_by_environment() noexcept {
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     return false;
 #else
-    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_DEBUG_INVALIDATION");
-    if (value == nullptr) {
-        return false;
-    }
-    const std::string_view text(value);
-    const bool requested = !text.empty() && text != "0";
+    const bool requested = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::invalidation_overlay);
     return requested;
 #endif
 }

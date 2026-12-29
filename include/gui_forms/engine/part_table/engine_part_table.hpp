@@ -123,7 +123,7 @@ struct GUI_FORMS_API PartOwnerKey final {
 // occupy its address. The kept target's borrowed pointers are cleared. When
 // the material has an image fill, `image_revision` is the image registry's
 // revision it was drawn at, so any change to the registry redraws it.
-struct GUI_FORMS_API CachedPartRaster final {
+struct GUI_FORMS_API CachedPartRaster final : public LibraryAllocated {
     std::shared_ptr<PartRaster> raster{};
     const EnginePrimitive* primitive{};
     PrimitiveParameterBlock parameters{};
@@ -171,7 +171,7 @@ struct GUI_FORMS_API CachedPartRaster final {
 //   theme's recipe may be replaced and another may occupy its address;
 // - `box`: the part's box size, for fields that read it
 //   (material_fields_read_box), else empty.
-struct GUI_FORMS_API AssembledPartMaterial final {
+struct GUI_FORMS_API AssembledPartMaterial final : public LibraryAllocated {
     std::uint64_t rules_serial{};
     // The serial of the part's inline style, or 0 (T3 P9).
     std::uint64_t inline_serial{};

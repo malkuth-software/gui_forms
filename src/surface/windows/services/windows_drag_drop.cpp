@@ -1,3 +1,4 @@
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "windows_drag_drop.hpp"
 #include "gui_forms/detail/environment.hpp"
 #include "../../../core/failure/fail_fast.hpp"
@@ -316,7 +317,7 @@ bool matches(const FORMATETC& requested, const OfferedFormat& offered) noexcept 
 
 // The data of a drag from the program: fixed formats, read by any number of
 // destinations, never changed (SetData is refused).
-class WindowsDragData final : public IDataObject {
+class WindowsDragData final : public IDataObject, public gui_forms::LibraryAllocated {
 public:
     explicit WindowsDragData(std::vector<OfferedFormat> formats) noexcept : formats_(std::move(formats)) {}
     WindowsDragData(const WindowsDragData&) = delete;
@@ -450,7 +451,7 @@ private:
 // window is destroyed (`source_closed`, which DoDragDrop's loop can set by
 // dispatching a handler that destroys it), and leaves the cursor to OLE's
 // default effect cursors.
-class WindowsDropSource final : public IDropSource {
+class WindowsDropSource final : public IDropSource, public gui_forms::LibraryAllocated {
 public:
     WindowsDropSource(DWORD buttons, const bool& source_closed) noexcept
         : buttons_(buttons), source_closed_(source_closed) {}
@@ -502,10 +503,10 @@ private:
     const bool& source_closed_;
 };
 
-// GUI_FORMS_TRACE_DROP set: each call OLE makes on a window's drop target,
-// and what the window answered, as one line on standard error. Read once.
+// GUI_FORMS_DIAGNOSTICS=drop: each call OLE makes on a window's drop
+// target, and what the window answered, as one line on standard error.
 bool drop_traced() noexcept {
-    static const bool traced = gui_forms::detail::environment_value("GUI_FORMS_TRACE_DROP") != nullptr;
+    static const bool traced = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::drop);
     return traced;
 }
 
@@ -570,7 +571,7 @@ DragEffect single_effect(DragEffect effect, DragEffect allowed) noexcept {
 // items read at DragEnter travel with each event, as the X11 host's do.
 // The shell's drag image helper, where it exists, draws the drag image over
 // the window.
-class WindowsDropTarget final : public IDropTarget {
+class WindowsDropTarget final : public IDropTarget, public gui_forms::LibraryAllocated {
 public:
     WindowsDropTarget(HWND window, WindowsDragDispatch& dispatch) noexcept : window_(window), dispatch_(&dispatch) {
         void* helper = nullptr;

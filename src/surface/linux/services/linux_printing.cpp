@@ -39,8 +39,8 @@ constexpr std::size_t maximum_listing_bytes = 65536U;
 class TemporaryPrintFile final {
 public:
     TemporaryPrintFile() {
-        const char* const directory = gui_forms::detail::environment_value("TMPDIR");
-        path_ = directory != nullptr && directory[0] == '/' ? std::string(directory) : std::string("/tmp");
+        const gui_forms::detail::LiveValue directory(gui_forms::detail::LiveVariable::temporary_directory);
+        path_ = directory.view().starts_with('/') ? std::string(directory.view()) : std::string("/tmp");
         path_.append("/gui-forms-print-XXXXXX");
         descriptor_ = mkstemp(path_.data());
         if (descriptor_ < 0) {
@@ -148,8 +148,8 @@ bool run_command(std::string_view program, const std::vector<std::string>& argum
 } // namespace
 
 bool lp_on_path() {
-    const char* const path = gui_forms::detail::environment_value("PATH");
-    const std::string_view directories = path != nullptr ? std::string_view(path) : std::string_view("/usr/bin:/bin");
+    const gui_forms::detail::LiveValue path(gui_forms::detail::LiveVariable::path);
+    const std::string_view directories = path.set() ? path.view() : std::string_view("/usr/bin:/bin");
     std::size_t start = 0U;
     while (start <= directories.size()) {
         std::size_t end = directories.find(':', start);

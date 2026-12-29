@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 
@@ -81,7 +82,7 @@ protected:
 // everything but the moving numbers, with the key they were derived for.
 // Each generator defines its own; the part's record owns it and drops it
 // with the record. A generator recognizes its own by its `kind`.
-class GUI_FORMS_API PartGeneratorMemo {
+class GUI_FORMS_API PartGeneratorMemo : public LibraryAllocated {
 public:
     virtual ~PartGeneratorMemo();
     PartGeneratorMemo(const PartGeneratorMemo&) = delete;

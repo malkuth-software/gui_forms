@@ -66,13 +66,13 @@ namespace {
 
 // A call in flight: the anchor and the notification it shows. Owned by
 // the call; its reply deletes it.
-struct NotifyCall final {
+struct NotifyCall final : gui_forms::LibraryAllocated {
     std::shared_ptr<NotificationAnchor> anchor;
     HostDesktopNotificationId id{};
 };
 
 // A subscription's context, freed by GIO when the subscription ends.
-struct SignalContext final {
+struct SignalContext final : gui_forms::LibraryAllocated {
     std::shared_ptr<NotificationAnchor> anchor;
 };
 
@@ -248,11 +248,11 @@ bool LinuxDesktopNotifications::Impl::connect() {
     }
     connection = bus;
     cancellable = g_cancellable_new();
-    SignalContext* const action_context = new SignalContext{anchor};
+    SignalContext* const action_context = new SignalContext{{}, anchor};
     action_subscription = g_dbus_connection_signal_subscribe(
         connection, service_name, service_interface, "ActionInvoked", service_path, nullptr,
         G_DBUS_SIGNAL_FLAGS_NONE, action_invoked_signal, action_context, free_signal_context);
-    SignalContext* const closed_context = new SignalContext{anchor};
+    SignalContext* const closed_context = new SignalContext{{}, anchor};
     closed_subscription = g_dbus_connection_signal_subscribe(
         connection, service_name, service_interface, "NotificationClosed", service_path, nullptr,
         G_DBUS_SIGNAL_FLAGS_NONE, notification_closed_signal, closed_context, free_signal_context);
@@ -391,7 +391,7 @@ HostServiceStatus LinuxDesktopNotifications::show(HostDesktopNotificationId noti
         g_variant_new("(susssasa{sv}i)", program != nullptr ? program : "", 0U, "", summary.c_str(), body.c_str(),
                       &actions, &hints, -1);
     impl.entries.push_back(Impl::Entry{notification_id, 0U, true, false});
-    NotifyCall* const call = new NotifyCall{impl.anchor, notification_id};
+    NotifyCall* const call = new NotifyCall{{}, impl.anchor, notification_id};
     g_dbus_connection_call(impl.connection, service_name, service_path, service_interface, "Notify", parameters,
                            G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, -1, impl.cancellable, notify_replied, call);
     return {};

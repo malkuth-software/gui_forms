@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
@@ -90,8 +91,10 @@ struct GUI_FORMS_API ThemeChoice final {
 // The user-theme options of a command line (the arguments after the
 // program's own name): `--theme <name>` and `--export-themes [folder]`,
 // the folder empty for the per-user one. Other arguments are the
-// program's and are passed over. `error` is set, and the rest left as
-// unspecified, when `--theme` has no value or is given twice.
+// program's and are passed over. GUI.Forms' options end at `--`: nothing at
+// or after it is read, so `prog -- --theme` names a file. `error` is set,
+// and the rest left as unspecified, when `--theme` has no value or is
+// given twice.
 struct GUI_FORMS_API ThemeCommandLine final {
     ThemeChoice theme{};
     bool export_themes{};
@@ -166,8 +169,13 @@ enum class ThemeRequestKind : std::uint8_t {
     // A sheet by its path.
     sheet,
     // A theme package by its directory:
-    // a folder holding theme.json and the files it names, compiled as the
-    // program's theme, as the built-in themes that are packages are built.
+    // a folder holding theme.json and the files it names, compiled as a
+    // program theme, as the built-in themes that are packages are built.
+    // It is a user theme like any other request: it takes the user theme's
+    // place only under UserThemePolicy::replaces_program_sheet (the policy
+    // that lets a user theme stand for the program's), and is ignored by
+    // policy under layered and refused, so it never replaces the program's
+    // own theme past the policy.
     package,
 };
 
@@ -196,8 +204,10 @@ struct GUI_FORMS_API ThemeRequest final {
 // parses as its own. They are the user-theme options (`--theme <value>` and
 // `--export-themes [folder]`) and the automation's (the ones
 // take_mcp_arguments removes, gui_forms/automation/marks/automation_marks.hpp:
-// --mcp-diagnostics and the rest). The library reads them from the
-// process's arguments itself. The views borrow `arguments`' text.
+// --mcp-diagnostics and the rest). GUI.Forms' options end at `--`: it and
+// every argument after it are kept, in order, and `--` is never an
+// option's value. The library reads them from the process's arguments
+// itself. The views borrow `arguments`' text.
 [[nodiscard]] GUI_FORMS_API std::vector<std::string_view> program_arguments(std::span<const std::string_view> arguments);
 
 // The process's own arguments after its name, as UTF-8 (Windows: its
@@ -272,7 +282,7 @@ struct GUI_FORMS_API ThemeRequestReport final {
 
 // A request held by resources until their first window
 // (ApplicationResources::hold_theme_request).
-struct GUI_FORMS_API DeferredThemeRequest final {
+struct GUI_FORMS_API DeferredThemeRequest final : public LibraryAllocated {
     ThemeRequest request{};
     ThemeRequestContext context{};
 };

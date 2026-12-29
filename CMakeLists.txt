@@ -281,7 +281,7 @@ endif()
 # Function tracing (stxlib/tracing.hpp): with a compiler that has it and an
 # STXlib built with the trace runtime, every C++ function of 32 instructions
 # or more, or with a loop, tests one word as it begins and as it leaves, and
-# records both while GUI_FORMS_TRACE=1. The targets defined from here on are
+# records both while GUI_FORMS_DIAGNOSTICS=functions. The targets defined from here on are
 # traced at the end of this file, each with the runtime linked
 # (cmake/FunctionTrace.cmake); the ones defined so far are not.
 option(GUI_FORMS_FUNCTION_TRACE "Build GUI.Forms' functions so that a run can trace them" ON)

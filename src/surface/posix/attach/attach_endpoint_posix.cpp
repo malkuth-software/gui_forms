@@ -20,7 +20,8 @@
 //   one.
 // - Each accepted peer's user is read from the kernel by the loop before
 //   the connection becomes a stream (getpeereid; Linux: SO_PEERCRED) and
-//   must be the user's own; another user's connection, or one whose user
+//   must be the user's own effective uid and gid; another user's
+//   connection, this user's under another effective gid, or one whose user
 //   cannot be read, is closed unread and the listener's refused event says
 //   so. Every read and write is the loop's: nothing here waits on a peer,
 //   so there is no self-pipe, no peek and no one-byte read.
@@ -47,6 +48,7 @@
 #include "../../../core/collections/array.hpp"
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -60,7 +62,6 @@
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/entropy.hpp>
-#include <stxlib/environment.hpp>
 #include <stxlib/events.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/io.hpp>
@@ -93,24 +94,6 @@ namespace {
 
 constexpr std::string_view socket_suffix = ".sock";
 constexpr std::string_view info_suffix = ".info";
-
-#if !defined(__APPLE__)
-// The variable `name`'s value, or empty.
-std::string variable(std::string_view name) {
-    const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(name.data(), name.size());
-    if (checked.failed()) {
-        return std::string{};
-    }
-    const stxlib::OperationResult<stxlib::Utf8String> value =
-        stxlib::read_variable(*checked.value(), stxlib::maximum_environment_bytes);
-    if (value.failed()) {
-        return std::string{};
-    }
-    const stxlib::TextView read = (*value.value()).view();
-    std::string made(read.data(), static_cast<std::size_t>(read.count()));
-    return made;
-}
-#endif
 
 // The system's message for `code`, through std::system_category (the
 // house rule: no strerror).
@@ -166,7 +149,7 @@ std::string run_directory_path(std::vector<std::string>& parents) {
     return home + "/Library/Caches/gui-forms/run";
 #else
     static_cast<void>(parents);
-    const std::string runtime = variable("XDG_RUNTIME_DIR");
+    const std::string runtime(gui_forms::detail::start_value(gui_forms::detail::StartVariable::xdg_runtime_dir));
     if (!runtime.empty() && runtime.front() == '/' && private_directory(runtime)) {
         return runtime + "/gui-forms";
     }

@@ -12,6 +12,8 @@
 // main context. Both buses are members, declared before the loop, so they
 // outlive it (stxlib::dbus::Bus's lifetime rule): users close a bus, never
 // destroy one.
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+
 #include <stxlib/dbus_connection.hpp>
 #include <stxlib/io.hpp>
 

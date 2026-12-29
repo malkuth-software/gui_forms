@@ -52,7 +52,8 @@ static_assert(std::atomic<ULONG>::is_always_lock_free);
 
 // DirectManipulation's viewport event handler: forwards each report to the
 // window's DirectManipulationInput while it is attached.
-class DirectManipulationHandler final : public IDirectManipulationViewportEventHandler {
+class DirectManipulationHandler final : public IDirectManipulationViewportEventHandler,
+                                        public gui_forms::LibraryAllocated {
 public:
   explicit DirectManipulationHandler(DirectManipulationInput &owner) noexcept : owner_(&owner) {}
   DirectManipulationHandler(const DirectManipulationHandler &) = delete;

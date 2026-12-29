@@ -21,6 +21,7 @@
 // sub-surface's frame time (LiveSurfacePacer), so tests install a
 // MotionTimeSource or pass times directly.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/scheduler/types/scheduler_types.hpp"
 
@@ -52,7 +53,7 @@ struct GUI_FORMS_API SignalFrame final {
 
 // Where a program writes: fixed capacity, times in seconds from the
 // program's start. Reused frame to frame (clear() first).
-struct GUI_FORMS_API SignalSink final {
+struct GUI_FORMS_API SignalSink final : public LibraryAllocated {
     std::array<double, signal_sink_capacity> times{};
     std::array<double, signal_sink_capacity> values{};
     std::size_t count{};

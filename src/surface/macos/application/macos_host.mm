@@ -16,6 +16,7 @@
 #include "../locale/macos_locale.hpp"
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../services/appkit_desktop_notifications.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #endif
 
 #include <cstdio>
@@ -139,7 +140,7 @@ HostCapabilities macos_capabilities() {
 
 namespace {
 // run_macos's test close: up to `attempts` performClose: while visible.
-struct RepeatedCloseWork final {
+struct RepeatedCloseWork final : gui_forms::LibraryAllocated {
     NSWindow* window;
     std::uint32_t attempts;
 };
@@ -335,7 +336,7 @@ int run_macos(std::unique_ptr<Window> model, MacHostOptions options) {
         if (options.close_after_launch_for_testing) {
             const std::uint32_t closeAttempts =
                 std::max<std::uint32_t>(1, options.close_attempts_for_testing);
-            RepeatedCloseWork* const work = new RepeatedCloseWork{nativeWindow, closeAttempts};
+            RepeatedCloseWork* const work = new RepeatedCloseWork{{}, nativeWindow, closeAttempts};
             post_main_work(work, &repeated_close_on_main);
         }
         SingleWindowRunEnd ending{view, nativeWindow, &options, &exitCode};

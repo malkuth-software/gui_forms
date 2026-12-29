@@ -121,15 +121,13 @@ SkiaExecutor& thread_executor() {
 constexpr std::size_t maximum_font_bytes = 64U * 1024U * 1024U;
 #endif
 
-// Whether GUI_DRAWING_TRACE_FONTS is 1 (B3): read once, as getenv walks the
-// environment on every call.
+// Whether GUI_FORMS_DIAGNOSTICS names fonts (B3): read once.
 [[nodiscard]] bool read_trace_fonts() {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     return false;
 #else
-    const char* const trace = gui_forms::detail::environment_value("GUI_DRAWING_TRACE_FONTS");
-    const bool result = trace != nullptr && std::strcmp(trace, "1") == 0;
+    const bool result = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::fonts);
     return result;
 #endif
 }

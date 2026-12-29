@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/c/gf_abi.h"
 #include "../registry/abi_registry.hpp"
 #include "../schema/abi_schema.hpp"
@@ -51,7 +52,7 @@ private:
 // (gf_schema_composite): the definition, shared with the handle, and the
 // text the listing lends besides the definition's own, built once when the
 // load is recorded. The lent views stay valid while the entry is listed.
-struct LoadedComposite final {
+struct LoadedComposite final : public gui_forms::LibraryAllocated {
     // From 1, in load order, never reused.
     std::uint64_t identity = 0U;
     std::shared_ptr<const CompositeDefinition> definition{};

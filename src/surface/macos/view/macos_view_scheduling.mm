@@ -7,6 +7,7 @@
 #include "../application/macos_window_delegates.hpp"
 #include "../application/macos_values.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <optional>
 
@@ -31,7 +32,7 @@ void run_display_target_tick(GUIFormsDisplayTarget* object, CADisplayLink* sende
 }
 // The first-frame show, posted (postFirstShow): the view may be gone by
 // the time the work runs. The function adopts and deletes the context.
-struct FirstShowWork final {
+struct FirstShowWork final : gui_forms::LibraryAllocated {
     __weak GUIFormsView* view;
 };
 
@@ -602,12 +603,12 @@ void perform_forced_first_paint_on_main(void* context) {
 
 - (void)postFirstShow {
     _firstShowPhase = MacFirstShowPhase::due;
-    FirstShowWork* const work = new FirstShowWork{self};
+    FirstShowWork* const work = new FirstShowWork{{}, self};
     post_main_work(work, &perform_first_show_on_main);
 }
 
 - (void)postForcedFirstPaint {
-    FirstShowWork* const work = new FirstShowWork{self};
+    FirstShowWork* const work = new FirstShowWork{{}, self};
     post_main_work(work, &perform_forced_first_paint_on_main);
 }
 

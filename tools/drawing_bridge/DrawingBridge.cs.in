@@ -7,8 +7,24 @@ namespace System.Drawing;
 
 internal static unsafe class NativeDrawingBridge
 {
-    private static readonly bool traceImageContent =
-        global::System.Environment.GetEnvironmentVariable("GUI_DRAWING_TRACE_IMAGE_CONTENT") == "1";
+    // GUI.Forms' one diagnostics switch (gui_forms/detail/environment.hpp):
+    // GUI_FORMS_DIAGNOSTICS, words separated by commas or spaces, each
+    // perhaps with "=value". Read once, as the native library reads it.
+    private static readonly string[] diagnosticWords =
+        (global::System.Environment.GetEnvironmentVariable("GUI_FORMS_DIAGNOSTICS") ?? "")
+            .Split(new[] { ',', ' ', '\t' }, global::System.StringSplitOptions.RemoveEmptyEntries);
+    private static bool DiagnosticOn(string word)
+    {
+        foreach (var named in diagnosticWords)
+        {
+            var equals = named.IndexOf('=');
+            if ((equals < 0 ? named : named.Substring(0, equals)) == word) return true;
+        }
+        return false;
+    }
+    private static readonly bool traceImageContent = DiagnosticOn("image-content");
+    private static readonly bool traceDirectGdiOwnership = DiagnosticOn("direct-gdi-ownership");
+    private static readonly bool traceNativeSurfaces = DiagnosticOn("native-surfaces");
     private static readonly global::System.Collections.Concurrent.ConcurrentDictionary<string, int>
         tracedImageDimensions = new(global::System.StringComparer.Ordinal);
     private static int nativeSurfaceCaptureTraceCount;
@@ -1076,8 +1092,7 @@ internal static unsafe class NativeDrawingBridge
                                                                                uint kind)
     {
         if (surface == 0) throw new ArgumentException("Native surface must be nonzero.", nameof(surface));
-        var traceOwnership = global::System.Environment.GetEnvironmentVariable(
-            "GUI_FORMS_TRACE_DIRECT_GDI_OWNERSHIP") == "1";
+        var traceOwnership = traceDirectGdiOwnership;
         if (traceOwnership)
             global::System.Console.Error.WriteLine("gui-drawing-direct-gdi=from-native-begin|surface:0x" +
                 ((nuint)surface).ToString("x") + "|kind:" + kind + "|thread:" +
@@ -1101,7 +1116,7 @@ internal static unsafe class NativeDrawingBridge
                 ((nuint)surface).ToString("x") + "|kind:" + kind + "|bitmap:" + bitmapHandle.Slot +
                 ":" + bitmapHandle.Generation + "|size:" + width + "x" + height + "|thread:" +
                 global::System.Environment.CurrentManagedThreadId);
-        if (global::System.Environment.GetEnvironmentVariable("GUI_DRAWING_TRACE_NATIVE_SURFACES") == "1" &&
+        if (traceNativeSurfaces &&
             global::System.Threading.Interlocked.Increment(ref nativeSurfaceCaptureTraceCount) <= 32)
             global::System.Console.Error.WriteLine("gui-drawing-native-surface=capture|kind:" + kind +
                 "|size:" + width + "x" + height + "|thread:" + global::System.Environment.CurrentManagedThreadId);
@@ -1175,7 +1190,7 @@ internal static unsafe class NativeDrawingBridge
                 : graphics.__nativeSurface;
             if (window != 0) _ = SendMessageW(window, NativeSurfacePresentedMessage, 0, 0);
         }
-        if (global::System.Environment.GetEnvironmentVariable("GUI_DRAWING_TRACE_NATIVE_SURFACES") == "1" &&
+        if (traceNativeSurfaces &&
             global::System.Threading.Interlocked.Increment(ref nativeSurfacePresentTraceCount) <= 64)
             global::System.Console.Error.WriteLine("gui-drawing-native-surface=present|kind:" +
                 graphics.__nativeSurfaceKind + "|size:" + graphics.__target.Width + "x" +

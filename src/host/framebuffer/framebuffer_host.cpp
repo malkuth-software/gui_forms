@@ -56,16 +56,13 @@ constexpr double scale_most = 4.0;
 
 // The environment's value for `name`, empty when unset; a high-integrity
 // build reads none (cmake/HighIntegrity.cmake).
-std::string_view environment_text(const char* const name) {
+std::string_view environment_text(const gui_forms::detail::StartVariable variable) noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
-    static_cast<void>(name);
+    static_cast<void>(variable);
     return std::string_view{};
 #else
-    const char* const value = gui_forms::detail::environment_value(name);
-    if (value == nullptr) {
-        return std::string_view{};
-    }
-    return std::string_view(value);
+    const std::string_view value = gui_forms::detail::start_value(variable);
+    return value;
 #endif
 }
 
@@ -75,21 +72,21 @@ std::string_view environment_text(const char* const name) {
 // GUI_FORMS_FRAMEBUFFER_SWITCH_KEYS (1: Ctrl+Alt+Fn switches terminals).
 stxlib::SurfaceOptions read_surface_options() {
     stxlib::SurfaceOptions options{};
-    const std::string_view order = environment_text("GUI_FORMS_FRAMEBUFFER_ORDER");
+    const std::string_view order = environment_text(gui_forms::detail::StartVariable::framebuffer_order);
     if (order == "rgbx") {
         options.pixel_order = stxlib::SurfacePixelOrder::rgbx;
     } else if (order == "bgrx") {
         options.pixel_order = stxlib::SurfacePixelOrder::bgrx;
     }
-    options.page_flip = environment_text("GUI_FORMS_FRAMEBUFFER_PAGE_FLIP") != "0";
-    options.switch_keys = environment_text("GUI_FORMS_FRAMEBUFFER_SWITCH_KEYS") == "1";
+    options.page_flip = environment_text(gui_forms::detail::StartVariable::framebuffer_page_flip) != "0";
+    options.switch_keys = environment_text(gui_forms::detail::StartVariable::framebuffer_switch_keys) == "1";
     return options;
 }
 
 // GUI_FORMS_FRAMEBUFFER_SCALE: device pixels per logical unit, 1 to 4
 // (1 when unset or out of range). A framebuffer reports no physical size.
 double read_scale() {
-    const std::string text(environment_text("GUI_FORMS_FRAMEBUFFER_SCALE"));
+    const std::string text(environment_text(gui_forms::detail::StartVariable::framebuffer_scale));
     if (text.empty()) {
         return scale_least;
     }
@@ -608,7 +605,7 @@ void FramebufferSurfaceHost::post_event(const stxlib::SurfaceEvent& event) {
 namespace gui_forms::host {
 
 bool framebuffer_requested() noexcept {
-    const std::string_view host = framebuffer_detail::environment_text("GUI_FORMS_HOST");
+    const std::string_view host = framebuffer_detail::environment_text(gui_forms::detail::StartVariable::host);
     return host == "framebuffer";
 }
 

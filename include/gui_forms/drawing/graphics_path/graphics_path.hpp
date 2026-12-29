@@ -69,7 +69,7 @@ struct GUI_FORMS_API PathFlattening final {
     PathFlatteningStatus status{PathFlatteningStatus::complete};
 };
 
-class GUI_FORMS_API GraphicsPath final : public DrawingObject, public gui_forms::LibraryAllocated {
+class GUI_FORMS_API GraphicsPath final : public DrawingObject {
 public:
     static constexpr std::size_t maximum_elements = 1'000'000;
     // The most points one flattening writes (2^24, 128 MiB of PointF): a

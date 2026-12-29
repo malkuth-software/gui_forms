@@ -17,9 +17,10 @@
 //   line names the pipe; gui-forms-attach opens it.
 // - Each client is checked before it becomes a stream: its process
 //   (GetNamedPipeClientProcessId) must have the server's token user
-//   (EqualSid over the two token users); another user's connection, or one
-//   whose user cannot be read, is closed unread and the listener's refused
-//   event says so (io_layer.md section 4).
+//   (EqualSid over the two token users) and integrity level; another
+//   user's connection, this user's at another integrity level (elevated
+//   against unelevated), or one whose user cannot be read, is closed unread
+//   and the listener's refused event says so (io_layer.md section 4).
 // - Nothing here blocks on a client: reads and writes are the loop's, a
 //   client that stops reading meets backpressure, and a connection ends
 //   when its stream is closed (CancelIoEx on the loop's own records, with

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/c/gf_abi.h"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <stxlib/error.hpp>
 #include <stxlib/shadow.hpp>
@@ -79,7 +80,7 @@ void clear_failure() noexcept;
 // the rethrow marks the outer gate's filing (frames_lost_at_park on the
 // snapshot, a line in the fail-fast report), whose frames are then what the
 // thread still held of the record, possibly none, never another failure's.
-struct ParkedShadowFrames final {
+struct ParkedShadowFrames final : gui_forms::LibraryAllocated {
     stxlib::ParkedShadow parked{};
     std::array<stxlib::ShadowFrameRecord, stxlib::parked_shadow_frame_room> records{};
     std::array<stxlib::uptr, stxlib::parked_shadow_trace_room> trace{};

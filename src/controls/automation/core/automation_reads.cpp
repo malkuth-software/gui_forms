@@ -240,7 +240,7 @@ void dispatcher_section(void* context, const InspectRequest& request, std::strin
 void invalidation_section(void* context, const InspectRequest& request, std::string& text) {
     static_cast<void>(context);
     if (!SurfaceRoot::invalidation_traced()) {
-        text += "the invalidation trace is off: start the program with GUI_FORMS_TRACE_INVALIDATION=1\n";
+        text += "the invalidation trace is off: start the program with GUI_FORMS_DIAGNOSTICS=invalidation\n";
         return;
     }
     for (const std::string& line : (*request.window).invalidation_trace()) {

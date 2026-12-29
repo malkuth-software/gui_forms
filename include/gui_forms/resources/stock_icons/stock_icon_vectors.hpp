@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/types/paint_marks/paint_marks.hpp"
@@ -68,7 +69,7 @@ struct GUI_FORMS_API StockIconLayer final {
 // and points, in grid units with y down), each filled or stroked. Immutable
 // once made and shared read-only (the built-in set holds one per variant for
 // the process's life; a theme holds its replacements while it lives).
-class GUI_FORMS_API StockIconVectors final {
+class GUI_FORMS_API StockIconVectors final : public LibraryAllocated {
 public:
     // Makes the vectors, taking the arrays. Throws std::invalid_argument,
     // making nothing, unless `grid` is finite and in (0, 256], there is at

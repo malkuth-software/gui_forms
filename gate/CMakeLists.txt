@@ -9,7 +9,7 @@
 # the check still sees the fault. Regression and behaviour suites stay in
 # gui_forms_tests.
 #
-# Budget: at most three programs, under 30 s of compile per leg, no goldens
+# Budget: at most four programs, under 30 s of compile per leg, no goldens
 # or fixtures (each test computes what it expects), each run under 5 s.
 cmake_minimum_required(VERSION 3.25)
 project(GUIFormsGate LANGUAGES CXX)
@@ -17,7 +17,7 @@ project(GUIFormsGate LANGUAGES CXX)
 find_package(GUIForms 1.0 CONFIG REQUIRED COMPONENTS Controls)
 
 enable_testing()
-foreach(gate_name IN ITEMS thin_marks_gate collection_state_gate layout_events_gate)
+foreach(gate_name IN ITEMS thin_marks_gate collection_state_gate layout_events_gate launch_arguments_gate)
     add_executable(${gate_name} ${gate_name}.cpp)
     target_compile_features(${gate_name} PRIVATE cxx_std_20)
     target_link_libraries(${gate_name} PRIVATE GUIForms::Controls)

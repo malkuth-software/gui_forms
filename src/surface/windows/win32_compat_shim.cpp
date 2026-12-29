@@ -1,4 +1,5 @@
 #include "../../core/allocation/process_scope/process_lock.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/threads.hpp>
@@ -488,9 +489,8 @@ void trace(const char* operation, const void* first,
 #else
     const DWORD error = GetLastError();
     static LONG count{};
-    char enabled[2]{};
-    if (GetEnvironmentVariableA("GUI_FORMS_TRACE_GDI_SHIM", enabled,
-                                sizeof(enabled)) == 0 || enabled[0] != '1' ||
+    // GUI_FORMS_DIAGNOSTICS=gdi-shim, read once by the launch configuration.
+    if (!gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::gdi_shim) ||
         InterlockedIncrement(&count) > 4096) {
         SetLastError(error);
         return;

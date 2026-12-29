@@ -195,6 +195,10 @@ jobs:
           # system through STXlib (manifests/platform_header_allowance.json, empty, only shrinks).
           python3 -B -m unittest discover -s tools -p test_check_platform_headers.py
           python3 -B tools/check_platform_headers.py check
+          # One environment intake (audit ENV, 2026-12-20): no environment read outside
+          # include/gui_forms/detail/environment.hpp (tools/environment_reads.txt, only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_environment_reads.py
+          python3 -B tools/check_environment_reads.py
           # STXC R5: no reference points up the layer table (manifests/layers.toml; the
           # baseline, manifests/layers_baseline.json, only shrinks; exceptions E1-E6), and
           # the tracker's section names stay in their areas (manifests/tracker_sections.toml).

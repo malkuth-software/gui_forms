@@ -348,7 +348,7 @@ void publish_automation_tree(const std::shared_ptr<SemanticSource>& source) {
 // Which text property a text getter reads.
 enum class TextProperty : std::uint8_t { name, value, description, keyboard_shortcut };
 
-class MsaaElement final : public IAccessible {
+class MsaaElement final : public IAccessible, public gui_forms::LibraryAllocated {
 public:
     MsaaElement(std::shared_ptr<SemanticSource> source, SemanticElementId id) noexcept
         : source_(std::move(source)), id_(id) {}

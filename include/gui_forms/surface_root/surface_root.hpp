@@ -198,7 +198,7 @@ class SpecifiedParts;
 // every shown control's paint routines run in a specification pass before
 // presenting and write its retained specification, and the presenter records
 // from it; off, the routines run into an ordinary recording and paint_part
-// paints at once (the immediate path). On unless GUI_FORMS_IMMEDIATE_PRESENTING
+// paints at once (the immediate path). On unless GUI_FORMS_DIAGNOSTICS=immediate-presenting
 // is set when the library's statics are made. The reference test holds the
 // two to the same commands and pixels. Set it before any surface paints and
 // leave it: sub-surfaces read it on their own threads.
@@ -524,7 +524,7 @@ enum class ControlLookupError : std::uint8_t {
 // window with no override stores none: SurfaceRoot holds a null pointer
 // until the first, which allocates this record; clearing the last releases
 // it. A read is one branch: the field when set, else the owner's.
-struct GUI_FORMS_API WindowOverrides final {
+struct GUI_FORMS_API WindowOverrides final : public LibraryAllocated {
     // Presentation fields that win over the window's own settings.
     PresentationOverrides presentation{};
     // A theme for this window alone (immutable, shared by reference); null
@@ -1469,7 +1469,7 @@ public:
     // The invalidation overlay (owner request 2026-11-09; see
     // invalidation_overlay.hpp). The window's own setting: on, off, or none
     // to follow the process switch (set_invalidation_overlay_default, read
-    // from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops
+    // from GUI_FORMS_DIAGNOSTICS=invalidation-overlay at first). Turning it off drops
     // the outlines; turning it on records from the next damage. Neither
     // damages the window. UI thread.
     void set_invalidation_overlay(stxlib::Optional<bool> enabled);
@@ -1585,7 +1585,7 @@ public:
 
     // The blend and opaque study (2026-11-16; see blend_study.hpp). The
     // window's own setting: a mode, or none to follow the process switch
-    // (set_blend_study_default, read from GUI_FORMS_DEBUG_BLEND at first).
+    // (set_blend_study_default, read from GUI_FORMS_DIAGNOSTICS=blend at first).
     // While the study is on, each paint counts how its frame's device
     // pixels were written (BlendFrameCounters); turning it off keeps the
     // counts and frees the planes. Neither damages the window. UI thread.
@@ -2058,11 +2058,11 @@ public:
     [[nodiscard]] Control::Ptr hit_test(Point position);
     // The last primary press's trace (PressTrace): the control it landed on
     // and what the route did with it. Written by every primary press, read
-    // by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
+    // by tests and diagnostics; GUI_FORMS_DIAGNOSTICS=press also logs each.
     [[nodiscard]] const PressTrace& last_press_trace() const noexcept { return press_trace_; }
     // The invalidation trace (docs/user/debugging.md): on for the whole run
-    // when GUI_FORMS_TRACE_INVALIDATION, or the older name
-    // GUI_FORMS_TRACE_LAYOUT_INVALIDATION, is set at its first read. Every
+    // when GUI_FORMS_DIAGNOSTICS names invalidation at its first
+    // read. Every
     // mark the invalidation overlay would draw (control, layout, expose,
     // scroll copy, live surface, external content) is one line. Never on
     // in a high-integrity build.
@@ -3251,7 +3251,7 @@ private:
     bool route_pointer(PointerEvent& event, Control::Ptr& pressed_for_release, Control::Ptr& target_out,
                        PointerHit& hit, bool& click_suppressed);
     // Records a primary press in press_trace_ (and on stderr under
-    // GUI_FORMS_TRACE_PRESS): `target` null for no_target, `handled_by`
+    // GUI_FORMS_DIAGNOSTICS=press): `target` null for no_target, `handled_by`
     // the preview handler for preview_handled, else null.
     void trace_press(const PointerEvent& event, const Control* target, const Control* handled_by,
                      PressOutcome outcome);

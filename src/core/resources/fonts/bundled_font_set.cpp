@@ -636,7 +636,7 @@ std::optional<FontSetError> FontFaceLoad::error() const noexcept {
 // One face's or group's once gate: open (nothing done, or the last try threw), running
 // (one thread reads or decodes), done. The running thread is the only one that reads or
 // decodes; a request finding it running waits on the word for that face or group alone.
-struct BundledFontSet::OnceGate final {
+struct BundledFontSet::OnceGate final : public gui_forms::LibraryAllocated {
     stxlib::AtomicWord state{gate_open};
 };
 
