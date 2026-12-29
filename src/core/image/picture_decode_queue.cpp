@@ -1,6 +1,7 @@
 #include "picture_decode_queue.hpp"
 #include "picture_fit.hpp"
 #include "png_pixels.hpp"
+#include "../failure/proven_calls.hpp"
 #include "../threading/start_thread.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/threading.hpp"
@@ -10,6 +11,7 @@
 #include <exception>
 #include <memory>
 #include <new>
+#include <stdexcept>
 #include <span>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -24,11 +26,12 @@ ImageResourceError picture_decode_error(const image::PngPixelError error) noexce
     case image::PngPixelError::invalid_color_metadata: return ImageResourceError::invalid_color_metadata;
     case image::PngPixelError::allocation_failed: return ImageResourceError::allocation_failed;
     case image::PngPixelError::insufficient_storage: return ImageResourceError::allocation_failed;
-    case image::PngPixelError::invalid_argument:
-    case image::PngPixelError::decode_failed: break;
-    }
     // The chunks validated, so the image data itself does not inflate to
     // its rows: as a file cut short reads.
+    case image::PngPixelError::invalid_argument:
+    case image::PngPixelError::decode_failed: return ImageResourceError::truncated_chunk;
+    }
+    // A value outside the enumeration: read as a decode that failed.
     return ImageResourceError::truncated_chunk;
 }
 
@@ -43,22 +46,13 @@ namespace {
 // they were asked for.
 constexpr std::size_t maximum_decodes_at_once = 1U;
 
-// One queued decode; `fitted` says whether `fit` applies.
-struct PictureJob final {
-    std::vector<std::byte> encoded{};
-    ImageRegistryLimits limits{};
-    PictureFitTarget fit{};
-    bool fitted{};
-    std::unique_ptr<PictureDecodeDelivery> delivery{};
-    DecodedPicture picture{};
-};
-
 void decode_job(void* const context) noexcept {
     PictureJob& job = *static_cast<PictureJob*>(context);
     job.picture = job.fitted ? decode_fitted_picture(job.encoded, job.limits, job.fit)
                              : decode_picture(job.encoded, job.limits);
-    // The file is done with; its bytes go before the delivery posts.
-    job.encoded = {};
+    // The file is done with; its bytes go before the delivery posts (a
+    // move from an empty vector: nothing allocates).
+    job.encoded = std::vector<std::byte>();
 }
 
 // The process's queue. The mutex guards `waiting`, `started` and
@@ -71,7 +65,7 @@ public:
 
     // Moves every job of `jobs` in and returns true, or leaves them as
     // they were.
-    bool push(std::vector<PictureJob>& jobs) {
+    bool push(LibraryVector<PictureJob>& jobs) noexcept {
         {
             const stxlib::ScopedLock lock(mutex_);
             if (refused_) {
@@ -93,7 +87,7 @@ public:
                 return false;
             }
             for (PictureJob& job : jobs) {
-                waiting_.push_back(std::move(job));
+                push_within_capacity(waiting_, std::move(job), "picture_decode_queue.waiting");
             }
             jobs.clear();
         }
@@ -115,7 +109,7 @@ private:
     }
 
     void run() {
-        std::vector<PictureJob> batch{};
+        LibraryVector<PictureJob> batch{};
         std::vector<AtomicTask> tasks{};
         for (;;) {
             {
@@ -124,10 +118,12 @@ private:
                 stxlib::ScopedLock lock(mutex_);
                 wake_.wait(lock, &PictureQueue::work_waiting, this);
                 const std::size_t taken = std::min(waiting_.size(), maximum_decodes_at_once);
+                LibraryVector<PictureJob>::iterator cursor = waiting_.begin();
                 for (std::size_t index = 0U; index < taken; ++index) {
-                    batch.push_back(std::move(waiting_[index]));
+                    batch.push_back(std::move(*cursor));
+                    ++cursor;
                 }
-                waiting_.erase(waiting_.begin(), waiting_.begin() + static_cast<std::ptrdiff_t>(taken));
+                waiting_.erase(waiting_.begin(), cursor);
             }
             tasks.clear();
             tasks.reserve(batch.size());
@@ -148,13 +144,13 @@ private:
 
     stxlib::Mutex mutex_;
     stxlib::ConditionVariable wake_;
-    std::vector<PictureJob> waiting_{};
+    LibraryVector<PictureJob> waiting_{};
     bool started_{};
     bool refused_{};
     stxlib::Thread thread_{};
 };
 
-PictureQueue& picture_queue() {
+PictureQueue& picture_queue() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
     static ProcessStatic<PictureQueue> queue{};
     return queue.get();
@@ -186,9 +182,12 @@ DecodedPicture decode_picture(const std::span<const std::byte> encoded, const Im
         }
     } catch (const std::bad_alloc&) {
         result.error = ImageResourceError::allocation_failed;
+    } catch (const std::length_error&) {
+        // Rows past what a vector can hold: no limit admits them.
+        result.error = ImageResourceError::dimension_limit_exceeded;
     }
     if (result.error != ImageResourceError::none) {
-        result.pixels = {};
+        result.pixels = std::vector<std::byte>();
         return result;
     }
     result.width = width;
@@ -196,22 +195,10 @@ DecodedPicture decode_picture(const std::span<const std::byte> encoded, const Im
     return result;
 }
 
-namespace {
-
-// The decodes this thread holds until its flush. One list a thread: only
-// that thread touches it (rule 5), and a root's thread holds and flushes
-// its own.
-std::vector<PictureJob>& held_decodes() noexcept {
-    static thread_local std::vector<PictureJob> held{};
-    return held;
-}
-
-} // namespace
-
-bool hold_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
+bool hold_picture_decode(PictureDecodeHold& held, std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
                          const PictureFitTarget* const fit, std::unique_ptr<PictureDecodeDelivery>& delivery) {
-    std::vector<PictureJob>& held = held_decodes();
-    const bool first = held.empty();
+    LibraryVector<PictureJob>& jobs = held.jobs;
+    const bool first = jobs.empty();
     PictureJob job{};
     job.encoded = std::move(encoded);
     job.limits = limits;
@@ -220,25 +207,25 @@ bool hold_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLim
         job.fitted = true;
     }
     job.delivery = std::move(delivery);
-    held.push_back(std::move(job));
+    jobs.push_back(std::move(job));
     return first;
 }
 
-void flush_picture_decodes() noexcept {
-    std::vector<PictureJob>& held = held_decodes();
-    if (held.empty()) {
+void flush_picture_decodes(PictureDecodeHold& held) noexcept {
+    LibraryVector<PictureJob>& jobs = held.jobs;
+    if (jobs.empty()) {
         return;
     }
     PictureQueue& queue = picture_queue();
-    if (queue.push(held)) {
+    if (queue.push(jobs)) {
         return;
     }
     // No queue thread: decoded here, each delivered as it is done.
-    for (PictureJob& job : held) {
+    for (PictureJob& job : jobs) {
         decode_job(&job);
         (*job.delivery).deliver(std::move(job.picture));
     }
-    held.clear();
+    jobs.clear();
 }
 
 } // namespace gui_forms::detail

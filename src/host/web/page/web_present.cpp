@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <type_traits>
 
 namespace gui_forms::host::web_detail {
@@ -40,31 +41,36 @@ static_assert(offsetof(WebPresentFrame, released_at) == presenter_words + 48U + 
 static_assert(std::atomic<double>::is_always_lock_free && sizeof(std::atomic<double>) == 8U);
 static_assert(offsetof(WebPresentFrame, input_at) == presenter_words + 56U + 8U * 32U);
 static_assert(offsetof(WebPresentFrame, frames) == presenter_words + 64U + 8U * 32U);
+static_assert(sizeof(WebPresentFrame::FrameEntry) == 8U * WebPresentFrame::frame_fields);
 static_assert(sizeof(WebPresentFrame) ==
               presenter_words + 64U + 8U * 32U + 8U * WebPresentFrame::frame_entries * WebPresentFrame::frame_fields);
 
 std::size_t fill_web_present_rects(WebPresentFrame& frame,
                                    std::span<const surface_detail::SurfaceDeviceRect> damage) noexcept {
     const std::size_t count = std::min(damage.size(), WebPresentFrame::maximum_rects);
-    for (std::size_t index = 0U; index < count; ++index) {
-        const surface_detail::SurfaceDeviceRect& rect = damage[index];
-        frame.rects[index * 4U] = rect.left;
-        frame.rects[index * 4U + 1U] = rect.top;
-        frame.rects[index * 4U + 2U] = rect.right;
-        frame.rects[index * 4U + 3U] = rect.bottom;
+    // Four fields a rectangle, written in order through the record's cursor.
+    std::array<std::int32_t, WebPresentFrame::maximum_rects * 4U>::iterator field = frame.rects.begin();
+    for (const surface_detail::SurfaceDeviceRect& rect : damage.first(count)) {
+        *field++ = rect.left;
+        *field++ = rect.top;
+        *field++ = rect.right;
+        *field++ = rect.bottom;
     }
     // More rectangles than the record holds (the composed rectangles and
     // the areas a host scroll moved together) are never dropped: the last
     // slot holds the bounds of it and every one past it, so the page
     // uploads all that changed and no stale area stays on screen.
     if (damage.size() > count && count > 0U) {
-        const std::size_t last = (count - 1U) * 4U;
-        for (std::size_t index = count; index < damage.size(); ++index) {
-            const surface_detail::SurfaceDeviceRect& rect = damage[index];
-            frame.rects[last] = std::min(frame.rects[last], rect.left);
-            frame.rects[last + 1U] = std::min(frame.rects[last + 1U], rect.top);
-            frame.rects[last + 2U] = std::max(frame.rects[last + 2U], rect.right);
-            frame.rects[last + 3U] = std::max(frame.rects[last + 3U], rect.bottom);
+        const std::span<std::int32_t> last = std::span<std::int32_t>(frame.rects).subspan((count - 1U) * 4U, 4U);
+        std::int32_t& left = last[0];
+        std::int32_t& top = last[1];
+        std::int32_t& right = last[2];
+        std::int32_t& bottom = last[3];
+        for (const surface_detail::SurfaceDeviceRect& rect : damage.subspan(count)) {
+            left = std::min(left, rect.left);
+            top = std::min(top, rect.top);
+            right = std::max(right, rect.right);
+            bottom = std::max(bottom, rect.bottom);
         }
     }
     frame.rect_count = static_cast<std::uint32_t>(count);
@@ -75,14 +81,15 @@ std::size_t fill_web_present(WebPresentFrame& frame, std::span<const surface_det
                              std::span<const surface_detail::SurfaceMove> moves,
                              std::vector<surface_detail::SurfaceDeviceRect>& scratch) {
     const std::size_t kept = std::min(moves.size(), WebPresentFrame::maximum_moves);
-    for (std::size_t index = 0U; index < kept; ++index) {
-        const surface_detail::SurfaceMove& move = moves[index];
-        frame.moves[index * 6U] = move.source.left;
-        frame.moves[index * 6U + 1U] = move.source.top;
-        frame.moves[index * 6U + 2U] = move.source.right;
-        frame.moves[index * 6U + 3U] = move.source.bottom;
-        frame.moves[index * 6U + 4U] = move.dx;
-        frame.moves[index * 6U + 5U] = move.dy;
+    // Six fields a move, written in order through the record's cursor.
+    std::array<std::int32_t, WebPresentFrame::maximum_moves * 6U>::iterator field = frame.moves.begin();
+    for (const surface_detail::SurfaceMove& move : moves.first(kept)) {
+        *field++ = move.source.left;
+        *field++ = move.source.top;
+        *field++ = move.source.right;
+        *field++ = move.source.bottom;
+        *field++ = move.dx;
+        *field++ = move.dy;
     }
     frame.move_count = static_cast<std::uint32_t>(kept);
     if (moves.size() == kept) {

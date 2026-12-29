@@ -47,6 +47,29 @@ class DynamicCastTests(unittest.TestCase):
 
 
 class RawNewTests(unittest.TestCase):
+    def test_javascript_in_emscripten_macros_is_not_read(self) -> None:
+        # The class: every EM_JS and EM_ASM form's body is JavaScript, whose
+        # `new` is no C++ allocation; the C++ beside it, the macro's own C++
+        # arguments included, is still read.
+        text = ('EM_JS(void, make, (int id), {\n'
+                '    var view = new Uint8Array(id);\n'
+                '});\n'
+                'void f(int id) {\n'
+                '    MAIN_THREAD_ASYNC_EM_ASM({\n'
+                '        if (!$0) throw new Error("x");\n'
+                '    }, id);\n'
+                '    EM_ASM_INT({ return new Date().getTime(); });\n'
+                '    EM_ASM({ var a = new Array($0); }, *new int(3));\n'
+                '    Work* w = new Work{};\n'
+                '}\n')
+        self.assertEqual(lines(smells.find_raw_new(source(text))), [9, 10])
+
+    def test_negative_control_a_javascript_new_outside_a_macro_still_counts(self) -> None:
+        # Without the macro the same text is C++ to the detector, so the skip
+        # is the macro's body and nothing wider.
+        text = 'void f() {\n    auto* view = new Uint8Array(4);\n}\n'
+        self.assertEqual(lines(smells.find_raw_new(source(text))), [2])
+
     def test_owned_new_is_not_a_smell(self) -> None:
         text = ('std::unique_ptr<A> a(new A());\n'
                 'std::shared_ptr<B> b{new B};\n'
@@ -211,6 +234,22 @@ class FloatEqualityTests(unittest.TestCase):
                 'bool k(Level level, Level wanted) {\n    return level == wanted;\n}\n'
                 'bool m(const double* p, const double* end) {\n    return *p == *end;\n}\n')
         self.assertEqual(self.check(text), [15])
+
+    def test_a_term_that_is_one_cast_has_the_casts_type(self) -> None:
+        # The class: a floating value inside a cast to an integer type (a
+        # bit pattern, a rounded count) is not a floating compare. The
+        # negative controls: a cast to double, and a plain compare of two
+        # doubles, are still found.
+        text = ('bool f(double value, float narrow, std::uint64_t bits, int n) {\n'
+                '    const bool pattern = std::bit_cast<std::uint64_t>(static_cast<double>(narrow)) == bits;\n'
+                '    const bool word = bits != std::bit_cast<std::uint64_t>(value * 2.0);\n'
+                '    const bool count = static_cast<int>(value * 1.5) == n;\n'
+                '    const bool widened = static_cast<double>(narrow) == value;\n'
+                '    const bool plain = value == static_cast<double>(n) * 0.5;\n'
+                '    return pattern && word && count && widened && plain;\n}\n')
+        self.assertEqual(self.check(text), [5, 6])
+        doubles = 'bool g(double a, double b) {\n    return a == b;\n}\n'
+        self.assertEqual(self.check(doubles), [2])
 
     def test_arithmetic_is_not_a_pointer_declaration(self) -> None:
         text = 'double f(double a, double b) {\n    const double c = a * b;\n    return c == b * 0.5;\n}\n'

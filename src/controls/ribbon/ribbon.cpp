@@ -2354,18 +2354,25 @@ Ribbon::Hit Ribbon::hit_test(const Layout& placed, Point local) const {
 }
 
 void Ribbon::set_hot(const Hit& hit, const HotChange reason) {
+    const Hit previous = hot_;
+    if (!replace_hot(hit, reason)) {
+        return;
+    }
+    repaint_part(previous.kind, previous.index, previous.command);
+    repaint_part(hit.kind, hit.index, hit.command);
+}
+
+bool Ribbon::replace_hot(const Hit& hit, const HotChange reason) noexcept {
     if (reason != HotChange::pointer) {
         // The caller repaints or rebuilds more than the parts.
         hot_ = hit;
-        return;
+        return false;
     }
     if (hot_.kind == hit.kind && hot_.index == hit.index && hot_.command == hit.command && hot_.zone == hit.zone) {
-        return;
+        return false;
     }
-    const Hit previous = hot_;
     hot_ = hit;
-    repaint_part(previous.kind, previous.index, previous.command);
-    repaint_part(hit.kind, hit.index, hit.command);
+    return true;
 }
 
 void Ribbon::repaint_part(Hit::Kind kind, std::size_t index, CommandAddress command) {
@@ -3641,7 +3648,7 @@ void Ribbon::finish_group_overlay() noexcept {
     overlay_stop_.reset();
     overlay_focused_ = false;
     drop_press({Hit::Kind::group_button});
-    set_hot(Hit{}, HotChange::group_overlay_closed);
+    static_cast<void>(replace_hot(Hit{}, HotChange::group_overlay_closed));
     if (!is_alive()) {
         return;
     }
@@ -3941,7 +3948,7 @@ void Ribbon::finish_plane_popup() noexcept {
     overlay_focused_ = false;
     move_hosted_to_ribbon(plane_popup_);
     drop_press({Hit::Kind::command, Hit::Kind::launcher, Hit::Kind::scroll_left, Hit::Kind::scroll_right});
-    set_hot(Hit{}, HotChange::plane_popup_closed);
+    static_cast<void>(replace_hot(Hit{}, HotChange::plane_popup_closed));
     if (!is_alive()) {
         return;
     }

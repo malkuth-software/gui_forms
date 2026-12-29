@@ -20,12 +20,6 @@ rectangles
     available on a temporary region.
 rectangle_count
     The number of rectangles, 0 to `maximum_rectangles()`.
-maximum_rectangles
-    `maximum_rectangles()`, a static function: the rectangles a region keeps
-    before it becomes its bounds, the process's
-    `DamageLimits::region_rectangles`. `default_maximum_rectangles` (64) is
-    its default, and `rectangle_ceiling` (`damage_rectangle_ceiling`, 256)
-    the most it can be set to.
 compaction_count
     How many merges `add` has made since the region was created. `clear`
     does not reset it.
@@ -42,6 +36,12 @@ area
 
 Methods
 -------
+maximum_rectangles
+    `maximum_rectangles()`, a static function: the rectangles a region keeps
+    before it becomes its bounds, the process's
+    `DamageLimits::region_rectangles`. `default_maximum_rectangles` (64) is
+    its default, and `rectangle_ceiling` (`damage_rectangle_ceiling`, 256)
+    the most it can be set to.
 add
     Adds a rectangle. An empty rectangle is ignored. The rectangle is merged
     with each held rectangle whose union with it is exactly a rectangle, and

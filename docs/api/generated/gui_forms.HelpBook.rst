@@ -178,11 +178,16 @@ gui_forms::HelpBook
       :cpp:class:`MarkdownDocument <gui_forms::MarkdownDocument>`
          Markdown text parsed into blocks.
 
+      :cpp:class:`LaidTextSelection <gui_forms::LaidTextSelection>`
+         The selection the page body uses.
+
    .. rubric:: Notes
 
    Tab and Shift+Tab move through the links and topic bars (past the last,
    focus leaves the book), Enter and Space follow a link or toggle a section,
    and the arrows, Page Up, Page Down, Home and End scroll.
+
+   The page body's text selects with the shared :cpp:class:`LaidTextSelection <gui_forms::LaidTextSelection>` piece.
 
    The book lays its page out again only when the page, the open sections,
    the font, the text metrics, the device scale or the wrap width change;

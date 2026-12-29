@@ -53,6 +53,10 @@ Related types
      - ImageRegistrySnapshot reports revision, resource count, and aggregate encoded and decoded byte commitments.
    * - :cpp:class:`ImageResourceView <gui_forms::ImageResourceView>`
      - ImageResourceView exposes one registry-owned resource as identity, encoding, validated metadata, immutable bytes, stride, and content hash.
+   * - :cpp:class:`PictureFitExtent <gui_forms::PictureFitExtent>`
+     - The device pixels a fitted decode of a ``source_width`` x ``source_height`` picture into ``target`` arrives at: the box for stretch and cover, the contained size (each side rounded, at least 1) for contain; 0 x 0 for an empty source or box.
+   * - :cpp:class:`PictureFitTarget <gui_forms::PictureFitTarget>`
+     - The device-pixel box a fitted decode fills, and how.
    * - :cpp:class:`PngMetadata <gui_forms::PngMetadata>`
      - PngMetadata records validated IHDR shape plus overflow-checked row and decoded byte extents.
    * - :cpp:class:`PngValidationResult <gui_forms::PngValidationResult>`
@@ -485,6 +489,34 @@ Related types
    .. cpp:member:: ImagePatchRegion patched
 
       The open patch run, if any (ImagePatchRegion).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PictureFitExtent final
+
+   ``#include <gui_forms/resources/types/image_resource_types.hpp>`` (:src:`source <include/gui_forms/resources/types/image_resource_types.hpp>`)
+
+   The device pixels a fitted decode of a ``source_width`` x ``source_height`` picture into ``target`` arrives at: the box for stretch and cover, the contained size (each side rounded, at least 1) for contain; 0 x 0 for an empty source or box. A caller that reserves the box before the picture arrives (its size declared, as an HTML img's width and height are) reads the drawn size from this.
+
+   .. cpp:member:: std::uint32_t width
+
+   .. cpp:member:: std::uint32_t height
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PictureFitTarget final
+
+   ``#include <gui_forms/resources/types/image_resource_types.hpp>`` (:src:`source <include/gui_forms/resources/types/image_resource_types.hpp>`)
+
+   The device-pixel box a fitted decode fills, and how. Each side is 1 to 32768 pixels and within the registry's limits.
+
+   .. cpp:member:: std::uint32_t width
+
+   .. cpp:member:: std::uint32_t height
+
+   .. cpp:member:: PictureFit fit
+
+      Default: ``{PictureFit::contain}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1093,6 +1125,18 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: PictureFit
+
+   ``#include <gui_forms/resources/types/image_resource_types.hpp>`` (:src:`source <include/gui_forms/resources/types/image_resource_types.hpp>`)
+
+   .. cpp:enumerator:: stretch
+
+   .. cpp:enumerator:: contain
+
+   .. cpp:enumerator:: cover
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: PngColorType
 
    ``#include <gui_forms/resources/types/image_resource_types.hpp>`` (:src:`source <include/gui_forms/resources/types/image_resource_types.hpp>`)
@@ -1301,6 +1345,8 @@ Functions, constants and aliases
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/resources/types/image_resource_types.hpp>`` (:src:`source <include/gui_forms/resources/types/image_resource_types.hpp>`)
+
+.. cpp:function:: PictureFitExtent fitted_picture_extent(std::uint32_t source_width, std::uint32_t source_height, const PictureFitTarget& target) noexcept
 
 .. cpp:function:: std::string_view image_resource_error_name(ImageResourceError error) noexcept
 

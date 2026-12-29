@@ -267,7 +267,9 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
         start_in_root = shared.start_in_root;
         if (!abandoned) {
             shared.state = outcome;
-            shared.failure.assign(failure.data(), failure.size());
+            // Copied into the process heap; a copy that cannot allocate
+            // leaves the failure without its text.
+            keep_failure_message(shared.failure, failure.c_str());
         }
     }
     shared.finished.notify_all();

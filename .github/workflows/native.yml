@@ -965,7 +965,7 @@ jobs:
     needs: [house-style, changes]
     if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request'
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 30
+    timeout-minutes: 50
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -1054,13 +1054,16 @@ jobs:
           echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
           echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-      # The build job's families, restored only: the pull request's last
-      # objects first, then main's. On a warm push the shard is all hits.
+      # This shard's own last save first (saved whatever its compile's
+      # result), then the build job's families, restored only: the pull
+      # request's last objects, then main's. On a warm push the shard is all
+      # hits.
       - uses: actions/cache/restore@v4
         with:
           path: .ccache
-          key: gui-objects-v2-linux-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+          key: gui-shard-objects-v1-linux-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-shard${{ matrix.shard }}-
           restore-keys: |
+            gui-objects-v2-linux-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
             gui-objects-v2-linux-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
             gui-objects-v2-linux-x64-${{ steps.compiler.outputs.identity }}-
       # The build job's stx package key (native-platform.yml, the non-Windows
@@ -1072,9 +1075,10 @@ jobs:
           path: .ci/stx-package
           key: gui-stx-package-v1-linux-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/tools/toolkit_configure.py') }}
       - name: Compile this shard of the build-time tools' objects
-        # A slow shard stops here and still packs what it compiled; a job
-        # timeout would cancel the packing too.
-        timeout-minutes: 18
+        # A slow shard stops here and still packs and saves what it compiled;
+        # a job timeout would cancel those too, so the job's limit (50) leaves
+        # room for the setup before this step.
+        timeout-minutes: 30
         env:
           GUI_FORMS_STX_PACKAGE_DIR: ${{ github.workspace }}/.ci/stx-package
           GUI_FORMS_STX_PACKAGE_RESTORED: ${{ steps.stx-package.outputs.cache-hit }}
@@ -1099,6 +1103,16 @@ jobs:
           compression-level: 0
           retention-days: 1
           overwrite: true
+      # The shard's compiler cache into this pull request's scope, whatever
+      # the compile's result (a failed or timed-out compile keeps what it
+      # compiled): the shard's next run restores it ahead of the pull
+      # request's and main's objects. Its own family, so no build job's
+      # restore key takes a shard's part for the whole.
+      - uses: actions/cache/save@v4
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        with:
+          path: .ccache
+          key: gui-shard-objects-v1-linux-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-shard${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/cache/save@v4
         if: matrix.shard == 1 && steps.stx-package.outputs.cache-primary-key != '' && steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
         with:
@@ -1767,7 +1781,7 @@ jobs:
     needs: [house-style, changes, native-linux-x64]
     if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && needs.native-linux-x64.result == 'success'
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 30
+    timeout-minutes: 50
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -1869,14 +1883,16 @@ jobs:
           echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=500M" >> "$GITHUB_ENV"
           echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-      # Whatever older deployment objects there are (an STXlib pin's change
-      # leaves some units hitting), then the stx package by its key.
+      # This shard's own last save first (saved whatever its compile's
+      # result), then whatever older deployment objects there are (an STXlib
+      # pin's change leaves some units hitting), then the stx package by its key.
       - uses: actions/cache/restore@v4
         if: steps.cold.outputs.cold == 'true'
         with:
           path: .ccache
-          key: gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+          key: gui-deployment-shard-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-shard${{ matrix.shard }}-
           restore-keys: |
+            gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
             gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
             gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-
       - uses: actions/cache/restore@v4
@@ -1889,9 +1905,10 @@ jobs:
         if: steps.cold.outputs.cold == 'true'
         run: bash gui_forms/tools/configure_deployment.sh MACOS
       - name: Compile this shard of the build-time tools' objects
-        # A slow shard stops here and still packs what it compiled; a job
-        # timeout would cancel the packing too.
-        timeout-minutes: 18
+        # A slow shard stops here and still packs and saves what it compiled;
+        # a job timeout would cancel those too, so the job's limit (50) leaves
+        # room for the setup before this step.
+        timeout-minutes: 30
         if: steps.cold.outputs.cold == 'true'
         run: |
           ccache --zero-stats
@@ -1914,6 +1931,16 @@ jobs:
           compression-level: 0
           retention-days: 1
           overwrite: true
+      # The shard's compiler cache into this pull request's scope, whatever
+      # the compile's result (a failed or timed-out compile keeps what it
+      # compiled): the shard's next run restores it ahead of the pull
+      # request's and main's objects. Its own family, so no build job's
+      # restore key takes a shard's part for the whole.
+      - uses: actions/cache/save@v4
+        if: ${{ always() && github.event_name == 'pull_request' && steps.cold.outputs.cold == 'true' }}
+        with:
+          path: .ccache
+          key: gui-deployment-shard-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-shard${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
       # Shard 1 keeps an stx package it built, so the deployment job restores
       # it instead of building it a third time.
       - uses: actions/cache/save@v4
@@ -1938,7 +1965,7 @@ jobs:
     needs: [house-style, changes]
     if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 50
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -2025,14 +2052,16 @@ jobs:
           echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=500M" >> "$GITHUB_ENV"
           echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-      # Whatever older deployment objects there are (an STXlib pin's change
-      # leaves some units hitting).
+      # This shard's own last save first (saved whatever its compile's
+      # result), then whatever older deployment objects there are (an STXlib
+      # pin's change leaves some units hitting).
       - uses: actions/cache/restore@v4
         if: steps.cold.outputs.cold == 'true'
         with:
           path: .ccache
-          key: gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+          key: gui-deployment-shard-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-shard${{ matrix.shard }}-
           restore-keys: |
+            gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
             gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
             gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-
       # STXlib's own runtime and libc++ for x86_64-pc-windows-msvc, as the
@@ -2061,9 +2090,10 @@ jobs:
         run: bash gui_forms/tools/configure_deployment.sh WINDOWS
       - name: Compile this shard of the build-time tools' objects
         if: steps.cold.outputs.cold == 'true'
-        # A slow shard stops here and still packs what it compiled; a job
-        # timeout would cancel the packing too.
-        timeout-minutes: 18
+        # A slow shard stops here and still packs and saves what it compiled;
+        # a job timeout would cancel those too, so the job's limit (50) leaves
+        # room for the setup before this step.
+        timeout-minutes: 30
         run: |
           ccache --zero-stats
           python gui_forms/tools/ci_compile_shard.py --build-dir "$BUILD_DIR" --shard "${{ matrix.shard }}/2" --jobs 4
@@ -2085,6 +2115,16 @@ jobs:
           compression-level: 0
           retention-days: 1
           overwrite: true
+      # The shard's compiler cache into this pull request's scope, whatever
+      # the compile's result (a failed or timed-out compile keeps what it
+      # compiled): the shard's next run restores it ahead of the pull
+      # request's and main's objects. Its own family, so no build job's
+      # restore key takes a shard's part for the whole.
+      - uses: actions/cache/save@v4
+        if: ${{ always() && github.event_name == 'pull_request' && steps.cold.outputs.cold == 'true' }}
+        with:
+          path: .ccache
+          key: gui-deployment-shard-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-shard${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
       # Shard 1 keeps an stx package it built, so the deployment job restores
       # it instead of building it a third time.
       - uses: actions/cache/save@v4

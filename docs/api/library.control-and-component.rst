@@ -6025,6 +6025,10 @@ Functions, constants and aliases
 
 .. cpp:function:: template <typename ControlType, typename... Arguments> std::shared_ptr<ControlType> make_control(LocatedStableId stable_id, Arguments&&... arguments)
 
+.. cpp:var:: constexpr std::size_t maximum_overlay_hit_rectangles
+
+   The most rectangles a control's overlay takes the pointer in (Control::overlay_hit_rectangles). Value: ``4U``.
+
 .. cpp:var:: constexpr std::size_t maximum_control_tree_depth
 
    The deepest a control tree may nest, in levels, the root counted as one: a root with one child is two levels deep. Control::add_child and Control::insert_child (and through them the form loader, the static-tree builder and the C ABI's insert_child) refuse with ControlTreeDepthError, before changing anything, an attachment whose target's depth plus the attached subtree's height would pass it. A window or overlay root is attached at level one, so every tree it can take is within the limit. The stack budget (house rule, owner 2026-11-11: recursion over runtime-shaped data needs an enforced depth): the walks over the tree that still recurse once per level (layout, paint, hit testing, semantic publication, focus order, disposal) run on the window's root thread. The smallest such stack the supported hosts give is a macOS secondary thread's 512 KiB; Windows' main thread reserves 1 MiB, macOS and Linux main threads 8 MiB. Half of 512 KiB, 256 KiB, is given to the deepest recursive walk, at 4 KiB per level: layout recurses through several frames per level (the root's measure pass, the container's layout engine, the child's measure override), each a few hundred bytes, and 4 KiB leaves room for an application override's own frame. 256 KiB at 4 KiB per level is 64 levels. (A sanitizer build's larger frames run on the 8 MiB main threads of macOS and Linux.) Win32 itself copes badly with child windows nested past about 50, so no Windows Forms layout relies on deeper trees. Destruction does not recurse per level (Control::release_children_iteratively). Value: ``64U``.
@@ -6146,6 +6150,10 @@ Functions, constants and aliases
 .. cpp:function:: constexpr bool valid_stable_id(std::string_view value) noexcept
 
    Whether ``value`` is a stable ID: one or more segments separated by '.', each one or more runs of lowercase ASCII letters and digits joined by single '-' ([a-z0-9]+(-[a-z0-9]+)\*). The dots are hierarchy; theme selectors and locale files name controls by these segments.
+
+.. cpp:function:: inline StableId scoped_stable_id(const std::string_view scope, const StableIdLiteral id)
+
+   A stable ID under a scope: ``<scope>.<id>``, or ``id`` alone when ``scope`` is empty. A form document instantiated more than once in one window gives each instance its own scope (a generated form's initialize_component(owner, scope)), so the instances' IDs never clash: a window holds each stable ID once. Throws std::invalid_argument when the result is not a valid stable ID (a scope that is not one).
 
 .. cpp:namespace:: gui_forms
 

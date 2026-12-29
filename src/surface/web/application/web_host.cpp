@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -172,7 +173,7 @@ void add_stat(ProgramStat slot, double value) noexcept {
 }
 
 void set_frame(std::size_t entry, WebFrameField field, double value) noexcept {
-    present_record.frames[entry * WebPresentFrame::frame_fields + static_cast<std::size_t>(field)] = value;
+    present_record.frames[entry][static_cast<std::size_t>(field)] = value;
 }
 
 } // namespace
@@ -332,8 +333,7 @@ void WebSurfaceHost::record_frame(std::span<const surface_detail::SurfaceDeviceR
                                   std::span<const surface_detail::SurfaceMove> moves) noexcept {
     const std::uint32_t seq = present_record.published.load() + 1U;
     const std::size_t entry = (seq - 1U) % WebPresentFrame::frame_entries;
-    std::fill_n(present_record.frames.begin() + static_cast<std::ptrdiff_t>(entry * WebPresentFrame::frame_fields),
-                WebPresentFrame::frame_fields, 0.0);
+    present_record.frames[entry].fill(0.0);
     const double presented_at = present_record.published_at;
     const double input_at = present_record.input_at.exchange(0.0);
     set_frame(entry, WebFrameField::seq, static_cast<double>(seq));
@@ -366,12 +366,19 @@ void WebSurfaceHost::record_frame(std::span<const surface_detail::SurfaceDeviceR
         moved += static_cast<double>(move.source.right - move.source.left) *
                  static_cast<double>(move.source.bottom - move.source.top);
     }
-    for (std::size_t index = 0U; index < std::min<std::size_t>(damage.size(), 3U); ++index) {
-        const std::size_t first = static_cast<std::size_t>(WebFrameField::first_rects) + index * 4U;
-        present_record.frames[entry * WebPresentFrame::frame_fields + first] = damage[index].left;
-        present_record.frames[entry * WebPresentFrame::frame_fields + first + 1U] = damage[index].top;
-        present_record.frames[entry * WebPresentFrame::frame_fields + first + 2U] = damage[index].right;
-        present_record.frames[entry * WebPresentFrame::frame_fields + first + 3U] = damage[index].bottom;
+    // The first three rectangles, four fields each from first_rects, written
+    // in order through the entry's own cursor.
+    constexpr std::size_t recorded_rects = 3U;
+    const std::span<double> rect_fields = std::span<double>(present_record.frames[entry])
+                                              .subspan(static_cast<std::size_t>(WebFrameField::first_rects),
+                                                       recorded_rects * 4U);
+    std::span<double>::iterator field = rect_fields.begin();
+    for (const surface_detail::SurfaceDeviceRect& rect :
+         damage.first(std::min<std::size_t>(damage.size(), recorded_rects))) {
+        *field++ = static_cast<double>(rect.left);
+        *field++ = static_cast<double>(rect.top);
+        *field++ = static_cast<double>(rect.right);
+        *field++ = static_cast<double>(rect.bottom);
     }
     if (!moves.empty()) {
         set_frame(entry, WebFrameField::move_left, moves[0].source.left);

@@ -138,7 +138,7 @@
       "sources": {
         "proofs/genmc/gui_forms_core_decode_crew.c": "28ab438f4812c394a5c9e1e8f4b7a71090d26c6dfc749277f713c5931d499ce3",
         "src/core/resources/fonts/bundled_font_set.hpp": "78591be53febc4aa73016fbf67733b1052517603499e0bba33941dd43bfb303f",
-        "src/core/resources/fonts/bundled_font_set.cpp": "296fdb72b40ad88177f7087e7ab7a9cef15204378f6a421dacc96dee2b329d5f",
+        "src/core/resources/fonts/bundled_font_set.cpp": "a5135dcaef36fb8f534bce09515274b3bc231e504598efc926085016aac2e683",
         "src/core/resources/fonts/core_font_start.cpp": "9a9f705dcd2a16add462799ed86e1cc1865058d4249cb33e2bd353c6e06dc35b",
         "src/core/threading/worker.cpp": "a2e515ca3843469eb05dc24a79cd86fd3ebbe4aa2641a2c03af5021291b48d6f"
       },
@@ -150,7 +150,7 @@
         "the pool's wake is STXlib's proof (stxlib_pool_wake.c); a wait is one look judged at the end",
         "GenMC explores every execution RC11 (the default) and IMM (--imm) allow"
       ],
-      "recorded": "2026-12-22",
+      "recorded": "2026-12-27",
       "runs": [
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_core_decode_crew.c",
@@ -168,13 +168,13 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_core_decode_crew.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.04s"
+          "last_line": "Total wall-clock time: 0.05s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=4 proofs/genmc/gui_forms_core_decode_crew.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.04s"
         },
         {
           "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 proofs/genmc/gui_forms_core_decode_crew.c",
@@ -204,19 +204,19 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=1 -DBROKEN_LEADER_FIRST proofs/genmc/gui_forms_core_decode_crew.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.04s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_IGNORE_HELD proofs/genmc/gui_forms_core_decode_crew.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.04s"
+          "last_line": "Total wall-clock time: 0.05s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=4 -DBROKEN_LEADER_WAITS_GATE proofs/genmc/gui_forms_core_decode_crew.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.05s"
         },
         {
           "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 -DBROKEN_LEADER_FIRST proofs/genmc/gui_forms_core_decode_crew.c",
@@ -245,7 +245,7 @@
       "sources": {
         "proofs/genmc/gui_forms_font_once.c": "eed36e302e0c734816316262eb1d5a2709b0d4aff907aa25cbeff16e1d1216cd",
         "src/core/resources/fonts/bundled_font_set.hpp": "78591be53febc4aa73016fbf67733b1052517603499e0bba33941dd43bfb303f",
-        "src/core/resources/fonts/bundled_font_set.cpp": "296fdb72b40ad88177f7087e7ab7a9cef15204378f6a421dacc96dee2b329d5f"
+        "src/core/resources/fonts/bundled_font_set.cpp": "a5135dcaef36fb8f534bce09515274b3bc231e504598efc926085016aac2e683"
       },
       "level": "model-checked",
       "tool": "GenMC",
@@ -255,25 +255,25 @@
         "a wait is modelled as an await (GenMC's assume); the model's decoders do not throw",
         "GenMC explores every execution RC11 (the default) and IMM (--imm) allow"
       ],
-      "recorded": "2026-12-22",
+      "recorded": "2026-12-27",
       "runs": [
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_font_once.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.04s"
+          "last_line": "Total wall-clock time: 0.09s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_font_once.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.04s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_font_once.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.06s"
         },
         {
           "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 proofs/genmc/gui_forms_font_once.c",
@@ -297,25 +297,25 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=1 -DBROKEN_RELAXED_PUBLISH proofs/genmc/gui_forms_font_once.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.04s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=1 -DBROKEN_CHECK_THEN_RUN proofs/genmc/gui_forms_font_once.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.06s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_ONE_GATE proofs/genmc/gui_forms_font_once.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.04s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_CHECK_THEN_KEEP proofs/genmc/gui_forms_font_once.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.04s"
         },
         {
           "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 -DBROKEN_RELAXED_PUBLISH proofs/genmc/gui_forms_font_once.c",
@@ -351,7 +351,7 @@
         "proofs/genmc/gui_forms_dispatch_post.c": "b58a29d1816b4fa0d22e5a67c42d4b280eb86cb6edd2eaf9f106ea1f47c1fced",
         "src/core/dispatcher/state/dispatcher_state.hpp": "f7a416e72110880715aafb7a60fe5374e44d04342c3105aa78a9f1712810bca9",
         "src/core/dispatcher/state/post_dispatch.cpp": "5bab45fc2d7d7bea90aa036ee0a5b8422932bc00857f6d2f646002057eeeccaf",
-        "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp": "d50fe742ea1ef0c5060c857985831daea04aa77344236e97a9eef8258296eac7",
+        "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp": "68eb6710012aa33c19e41ac440f2c262d2a0afd8ee54f003373ed0167b73d74b",
         "src/core/dispatcher/operation/dispatch_operation.cpp": "2a6fb992a5cf315ccec8929341c8b35ef3820667975196f01624c7217bd33163"
       },
       "level": "model-checked",
@@ -362,7 +362,7 @@
         "two or three posts, one turn, one cancel and one close show every ordering of the protocol's operations on its words",
         "GenMC explores every execution RC11 (the default) and IMM (--imm) allow for the model's bounded loops; a push's retry bound exceeds the other writes to the head in every scenario (asserted)"
       ],
-      "recorded": "2026-12-22",
+      "recorded": "2026-12-27",
       "runs": [
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_dispatch_post.c",
@@ -374,7 +374,7 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_dispatch_post.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.04s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_dispatch_post.c",
@@ -422,7 +422,7 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_CANCEL_STORE proofs/genmc/gui_forms_dispatch_post.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.11s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_CHECK_THEN_ADD proofs/genmc/gui_forms_dispatch_post.c",

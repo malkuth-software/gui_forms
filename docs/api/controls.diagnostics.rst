@@ -1061,6 +1061,8 @@ Enumerations
 
    .. cpp:enumerator:: end_transform
 
+   .. cpp:enumerator:: draw_image_projected
+
 Functions, constants and aliases
 --------------------------------
 

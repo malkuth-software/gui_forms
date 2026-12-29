@@ -4049,6 +4049,10 @@ StepOutcome CoreAccess::routed_consent(RunningCall& call, FrameTime now) {
             return StepOutcome::resume_at(now + core.settings().poll_interval);
         case ConsentState::unasked:
             return consent_not_shown(control);
+        default:
+            // A value outside ConsentState: no answer the user gave, so
+            // refused as a question not shown.
+            return consent_not_shown(control);
         }
     }
     detail::GuestRouteOperations operations{};

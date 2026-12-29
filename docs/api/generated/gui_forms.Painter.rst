@@ -485,6 +485,10 @@ gui_forms::Painter
       as nearest neighbor for pixel art). The base implementation ignores the
       sampling.
 
+   .. cpp:function:: virtual void draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity)
+
+      The image's ``source`` region (source-image pixels) drawn through the projective map that takes the region's corners to ``corners``: a flat picture turned in depth and seen in perspective. Sampled linearly with antialiased edges, at ``opacity``. Draws nothing for a quad that is not valid_paint_quad, a region that is empty or leaves the image, or an opacity that is not positive and finite. The recording painter keeps it as one command whose reach is the quad's bounds; the CPU raster draws it exactly. The base implementation, a minimal painter's fallback, draws the region over the quad's bounding rectangle.
+
    .. cpp:function:: virtual void fill_image_pattern(ImageId image, Size source_pixel_size, Rect destination, Size logical_tile_size, ImagePatternWrap wrap, double opacity)
 
       Fills ``destination`` with an image repeated at ``logical_tile_size``, the

@@ -100,7 +100,8 @@ class Report:
 def without_localizable_marks(text: str) -> str:
     """The header without its GUI_FORMS_LOCALIZABLE(property),
     GUI_FORMS_API, GUI_FORMS_VIEW, GUI_FORMS_LIFETIMEBOUND and
-    GUI_FORMS_RETURNS_NONNULL marks.
+    GUI_FORMS_RETURNS_NONNULL marks, and the callback guard's
+    GF_GUARD_MODULE_LOCAL and GF_GUARD_TERMINATE_SCOPE.
 
     The first is an attribute for the localizable-literal plugin
     (gui_forms/text/localizable/localizable_property.hpp), the second the
@@ -108,15 +109,19 @@ def without_localizable_marks(text: str) -> str:
     view attribute (gui_forms/borrow/lifetimebound/lifetimebound.hpp, which
     would otherwise read as the class's name), the fourth a parameter's
     lifetimebound attribute (gui_forms/detail/lifetime_attributes.hpp), the
-    fifth a function's returns_nonnull attribute (the same header); none
-    is part of a signature the reference shows. Only the mark and the blanks after it go,
+    fifth a function's returns_nonnull attribute (the same header). The
+    callback guard's two (gui_forms/c/gf_callback_guard.hpp) are a
+    visibility attribute and a storage class chosen per platform. None
+    is part of a signature the reference shows, and Sphinx cannot parse a
+    declaration that starts with an unknown name. Only the mark and the blanks after it go,
     so every declaration keeps its line.
     """
     unmarked = re.sub(r"\bGUI_FORMS_LOCALIZABLE\(\w+\)[ \t]*", "", text)
     unexported = re.sub(r"\bGUI_FORMS_(?:THREADING_)?API\b[ \t]*", "", unmarked)
     unviewed = re.sub(r"\b(class|struct)([ \t]+)GUI_FORMS_VIEW\b[ \t]*", r"\1\2", unexported)
     unbound = re.sub(r"[ \t]*\bGUI_FORMS_LIFETIMEBOUND\b", "", unviewed)
-    return re.sub(r"\bGUI_FORMS_RETURNS_NONNULL\b[ \t]*", "", unbound)
+    nonnull = re.sub(r"\bGUI_FORMS_RETURNS_NONNULL\b[ \t]*", "", unbound)
+    return re.sub(r"(?<!define )\bGF_GUARD_(?:MODULE_LOCAL|TERMINATE_SCOPE)\b[ \t]*", "", nonnull)
 
 
 def sanitized(text: str) -> str:

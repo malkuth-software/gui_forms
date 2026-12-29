@@ -1604,6 +1604,10 @@ gui_forms::Control
 
       The control's inline style (T3, R2-10): declarations for the control, then blocks for its own parts and states with its selector implied, as ``opacity: 0.9; border-radius: 6px !important; ::part(face):hover { scale: 1.04 }``. The control owns it: it styles this control alone, whatever its stable ID, and it survives theme replacement. In the cascade (the owner's rule E1) an ``!important`` declaration wins whichever side it is on, and where neither or both are important the inline style wins; under forced high contrast only the inline ``!important`` declarations that are not colors stand. A refused style changes nothing: the control keeps its previous one, and the result holds the diagnostics. Empty text clears the style. Its diagnostics name the file ``inline:<stable ID>``. A style defining custom properties (``--accent: #c00; ::part(face) { fill: var(--accent) }``), or reading one the theme defines, is compiled against the theme in effect for the control (the default theme while it has none): where its definitions win for a part, the theme's rules reading them read the style's values, and where they do not, its own var()s read the theme's. A change of that theme compiles it again (ApplicationResources::set_theme, set_theme_override, attachment).
 
+   .. cpp:function:: InlineStyleResult set_inline_style(const CompiledInlineStyle& style)
+
+      An inline style compiled at build time (gui_forms_add_inline_styles): applied as set_inline_style(style.text) would apply it, with no theme compiler at run time. A bake this engine cannot read is refused with E991 and changes nothing. The style is kept by address and must outlive the control: a generated one is static. A change of the theme lowers its bake again.
+
    .. cpp:function:: const CompiledThemeRules* inline_style_rules() const noexcept
 
       Its compiled rules (CompiledThemeRules::compile_inline), or null without one; the cascade reads them for this control alone.
@@ -3436,7 +3440,19 @@ gui_forms::Control
 
       *Protected.*
 
-      Framework chrome is recorded after application paint. Descendant replay and hit testing are clipped to the local child viewport, letting a retained scroll container reserve its bars without a platform HWND.
+      Framework chrome: what a control draws over its own content. A control whose paints_overlay answers true has on_paint_overlay recorded on its own and replayed after its descendants, above them and within its own clip (in the control plane when the control lies in the backplane), on every host; one that answers false has it recorded after on_paint, beneath its descendants. Descendant replay and hit testing are clipped to the local child viewport, letting a retained scroll container reserve its bars without a platform HWND.
+
+   .. cpp:function:: virtual bool paints_overlay() const noexcept
+
+      *Protected.*
+
+      Whether on_paint_overlay draws above the descendants (see above). The answer is the control's type's: the same for its whole life, as the window's kept draw order places the overlay from it. False by default.
+
+   .. cpp:function:: virtual std::size_t overlay_hit_rectangles(std::span<Rect, maximum_overlay_hit_rectangles> into) const noexcept
+
+      *Protected.*
+
+      Where the overlay takes the pointer before the descendants: up to maximum_overlay_hit_rectangles rectangles in local coordinates, filled into ``into``, their count returned (0 by default). A point in one hits this control (when it is hit-testable) whatever child lies there, for the pointer and for touch. The answer may change only together with a Dirty::hit_test mark on the control.
 
    .. cpp:function:: virtual Rect child_viewport_rectangle() const noexcept
 
@@ -3612,7 +3628,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 346 supported, 52 deferred, 115 excluded, 110 unclassified; 266 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 346 supported, 52 deferred, 115 excluded, 112 unclassified; 268 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -5829,12 +5845,20 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 346 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``overlay_hit_rectangles``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``paint_depends_on_size``
      - supported
    * - method
      - GUI.Forms-only
      - ``paints_content``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``paints_overlay``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``perform_dialog_command``

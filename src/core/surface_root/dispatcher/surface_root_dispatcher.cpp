@@ -211,7 +211,9 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
     // files that arrived together) go to the decode queue now, before the
     // frame this turn leads to; the flush posted with the first of them
     // then finds none.
-    detail::flush_picture_decodes();
+    if (held_decodes_) {
+        detail::flush_picture_decodes(*held_decodes_);
+    }
     // Explicitly cancelled work beyond this turn's snapshot does not
     // consume future dispatch capacity.
     const std::size_t removed = posts.remove_cancelled();

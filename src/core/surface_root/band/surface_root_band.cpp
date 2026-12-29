@@ -1025,14 +1025,21 @@ void compose_kept_pixels(PaintFramebuffer& kept, const DevicePixelRect& device, 
                          const std::int32_t origin_y) {
     const BorrowedMutableSpan<std::byte> source = kept.pixels();
     const std::size_t source_row = kept.row_bytes();
-    for (std::int32_t y = area.top; y < area.bottom; ++y) {
+    // The bounds are copied once: the byte stores below may alias any object,
+    // so a bound read through `area` would be loaded again for every pixel.
+    const std::int32_t left = area.left;
+    const std::int32_t right = area.right;
+    const std::int32_t bottom = area.bottom;
+    std::byte* const target_pixels = target.pixels.data();
+    const std::size_t target_row = target.row_bytes;
+    for (std::int32_t y = area.top; y < bottom; ++y) {
         // index: area is the device rectangle clipped, so the row lies in the kept framebuffer.
         const std::byte* from = source.data() + static_cast<std::size_t>(y - device.top) * source_row +
-                                static_cast<std::size_t>(area.left - device.left) * 4U;
+                                static_cast<std::size_t>(left - device.left) * 4U;
         // index: area lies in the clip, which lies in the target.
-        std::byte* to = target.pixels.data() + static_cast<std::size_t>(y - origin_y) * target.row_bytes +
-                        static_cast<std::size_t>(area.left - origin_x) * 4U;
-        for (std::int32_t x = area.left; x < area.right; ++x) {
+        std::byte* to = target_pixels + static_cast<std::size_t>(y - origin_y) * target_row +
+                        static_cast<std::size_t>(left - origin_x) * 4U;
+        for (std::int32_t x = left; x < right; ++x) {
             const std::uint8_t alpha = std::to_integer<std::uint8_t>(from[3]);
             if (alpha == 255U) {
                 std::copy(from, from + 4, to);

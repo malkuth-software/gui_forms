@@ -1017,8 +1017,10 @@ struct PictureArrival final {
         }
         // The registry holds its own copy.
         (*picture).pixels = {};
+        // The caller's exception goes on to the drain, which keeps it as
+        // the work's fault (its channel); anything else fails fast.
         if (loaded) {
-            loaded(result);
+            detail::call_out_last_relaying("surface_root.png_loaded", loaded, result);
         }
     }
 };
@@ -1058,9 +1060,11 @@ private:
 
 // The root's held decodes sent to the queue as one batch, at the
 // dispatcher turn after the one that asked for them
-// (detail::flush_picture_decodes).
+// (detail::flush_picture_decodes). The hold is the root's, and the root's
+// dispatcher cancels this work before the root goes.
 struct PictureDecodeFlush final {
-    void operator()() const noexcept { detail::flush_picture_decodes(); }
+    detail::PictureDecodeHold* held{};
+    void operator()() const noexcept { detail::flush_picture_decodes(*held); }
 };
 
 } // namespace
@@ -1095,14 +1099,18 @@ void SurfaceRoot::load_png_async_for(std::weak_ptr<const detail::DispatchOwner> 
         dispatcher_state_, std::move(owner), owned, this, std::move(loaded));
     // Held until the next turn, so the pictures this turn asks for (files
     // that arrived together) decode side by side as one batch.
-    if (!detail::hold_picture_decode(encoded, limits, fit, delivery)) {
+    if (!held_decodes_) {
+        held_decodes_.reset(new detail::PictureDecodeHold());
+    }
+    detail::PictureDecodeHold& held = *held_decodes_;
+    if (!detail::hold_picture_decode(held, encoded, limits, fit, delivery)) {
         return;
     }
     try {
-        static_cast<void>(detail::post_dispatch(dispatcher_state_, {}, false, PictureDecodeFlush{}));
+        static_cast<void>(detail::post_dispatch(dispatcher_state_, {}, false, PictureDecodeFlush{&held}));
     } catch (const std::exception&) {
         // No turn to come (a closed or full dispatcher): sent now.
-        detail::flush_picture_decodes();
+        detail::flush_picture_decodes(held);
     }
 }
 
@@ -1116,8 +1124,9 @@ struct PageFileArrival final {
     SurfaceRoot::PageFileLoaded loaded{};
 
     void operator()() const {
+        // As PictureArrival: the drain keeps the caller's exception.
         if (loaded) {
-            loaded(*answer);
+            detail::call_out_last_relaying("surface_root.page_file_loaded", loaded, *answer);
         }
     }
 };
@@ -6901,10 +6910,9 @@ void SurfaceRoot::request_paint_wake() noexcept {
         return;
     }
     paint_wake_.arm();
-    try {
-        paint_wake_.call();
+    if (paint_wake_.call()) {
         ++frame_.paint_wakes_queued;
-    } catch (...) {
+    } else {
         // Host wake seams are advisory and must never make a retained model
         // mutation fail. Clearing the coalescing bit permits a later mutation
         // or exposure transition to retry.
@@ -6931,9 +6939,7 @@ void SurfaceRoot::request_schedule_wake() noexcept {
         return;
     }
     schedule_wake_.arm();
-    try {
-        schedule_wake_.call();
-    } catch (...) {
+    if (!schedule_wake_.call()) {
         // Advisory, as the paint wake: a later request retries.
         schedule_wake_.cancel();
     }
@@ -9901,9 +9907,12 @@ bool SurfaceRoot::rewrite_draw_subtree() {
     // The range: the subtree's group, when it has one, or its entry, to its
     // skip.
     std::size_t begin = entry_index;
-    if (begin > 0U && cold[begin - 1U].kind == detail::DrawEntryKind::group_begin &&
-        cold[begin - 1U].slot_index == cold[entry_index].slot_index) {
-        --begin;
+    if (begin > 0U) {
+        // The entry just before the subtree's: its group's begin, if any.
+        const detail::DrawEntry& before = std::span<const detail::DrawEntry>(cold).first(begin).back();
+        if (before.kind == detail::DrawEntryKind::group_begin && before.slot_index == cold[entry_index].slot_index) {
+            --begin;
+        }
     }
     const std::size_t end = hot[begin].skip;
     // Where the subtree is placed: its parent's children frame, from the
@@ -9941,8 +9950,11 @@ bool SurfaceRoot::rewrite_draw_subtree() {
     if (written.size() != end - begin) {
         return false;
     }
+    // The range in place, entry for entry beside what was written.
+    const std::span<detail::DrawEntry> range = std::span<detail::DrawEntry>(cold).subspan(begin, written.size());
+    const std::span<detail::DrawHot> range_hot = std::span<detail::DrawHot>(hot).subspan(begin, written.size());
     for (std::size_t offset = 0U; offset < written.size(); ++offset) {
-        const detail::DrawEntry& was = cold[begin + offset];
+        const detail::DrawEntry& was = range[offset];
         const detail::DrawEntry& now = written[offset];
         if (was.kind != now.kind || was.slot_index != now.slot_index || was.generation != now.generation) {
             return false;
@@ -9957,8 +9969,8 @@ bool SurfaceRoot::rewrite_draw_subtree() {
         }
         detail::DrawHot row = written_hot[offset];
         row.skip = row.skip + base;
-        cold[begin + offset] = entry;
-        hot[begin + offset] = row;
+        range[offset] = entry;
+        range_hot[offset] = row;
     }
     compute_draw_boxes(cold, hot, begin, end);
     frame_.pass.entries_written(written.size());
@@ -9980,12 +9992,17 @@ bool SurfaceRoot::rewrite_draw_subtree() {
         }
         unite_draw_box(hot[level_index], carried);
         carried = hot[level_index];
-        if (level_index > 0U && cold[level_index - 1U].kind == detail::DrawEntryKind::group_begin &&
-            cold[level_index - 1U].slot_index == cold[level_index].slot_index) {
+        if (level_index == 0U) {
+            continue;
+        }
+        // The entry just before the level's: its group's begin, if any.
+        const detail::DrawEntry& group = std::span<const detail::DrawEntry>(cold).first(level_index).back();
+        if (group.kind == detail::DrawEntryKind::group_begin && group.slot_index == cold[level_index].slot_index) {
+            detail::DrawHot& group_hot = std::span<detail::DrawHot>(hot).first(level_index).back();
             detail::DrawHot grown = carried;
-            grow_draw_box(grown, cold[level_index - 1U].reach);
-            unite_draw_box(hot[level_index - 1U], grown);
-            carried = hot[level_index - 1U];
+            grow_draw_box(grown, group.reach);
+            unite_draw_box(group_hot, grown);
+            carried = group_hot;
             // The group's box, which the plan holds, may have grown.
             note_frame_plan_range(list, level_index - 1U, level_index);
         }
@@ -10448,6 +10465,15 @@ namespace detail {
 
 void destroy_frame_plan(FramePlan* const plan) noexcept {
     delete plan;
+}
+
+// Beside the root that makes the hold (request_picture_decode) and under
+// the declaration surface_root.hpp gives, so the definition is that
+// declaration's symbol on every ABI (MSVC's mangles a pointer parameter's
+// top-level const, so a definition that sees no declaration may name
+// another).
+void destroy_picture_decode_hold(PictureDecodeHold* held) noexcept {
+    delete held;
 }
 
 } // namespace detail

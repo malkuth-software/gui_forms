@@ -228,6 +228,8 @@ HEADER_TO_CATEGORY: dict[str, str] = {
     "include/gui_forms/controls/column_strip.hpp": "Selection from a list",
     # The help system's printing sits beside its controls.
     "include/gui_forms/controls/help_print.hpp": "Information display",
+    # The laid-text selection HelpBook shares with the text views sits with the help system.
+    "include/gui_forms/controls/laid_text_selection.hpp": "Information display",
     # ScaledPanel's and ScaledGroupBox's aspect setting sits with them.
     "include/gui_forms/controls/scaled_layout_values.hpp": "Layout",
     # The layout audit reads containers' placement and hairline owners (gui-study items 23, 24).

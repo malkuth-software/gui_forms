@@ -582,7 +582,7 @@ public:
     // the handle after the sub-surface stopped, and posts then fail as
     // posts to a closed window do.
     [[nodiscard]] WindowDispatcher dispatcher() const;
-    [[nodiscard]] SubSurfaceState state() const;
+    [[nodiscard]] SubSurfaceState state() const noexcept;
     // What the content threw, for state failed; empty otherwise.
     [[nodiscard]] std::string failure() const;
     [[nodiscard]] SubSurfaceStatistics statistics() const;

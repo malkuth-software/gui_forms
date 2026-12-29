@@ -1175,8 +1175,14 @@ private:
         tabs_shown_changed,
         groups_scrolled,
     };
-    // The one writer of hot_.
+    // Sets hot_ (replace_hot) and, for a pointer change, repaints the two
+    // parts whose look changed.
     void set_hot(const Hit& hit, HotChange reason);
+    // The one writer of hot_: true when a pointer change moved it, so the
+    // parts need repainting. Every other reason's caller repaints or
+    // rebuilds more than the parts (an overlay's finish, which must not
+    // throw, writes through this alone).
+    bool replace_hot(const Hit& hit, HotChange reason) noexcept;
     // Repaints only the part whose look changed (a command, a tab, the File
     // tab, a group for its launcher or overflow button, a scroll button), in
     // the plane and, for its group, the open group overlay. Hover, press,

@@ -203,6 +203,13 @@ constexpr ControlAnatomy drop_down_list_anatomy{
     .item_systems = drop_down_list_item_systems,
 };
 
+// The wheel routed again at the root's next turn, once the layer has gone.
+struct RouteWheelAgain final {
+    SurfaceRoot* target;
+    PointerEvent wheel;
+    void operator()() const { static_cast<void>((*target).dispatch_pointer(wheel)); }
+};
+
 } // namespace
 
 const ControlAnatomy& DropDownList::anatomy() const noexcept {
@@ -283,9 +290,7 @@ void DropDownLayer::on_mouse_wheel(MouseEventArgs& arguments) {
         arguments.handled = true;
         if (root) {
             SurfaceRoot* const target = &*root;
-            static_cast<void>((*target).begin_invoke([target, wheel]() {
-                static_cast<void>((*target).dispatch_pointer(wheel));
-            }));
+            static_cast<void>((*target).begin_invoke(RouteWheelAgain{target, wheel}));
         }
         return;
     }

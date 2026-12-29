@@ -223,7 +223,9 @@ gui_forms::ComboBox
    each row as it is reached, raising ``selected_index_changed`` each time.
    Clicking a row, or pressing Enter, selects it and closes the list; a
    semantic press on a row does the same. Escape or a press outside the list
-   closes it without restoring the earlier selection. Closing returns the
+   closes it without restoring the earlier selection. A wheel outside the
+   list closes it and scrolls what is under the pointer, as a browser's
+   select does. Closing returns the
    focus to the field. The list also closes when the control is hidden,
    disabled or removed from the window.
 

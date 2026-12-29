@@ -1,6 +1,7 @@
 #include "guest_providers.hpp"
 
 #include "guest_wire.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 
 #include "../../../core/allocation/process_scope/process_lock.hpp"
 #include "gui_forms/automation/guests/guest_automation.hpp"
@@ -77,7 +78,7 @@ bool valid_utf8(std::string_view text) noexcept {
         if (extra > rest.size()) {
             return false;
         }
-        for (const char character : rest.substr(0U, extra)) {
+        for (const char character : text_slice(rest, 0U, extra)) {
             const unsigned char next = static_cast<unsigned char>(character);
             if ((next & 0xC0U) != 0x80U) {
                 return false;
@@ -200,7 +201,7 @@ bool split_name(std::string_view name, std::uint64_t& instance, std::string_view
         }
         value = value * 10U + static_cast<std::uint64_t>(digit - '0');
     }
-    tool = name.substr(separator + guest_tool_separator.size());
+    tool = text_slice(name, separator + guest_tool_separator.size());
     instance = value;
     return value != 0U && !tool.empty();
 }

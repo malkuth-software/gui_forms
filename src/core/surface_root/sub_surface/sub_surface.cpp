@@ -528,7 +528,8 @@ void SubSurfaceLoop::managed_reclaimed(void* const context, const stxlib::Manage
         if (!(*channel).thread_ended) {
             if (state == stxlib::ManagedThreadState::crashed) {
                 (*channel).state = SubSurfaceState::crashed;
-                (*channel).failure = "GUI.Forms sub-surface content crashed (SubSurfaceThread::managed_diagnostics)";
+                keep_failure_message((*channel).failure,
+                                     "GUI.Forms sub-surface content crashed (SubSurfaceThread::managed_diagnostics)");
             } else if ((*channel).state != SubSurfaceState::killed) {
                 (*channel).state = SubSurfaceState::killed;
             }
@@ -596,7 +597,9 @@ void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop, ManagedSubSurface
         abandoned = (*channel).abandoned;
         if (!abandoned) {
             (*channel).state = end;
-            (*channel).failure.assign(failure.data(), failure.size());
+            // Copied into the process heap; a copy that cannot allocate
+            // leaves the failure without its text.
+            keep_failure_message((*channel).failure, failure.c_str());
         }
         // Only an end the parent did not ask for is told (a failure while
         // a stop is requested is the stop's: the parent joins and reads it).
@@ -1521,7 +1524,7 @@ WindowDispatcher SubSurfaceThread::dispatcher() const {
 // (C content: its domain's objects go stale and its posts are dropped
 // now, not at a reclaim that may never come), also after a stop that
 // already recorded the kill.
-SubSurfaceState SubSurfaceThread::state() const {
+SubSurfaceState SubSurfaceThread::state() const noexcept {
     const detail::ManagedLetGo let_go = detail::managed_let_go(managed_);
     std::shared_ptr<detail::SubSurfaceLetGo> hook;
     SubSurfaceState result = SubSurfaceState::starting;
@@ -1532,7 +1535,8 @@ SubSurfaceState SubSurfaceThread::state() const {
         if (let_go != detail::ManagedLetGo::no && !(*channel_).thread_ended) {
             if (live && let_go == detail::ManagedLetGo::crashed) {
                 (*channel_).state = SubSurfaceState::crashed;
-                (*channel_).failure = "GUI.Forms sub-surface content crashed (SubSurfaceThread::managed_diagnostics)";
+                keep_failure_message((*channel_).failure,
+                                     "GUI.Forms sub-surface content crashed (SubSurfaceThread::managed_diagnostics)");
             } else if (live) {
                 (*channel_).state = SubSurfaceState::killed;
             }

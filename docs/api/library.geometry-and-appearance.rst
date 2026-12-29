@@ -106,6 +106,8 @@ Related types
      - gui_forms::Color is an explicit unpremultiplied RGBA value with opaque alpha default.
    * - :cpp:class:`ColourOrigin <gui_forms::ColourOrigin>`
      - Where a declaration's color came from: none (no color, or ``initial``), a literal (a hexadecimal, functional, named or mixed color), or a color role, with the role and which side of it.
+   * - :cpp:class:`CompiledInlineStyle <gui_forms::CompiledInlineStyle>`
+     -  
    * - :cpp:class:`CompiledThemeRules <gui_forms::CompiledThemeRules>`
      - A sheet compiled against a registry: the rules that survived, each declaration checked, in the order the cascade visits them.
    * - :cpp:class:`CompiledThemeRules::AncestorStates <gui_forms::CompiledThemeRules::AncestorStates>`
@@ -160,6 +162,8 @@ Related types
      - ControlVisualRecipe combines a layered material with text/glyph colors, focus/default rings, and pressed content displacement.
    * - :cpp:class:`CursorImage <gui_forms::CursorImage>`
      - Top-down, straight-alpha sRGB.
+   * - :cpp:class:`DamageLimits <gui_forms::DamageLimits>`
+     - How many rectangles damage keeps before it becomes their bounding box, for the process (ApplicationConfig::damage_limits sets them when the application is made; they return to these defaults when it goes).
    * - :cpp:class:`DepthPlate <gui_forms::DepthPlate>`
      - One plate: its ground and the text drawn on it.
    * - :cpp:class:`DeviceExtent <gui_forms::DeviceExtent>`
@@ -438,6 +442,8 @@ Related types
      - What a painter would do with a paint group begun now, for a producer that draws another way where the group would not be drawn as given (VectorDrawing's masks and overlapping clips bake the group with their raster emitter instead, so no wrong picture is drawn silently): ``effects``, whether the group would be isolated with its effect applied (false for a painter that cannot isolate, past maximum_paint_group_depth, and where the painter skips effects: under a turning map or a path clip); ``raster_scale``, the display scale it composites part rasters at (draw_part_raster_scaled), 0 when it cannot.
    * - :cpp:class:`PaintPathView <gui_forms::PaintPathView>`
      - A borrowed path: the verbs and their points, both owned by the caller and read only for the duration of the call given the view.
+   * - :cpp:class:`PaintQuad <gui_forms::PaintQuad>`
+     - Four corners of a picture seen in perspective (Painter::draw_image_projected), in the painter's coordinates: where the source region's top-left, top-right, bottom-right and bottom-left corners land.
    * - :cpp:class:`PaintSegment <gui_forms::PaintSegment>`
      - One independent segment of stroke_segments (no joins between segments).
    * - :cpp:class:`PaintTransform <gui_forms::PaintTransform>`
@@ -1467,6 +1473,22 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: CompiledInlineStyle final
+
+   ``#include <gui_forms/theme/compiled_inline_style/compiled_inline_style.hpp>`` (:src:`source <include/gui_forms/theme/compiled_inline_style/compiled_inline_style.hpp>`)
+
+   .. cpp:member:: std::string_view text
+
+      The style's text, as Control::inline_style() reports it.
+
+   .. cpp:member:: std::span<const unsigned char> sheet
+
+      The compiled rule sheet's bake (theme_bake.hpp).
+
+   .. cpp:member:: bool theme_bound
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: CompiledThemeRules final
 
    ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
@@ -2419,6 +2441,22 @@ Related types
       Default: ``{1.0}``.
 
    .. cpp:member:: std::vector<Color> rgba
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: DamageLimits final
+
+   ``#include <gui_forms/types/damage_region/damage_region.hpp>`` (:src:`source <include/gui_forms/types/damage_region/damage_region.hpp>`)
+
+   How many rectangles damage keeps before it becomes their bounding box, for the process (ApplicationConfig::damage_limits sets them when the application is made; they return to these defaults when it goes).
+
+   .. cpp:member:: std::size_t region_rectangles
+
+      The rectangles a DamageRegion keeps: one more and the region becomes its bounds. It also bounds the rectangles one damage-preserving paint takes (Window::paint). Every host the same. Default: ``{64U}``.
+
+   .. cpp:member:: std::size_t present_rectangles
+
+      The device rectangles one present of the window manager carries (the browser, the framebuffer and Haiku): past them the rest are united into their bounds. Default: ``{32U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3535,6 +3573,10 @@ Related types
    .. cpp:member:: std::chrono::nanoseconds build_time
 
       Wall time of the build, on the first call's thread.
+
+   .. cpp:member:: std::chrono::nanoseconds compile_time
+
+      The part of build_time spent compiling the theme's sheets (the theme language); the rest is making the theme from what they compiled to.
 
 .. cpp:namespace:: gui_forms
 
@@ -6382,6 +6424,22 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PaintQuad final
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   Four corners of a picture seen in perspective (Painter::draw_image_projected), in the painter's coordinates: where the source region's top-left, top-right, bottom-right and bottom-left corners land. A CSS 3D transform with perspective (rotateX, rotateY, translateZ) takes a flat box to such a quadrilateral, and the projective map between the region and these corners is the one that transform applies to the box's points.
+
+   .. cpp:member:: Point top_left
+
+   .. cpp:member:: Point top_right
+
+   .. cpp:member:: Point bottom_right
+
+   .. cpp:member:: Point bottom_left
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PaintSegment final
 
    ``#include <gui_forms/types/paint_marks/paint_marks.hpp>`` (:src:`source <include/gui_forms/types/paint_marks/paint_marks.hpp>`)
@@ -6852,7 +6910,7 @@ Related types
 
       The pixel bytes the raster was made with: its extent's for a raster of its own, none for a sliced one (its reference is held, and counted, where it is shared). Fixed at creation, so a cache that adds it when it keeps the raster takes the same away when it drops it.
 
-   .. cpp:function:: PartRasterPixels lease() const
+   .. cpp:function:: PartRasterPixels lease() const noexcept
 
       The raster's pixels for one use: itself when it holds them; for a sliced raster, a raster assembled from the reference for this use (null ``raster`` when that allocation fails). Root or render thread; the leased value is never shared with another use.
 
@@ -6870,7 +6928,7 @@ Related types
 
    .. cpp:function:: BorrowedSpan<std::uint8_t> pixels() const& noexcept
 
-      Borrowed from the raster: the sanitizer tree reports a use after the raster died (the last shared owner let it go). A sliced raster assembles its pixels at the first call and then keeps them for its life: a reader that does not keep them takes a lease() instead.
+      Borrowed from the raster: the sanitizer tree reports a use after the raster died (the last shared owner let it go). A sliced raster assembles its pixels at the first call and then keeps them for its life: a reader that does not keep them takes a lease() instead. Empty for a sliced raster whose assembly could not allocate (a later call tries again), as lease() answers null then.
 
    .. cpp:function:: DeviceExtent extent() const noexcept
 
@@ -14119,6 +14177,14 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/theme/program_theme_bake/program_theme_bake.hpp>`` (:src:`source <include/gui_forms/theme/program_theme_bake/program_theme_bake.hpp>`)
+
+.. cpp:function:: std::shared_ptr<const Theme> read_program_theme_bake(std::string_view package_name)
+
+   The theme of the program's baked package ``package_name``, made afresh on each call; null when the program carries no bake of that name. A bake this engine cannot read (written for another version) is a build fault: it is reported once (a debug build fails fast) and answered null.
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/theme/state_layers/state_layers.hpp>`` (:src:`source <include/gui_forms/theme/state_layers/state_layers.hpp>`)
 
 .. cpp:function:: bool valid_state_layer_table(const StateLayerTable& table) noexcept
@@ -14805,9 +14871,21 @@ Functions, constants and aliases
 
 ``#include <gui_forms/types/damage_region/damage_region.hpp>`` (:src:`source <include/gui_forms/types/damage_region/damage_region.hpp>`)
 
+.. cpp:function:: DamageLimits damage_limits() noexcept
+
+   The limits in force.
+
+.. cpp:function:: DamageLimits set_damage_limits(DamageLimits limits) noexcept
+
+   Sets the limits in force, each clamped to 1 through damage_rectangle_ceiling, and returns them as clamped. A region already holding more than a lowered limit collapses at its next add.
+
 .. cpp:function:: DamageRegion damage_after_scroll_copy(const DamageRegion& damage, Rect clip, Point offset)
 
    The damage ``damage`` becomes once a scroll copy moved the pixels inside ``clip`` by ``offset`` (window coordinates): a rectangle's share inside the clip moves with its pixels and is cut to the clip; its share outside the clip stays where it was. The pixels the copy exposed are not included.
+
+.. cpp:var:: constexpr std::size_t damage_rectangle_ceiling
+
+   The most rectangles a damage limit may be set to (DamageLimits). The storage that must not allocate is sized for it once, at compile time: the area sweep's edges and intervals (DamageRegion::area, STXC A5) and the window manager's device rectangles of one present. Value: ``256U``.
 
 .. cpp:namespace:: gui_forms
 
@@ -15109,6 +15187,14 @@ Functions, constants and aliases
 
    The rectangle bounding ``rect`` mapped by ``transform`` (its four corners): the area a control damages for a transform group of bounds ``rect``. An empty or non-finite rectangle, or a transform that is not valid, gives an empty rectangle.
 
+.. cpp:function:: bool valid_paint_quad(const PaintQuad& quad) noexcept
+
+   Whether ``quad`` has finite corners, is convex, turns one way at every corner, and has at least minimum_paint_quad_area: the quadrilaterals a projective map of a rectangle reaches without passing through infinity.
+
+.. cpp:function:: Rect paint_quad_bounds(const PaintQuad& quad) noexcept
+
+   The rectangle bounding ``quad``'s corners; empty for a quad that is not valid_paint_quad.
+
 .. cpp:function:: PaintTransform paint_rotation_about(Point centre, double degrees) noexcept
 
    The turn of ``degrees`` about ``centre``, positive anticlockwise as seen on the surface, as Painter::draw_rotated_text_utf8 turns: (1, 0) about the origin goes to (cos, -sin). A non-finite input gives the identity.
@@ -15148,6 +15234,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_paint_transform_depth
 
    The deepest transform groups nest. One begun deeper draws nothing, as does every group begun inside a group that draws nothing. Value: ``8U``.
+
+.. cpp:var:: constexpr double minimum_paint_quad_area
+
+   The smallest area, in square logical units, a projected quadrilateral may have: one thinner than this (a picture seen edge on) draws nothing. Value: ``1.0e-3``.
 
 .. cpp:var:: constexpr std::size_t maximum_checker_cells
 

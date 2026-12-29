@@ -27,13 +27,16 @@ namespace gui_forms::text_items_property {
 
 // The table data: a content-serialized, non-bindable collection whose
 // default is empty; a change remeasures, repaints and republishes semantics.
+// The default's maker is named in a constant (a table entry the
+// registry calls, never a call made here).
 [[nodiscard]] constexpr PropertySpec spec(std::string_view description) noexcept {
+    constexpr PropertyDefault made_default = PropertyDefault::made(&no_items);
     const PropertySpec items{
         .name = "items",
         .kind = BindingValueKind::collection,
         .category = "Data",
         .description = description,
-        .default_value = PropertyDefault::made(&no_items),
+        .default_value = made_default,
         .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
         .operations = {true, true, true, false},
         .bindable = false,
