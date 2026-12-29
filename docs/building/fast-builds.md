@@ -39,8 +39,16 @@ A pull request is documentation only when every path it changes is documentation
 
 - `changes` classifies it on GitHub's `ubuntu-24.04`;
 - `house-style` and `docs` check it there, with the Sphinx build as the docs check;
-- the four `native (...) / build` checks report success without building;
-- `state-machine-gate` passes at once there, and its tools shards skip.
+- the four `native (...) / build` checks report success without building, and the pull request's
+  cache pruning is skipped, since nothing saved a cache;
+- `state-machine-gate` passes at once there, and its tools shards skip;
+- `exception-graph` passes at once there: its tools shards and facts skip, and its prepare job
+  finds nothing to check;
+- `code-integrity` passes at once there;
+- the three web jobs (`Native build-time tools`, `Browser host (Emscripten)` and
+  `STXlib web tests (Node)`) pass at once there. They record no receipt, so the push to `main`
+  that merges the pull request builds the web host;
+- `docs-notes` checks it there in full.
 
 None of these checks waits for the Linux build host. Code pull requests, merge groups, pushes to `main`,
 manual runs, and any pull request that cannot be classified run every check as before.
