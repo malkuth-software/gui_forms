@@ -32,6 +32,11 @@
 #                build time and carried as a theme bake, which the program
 #                reads with gui_forms::read_program_theme_bake(<the package's
 #                name>), with no theme compiler (GUIFormsThemeBakes.cmake).
+#   MODE         with BASE gui-theme, GUI.Theme's treatment the bake
+#                compiles the package over: depth (the default) or color,
+#                which layers GUI.Theme's `color` variant, as the program's
+#                ApplicationThemeConfig::mode does when it compiles at run
+#                time.
 #   CONTROLS     with BASE, control declarations files naming the program's
 #                own control types the package's selectors name (as
 #                gui_forms_add_theme_check's CONTROLS), read by the bake.
@@ -132,7 +137,7 @@ function(gui_forms_add_theme_check target)
 endfunction()
 
 function(gui_forms_add_theme target directory)
-    cmake_parse_arguments(PARSE_ARGV 2 THEME "CHECK" "FUNCTION;NAMESPACE;BASE" "FORMS;LIBRARY;CONTROLS")
+    cmake_parse_arguments(PARSE_ARGV 2 THEME "CHECK" "FUNCTION;NAMESPACE;BASE;MODE" "FORMS;LIBRARY;CONTROLS")
     if(THEME_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "gui_forms_add_theme: unknown arguments ${THEME_UNPARSED_ARGUMENTS}")
     endif()
@@ -148,6 +153,14 @@ function(gui_forms_add_theme target directory)
     if(THEME_BASE AND NOT THEME_BASE MATCHES "^(gui-theme|gui-forms|windows-professional)$")
         message(FATAL_ERROR "gui_forms_add_theme: BASE is gui-theme, gui-forms or windows-professional")
     endif()
+    # MODE: GUI.Theme's treatment the package is baked over (depth unless
+    # color), as ApplicationThemeConfig::mode compiles it at run time.
+    if(THEME_MODE AND NOT THEME_MODE MATCHES "^(depth|color)$")
+        message(FATAL_ERROR "gui_forms_add_theme: MODE is depth or color")
+    endif()
+    if(THEME_MODE STREQUAL "color" AND NOT THEME_BASE STREQUAL "gui-theme")
+        message(FATAL_ERROR "gui_forms_add_theme: MODE color is for BASE gui-theme")
+    endif()
     get_filename_component(package "${directory}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
     file(GLOB sheets CONFIGURE_DEPENDS "${package}/*.css")
     # What a FIXED_THEME program bakes the package with: its base, and the
@@ -160,6 +173,11 @@ function(gui_forms_add_theme target directory)
         endforeach()
         set_property(GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_BASE:${package}" "${THEME_BASE}")
         set_property(GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_CONTROLS:${package}" "${controls}")
+        set(mode depth)
+        if(THEME_MODE)
+            set(mode "${THEME_MODE}")
+        endif()
+        set_property(GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_MODE:${package}" "${mode}")
     endif()
     # The package and the packages its imports may name, for
     # gui_forms_theme_bakes (GUIFormsThemeBakes.cmake), which packs the

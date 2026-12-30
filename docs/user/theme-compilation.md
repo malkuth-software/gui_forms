@@ -187,8 +187,10 @@ gui_forms_add_inline_styles(my_app NAMESPACE my_app::styles
   `gui_forms_add_theme` without `BASE`.
 - A program theme package added with `BASE` is compiled onto that base when the program
   is built, with the control types its `CONTROLS` files declare, and carried under its
-  name (theme.json's `name`). `gui_forms::read_program_theme_bake("<name>")` makes the
-  theme from it, as compiling the package at run time would. The program applies it to a
+  name (theme.json's `name`). With `BASE gui-theme`, `MODE color` compiles it over
+  GUI.Theme's Color, as `ApplicationThemeConfig::mode` does at run time; the default is
+  Depth. `gui_forms::read_program_theme_bake("<name>")` makes the theme from it, as
+  compiling the package at run time would. The program applies it to a
   window or, with `Control::set_theme_override`, to a subtree.
 
 ```cmake

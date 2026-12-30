@@ -19,7 +19,8 @@
 //   gui_forms_theme_check --bake <file> --theme-bake <theme bake>
 //                         --inline-style <css file> --control <control id>
 //                         [--stable-id <id>]
-//   gui_forms_theme_check --bake <file> [--base ...] [--library <directory>]...
+//   gui_forms_theme_check --bake <file> [--base ...] [--mode depth|color]
+//                         [--library <directory>]...
 //                         [--controls <declarations file>]... <package directory>...
 //
 // With --bake (a fixed theme, gui_forms_theme_bakes FIXED_THEME) it builds
@@ -45,8 +46,11 @@
 // packages onto the base as one cascade, with the --controls declarations
 // and the --library packages, as the program would at run time, and writes
 // the theme's definition to <file> as a theme bake, read back and compared
-// as above (src/core/theme/theme_bake/program_theme_bake.hpp). The
-// compile's warnings are printed and pass.
+// as above (src/core/theme/theme_bake/program_theme_bake.hpp). On the
+// gui-theme base, --mode color compiles them over GUI.Theme's Color (its
+// `color` variant), at its own accent and not following the host's, as
+// ApplicationThemeConfig::mode does at run time; another base takes no
+// --mode. The compile's warnings are printed and pass.
 //
 // --controls <file> (repeatable) reads a control declarations file
 // (gui_forms/engine/control_declarations: a program's own control types,
@@ -186,7 +190,8 @@ void print_usage() {
                  "                             [--inline-style <css file> --control <control id> [--stable-id <id>]]\n"
                  "       gui_forms_theme_check --bake <file> --theme-bake <theme bake>\n"
                  "                             --inline-style <css file> --control <control id> [--stable-id <id>]\n"
-                 "       gui_forms_theme_check --bake <file> [--base ...] [--library <package directory>]...\n"
+                 "       gui_forms_theme_check --bake <file> [--base ...] [--mode depth|color]\n"
+                 "                             [--library <package directory>]...\n"
                  "                             [--controls <declarations file>]... <package directory>...\n";
 }
 
@@ -283,7 +288,11 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
         if (built_in && (!arguments.library.empty() || !arguments.controls.empty())) {
             return std::nullopt;
         }
-        if (!built_in && (styled || arguments.mode != gui_forms::GuiThemeMode::depth || arguments.warnings_as_errors)) {
+        if (!built_in && (styled || arguments.warnings_as_errors)) {
+            return std::nullopt;
+        }
+        // Packages take a mode on GUI.Theme only, the one base with a Color.
+        if (!built_in && arguments.mode != gui_forms::GuiThemeMode::depth && arguments.base != ThemeBase::gui_theme) {
             return std::nullopt;
         }
         return arguments;
@@ -608,6 +617,14 @@ std::int32_t bake_packages(const Arguments& arguments) {
         return status;
     }
     ThemeCompileOptions options = vocabulary.options(arguments.base);
+    // Color: GUI.Theme's variant, at its own accent (a fixed theme does not
+    // follow the host's), as Application::create compiles
+    // ApplicationThemeConfig::mode.
+    if (arguments.mode == gui_forms::GuiThemeMode::color) {
+        options.accent_seeding.derivation = gui_forms::ThemeAccentDerivation::gui_theme;
+        options.accent_seeding.mode = gui_forms::GuiThemeMode::color;
+        options.accent_seeding.follows_host = false;
+    }
     // A bake holds no program primitives, so the vocabulary's registry (a
     // copy of the built-in one, which the theme would hold) gives way to
     // the built-in registry itself when the declarations add none: the
