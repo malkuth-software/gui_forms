@@ -2415,12 +2415,19 @@ void Runtime::drop_refused_frames(const char* const what) noexcept {
         std::cerr << "GUI.Forms surface window manager: a frame was dropped, its memory refused (" << what << ")";
 #if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
         constexpr double mebibyte = 1024.0 * 1024.0;
-        std::cerr << ": a request of " << static_cast<double>(refused) / mebibyte << " MiB, with "
-                  << static_cast<double>(usage.in_use) / mebibyte << " MiB of the block's "
+        // The allocator records the size it refused; a refused reservation
+        // (a window raster's growable block) records none, and no size is
+        // said for it.
+        std::cerr << ": ";
+        if (refused != 0U) {
+            std::cerr << "a request of " << static_cast<double>(refused) / mebibyte << " MiB, ";
+        }
+        std::cerr << "with " << static_cast<double>(usage.in_use) / mebibyte << " MiB of the block's "
                   << static_cast<double>(usage.budget) / mebibyte << " MiB in use (peak "
                   << static_cast<double>(usage.in_use_peak) / mebibyte << " MiB)";
 #endif
-        std::cerr << "; the windows draw again at the next change\n";
+        std::cerr << "; the windows are drawn again in " << refusal_wait_.count()
+                  << " ms, then at longer waits while memory stays refused\n";
     } catch (...) {
     }
     static_cast<void>(refused);
