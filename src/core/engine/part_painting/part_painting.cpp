@@ -1713,31 +1713,46 @@ void clip_to_edge(Painter& painter, const TrailingEdge& edge, double opposite) {
 }
 
 // The edge shadow, beyond the outline and fading out over `falloff` from
-// it: a linear gradient along the normal to the leaning side, zero at a
-// horizontal distance of falloff. It falls from the straight side only,
-// from the shoulder (where the rounded corner ends) down: beside the
-// corner, above the shoulder, the outline curves away from the straight
-// lean, and a shadow there rose above the tab's top as a false lip.
-void paint_edge_shadow(Painter& painter, Rect bounds, const TrailingEdge& edge, double taper, double falloff,
-                       Color colour) {
-    const double right = bounds.x + bounds.width;
-    const double bottom = bounds.y + bounds.height;
-    if (edge.shoulder.y >= bottom) {
+// it: it hugs the leaning side and rounds off at its top below the strip's
+// top line, which it never covers (a shadow reaching that line was a false
+// lip over the neighbour's highlight). It is the leaning side stroked with
+// round caps at falloff_steps (16) widths, the widest the faintest, and kept
+// outside the face, so it is darkest at the outline and gone at falloff.
+// The side's stroke starts low enough that the widest cap just meets the
+// row under the top line, so the top is a rounded cap, not a cut.
+constexpr std::size_t falloff_steps = 16U;
+
+void paint_edge_shadow(Painter& painter, Rect bounds, const TrailingEdge& edge, double falloff, Color colour) {
+    const double clear_top = bounds.y + 1.0;
+    const double run = edge.foot.y - edge.shoulder.y;
+    const double first_y = std::max(edge.shoulder.y, clear_top + falloff);
+    if (colour.alpha == 0U || run <= 0.0 || first_y >= edge.foot.y) {
         return;
     }
-    const Color clear = Color::rgba(colour.red, colour.green, colour.blue, 0);
-    const stx::Array<GradientStop, 2> stops{GradientStop{0.0, colour}, GradientStop{1.0, clear}};
-    const double length = stxlib::math::hypot(bounds.height, taper);
-    const double normal_x = bounds.height / length;
-    const double normal_y = -taper / length;
-    const double distance = falloff * normal_x;
-    const Point start{right - taper, bounds.y};
-    const Point end{start.x + distance * normal_x, start.y + distance * normal_y};
-    const Rect band{edge.crown.x, edge.shoulder.y, right + falloff - edge.crown.x, bottom - edge.shoulder.y};
+    const double lean = (edge.foot.x - edge.shoulder.x) / run;
+    const Point first{edge.shoulder.x + lean * (first_y - edge.shoulder.y), first_y};
+    // Past the foot, so the bottom cap falls outside the part.
+    const Point below{edge.foot.x + lean * falloff, edge.foot.y + falloff};
+    constexpr stx::Array<PaintPathVerb, 3> verbs{{
+        PaintPathVerb::move_to, PaintPathVerb::line_to, PaintPathVerb::line_to}};
+    const stx::Array<Point, 3> points{{first, edge.foot, below}};
+    const PaintPathView path{verbs, points};
+    // falloff_steps layers of share s reach the colour's alpha where all
+    // overlap: 1 - (1 - s)^steps = alpha.
+    const double alpha = static_cast<double>(colour.alpha) / 255.0;
+    const double share = 1.0 - stxlib::math::pow(1.0 - alpha, 1.0 / static_cast<double>(falloff_steps));
+    const auto layer = static_cast<std::uint8_t>(std::clamp(std::lround(share * 255.0), 1L, 255L));
+    StrokeStyle pen{};
+    pen.color = Color::rgba(colour.red, colour.green, colour.blue, layer);
+    pen.cap = StrokeCap::round;
+    pen.join = StrokeJoin::round;
     painter.save();
-    clip_to_edge(painter, edge, right + falloff);
-    painter.clip_rect(band);
-    painter.fill_linear_gradient(band, start, end, stops);
+    clip_to_edge(painter, edge, bounds.right() + falloff);
+    painter.clip_rect(Rect{edge.crown.x, clear_top, bounds.right() + falloff - edge.crown.x, bounds.bottom() - clear_top});
+    for (std::size_t step = falloff_steps; step > 0U; --step) {
+        pen.width = 2.0 * falloff * static_cast<double>(step) / static_cast<double>(falloff_steps);
+        painter.stroke_path(path, pen);
+    }
     painter.restore();
 }
 
@@ -1778,7 +1793,7 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
     radius = std::clamp(radius, 0.0, maximum_radius);
     const TrailingEdge edge = trailing_edge(bounds, taper, radius, 0.0);
     if (falloff > 0.0) {
-        paint_edge_shadow(painter, bounds, edge, taper, falloff, profile.edge_shadow_colour);
+        paint_edge_shadow(painter, bounds, edge, falloff, profile.edge_shadow_colour);
     }
     if (taper <= 0.0) {
         paint_part(painter, control, whole);
