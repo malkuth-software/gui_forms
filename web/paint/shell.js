@@ -6,7 +6,7 @@
 // {
 //   "program": "plan_paint.js",            the Emscripten output (its .wasm beside it)
 //   "version": "2026.11.15-1",             appended to every URL (?v=), for caching
-//   "gzip": true,                          every file below has a .gz copy, which is
+//   "compression": "br",                   every file below has a .br copy, which is
 //                                          what the shell asks for (or omitted)
 //   "arguments": [],                        passed to main
 //   "persist": "/home/web_user",            an IndexedDB-backed directory, or omitted
@@ -25,7 +25,7 @@
 // (gf_web_post_fonts) once its sentinel file exists.
 //
 // The module starts first. A page whose script tag names the program
-//   <script src="shell.js" data-program="plan_paint.js" data-version="..." data-gzip="true"></script>
+//   <script src="shell.js" data-program="plan_paint.js" data-version="..." data-compression="br"></script>
 // has its module fetched and compiled (WebAssembly.compileStreaming) and its
 // loader fetched the moment this script runs, in parallel with the isolation
 // check, page.json and the packs; a page that names none starts both as soon
@@ -89,13 +89,14 @@
     return version ? url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(version) : url;
   }
 
-  // The URL a file is fetched at: its .gz copy where page.json says the
-  // build wrote one (gzip), with the version. The server sends a .gz copy
-  // with the file's own type and Content-Encoding gzip (.htaccess), so the
-  // browser hands the program the file itself; a cache that keys by the
-  // URL's extension (a CDN's static list) keeps .gz files.
+  // The URL a file is fetched at: its compressed copy where page.json
+  // names the copies the build wrote ("compression": "br", the suffix), with
+  // the version. The server sends the copy with the file's own type and that
+  // Content-Encoding (.htaccess), so the browser hands the program the file
+  // itself, and a cache that keeps files by their URL keeps the copy.
   function served(url, page) {
-    return versioned(page.gzip ? url + '.gz' : url, page.version || '');
+    const suffix = page.compression ? '.' + page.compression : '';
+    return versioned(url + suffix, page.version || '');
   }
 
   // The program's module, compiled while its bytes arrive. A server that
@@ -134,7 +135,7 @@
     return started;
   }
   if (declared.program && self.WebAssembly) {
-    startProgram(declared.program, { version: declared.version || '', gzip: declared.gzip === 'true' });
+    startProgram(declared.program, { version: declared.version || '', compression: declared.compression || '' });
   }
 
   // Waits for a lazy font group's sentinel file, then tells the program.

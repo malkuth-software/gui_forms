@@ -35,7 +35,7 @@ void start_page_fetch(std::uint32_t id, const char* path, int delay_ms) {
             Module['_gf_page_file_arrived'](id, at, size);
         };
         // The page's own URL for the file (Module.gfPageFileUrl: the
-        // shell's .gz copy and version), else the path as it is.
+        // shell's compressed copy and version), else the path as it is.
         var url = Module['gfPageFileUrl'] ? Module['gfPageFileUrl'](path) : path;
         var run = function() {
             attempt += 1;

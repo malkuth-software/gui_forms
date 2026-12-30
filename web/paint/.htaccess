@@ -22,40 +22,39 @@
   AddType font/ttf .ttf
   AddType font/otf .otf
 </IfModule>
-# The build writes a gzip copy beside the module, the asset pack, the
+# The build writes a brotli copy beside the module, the asset pack, the
 # scripts and the files the program fetches when it needs them (fallback
 # faces, translations; cmake/web_precompress.cmake), and page.json says so
-# ("gzip"): the shell asks for each file's .gz copy by its URL. It is sent
-# with the file's own type and Content-Encoding gzip, so the browser hands
-# the program the file itself (the 27 MB module travels as about 17 MB),
-# and a cache that keeps files by their URL's extension keeps it.
-<FilesMatch "\.wasm\.gz$">
+# ("compression": "br"): the shell asks for each file's .br copy by its URL.
+# It is sent with the file's own type and Content-Encoding br, which every
+# current browser decodes over HTTPS, so the program sees the file itself,
+# and a cache that keeps files by their URL keeps the copy.
+<FilesMatch "\.wasm\.br$">
   ForceType application/wasm
 </FilesMatch>
-<FilesMatch "\.data\.gz$">
+<FilesMatch "\.data\.br$">
   ForceType application/octet-stream
 </FilesMatch>
-<FilesMatch "\.js\.gz$">
+<FilesMatch "\.js\.br$">
   ForceType text/javascript
 </FilesMatch>
-<FilesMatch "\.json\.gz$">
+<FilesMatch "\.json\.br$">
   ForceType application/json
 </FilesMatch>
-<FilesMatch "\.ttf\.gz$">
+<FilesMatch "\.ttf\.br$">
   ForceType font/ttf
 </FilesMatch>
-<FilesMatch "\.otf\.gz$">
+<FilesMatch "\.otf\.br$">
   ForceType font/otf
 </FilesMatch>
-<FilesMatch "\.(wasm|data|js|json|ttf|otf)\.gz$">
-  # No second compression by mod_deflate, and caches keep one copy per
-  # encoding.
+<FilesMatch "\.(wasm|data|js|json|ttf|otf)\.br$">
+  # No second compression by mod_deflate or mod_brotli.
   <IfModule mod_env.c>
     SetEnv no-gzip 1
+    SetEnv no-brotli 1
   </IfModule>
   <IfModule mod_headers.c>
-    Header set Content-Encoding gzip
-    Header append Vary Accept-Encoding
+    Header set Content-Encoding br
   </IfModule>
 </FilesMatch>
 # page.json is read on every load (the shell fetches it with no-cache):
