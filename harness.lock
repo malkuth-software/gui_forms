@@ -5,4 +5,4 @@
 [harness]
 repository = "malkuth-software/template_harness"
 # bb816fd (claude/fold-cp2) is template_harness main with #46 (check_loop_branches skips pseudo-files; clang_ast reads no pseudo-file's text) and checkpoint 2 (the app template on v1.0 SDKs, its composite control).
-commit = "5d155684fc4b92a1db5b253c735f38f53741ab99"
+commit = "62ec00af67a13bf0c8d0aa5192734f18355b3ddf"
