@@ -323,6 +323,10 @@ private:
 struct GUI_FORMS_API ApplicationThemeConfig final {
     // The process default's base (default_theme_base) unless chosen.
     ThemeBase base{default_theme_base};
+    // GUI.Theme's treatment, when the base is GUI.Theme: Depth, or Color,
+    // which layers the package's `color` variant (its flat, accent-inked
+    // faces) and follows the host's accent. Ignored for another base.
+    GuiThemeMode mode{GuiThemeMode::depth};
     // The program's packages, in compile order: a later one overrides an
     // earlier one. At most maximum_theme_packages, with distinct names.
     std::vector<ThemePackage> packages{};
