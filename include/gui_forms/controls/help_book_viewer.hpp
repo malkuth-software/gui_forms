@@ -96,7 +96,8 @@ struct GUI_FORMS_API HelpBookViewerSnapshot final {
 
 // HelpBookViewer: the help viewer (help plan 2.2, Pocket Reference slimmed),
 // built on GUI.Forms docking as its dogfood: a top bar (Hide/Show
-// navigation, Back, Forward, Home, Print, Find, Show me, Dock or Window, the
+// navigation, Back, Forward, Home, Print, Find, Show me where the program
+// carries it out, Dock or Window, the
 // search field, the untranslatable way back and, docked, the close box)
 // over a DockSite whose locked layout holds one navigation stack (Contents,
 // Index and Search, as tabs) beside the page (a find bar, the HelpBook and a
@@ -184,6 +185,12 @@ public:
     // Whether the Dock or Window button shows (the help system offers it
     // when the program gave it a docked viewer).
     void set_presentation_switch_visible(bool shown);
+    // Whether the Show me button shows (off by default): the help system
+    // turns it on, as it carries Show me out (show_requested reveals and
+    // rings the control); a viewer whose program carries out no Show me
+    // shows no button that does nothing. Show me links and show_me() are
+    // unchanged.
+    void set_show_me_visible(bool shown);
 
     // The index tab's rows: one per keyword and subkeyword, in index order.
     [[nodiscard]] std::size_t index_row_count() const noexcept { return index_rows_.size(); }
@@ -322,6 +329,7 @@ private:
     std::string status_{};
     HelpViewerPresentation presentation_{HelpViewerPresentation::window};
     bool presentation_switch_visible_{};
+    bool show_me_visible_{};
     bool navigation_visible_{true};
     bool find_bar_visible_{};
     bool syncing_contents_{};

@@ -1467,6 +1467,8 @@ void HelpBookViewer::refresh_buttons() {
     // Absent, not dead, where the host does not print; a handler of
     // print_requested prints where it does.
     (*print_button_).visible = PrintDialog::available(*this);
+    // Absent, not dead, where nothing carries Show me out.
+    (*show_me_button_).visible = show_me_visible_;
     (*show_me_button_).enabled = page_names_control();
     (*hide_button_).text = navigation_visible_ ? labels_.hide : labels_.show;
     (*presentation_button_).text =
@@ -1538,6 +1540,16 @@ void HelpBookViewer::set_presentation_switch_visible(bool shown) {
         return;
     }
     presentation_switch_visible_ = shown;
+    refresh_buttons();
+    invalidate(Dirty::layout);
+}
+
+void HelpBookViewer::set_show_me_visible(bool shown) {
+    require_mutable();
+    if (show_me_visible_ == shown) {
+        return;
+    }
+    show_me_visible_ = shown;
     refresh_buttons();
     invalidate(Dirty::layout);
 }

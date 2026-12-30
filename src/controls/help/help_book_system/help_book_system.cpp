@@ -593,6 +593,8 @@ void HelpBookSystem::wire_viewer(HelpBookViewer& viewer) {
     viewer.set_images(options_.images);
     viewer.set_home(options_.home);
     viewer.set_presentation_switch_visible(docked_viewer_ != nullptr);
+    // The help system carries Show me out (on_viewer_show).
+    viewer.set_show_me_visible(true);
     viewer.set_section(section());
     apply_direction(viewer);
 }
