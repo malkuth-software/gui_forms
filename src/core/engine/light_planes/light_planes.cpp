@@ -993,7 +993,7 @@ BakeFile read_bake_file(const std::filesystem::path& path, const std::size_t hea
     bytes.resize(length);
     std::copy_n(header.data(), header_size, bytes.data());
     const std::size_t body = length - header_size;
-    if (!platform::read_exactly_at(file, header_size, bytes.data() + header_size, body) ||
+    if (!platform::read_exactly_at(file, header_size, std::span(bytes).subspan(header_size).data(), body) ||
         !platform::ends_at(file, length)) {
         bytes.clear();
         defect = LightPlanesDefect::length_mismatch;

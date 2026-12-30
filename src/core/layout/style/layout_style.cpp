@@ -294,7 +294,8 @@ LengthExpressionHandle LengthExpressionBuilder::add(const LengthExpression& expr
     const std::pair<Positions::const_iterator, Positions::const_iterator> equal = positions_.equal_range(hash);
     const std::uint32_t check = static_cast<std::uint32_t>(hash);
     for (Positions::const_iterator found = equal.first; found != equal.second; ++found) {
-        if (same_bits(entries_[(*found).second - 1U], expression)) {
+        const std::size_t slot = (*found).second - 1U;
+        if (same_bits(entries_[slot], expression)) {
             return LengthExpressionHandle{(*found).second | summary, check};
         }
     }
@@ -320,10 +321,14 @@ const LengthExpression* LengthExpressionBuilder::find(const LengthExpressionHand
         return length_expression(handle);
     }
     const std::size_t position = handle.index & LengthExpressionHandle::owned_position_mask;
-    if (position == 0U || position > entries_.size() || checks_[position - 1U] != handle.check) {
+    if (position == 0U || position > entries_.size()) {
         return nullptr;
     }
-    return &entries_[position - 1U];
+    const std::size_t slot = position - 1U;
+    if (checks_[slot] != handle.check) {
+        return nullptr;
+    }
+    return &entries_[slot];
 }
 
 LengthExpressions LengthExpressionBuilder::finish() {
@@ -421,10 +426,14 @@ const LengthExpression* LengthExpressions::find(const LengthExpressionHandle han
     }
     const detail::LengthExpressionBlock& block = *block_;
     const std::size_t position = handle.index & LengthExpressionHandle::owned_position_mask;
-    if (position == 0U || position > block.entries.size() || block.checks[position - 1U] != handle.check) {
+    if (position == 0U || position > block.entries.size()) {
         return nullptr;
     }
-    return &block.entries[position - 1U];
+    const std::size_t slot = position - 1U;
+    if (block.checks[slot] != handle.check) {
+        return nullptr;
+    }
+    return &block.entries[slot];
 }
 
 std::size_t LengthExpressions::count() const noexcept {

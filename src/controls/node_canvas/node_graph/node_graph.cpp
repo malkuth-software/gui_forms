@@ -202,11 +202,11 @@ void input_insert(std::vector<std::uint32_t>& order, const std::vector<LinkRecor
 
 void input_erase(std::vector<std::uint32_t>& order, const std::vector<LinkRecord>& records,
                  std::uint32_t index) noexcept {
-    const std::size_t position = input_position(order, records, records[index].to);
-    if (position >= order.size() || order[position] != index) {
+    const node_graph_input_order::SlotInputBefore before{&records};
+    const std::vector<std::uint32_t>::iterator at = std::lower_bound(order.begin(), order.end(), records[index].to, before);
+    if (at == order.end() || *at != index) {
         return;
     }
-    const std::vector<std::uint32_t>::iterator at = order.begin() + static_cast<std::ptrdiff_t>(position);
     order.erase(at);
 }
 

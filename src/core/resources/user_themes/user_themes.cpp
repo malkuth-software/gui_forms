@@ -677,7 +677,8 @@ std::vector<std::string_view> program_arguments(std::span<const std::string_view
         if (theme_options) {
             takes_next = value_follows(arguments, index);
         } else if (automation == detail::LibraryOptionValue::value) {
-            takes_next = index + 1U < arguments.size() && !detail::ends_library_options(arguments[index + 1U]);
+            const std::span<const std::string_view> rest = arguments.subspan(index + 1U);
+            takes_next = !rest.empty() && !detail::ends_library_options(rest.front());
         } else if (automation == detail::LibraryOptionValue::optional_value) {
             // index: the next argument, read only once index + 1U < arguments.size() holds.
             takes_next = index + 1U < arguments.size() && !arguments[index + 1U].starts_with("-");

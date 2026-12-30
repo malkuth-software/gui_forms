@@ -407,9 +407,7 @@ std::shared_ptr<const std::vector<std::uint8_t>> face_glass_light(const engine_l
         (*made)[at] = to_byte(static_cast<double>(planes.light[at]));
     }
     FaceGlassLight entry{glass, face, scale, seed, made};
-    for (std::size_t index = face_glass_lights - 1U; index > 0U; --index) {
-        lights.held[index] = std::move(lights.held[index - 1U]);
-    }
+    std::shift_right(lights.held.begin(), lights.held.end(), 1);
     lights.held[0] = std::move(entry);
     return made;
 }
@@ -460,9 +458,9 @@ void prepare_sprite(const engine_lcd::LcdNeedleSettings& needle, const engine_lc
     const std::size_t rows = std::min<std::size_t>(height, face.height > top ? face.height - top : 0U);
     const std::size_t columns = std::min<std::size_t>(width, face.width > left ? face.width - left : 0U);
     for (std::size_t y = 0U; y < rows; ++y) {
-        const std::uint8_t* const from = (*glass).data() + (y + top) * face_width + left;
+        const std::span<const std::uint8_t> from = std::span(*glass).subspan((y + top) * face_width + left, columns);
         std::uint8_t* const to = planes.light.data() + y * width;
-        std::copy(from, from + columns, to);
+        std::copy(from.begin(), from.end(), to);
     }
     fill_bezel((*placement).glass(), scale, planes.bezel);
 }

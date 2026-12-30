@@ -1627,11 +1627,11 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
     // definition is replaced when its (rule, importance) was seen after it.
     std::vector<std::uint8_t> replaced_later(group.size(), 0U);
     std::unordered_set<std::uint64_t> seen_after{};
-    for (std::size_t back = group.size(); back > 0U; --back) {
-        const CustomPropertyDefinition& definition = group[back - 1U];
+    for (std::size_t at = group.size(); at-- > 0U;) {
+        const CustomPropertyDefinition& definition = group[at];
         const std::uint64_t key = (static_cast<std::uint64_t>(definition.rule.value) << 1U) |
                                   (definition.important ? 1U : 0U);
-        replaced_later[back - 1U] = seen_after.insert(key).second ? 0U : 1U;
+        replaced_later[at] = seen_after.insert(key).second ? 0U : 1U;
     }
     for (std::size_t ordinal = 0U; ordinal < group.size(); ++ordinal) {
         const CustomPropertyDefinition& definition = group[ordinal];

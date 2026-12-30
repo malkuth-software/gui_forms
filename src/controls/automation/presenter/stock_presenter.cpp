@@ -16,6 +16,7 @@
 #include "gui_forms/control/product/resolved_product.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
+#include <string_view>
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
@@ -85,8 +86,9 @@ std::string displayed_name(const std::string& name) {
         if (length > name.size() - at) {
             break;
         }
+        const std::string_view sequence = std::string_view(name).substr(at, length);
         for (std::size_t next = 1U; next < length; ++next) {
-            scalar = (scalar << 6U) | (static_cast<unsigned char>(name[at + next]) & 0x3FU);
+            scalar = (scalar << 6U) | (static_cast<unsigned char>(sequence[next]) & 0x3FU);
         }
         const bool space = scalar == 0x20U || scalar == 0x09U || scalar == 0x0AU || scalar == 0x0DU ||
                            scalar == 0xA0U || scalar == 0x2028U || scalar == 0x2029U;

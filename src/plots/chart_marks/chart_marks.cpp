@@ -190,7 +190,8 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
         order[node] = node;
     }
     const NodesByColumn by_column{columns};
-    std::sort(order.begin(), order.begin() + static_cast<std::ptrdiff_t>(node_count), by_column);
+    const std::span<std::size_t> nodes = std::span(order).first(node_count);
+    std::sort(nodes.begin(), nodes.end(), by_column);
     // One scale for the chart: the column that needs the most room fills
     // the area's height less its gaps.
     double scale = 0.0;
@@ -249,7 +250,8 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
             order[index] = index;
         }
         const LinksByEnd by_end{links, by_source};
-        std::sort(order.begin(), order.begin() + static_cast<std::ptrdiff_t>(links.size()), by_end);
+        const std::span<std::size_t> linked = std::span(order).first(links.size());
+        std::sort(linked.begin(), linked.end(), by_end);
         std::size_t current = std::numeric_limits<std::size_t>::max();
         double running_top = 0.0;
         for (std::size_t at = 0U; at < links.size(); ++at) {
