@@ -172,7 +172,7 @@ src/core/engine/primitives/kernel/box_blur.cpp	8
 src/core/engine/primitives/kernel/dither.cpp	3
 src/core/engine/primitives/kernel/pixel_kernel.cpp	6
 src/core/engine/primitives/lcd/lcd_primitives.cpp	2
-src/core/engine/primitives/lcd/lcd_stack.cpp	39
+src/core/engine/primitives/lcd/lcd_stack.cpp	38
 src/core/engine/primitives/light/glass_primitive.cpp	9
 src/core/engine/primitives/light/light_map_primitive.cpp	27
 src/core/engine/primitives/light/sheen_primitive.cpp	2
