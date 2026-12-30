@@ -265,7 +265,7 @@ Related types
 
 .. cpp:namespace:: gui_drawing
 
-.. cpp:class:: Bitmap final : public DrawingObject, public gui_forms::LibraryAllocated
+.. cpp:class:: Bitmap final : public DrawingObject
 
    ``#include <gui_forms/drawing/bitmap/bitmap.hpp>`` (:src:`source <include/gui_forms/drawing/bitmap/bitmap.hpp>`)
 
@@ -1319,7 +1319,7 @@ Related types
 
 .. cpp:namespace:: gui_drawing
 
-.. cpp:class:: DrawingObject
+.. cpp:class:: DrawingObject : public gui_forms::LibraryAllocated
 
    ``#include <gui_forms/drawing/object/drawing_object.hpp>`` (:src:`source <include/gui_forms/drawing/object/drawing_object.hpp>`)
 
@@ -1753,7 +1753,7 @@ Related types
 
 .. cpp:namespace:: gui_drawing
 
-.. cpp:class:: GraphicsPath final : public DrawingObject, public gui_forms::LibraryAllocated
+.. cpp:class:: GraphicsPath final : public DrawingObject
 
    ``#include <gui_forms/drawing/graphics_path/graphics_path.hpp>`` (:src:`source <include/gui_forms/drawing/graphics_path/graphics_path.hpp>`)
 
@@ -3005,7 +3005,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: LiveSurfacePacer final
+.. cpp:class:: LiveSurfacePacer final : public LibraryAllocated
 
    ``#include <gui_forms/live_surface/pacer/live_surface_pacer.hpp>`` (:src:`source <include/gui_forms/live_surface/pacer/live_surface_pacer.hpp>`)
 

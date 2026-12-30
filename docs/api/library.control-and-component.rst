@@ -287,9 +287,11 @@ Related types
    * - :cpp:class:`LengthExpression <gui_forms::LengthExpression>`
      - A bounded length's expression: ``count`` live nodes of the fixed array, in postfix order, leaving exactly one value.
    * - :cpp:class:`LengthExpressionHandle <gui_forms::LengthExpressionHandle>`
-     - A bounded length's expression (LengthExpression, below), by handle: an entry of the table the layout style reader interns expressions into when it reads a value, never in a layout pass.
+     - A bounded length's expression (LengthExpression, below), by handle.
    * - :cpp:class:`LengthExpressionNode <gui_forms::LengthExpressionNode>`
      -  
+   * - :cpp:class:`LengthExpressions <gui_forms::LengthExpressions>`
+     - The bounded-length expressions a holder owns (owner ruling R-118): the layout style the reader filled, and each holder its values are kept in (FlexItemLayout, BlockFlowItemLayout, GridItemLayout, a panel's own style), which takes the set its values came with and replaces it whole on every write.
    * - :cpp:class:`LengthPercentage <gui_forms::LengthPercentage>`
      - A length, a percentage of the box CSS names for the property and the font-relative units, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}, ``calc(2em + 4px)`` is {4, 0, 2}.
    * - :cpp:class:`LineStrut <gui_forms::LineStrut>`
@@ -1962,7 +1964,7 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
-   What a length's font-relative units are worth for one element (layout study, stage B), read at arrange from the fonts the settle resolved, never at the write: ``em`` is the element's layout font size (Control::layout_font, the text scale applied), ``rem`` the root's (the topmost ancestor's layout font size) and ``ch`` the advance of "0" in the element's layout font. A container resolves its own style against its own basis and an item style against the item's. ``device_pixel`` is no font's: the size of one device pixel in logical units (1 / the surface's display scale), what a physical length (``dpx``, gui-study item 25) is counted in. Zero reads as a scale of 1 (one logical unit), so a physical length never resolves to nothing.
+   What a length's font-relative units are worth for one element (layout study, stage B), read at arrange from the fonts the settle resolved, never at the write: ``em`` is the element's layout font size (Control::layout_font, the text scale applied), ``rem`` the root's (the topmost ancestor's layout font size) and ``ch`` the advance of "0" in the element's layout font. A container resolves its own style against its own basis and an item style against the item's. ``device_pixel`` is no font's: the size of one device pixel in logical units (1 / the surface's display scale), what a physical length (``dpx``, gui-study item 25) is counted in. Zero reads as a scale of 1 (one logical unit), so a physical length never resolves to nothing. ``expressions`` is the bounded-length expressions of the holder whose values are resolved against this basis (LengthExpressions): a container's own for its style, an item layout's for its item. Borrowed for the layout pass that made the basis; null resolves a bounded value as its linear part only, unless its handle is shared.
 
    .. cpp:member:: double em
 
@@ -1971,6 +1973,8 @@ Related types
    .. cpp:member:: double ch
 
    .. cpp:member:: double device_pixel
+
+   .. cpp:member:: const LengthExpressions* expressions
 
 .. cpp:namespace:: gui_forms
 
@@ -3366,6 +3370,10 @@ Related types
 
       Default: ``{InlineVerticalAlignment::baseline}``.
 
+   .. cpp:member:: LengthExpressions expressions
+
+      The expressions of this style's bounded lengths (LengthExpressions): what the reader made while it read the style, from those of the style it read over. A holder taking this style's values takes these too.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: LayoutTransactionState final
@@ -3388,7 +3396,7 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
-   A bounded length's expression: ``count`` live nodes of the fixed array, in postfix order, leaving exactly one value. Made by the layout style reader, interned, and never changed after.
+   A bounded length's expression: ``count`` live nodes of the fixed array, in postfix order, leaving exactly one value. Made by the layout style reader into its holder's LengthExpressions, and never changed after.
 
    .. cpp:member:: std::array<LengthExpressionNode, maximum_length_expression_nodes> nodes
 
@@ -3400,14 +3408,48 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
-   A bounded length's expression (LengthExpression, below), by handle: an entry of the table the layout style reader interns expressions into when it reads a value, never in a layout pass. An entry never changes or moves, so the handle is a plain index that stays valid wherever the length is copied. Index zero is none: a linear value.
+   A bounded length's expression (LengthExpression, below), by handle. Index zero is none: a linear value. Otherwise the handle is one of two kinds: - owned (shared_bit clear): a position in the LengthExpressions of the value's holder, the style, item layout or panel style the value was read into (owner ruling R-118: whoever holds the values owns their expressions). The low 16 bits are the position from one; the bits above them summarise the expression's terms (owned_percent and the rest below), so font_units, depends_on_percent and finite_length need no lookup. It resolves against the holder's expressions, which reach resolve_length through FontRelativeBasis::expressions. - shared (shared_bit set): an entry of the process's table, for a value handed out of its holder (share_length). The table is bounded (65,536 distinct expressions) and never gives an entry back. An owned handle means its holder's expression only, so a bounded value moves to another holder together with its expression: adopt_length copies it into the destination's set, share_length into the process table. Every holder write (an item layout's set_item_layout, a panel's typed gap and track properties) refuses a value whose expression the holder does not hold, so a value moved without it is an error at the write, never a wrong layout. ``check`` is the expression's own hash (its low 32 bits), which a set compares with the entry at the position before it answers it, so a value is never read as another expression that happens to sit at the same position. The hash is of the expression's content, so two reads of the same text make equal handles. The field sits in what was LengthPercentage's tail padding: the struct keeps its size.
 
 
    .. rubric:: Properties
 
    .. cpp:function:: constexpr bool present() const noexcept
 
+   .. cpp:function:: constexpr bool shared() const noexcept
+
+   .. cpp:function:: constexpr bool owned() const noexcept
+
    .. cpp:member:: std::uint32_t index
+
+   .. cpp:member:: std::uint32_t check
+
+   .. cpp:member:: constexpr std::uint32_t shared_bit
+
+      Default: ``1U << 31U``.
+
+   .. cpp:member:: constexpr std::uint32_t owned_position_mask
+
+      Default: ``0xFFFFU``.
+
+   .. cpp:member:: constexpr std::uint32_t owned_percent
+
+      Default: ``1U << 16U``.
+
+   .. cpp:member:: constexpr std::uint32_t owned_em
+
+      Default: ``1U << 17U``.
+
+   .. cpp:member:: constexpr std::uint32_t owned_rem
+
+      Default: ``1U << 18U``.
+
+   .. cpp:member:: constexpr std::uint32_t owned_ch
+
+      Default: ``1U << 19U``.
+
+   .. cpp:member:: constexpr std::uint32_t owned_nonfinite
+
+      Default: ``1U << 20U``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3433,11 +3475,37 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: LengthExpressions final
+
+   ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   The bounded-length expressions a holder owns (owner ruling R-118): the layout style the reader filled, and each holder its values are kept in (FlexItemLayout, BlockFlowItemLayout, GridItemLayout, a panel's own style), which takes the set its values came with and replaces it whole on every write. Immutable once the reader has made it, and carried by value: a copy shares the same storage (a reference count, 16 bytes, nothing allocated), and the storage goes with its last holder. A default set is empty and allocates nothing. Equality is by content, so a holder whose values compare equal by handle compares its expressions too.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::size_t count() const noexcept
+
+   .. cpp:function:: bool empty() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: const LengthExpression* find(LengthExpressionHandle handle) const noexcept
+
+      The expression an owned ``handle`` names; null for none, a shared handle, or a position this set does not hold.
+
+   .. cpp:function:: bool holds(const LengthPercentage& value) const noexcept
+
+      Whether ``value`` resolves exactly against this set: a linear value, a shared one the process table holds, or an owned one this set holds. A holder refuses a write of a value for which this is false.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: LengthPercentage final
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
-   A length, a percentage of the box CSS names for the property and the font-relative units, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}, ``calc(2em + 4px)`` is {4, 0, 2}. A value bounded by min(), max() or clamp() adds ``expression``, the handle of its interned expression, read by resolve_length; none for a linear value. Every length follows the display scale and the text scale (a scaled length), except a physical one (gui-study item 25): ``dpx``, a whole number of device pixels at least one, written ``1dpx``, which stays that many device pixels at every scale (a hairline, a seam, a ring's offset). A physical length stands alone: the reader refuses it in a sum, a calc() or a bounded expression, so ``dpx`` is never mixed with another unit and its resolved value is exactly ``dpx`` device pixels. Trivially copyable: copying a length copies seven numbers and allocates nothing.
+   A length, a percentage of the box CSS names for the property and the font-relative units, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}, ``calc(2em + 4px)`` is {4, 0, 2}. A value bounded by min(), max() or clamp() adds ``expression``, the handle of its expression in its holder's LengthExpressions (or, handed out, in the process's table), read by resolve_length; none for a linear value. Every length follows the display scale and the text scale (a scaled length), except a physical one (gui-study item 25): ``dpx``, a whole number of device pixels at least one, written ``1dpx``, which stays that many device pixels at every scale (a hairline, a seam, a ring's offset). A physical length stands alone: the reader refuses it in a sum, a calc() or a bounded expression, so ``dpx`` is never mixed with another unit and its resolved value is exactly ``dpx`` device pixels. Trivially copyable: copying a length copies six numbers and its handle and allocates nothing.
 
    .. cpp:member:: LogicalLength length
 
@@ -6505,6 +6573,14 @@ Functions, constants and aliases
 
    The value in logical units against ``percent_basis`` (the extent the property's percentage is of; pass zero when it is indefinite) and the element's font basis. An expression is evaluated on a fixed stack of maximum_length_expression_nodes doubles, allocating nothing.
 
+.. cpp:function:: bool share_length(LengthPercentage& value, const LengthExpressions& owner) noexcept
+
+   ``value``, handed out of its holder ``owner``, made to resolve on its own: an owned expression is interned into the process's table and the handle made shared. The table is bounded (65,536 distinct expressions, never given back), so this is for a value that leaves its holder, never for a value written again and again. False, ``value`` unchanged, when the table is full or the allocator refuses; true at once for a linear or shared value.
+
+.. cpp:function:: bool adopt_length(LengthPercentage& value, const LengthExpressions& source, LengthExpressions& destination) noexcept
+
+   ``value``, held by ``source``, moved into the holder whose set is ``destination``: its expression is copied into ``destination`` (a new set, the earlier values keeping their positions; an equal expression already there is reused) and its handle made the one there. This is the typed transfer between holders: copy an item layout's bounded value into another item layout with it, the destination layout's ``expressions`` as ``destination``. False, both unchanged, when ``source`` does not hold the value, the set is full (maximum_owned_length_expressions) or the allocator refuses; true at once for a linear or shared value, or one ``destination`` already holds.
+
 .. cpp:function:: template <typename Value> BoxSides<Value> physical_sides(const BoxSides<Value>& sides, const InlineSides<Value>& logical, LayoutDirection direction)
 
    ``sides`` with the logical inline sides mapped on for ``direction``: left to right, inline-start is left and inline-end right; right to left the reverse. A logical side replaces the physical one only where it was written after it.
@@ -6516,6 +6592,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_length_expression_nodes
 
    The most nodes one bounded length holds; the reader refuses a longer expression (E403), so the evaluation stack is a fixed array. Value: ``16U``.
+
+.. cpp:var:: constexpr std::size_t maximum_owned_length_expressions
+
+   The most expressions one holder's LengthExpressions holds (the owned handle's 16 position bits); the reader refuses a style past it (E403). Value: ``65'535U``.
 
 .. cpp:var:: constexpr double maximum_physical_length
 

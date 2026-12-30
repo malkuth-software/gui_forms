@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "include/gui_forms/host/session/host_session.ic.toml",
-    "sha256": "9209da10939ab788699d5aa99a1b2f55dc5356b0041a97ada6d857b5aca23510"
+    "sha256": "d23aba0db6bfa75f18a3b52131e926f03a9b054634afb93a480f57f094cd116b"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [

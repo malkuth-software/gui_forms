@@ -122,6 +122,11 @@
           "failure": "invalid_payload",
           "when": "a payload its own rules refuse: invalid UTF-8 text, input settings out of range, a stale compositor report",
           "leaves": "unchanged"
+        },
+        {
+          "failure": "memory_refused",
+          "when": "the delivery's memory was refused: the event is dropped and the window's caches yield",
+          "leaves": "unchanged"
         }
       ],
       "returns": {},
@@ -222,6 +227,11 @@
         {
           "failure": "invalid_payload",
           "when": "a payload its own rules refuse: invalid UTF-8 text, input settings out of range, a stale compositor report",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "memory_refused",
+          "when": "the delivery's memory was refused: the event is dropped and the window's caches yield",
           "leaves": "unchanged"
         }
       ],
@@ -324,6 +334,11 @@
           "failure": "invalid_payload",
           "when": "a payload its own rules refuse: invalid UTF-8 text, input settings out of range, a stale compositor report",
           "leaves": "unchanged"
+        },
+        {
+          "failure": "memory_refused",
+          "when": "the delivery's memory was refused: the event is dropped and the window's caches yield",
+          "leaves": "unchanged"
         }
       ],
       "returns": {},
@@ -424,6 +439,11 @@
         {
           "failure": "invalid_payload",
           "when": "a payload its own rules refuse: invalid UTF-8 text, input settings out of range, a stale compositor report",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "memory_refused",
+          "when": "the delivery's memory was refused: the event is dropped and the window's caches yield",
           "leaves": "unchanged"
         }
       ],

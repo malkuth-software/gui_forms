@@ -5,7 +5,7 @@
 Text
 ====
 
-The text store, shaping and typography records, and the development prepared-text, text-mask and document-view services.
+The text store, shaping and typography records, and the development text-mask and document-view services.
 
 .. list-table::
    :class: autosummary longtable
@@ -72,8 +72,6 @@ Related types
      - Where a document view looks: the source byte ``anchor`` the page must cover, and the horizontal scroll offset ``horizontal_dip`` in device-independent pixels (finite and not negative).
    * - :cpp:class:`DocumentViewState <gui_forms::DocumentViewState>`
      - Single UI-owner thread.
-   * - :cpp:class:`EncodedFontLease <gui_forms::EncodedFontLease>`
-     - A shared, immutable font bank made by ``PreparedTextService::create_font_bank``: up to 8 encoded faces copied into private storage and charged against the service's font budget until the last lease, session or layout holding the bank lets it go.
    * - :cpp:class:`FontFaceId <gui_forms::FontFaceId>`
      - FontFaceId is the ordered nonzero identity shared across shaping and raster registries.
    * - :cpp:class:`FontFallbackMatch <gui_forms::FontFallbackMatch>`
@@ -106,10 +104,6 @@ Related types
      - One line's glyph runs as a painter draws them (Painter::draw_glyph_runs), borrowed for the call: - source: the engine that shaped them; - runs: the line's runs in visual order; each names its glyphs in ``glyphs`` by index; - text: the line's text, which a painter that cannot draw the runs draws with draw_text_utf8 instead; - text_offset: where ``text`` begins in the offsets the runs' ranges and the glyphs' clusters use (the paragraph's, for a paragraph's line).
    * - :cpp:class:`GlyphSource <gui_forms::GlyphSource>`
      - Which engine shaped a set of glyphs, and in which state of its face table: a face identity means nothing to another engine, and a glyph id nothing to another face.
-   * - :cpp:class:`GrayTextMask <gui_forms::GrayTextMask>`
-     - A rasterized prepared text: an 8-bit grayscale coverage mask in device pixels, rows tightly packed from the top-left, with its bearing from the prepared baseline origin and the text's metrics.
-   * - :cpp:class:`LayoutAuthority <gui_forms::LayoutAuthority>`
-     - The right to adopt and paint one prepared layout: the process-wide, never-reused ``session`` identity and the session's ``epoch``.
    * - :cpp:class:`LineBoxMetrics <gui_forms::LineBoxMetrics>`
      - One line box of CSS text in a primary face (CSS 2.1 section 10.8 with ``line-height: normal`` as browsers compute it): its height, its baseline from its top, and the face's x-height.
    * - :cpp:class:`LocaleCatalog <gui_forms::LocaleCatalog>`
@@ -178,28 +172,6 @@ Related types
      - What one call lays out.
    * - :cpp:class:`PositionedGlyph <gui_forms::PositionedGlyph>`
      - One glyph as the engine placed it: its id in its run's face, the byte offset of the first byte of its cluster (in the text the offsets of its run index), and its pen position in logical pixels from the run sequence's origin on the baseline (x right, y down), offsets and letter spacing included.
-   * - :cpp:class:`PreparedFontSource <gui_forms::PreparedFontSource>`
-     - One face of a font bank: a role's face (``role``), a face of a registered family (``family``, a FontFamilyId the family registry has; text whose family order lists the family draws it first, its face nearest the weight and slant), or a fallback face (neither).
-   * - :cpp:class:`PreparedParagraphProof <gui_forms::PreparedParagraphProof>`
-     - Producer certifies real paragraph boundaries under the complete D1 token.
-   * - :cpp:class:`PreparedSourceEndpoint <gui_forms::PreparedSourceEndpoint>`
-     - One paired boundary of a prepared text: a ``source`` byte offset and the ``display`` byte offset it maps to.
-   * - :cpp:class:`PreparedTextBudgetSnapshot <gui_forms::PreparedTextBudgetSnapshot>`
-     - What a ``PreparedTextService`` has charged against its budgets, from ``budget_snapshot``: payload generations and reserved payload bytes, font banks and their bytes, input owners and bytes, mask owners and bytes, and the glyph faces' bytes held after the latest rasterization and at their peak.
-   * - :cpp:class:`PreparedTextKey <gui_forms::PreparedTextKey>`
-     - What a prepared text is prepared from and for: the document page request and the source and display byte ranges it covers, the layout serial, the providing service's instance and generation, the font set and its generation, the context generation, the :cpp:class:`FontSpec <gui_forms::FontSpec>`, the device ``scale``, the wrap width, the tab width in columns (4) and the raster profile (``light_gray_v2``, the one profile GUI.Forms accepts).
-   * - :cpp:class:`PreparedTextLimits <gui_forms::PreparedTextLimits>`
-     - The fixed budgets of prepared text: 16,384 display bytes per text; 16,385 metadata records and 1 MiB of metadata per input; 8 MiB of payload in up to 3 generations; a 16 MiB shaping workspace; font banks of at most 8 faces, 4 MiB per face and 8 MiB per bank, 2 banks at a time; masks of at most 4096 pixels on a side and 4 MiB, 2 owners at a time; and 1 MiB each for a face's glyph store and a rasterization's fitted outlines per face.
-   * - :cpp:class:`PreparedTextMetrics <gui_forms::PreparedTextMetrics>`
-     - A prepared text's measurements: its advance, height, ascent and descent in device-independent pixels, the device scale it was prepared at, and its device font size in 26.6 fixed point (64ths of a pixel).
-   * - :cpp:class:`PreparedTextPaintResult <gui_forms::PreparedTextPaintResult>`
-     - What ``Painter::draw_prepared_text`` did: whether the layout was refused, recorded (a recording painter keeps the layout's storage in its command) or staged (a compatible backend staged its pixels, presented at the host's next frame commit), and the status: ``stale`` for a revoked authority, ``invalid_input`` for an empty layout or a non-finite baseline, ``incompatible_backend`` where the painter cannot draw prepared text.
-   * - :cpp:class:`PreparedTextSessionSnapshot <gui_forms::PreparedTextSessionSnapshot>`
-     - A session's state from ``PreparedTextSession::inspect_ready``: its slot (empty, queued, running or ready), the completion status of its last job, the authority it currently desires, and whether it is closing and whether its worker has been joined.
-   * - :cpp:class:`PreparedTextWakeTarget <gui_forms::PreparedTextWakeTarget>`
-     - Adapter for posting a coalesced UI-dispatch wake (the text-mask session's, TextMaskService::open_session).
-   * - :cpp:class:`PrepareInput <gui_forms::PrepareInput>`
-     - One text to prepare, made by ``PreparedTextService::create_input`` from a key, the display text, its source mapping and its paragraph endpoints, copied into storage charged to the service.
    * - :cpp:class:`ResolvedFontRun <gui_forms::ResolvedFontRun>`
      - One run of a resolved text layout drawn in one face: its byte range in the UTF-8 text (``utf8_start``, ``utf8_length``), the ``family`` that drew it, that face's registered weight and slant, and whether it is a ``fallback`` face rather than the requested one.
    * - :cpp:class:`ResolvedTextLayout <gui_forms::ResolvedTextLayout>`
@@ -232,6 +204,10 @@ Related types
      - What ``TextMaskSession::cancel`` did: its ``result``, and whether the request's slot was released at once or will be retired once its running work ends (``pending_retirement``).
    * - :cpp:class:`TextMaskCountUsage <gui_forms::TextMaskCountUsage>`
      - One object budget of a text-mask service: the objects or records ``live``, those ``reserved`` for work admitted but not finished, the peak of live plus reserved (``peak_admitted``), and the ``limit``.
+   * - :cpp:class:`TextMaskFontBank <gui_forms::TextMaskFontBank>`
+     - A font bank of a :cpp:class:`TextMaskService <gui_forms::TextMaskService>`, made by its ``create_font_bank``: up to 8 encoded faces copied into the service's storage and charged to its font budget.
+   * - :cpp:class:`TextMaskFontSource <gui_forms::TextMaskFontSource>`
+     - One face for ``TextMaskService::create_font_bank``: its encoded bytes (borrowed for the call and copied into the bank), its weight, slant and face index, and either a role, a registered family or neither (a fallback face).
    * - :cpp:class:`TextMaskLease <gui_forms::TextMaskLease>`
      - Copying retains immutable storage; all views require a surviving owner.
    * - :cpp:class:`TextMaskLine <gui_forms::TextMaskLine>`
@@ -250,6 +226,8 @@ Related types
      - The owner of text-mask work: it admits font banks against its budgets, opens one :cpp:class:`TextMaskSession <gui_forms::TextMaskSession>` at a time whose worker shapes, wraps and rasterizes text into coverage masks, and caches the masks it made.
    * - :cpp:class:`TextMaskSessionSnapshot <gui_forms::TextMaskSessionSnapshot>`
      - A text-mask session's state from ``snapshot``: its 9 request slots, and how many are occupied, assigned to the worker (at most one), queued, completed and retiring, and whether the session is closing and whether its worker has been joined.
+   * - :cpp:class:`TextMaskWakeTarget <gui_forms::TextMaskWakeTarget>`
+     - What a text-mask session wakes the UI through (``TextMaskService::open_session``): ``post_text_mask_wake`` is called on the session's worker and must only enqueue a wake, never run consumer or UI work or call back into the session.
    * - :cpp:class:`TextMetricsProvider <gui_forms::TextMetricsProvider>`
      - Portable non-owning service seam.
    * - :cpp:class:`TextRange <gui_forms::TextRange>`
@@ -656,34 +634,6 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: EncodedFontLease final
-
-   ``#include <gui_forms/prepared_text/layout/prepared_text_layout.hpp>`` (:src:`source <include/gui_forms/prepared_text/layout/prepared_text_layout.hpp>`)
-
-   A shared, immutable font bank made by ``PreparedTextService::create_font_bank``: up to 8 encoded faces copied into private storage and charged against the service's font budget until the last lease, session or layout holding the bank lets it go. A default lease is empty.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: EncodedFontLease() = default
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: bool empty() const noexcept
-
-      Whether the lease holds no font bank.
-
-   .. cpp:function:: std::uint64_t identity() const noexcept
-
-      The bank's identity, unique within its service; 0 for an empty lease.
-
-   .. cpp:function:: std::uint64_t generation() const noexcept
-
-      The bank's generation: 1 for every bank the service makes, 0 for an empty lease.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: FontFaceId final
 
    ``#include <gui_forms/text_shaping/types/text_shaping_types.hpp>`` (:src:`source <include/gui_forms/text_shaping/types/text_shaping_types.hpp>`)
@@ -944,66 +894,6 @@ Related types
    .. cpp:member:: std::uint64_t engine
 
    .. cpp:member:: std::uint64_t generation
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: GrayTextMask final
-
-   ``#include <gui_forms/prepared_text/layout/prepared_text_layout.hpp>`` (:src:`source <include/gui_forms/prepared_text/layout/prepared_text_layout.hpp>`)
-
-   A rasterized prepared text: an 8-bit grayscale coverage mask in device pixels, rows tightly packed from the top-left, with its bearing from the prepared baseline origin and the text's metrics. Move-only; a default mask is empty. Masks are limited to 4096 pixels on a side and 4 MiB.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: GrayTextMask()
-
-   .. cpp:function:: GrayTextMask(GrayTextMask&& other) noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: bool empty() const noexcept
-
-      Whether the mask holds no raster.
-
-   .. cpp:function:: std::uint32_t width() const noexcept
-
-      The mask's width in device pixels; 0 when empty.
-
-   .. cpp:function:: std::uint32_t height() const noexcept
-
-      The mask's height in device pixels; 0 when empty.
-
-   .. cpp:function:: std::int32_t left() const noexcept
-
-      Device-pixel top-left bearing relative to the prepared baseline origin.
-
-   .. cpp:function:: std::int32_t top() const noexcept
-
-      The device-pixel offset of the mask's top edge from the prepared baseline origin; 0 when empty.
-
-   .. cpp:function:: PreparedTextMetrics metrics() const noexcept
-
-      The metrics of the text the mask was rasterized from; default metrics when empty.
-
-   .. cpp:function:: BorrowedSpan<std::uint8_t> pixels() const noexcept
-
-      Top-left gray8, tightly packed rows; borrow ends at release/replacement (the sanitizer tree reports a later use).
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: LayoutAuthority final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   The right to adopt and paint one prepared layout: the process-wide, never-reused ``session`` identity and the session's ``epoch``. A session's ``desire`` issues a new authority and revokes the previous one, even for an equal key; a painter refuses a layout whose authority is no longer current. Compare with ``same_layout_authority``.
-
-   .. cpp:member:: std::uint64_t session
-
-      Process-wide nonreused session identity, with checked exhaustion.
-
-   .. cpp:member:: std::uint64_t epoch
 
 .. cpp:namespace:: gui_forms
 
@@ -1965,293 +1855,6 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: PreparedFontSource final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   One face of a font bank: a role's face (``role``), a face of a registered family (``family``, a FontFamilyId the family registry has; text whose family order lists the family draws it first, its face nearest the weight and slant), or a fallback face (neither). A face is never both a role's and a family's.
-
-   .. cpp:member:: std::span<const std::byte> encoded
-
-   .. cpp:member:: stxlib::Optional<FontRole> role
-
-   .. cpp:member:: std::uint16_t weight
-
-      Default: ``{400}``.
-
-   .. cpp:member:: bool italic
-
-   .. cpp:member:: std::uint32_t face_index
-
-   .. cpp:member:: FontFamilyId family
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: PreparedParagraphProof final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   Producer certifies real paragraph boundaries under the complete D1 token. The provider validates paired endpoints/mapping, never fabricates source proof.
-
-   .. cpp:member:: bool complete_begin
-
-   .. cpp:member:: bool complete_end
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: PreparedSourceEndpoint final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   One paired boundary of a prepared text: a ``source`` byte offset and the ``display`` byte offset it maps to. A ``create_input`` call's endpoints start and end at its key's source and display bounds.
-
-   .. cpp:member:: SourceByteOffset source
-
-   .. cpp:member:: DisplayByteOffset display
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: PreparedTextBudgetSnapshot final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   What a ``PreparedTextService`` has charged against its budgets, from ``budget_snapshot``: payload generations and reserved payload bytes, font banks and their bytes, input owners and bytes, mask owners and bytes, and the glyph faces' bytes held after the latest rasterization and at their peak. It counts requested payload only, not allocator overhead, vendor memory or resident size.
-
-   .. cpp:member:: std::size_t payload_generations
-
-   .. cpp:member:: std::size_t payload_reserved_bytes
-
-   .. cpp:member:: std::size_t font_banks
-
-   .. cpp:member:: std::size_t font_bytes
-
-   .. cpp:member:: std::size_t input_owners
-
-   .. cpp:member:: std::size_t input_bytes
-
-   .. cpp:member:: std::size_t mask_owners
-
-   .. cpp:member:: std::size_t mask_bytes
-
-   .. cpp:member:: std::size_t glyph_face_bytes
-
-      The font banks' glyph faces: their typefaces' bytes as STXlib holds them after the latest rasterization (bytes_held), and the most one rasterization has held, typefaces and faces together (bytes_peak), since the service began.
-
-   .. cpp:member:: std::size_t glyph_face_peak_bytes
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: PreparedTextKey final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   What a prepared text is prepared from and for: the document page request and the source and display byte ranges it covers, the layout serial, the providing service's instance and generation, the font set and its generation, the context generation, the :cpp:class:`FontSpec <gui_forms::FontSpec>`, the device ``scale``, the wrap width, the tab width in columns (4) and the raster profile (``light_gray_v2``, the one profile GUI.Forms accepts). Compare with ``same_prepared_text_key``.
-
-   .. cpp:member:: DocumentPageRequest page
-
-   .. cpp:member:: SourceByteRange source
-
-   .. cpp:member:: DisplayByteOffset display_begin
-
-   .. cpp:member:: DisplayByteOffset display_end
-
-   .. cpp:member:: std::uint64_t layout_serial
-
-   .. cpp:member:: std::uint64_t provider_instance
-
-   .. cpp:member:: std::uint64_t provider_generation
-
-      Default: ``{1}``.
-
-   .. cpp:member:: std::uint64_t font_set
-
-   .. cpp:member:: std::uint64_t font_generation
-
-   .. cpp:member:: std::uint64_t context_generation
-
-   .. cpp:member:: FontSpec font
-
-   .. cpp:member:: double scale
-
-      Default: ``{1.0}``.
-
-   .. cpp:member:: double wrap_width
-
-   .. cpp:member:: std::uint32_t tab_columns
-
-      Default: ``{4}``.
-
-   .. cpp:member:: PreparedRasterProfile raster
-
-      Default: ``{PreparedRasterProfile::light_gray_v2}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: PreparedTextLimits final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   The fixed budgets of prepared text: 16,384 display bytes per text; 16,385 metadata records and 1 MiB of metadata per input; 8 MiB of payload in up to 3 generations; a 16 MiB shaping workspace; font banks of at most 8 faces, 4 MiB per face and 8 MiB per bank, 2 banks at a time; masks of at most 4096 pixels on a side and 4 MiB, 2 owners at a time; and 1 MiB each for a face's glyph store and a rasterization's fitted outlines per face.
-
-   .. cpp:member:: constexpr std::size_t display_bytes
-
-      Default: ``16'384``.
-
-   .. cpp:member:: constexpr std::size_t metadata_records
-
-      Default: ``16'385``.
-
-   .. cpp:member:: constexpr std::size_t metadata_bytes
-
-      Default: ``1U * 1024U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t payload_bytes
-
-      Default: ``8U * 1024U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t payload_generations
-
-      Default: ``3``.
-
-   .. cpp:member:: constexpr std::size_t workspace_bytes
-
-      Default: ``16U * 1024U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t font_faces
-
-      Default: ``8``.
-
-   .. cpp:member:: constexpr std::size_t font_face_bytes
-
-      Default: ``4U * 1024U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t font_bytes
-
-      Default: ``8U * 1024U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t font_banks
-
-      Default: ``2``.
-
-   .. cpp:member:: constexpr std::size_t mask_dimension
-
-      Default: ``4096``.
-
-   .. cpp:member:: constexpr std::size_t mask_bytes
-
-      Default: ``4U * 1024U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t mask_owners
-
-      Default: ``2``.
-
-   .. cpp:member:: constexpr std::size_t glyph_store_bytes
-
-      Glyph faces, in bytes: each face's glyph store (its glyphs in font units, read once for every size) and each rasterization's fitted outlines per face. STXlib takes storage as it is needed and never more than these. Default: ``1U * 1024U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t fitted_glyph_bytes
-
-      Default: ``1U * 1024U * 1024U``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: PreparedTextMetrics final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   A prepared text's measurements: its advance, height, ascent and descent in device-independent pixels, the device scale it was prepared at, and its device font size in 26.6 fixed point (64ths of a pixel).
-
-   .. cpp:member:: double advance_dip
-
-   .. cpp:member:: double height_dip
-
-   .. cpp:member:: double ascent_dip
-
-   .. cpp:member:: double descent_dip
-
-   .. cpp:member:: double device_scale
-
-      Default: ``{1.0}``.
-
-   .. cpp:member:: std::int64_t device_size_26_6
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: PreparedTextPaintResult final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   What ``Painter::draw_prepared_text`` did: whether the layout was refused, recorded (a recording painter keeps the layout's storage in its command) or staged (a compatible backend staged its pixels, presented at the host's next frame commit), and the status: ``stale`` for a revoked authority, ``invalid_input`` for an empty layout or a non-finite baseline, ``incompatible_backend`` where the painter cannot draw prepared text.
-
-   .. cpp:member:: PreparedTextPaintDisposition disposition
-
-      Default: ``{PreparedTextPaintDisposition::refused}``.
-
-   .. cpp:member:: PreparedTextStatus status
-
-      Default: ``{PreparedTextStatus::incompatible_backend}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: PreparedTextSessionSnapshot final
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   A session's state from ``PreparedTextSession::inspect_ready``: its slot (empty, queued, running or ready), the completion status of its last job, the authority it currently desires, and whether it is closing and whether its worker has been joined.
-
-   .. cpp:member:: PreparedTextSlot slot
-
-      Default: ``{PreparedTextSlot::empty}``.
-
-   .. cpp:member:: PreparedTextStatus completion
-
-      Default: ``{PreparedTextStatus::pending}``.
-
-   .. cpp:member:: LayoutAuthority desired
-
-   .. cpp:member:: bool closing
-
-   .. cpp:member:: bool joined
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: PreparedTextWakeTarget
-
-   ``#include <gui_forms/prepared_text/service/prepared_text_service.hpp>`` (:src:`source <include/gui_forms/prepared_text/service/prepared_text_service.hpp>`)
-
-   Adapter for posting a coalesced UI-dispatch wake (the text-mask session's, TextMaskService::open_session). Called on the worker; it must only enqueue a wake, never execute consumer/UI work or reenter session control. The target must survive until the session's begin_close returns. The wake carries no payload: the UI then inspects and adopts what is ready.
-
-
-   .. rubric:: Extension points
-
-   .. cpp:function:: virtual void post_prepared_text_wake() noexcept = 0
-
-      Called on the worker when a result is ready: it must only enqueue a coalesced wake for the UI thread, which then calls ``inspect_ready`` and ``adopt_ready``. It must not run UI work or call back into the session, and must not throw.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: PrepareInput final
-
-   ``#include <gui_forms/prepared_text/layout/prepared_text_layout.hpp>`` (:src:`source <include/gui_forms/prepared_text/layout/prepared_text_layout.hpp>`)
-
-   One text to prepare, made by ``PreparedTextService::create_input`` from a key, the display text, its source mapping and its paragraph endpoints, copied into storage charged to the service. A session's ``submit`` moves it into the session on success. Move-only; a default input is empty.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: PrepareInput()
-
-   .. cpp:function:: PrepareInput(PrepareInput&& other) noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: bool empty() const noexcept
-
-      Whether the input holds nothing: default-made, or moved into a session by a successful ``submit``.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: ResolvedFontRun final
 
    ``#include <gui_forms/typography/types/typography_types.hpp>`` (:src:`source <include/gui_forms/typography/types/typography_types.hpp>`)
@@ -2611,6 +2214,56 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: TextMaskFontBank final
+
+   ``#include <gui_forms/text_mask/font_bank/text_mask_font_bank.hpp>`` (:src:`source <include/gui_forms/text_mask/font_bank/text_mask_font_bank.hpp>`)
+
+   A font bank of a :cpp:class:`TextMaskService <gui_forms::TextMaskService>`, made by its ``create_font_bank``: up to 8 encoded faces copied into the service's storage and charged to its font budget. Copies share the bank, which stays while a copy, or a mask job that reads it, holds it. A session's ``lookup`` and ``submit`` draw with the faces of the bank they are given. A default one holds no bank.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: TextMaskFontBank() = default
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool empty() const noexcept
+
+      Whether it holds no bank.
+
+   .. cpp:function:: std::uint64_t identity() const noexcept
+
+      The bank's identity, unique in the process; 0 when empty.
+
+   .. cpp:function:: std::uint64_t generation() const noexcept
+
+      The bank's generation: 1 for every bank made, 0 when empty.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: TextMaskFontSource final
+
+   ``#include <gui_forms/text_mask/font_bank/text_mask_font_bank.hpp>`` (:src:`source <include/gui_forms/text_mask/font_bank/text_mask_font_bank.hpp>`)
+
+   One face for ``TextMaskService::create_font_bank``: its encoded bytes (borrowed for the call and copied into the bank), its weight, slant and face index, and either a role, a registered family or neither (a fallback face). A face is never both a role's and a family's.
+
+   .. cpp:member:: std::span<const std::byte> encoded
+
+   .. cpp:member:: stxlib::Optional<FontRole> role
+
+   .. cpp:member:: std::uint16_t weight
+
+      Default: ``{400}``.
+
+   .. cpp:member:: bool italic
+
+   .. cpp:member:: std::uint32_t face_index
+
+   .. cpp:member:: FontFamilyId family
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: TextMaskLease final
 
    ``#include <gui_forms/text_mask/lease/text_mask_lease.hpp>`` (:src:`source <include/gui_forms/text_mask/lease/text_mask_lease.hpp>`)
@@ -2848,11 +2501,11 @@ Related types
 
    .. rubric:: Methods
 
-   .. cpp:function:: TextMaskResult create_font_bank(const std::span<const PreparedFontSource> sources, EncodedFontLease& output)
+   .. cpp:function:: TextMaskResult create_font_bank(const std::span<const TextMaskFontSource> sources, TextMaskFontBank& output)
 
-      Copies 1 to 8 encoded faces into a new font bank and puts its lease in ``output``. A face that is empty, has a weight outside 1 to 1000 or a face index over 255, or names both a role and a family is ``invalid_input``; a face over 4 MiB or a bank over 8 MiB, or no free bank slot, is ``limit_exceeded``. A closing service refuses with ``closing``. On failure ``output`` is unchanged.
+      Copies 1 to 8 encoded faces into a new font bank and puts it in ``output``. A face that is empty, has a weight outside 1 to 1000 or a face index over 255, or names both a role and a family is ``invalid_input``; a face over 4 MiB or a bank over 8 MiB, or no free bank slot, is ``limit_exceeded``. A closing service refuses with ``closing``. On failure ``output`` is unchanged.
 
-   .. cpp:function:: TextMaskResult open_session(PreparedTextWakeTarget* const wake, std::unique_ptr<TextMaskSession>& output)
+   .. cpp:function:: TextMaskResult open_session(TextMaskWakeTarget* const wake, std::unique_ptr<TextMaskSession>& output)
 
       Wake only posts a payload-free notification. It must survive through session join_and_release, including after nonblocking begin_close. Output must be empty or already joined; replacement never implicitly joins an unrelated live worker on the opening executor.
 
@@ -2897,6 +2550,21 @@ Related types
    .. cpp:member:: bool joined
 
       Default: ``{false}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: TextMaskWakeTarget
+
+   ``#include <gui_forms/text_mask/service/text_mask_service.hpp>`` (:src:`source <include/gui_forms/text_mask/service/text_mask_service.hpp>`)
+
+   What a text-mask session wakes the UI through (``TextMaskService::open_session``): ``post_text_mask_wake`` is called on the session's worker and must only enqueue a wake, never run consumer or UI work or call back into the session. It carries no payload; the UI then looks at what is ready and takes it. The target must outlive the session's ``join_and_release``.
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual void post_text_mask_wake() noexcept = 0
+
+      Called on the session's worker when a result is ready: it must only enqueue a coalesced wake for the UI thread, which then takes what is ready. It must not run UI work or call back into the session, and must not throw.
 
 .. cpp:namespace:: gui_forms
 
@@ -3770,86 +3438,6 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:enum-class:: PreparedRasterProfile
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   .. cpp:enumerator:: outline_gray_72dpi_v1
-
-   .. cpp:enumerator:: light_gray_v2
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: PreparedTextPaintDisposition
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   .. cpp:enumerator:: refused
-
-   .. cpp:enumerator:: recorded
-
-   .. cpp:enumerator:: staged
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: PreparedTextSlot
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   .. cpp:enumerator:: empty
-
-   .. cpp:enumerator:: queued
-
-   .. cpp:enumerator:: running
-
-   .. cpp:enumerator:: ready
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: PreparedTextStatus
-
-   ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-   .. cpp:enumerator:: success
-
-   .. cpp:enumerator:: pending
-
-   .. cpp:enumerator:: busy
-
-   .. cpp:enumerator:: invalid_input
-
-   .. cpp:enumerator:: stale
-
-   .. cpp:enumerator:: cancelled
-
-   .. cpp:enumerator:: closing
-
-   .. cpp:enumerator:: closed
-
-   .. cpp:enumerator:: generation_exhausted
-
-   .. cpp:enumerator:: context_required
-
-   .. cpp:enumerator:: budget_exceeded
-
-   .. cpp:enumerator:: unsupported_profile
-
-   .. cpp:enumerator:: missing_font_coverage
-
-   .. cpp:enumerator:: incompatible_font
-
-   .. cpp:enumerator:: invalid_geometry
-
-   .. cpp:enumerator:: resource_failure
-
-   .. cpp:enumerator:: native_failure
-
-   .. cpp:enumerator:: wrong_executor
-
-   .. cpp:enumerator:: incompatible_backend
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:enum-class:: RtfBodyRule
 
    ``#include <gui_forms/text/markdown/rtf_conversion.hpp>`` (:src:`source <include/gui_forms/text/markdown/rtf_conversion.hpp>`)
@@ -4068,14 +3656,6 @@ Enumerations
 
 Functions, constants and aliases
 --------------------------------
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
-
-.. cpp:function:: bool same_prepared_text_key(const PreparedTextKey& left, const PreparedTextKey& right) noexcept
-
-.. cpp:function:: bool same_layout_authority(const LayoutAuthority left, const LayoutAuthority right) noexcept
 
 .. cpp:namespace:: gui_forms
 

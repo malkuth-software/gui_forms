@@ -267,7 +267,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: BindingManagerBase
+.. cpp:class:: BindingManagerBase : public LibraryAllocated
 
    ``#include <gui_forms/binding/binding_manager_base/binding_manager_base.hpp>`` (:src:`source <include/gui_forms/binding/binding_manager_base/binding_manager_base.hpp>`)
 

@@ -726,7 +726,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: StockIconVectors final
+.. cpp:class:: StockIconVectors final : public LibraryAllocated
 
    ``#include <gui_forms/resources/stock_icons/stock_icon_vectors.hpp>`` (:src:`source <include/gui_forms/resources/stock_icons/stock_icon_vectors.hpp>`)
 
@@ -774,7 +774,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: VectorDocument final
+.. cpp:class:: VectorDocument final : public LibraryAllocated
 
    ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
 
@@ -812,7 +812,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: VectorDrawing final
+.. cpp:class:: VectorDrawing final : public LibraryAllocated
 
    ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
 
@@ -894,7 +894,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: VectorPack final
+.. cpp:class:: VectorPack final : public LibraryAllocated
 
    ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
 

@@ -1598,7 +1598,7 @@ Types
 
    .. cpp:function:: gf_status set_invalidation_overlay(uint32_t enabled) const noexcept
 
-      The invalidation overlay (since 1.2), a debugging mode: every area a window presents again is outlined for 300 ms, in a style naming its cause (red: a control's invalidation; orange: layout; blue: a host expose; green: a scroll copy; magenta: a live surface; cyan: external content through a compatibility paint endpoint), with a legend. The host composites it at present time, so it causes no damage of its own. set_invalidation_overlay sets the process switch (enabled 0 or 1), which every window without a setting of its own follows from its next damage; it starts as the environment variable GUI_FORMS_DEBUG_INVALIDATION asks (set, not empty and not "0"). invalidation_overlay reads it into enabled. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null output. Calls ``gf_diagnostics_table.set_invalidation_overlay``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      The invalidation overlay (since 1.2), a debugging mode: every area a window presents again is outlined for 300 ms, in a style naming its cause (red: a control's invalidation; orange: layout; blue: a host expose; green: a scroll copy; magenta: a live surface; cyan: external content through a compatibility paint endpoint), with a legend. The host composites it at present time, so it causes no damage of its own. set_invalidation_overlay sets the process switch (enabled 0 or 1), which every window without a setting of its own follows from its next damage; it starts as the environment variable GUI_FORMS_DIAGNOSTICS=invalidation-overlay asks. invalidation_overlay reads it into enabled. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null output. Calls ``gf_diagnostics_table.set_invalidation_overlay``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_exception_reflection(uint32_t enabled) const noexcept
 
@@ -5859,7 +5859,7 @@ Types
 
    .. cpp:member:: gf_status (*set_invalidation_overlay)(uint32_t enabled)
 
-      The invalidation overlay (since 1.2), a debugging mode: every area a window presents again is outlined for 300 ms, in a style naming its cause (red: a control's invalidation; orange: layout; blue: a host expose; green: a scroll copy; magenta: a live surface; cyan: external content through a compatibility paint endpoint), with a legend. The host composites it at present time, so it causes no damage of its own. set_invalidation_overlay sets the process switch (enabled 0 or 1), which every window without a setting of its own follows from its next damage; it starts as the environment variable GUI_FORMS_DEBUG_INVALIDATION asks (set, not empty and not "0"). invalidation_overlay reads it into enabled. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null output.
+      The invalidation overlay (since 1.2), a debugging mode: every area a window presents again is outlined for 300 ms, in a style naming its cause (red: a control's invalidation; orange: layout; blue: a host expose; green: a scroll copy; magenta: a live surface; cyan: external content through a compatibility paint endpoint), with a legend. The host composites it at present time, so it causes no damage of its own. set_invalidation_overlay sets the process switch (enabled 0 or 1), which every window without a setting of its own follows from its next damage; it starts as the environment variable GUI_FORMS_DIAGNOSTICS=invalidation-overlay asks. invalidation_overlay reads it into enabled. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null output.
 
    .. cpp:member:: gf_status (*invalidation_overlay)(uint32_t* enabled)
 
@@ -8533,7 +8533,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   How to run a window. width and height are the client size in logical units; zero keeps the default. ready, closing and closed may each be null; the library calls them with sender the root and releases each once before run returns. Since 1.2 (read when struct_size covers them): minimum_width and minimum_height, the smallest client size the user may resize the window to, in logical units, from 0 to 32768; a side of 0 sets no minimum there beyond the host's own, as Windows Forms' empty MinimumSize. A record of the 1.0 size has no minimum. The client size may not be below the minimum.
+   How to run a window. width and height are the client size in logical units; zero keeps the default. ready, closing and closed may each be null; the library calls them with sender the root. run takes them when its window opens, and then releases each once before run returns, whatever it returns; a run that fails before its window opens has taken none and releases none (as every failed call, "Callbacks" above). Since 1.2 (read when struct_size covers them): minimum_width and minimum_height, the smallest client size the user may resize the window to, in logical units, from 0 to 32768; a side of 0 sets no minimum there beyond the host's own, as Windows Forms' empty MinimumSize. A record of the 1.0 size has no minimum. The client size may not be below the minimum.
 
    .. cpp:member:: uint32_t struct_size
 

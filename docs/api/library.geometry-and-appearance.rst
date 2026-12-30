@@ -790,7 +790,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: AssembledPartMaterial final
+.. cpp:struct:: AssembledPartMaterial final : public LibraryAllocated
 
    ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
 
@@ -1124,7 +1124,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: CachedPartRaster final
+.. cpp:struct:: CachedPartRaster final : public LibraryAllocated
 
    ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
 
@@ -3345,7 +3345,7 @@ Related types
 
    .. cpp:function:: RasterOutcome rasterize(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target, const PrimitivePreparation& preparation, const PartRasterView& destination) const noexcept
 
-      Validates the destination, the target, the parameters and the preparation once, then fills every pixel of the destination with premultiplied BGRA8. Anything but ``painted`` leaves the destination's bytes unchanged.
+      Validates the destination, the target, the parameters and the preparation once, then fills every pixel of the destination with premultiplied BGRA8. painted_without_storage: written, plainer (the fill's FillOutcome). Anything else leaves the destination's bytes unchanged.
 
 
    .. rubric:: Extension points
@@ -5261,7 +5261,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: MaterialColourStages final
+.. cpp:struct:: MaterialColourStages final : public LibraryAllocated
 
    ``#include <gui_forms/surface_material/colour_matrix/colour_matrix.hpp>`` (:src:`source <include/gui_forms/surface_material/colour_matrix/colour_matrix.hpp>`)
 
@@ -6586,7 +6586,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: PartGeneratorMemo
+.. cpp:class:: PartGeneratorMemo : public LibraryAllocated
 
    ``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
 
@@ -6891,7 +6891,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: PartRaster final
+.. cpp:class:: PartRaster final : public LibraryAllocated
 
    ``#include <gui_forms/types/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/types/part_raster/part_raster.hpp>`)
 
@@ -8962,7 +8962,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: Theme final
+.. cpp:class:: Theme final : public LibraryAllocated
 
    ``#include <gui_forms/theme/theme/theme.hpp>`` (:src:`source <include/gui_forms/theme/theme/theme.hpp>`)
 
@@ -9268,7 +9268,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: ThemeDefinition final
+.. cpp:struct:: ThemeDefinition final : public LibraryAllocated
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
 
@@ -10798,6 +10798,16 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: FillOutcome
+
+   ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
+
+   .. cpp:enumerator:: drawn
+
+   .. cpp:enumerator:: drawn_without_storage
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: FinishKind
 
    ``#include <gui_forms/surface_material/finish_fill/finish_fill.hpp>`` (:src:`source <include/gui_forms/surface_material/finish_fill/finish_fill.hpp>`)
@@ -11993,6 +12003,8 @@ Enumerations
    .. cpp:enumerator:: invalid_parameters
 
    .. cpp:enumerator:: stale_preparation
+
+   .. cpp:enumerator:: painted_without_storage
 
 .. cpp:namespace:: gui_forms
 
@@ -15091,11 +15103,15 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t maximum_measured_curve_chords
 
-   Path length and trimming. Both measure a path on chords, in + - \* /, sqrt and STXlib's hypot only, so the same path and tolerance give the same bits on every host. The chord counts are fixed by the geometry: a Bezier curve takes Wang's count for ``tolerance`` (at most maximum_measured_curve_chords), an arc enough equal angular steps that no chord's sagitta exceeds ``tolerance`` and none turns more than a quarter (at most maximum_measured_arc_chords). These are counts of their own, finer for arcs than flatten_paint_path's. Value: ``1024U``.
+   Path length and trimming. Both measure a path on chords, in + - \* /, sqrt and STXlib's hypot only, so the same path and tolerance give the same bits on every host. The chord counts are fixed by the geometry: a Bezier curve takes Wang's count for ``tolerance`` (at most maximum_measured_curve_chords), an arc enough equal angular steps that no chord's sagitta exceeds ``tolerance`` and none turns more than a quarter (at most maximum_measured_arc_chords). These are counts of their own, finer for arcs than flatten_paint_path's. A whole path measures on at most maximum_measured_path_chords chords (and one a segment): where its segments' counts would sum past that, each count is scaled down in the one proportion, at least one chord each, so the measure grows coarser and the work stays bounded by the path's own size. Value: ``1024U``.
 
 .. cpp:var:: constexpr std::size_t maximum_measured_arc_chords
 
    Value: ``4096U``.
+
+.. cpp:var:: constexpr std::size_t maximum_measured_path_chords
+
+   Value: ``std::size_t{1} << 22U``.
 
 .. cpp:var:: constexpr double stroke_trim_tolerance
 

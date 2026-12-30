@@ -785,7 +785,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: DeferredThemeRequest final
+.. cpp:struct:: DeferredThemeRequest final : public LibraryAllocated
 
    ``#include <gui_forms/application/user_themes/user_themes.hpp>`` (:src:`source <include/gui_forms/application/user_themes/user_themes.hpp>`)
 
@@ -3136,7 +3136,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: Splashscreen final
+.. cpp:class:: Splashscreen final : public LibraryAllocated
 
    ``#include <gui_forms/application/splashscreen/splashscreen.hpp>`` (:src:`source <include/gui_forms/application/splashscreen/splashscreen.hpp>`)
 
@@ -3350,7 +3350,7 @@ Related types
 
    ``#include <gui_forms/application/user_themes/user_themes.hpp>`` (:src:`source <include/gui_forms/application/user_themes/user_themes.hpp>`)
 
-   The user-theme options of a command line (the arguments after the program's own name): ``--theme <name>`` and ``--export-themes [folder]``, the folder empty for the per-user one. Other arguments are the program's and are passed over. ``error`` is set, and the rest left as unspecified, when ``--theme`` has no value or is given twice.
+   The user-theme options of a command line (the arguments after the program's own name): ``--theme <name>`` and ``--export-themes [folder]``, the folder empty for the per-user one. Other arguments are the program's and are passed over. GUI.Forms' options end at ``--``: nothing at or after it is read, so ``prog -- --theme`` names a file. ``error`` is set, and the rest left as unspecified, when ``--theme`` has no value or is given twice.
 
    .. cpp:member:: ThemeChoice theme
 
@@ -4841,7 +4841,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::vector<std::string_view> program_arguments(std::span<const std::string_view> arguments)
 
-   ``arguments`` without GUI.Forms' own options, in order: what a program parses as its own. They are the user-theme options (``--theme <value>`` and ``--export-themes [folder]``) and the automation's (the ones take_mcp_arguments removes, gui_forms/automation/marks/automation_marks.hpp: --mcp-diagnostics and the rest). The library reads them from the process's arguments itself. The views borrow ``arguments``' text.
+   ``arguments`` without GUI.Forms' own options, in order: what a program parses as its own. They are the user-theme options (``--theme <value>`` and ``--export-themes [folder]``) and the automation's (the ones take_mcp_arguments removes, gui_forms/automation/marks/automation_marks.hpp: --mcp-diagnostics and the rest). GUI.Forms' options end at ``--``: it and every argument after it are kept, in order, and ``--`` is never an option's value. The library reads them from the process's arguments itself. The views borrow ``arguments``' text.
 
 .. cpp:function:: std::vector<std::string> process_arguments()
 

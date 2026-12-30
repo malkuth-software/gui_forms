@@ -88,7 +88,7 @@ gui_forms::TextMaskSession
 
    .. rubric:: Methods
 
-   .. cpp:function:: TextMaskResult lookup(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskLease& output)
+   .. cpp:function:: TextMaskResult lookup(const TextMaskFontBank& fonts, const TextMaskRequest& request, TextMaskLease& output)
 
       Answers a request from the cache only: ``success`` with the lease in
       ``output``, or ``cache_miss``. The request is validated and normalized as
@@ -96,7 +96,7 @@ gui_forms::TextMaskSession
       past the bank's faces, is ``invalid_input``. A failure leaves ``output``
       unchanged.
 
-   .. cpp:function:: TextMaskResult submit(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskRequestId& output)
+   .. cpp:function:: TextMaskResult submit(const TextMaskFontBank& fonts, const TextMaskRequest& request, TextMaskRequestId& output)
 
       Queues a request and writes its ID. A request the cache answers
       completes at once. At most one request runs and eight wait; beyond that,
