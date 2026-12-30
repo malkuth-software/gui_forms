@@ -1712,9 +1712,58 @@ void clip_to_edge(Painter& painter, const TrailingEdge& edge, double opposite) {
     painter.clip_path(path, PolygonFillRule::nonzero);
 }
 
+// The edge shadow, beyond the outline and fading out over `falloff` from
+// it. Below the corner rows a linear gradient travels along the normal to
+// the leaning side and fades to zero at a horizontal distance of falloff.
+// Through the rounded corner the outline lies left of that straight side,
+// where the linear gradient is clamped at its full colour: a solid wedge
+// that curled in at the top of every tab. There a radial gradient about
+// the corner's centre fades the shadow from the curve itself, as the
+// straight side's does from the lean. The corner rows end on a whole unit
+// below the part's top, so at an integer scale the two gradients meet on a
+// pixel boundary and no clip edge is painted twice.
+void paint_edge_shadow(Painter& painter, Rect bounds, const TrailingEdge& edge, double taper, double radius,
+                       double falloff, Color colour) {
+    const double right = bounds.x + bounds.width;
+    const double bottom = bounds.y + bounds.height;
+    const Color clear = Color::rgba(colour.red, colour.green, colour.blue, 0);
+    const double corner_rows = std::min(std::ceil(radius), std::floor(bounds.height));
+    const double split = bounds.y + corner_rows;
+    const double reach = right + falloff - edge.crown.x;
+    if (corner_rows > 0.0) {
+        // The corner's circle passes through the shoulder, where the
+        // straight side begins, with the outline's radius.
+        const Point centre{edge.shoulder.x - radius, edge.shoulder.y};
+        const double outer = radius + falloff;
+        const stx::Array<GradientStop, 3> stops{
+            {GradientStop{0.0, colour}, GradientStop{radius / outer, colour}, GradientStop{1.0, clear}}};
+        const Rect corner{edge.crown.x, bounds.y, reach, corner_rows};
+        painter.save();
+        clip_to_edge(painter, edge, right + falloff);
+        painter.clip_rect(corner);
+        painter.fill_radial_gradient(corner, centre, Size{outer, outer}, stops);
+        painter.restore();
+    }
+    if (split >= bottom) {
+        return;
+    }
+    const stx::Array<GradientStop, 2> stops{GradientStop{0.0, colour}, GradientStop{1.0, clear}};
+    const double length = stxlib::math::hypot(bounds.height, taper);
+    const double normal_x = bounds.height / length;
+    const double normal_y = -taper / length;
+    const double distance = falloff * normal_x;
+    const Point start{right - taper, bounds.y};
+    const Point end{start.x + distance * normal_x, start.y + distance * normal_y};
+    const Rect band{edge.crown.x, split, reach, bottom - split};
+    painter.save();
+    clip_to_edge(painter, edge, right + falloff);
+    painter.clip_rect(band);
+    painter.fill_linear_gradient(band, start, end, stops);
+    painter.restore();
+}
+
 // Shadow first, then the face in a single pass, its outline and
-// the optional lower lip. The gradient travels along the normal to the
-// leaning side and fades to zero at a horizontal distance of falloff.
+// the optional lower lip.
 void paint_profiled_part(Painter& painter, const Control& control, const PartPaint& part) {
     const PartProfile& profile = *part.profile.value();
     PartPaint whole = part;
@@ -1750,20 +1799,7 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
     radius = std::clamp(radius, 0.0, maximum_radius);
     const TrailingEdge edge = trailing_edge(bounds, taper, radius, 0.0);
     if (falloff > 0.0) {
-        const Color clear = Color::rgba(profile.edge_shadow_colour.red, profile.edge_shadow_colour.green,
-                                        profile.edge_shadow_colour.blue, 0);
-        const stx::Array<GradientStop, 2> stops{GradientStop{0.0, profile.edge_shadow_colour}, GradientStop{1.0, clear}};
-        const double length = stxlib::math::hypot(bounds.height, taper);
-        const double normal_x = bounds.height / length;
-        const double normal_y = -taper / length;
-        const double distance = falloff * normal_x;
-        const Point start{right - taper, bounds.y};
-        const Point end{start.x + distance * normal_x, start.y + distance * normal_y};
-        const Rect band{edge.crown.x, bounds.y, right + falloff - edge.crown.x, bounds.height};
-        painter.save();
-        clip_to_edge(painter, edge, right + falloff);
-        painter.fill_linear_gradient(band, start, end, stops);
-        painter.restore();
+        paint_edge_shadow(painter, bounds, edge, taper, radius, falloff, profile.edge_shadow_colour);
     }
     if (taper <= 0.0) {
         paint_part(painter, control, whole);
