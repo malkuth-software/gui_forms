@@ -1861,7 +1861,7 @@ void DockSite::finish_layout_pass(const PreviousPass& previous, Size surface, bo
     }
 }
 
-DockSite::CaptionGeometry DockSite::caption_geometry(Rect caption, bool pin, bool close) const {
+DockSite::CaptionGeometry DockSite::caption_geometry(Rect caption, bool menu, bool pin, bool close) const {
     const double scale = effective_text_scale();
     CaptionGeometry placed{};
     placed.caption = caption;
@@ -1872,18 +1872,25 @@ DockSite::CaptionGeometry DockSite::caption_geometry(Rect caption, bool pin, boo
     const double gap = button_gap * scale;
     const double top = caption.y + (caption.height - button) * 0.5;
     const double end = caption.x + caption.width - button_end_inset * scale;
-    // Without a close button the buttons before it move to the end; its
-    // rectangle stays empty, so nothing hits or paints there.
+    // A button not shown leaves its rectangle empty, so nothing hits or
+    // paints there, and the buttons before it move to the end.
     double next = end;
+    // The left edge of the leftmost button shown, where the label ends.
+    double buttons_start = end;
     if (close) {
         placed.close = {end - button, top, button, button};
         next = placed.close.x - gap;
+        buttons_start = placed.close.x;
     }
     if (pin) {
         placed.pin = {next - button, top, button, button};
         next = placed.pin.x - gap;
+        buttons_start = placed.pin.x;
     }
-    placed.menu = {next - button, top, button, button};
+    if (menu) {
+        placed.menu = {next - button, top, button, button};
+        buttons_start = placed.menu.x;
+    }
     const double glyph = glyph_side * scale;
     if (close) {
         placed.close_glyph = centred(placed.close, glyph, glyph);
@@ -1891,9 +1898,11 @@ DockSite::CaptionGeometry DockSite::caption_geometry(Rect caption, bool pin, boo
     if (pin) {
         placed.pin_glyph = centred(placed.pin, glyph, glyph);
     }
-    placed.menu_glyph = centred(placed.menu, glyph, glyph);
+    if (menu) {
+        placed.menu_glyph = centred(placed.menu, glyph, glyph);
+    }
     const double label_start = placed.key.x + key + key_gap * scale;
-    const double label_end = placed.menu.x - label_gap * scale;
+    const double label_end = buttons_start - label_gap * scale;
     placed.label = {label_start, caption.y, std::max(0.0, label_end - label_start), caption.height};
     return placed;
 }
@@ -1924,6 +1933,7 @@ void DockSite::refresh_caption_state(StackSlot& slot) {
     if (slot.kind != DockNodeKind::tool_stack) {
         return;
     }
+    slot.menu_visible = menu_shown(slot);
     slot.pin_visible = pin_shown(slot);
     slot.close_visible = close_shown(slot);
     const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
@@ -1944,7 +1954,8 @@ void DockSite::refresh_caption_text(StackSlot& slot) {
     const FontSpec font = caption_font();
     const double label = slot.caption.empty()
                              ? 0.0
-                             : caption_geometry(slot.caption, slot.pin_visible, slot.close_visible).label.width;
+                             : caption_geometry(slot.caption, slot.menu_visible, slot.pin_visible, slot.close_visible)
+                                   .label.width;
     if (slot.caption_text_valid && slot.caption_label_width == label && slot.caption_text_font == font) {
         return;
     }
@@ -1982,6 +1993,14 @@ bool DockSite::stack_current(const StackSlot& slot) const {
         }
     }
     return false;
+}
+
+bool DockSite::menu_shown(const StackSlot& slot) const {
+    // A locked layout offers no position menu (show_position_menu): its
+    // button would open nothing, so the caption has none.
+    const bool shown = workspace_ != nullptr && slot.kind == DockNodeKind::tool_stack &&
+                       !(*workspace_).layout().user_docking_locked();
+    return shown;
 }
 
 bool DockSite::pin_shown(const StackSlot& slot) const {
@@ -2249,7 +2268,8 @@ DockSite::Hit DockSite::hit_at(Point local) const {
         if (slot.collapsed || slot.kind != DockNodeKind::tool_stack || !slot.caption.contains(local)) {
             continue;
         }
-        const CaptionGeometry placed = caption_geometry(slot.caption, pin_shown(slot), close_shown(slot));
+        const CaptionGeometry placed =
+            caption_geometry(slot.caption, menu_shown(slot), pin_shown(slot), close_shown(slot));
         hit.index = index;
         hit.zone = Zone::caption;
         if (placed.menu.contains(local)) {
@@ -3285,7 +3305,8 @@ bool DockSite::show_position_menu(const DockPanelId& panel, MenuOpenMode mode) {
     // From the flyout, focus in the menu does not count as leaving it.
     target.from_flyout = from_flyout;
     if (slot.kind == DockNodeKind::tool_stack) {
-        const CaptionGeometry placed = caption_geometry(slot.caption, pin_shown(slot), close_shown(slot));
+        const CaptionGeometry placed =
+            caption_geometry(slot.caption, menu_shown(slot), pin_shown(slot), close_shown(slot));
         anchor = frame_to_outer(local_frame, Point{placed.menu.x, placed.menu.y + placed.menu.height});
     } else {
         anchor.y += strip_extent(*this);
@@ -3696,26 +3717,30 @@ std::vector<SemanticNode> DockSite::caption_nodes(const StackSlot& slot, std::si
     if (!shown || slot.kind != DockNodeKind::tool_stack || slot.caption.empty() || !slot.view) {
         return nodes;
     }
-    const CaptionGeometry placed = caption_geometry(slot.caption, pin_shown(slot), close_shown(slot));
+    const CaptionGeometry placed =
+        caption_geometry(slot.caption, menu_shown(slot), pin_shown(slot), close_shown(slot));
     const Rect absolute = absolute_bounds();
     const std::string prefix((*slot.view).stable_id().value());
     nodes.reserve(3U);
-    SemanticNode menu{};
-    menu.stable_id = prefix + ".menu";
-    menu.runtime_id = virtual_semantic_runtime_id(menu.stable_id);
-    menu.role = SemanticRole::menu_button;
-    menu.name = "Window position";
-    menu.has_popup = true;
-    menu.bounds = to_window(absolute, placed.menu);
-    menu.states = SemanticState::visible;
-    if (effectively_enabled()) {
-        menu.states |= SemanticState::enabled;
+    // A locked layout's caption has no menu button (menu_shown).
+    if (!placed.menu.empty()) {
+        SemanticNode menu{};
+        menu.stable_id = prefix + ".menu";
+        menu.runtime_id = virtual_semantic_runtime_id(menu.stable_id);
+        menu.role = SemanticRole::menu_button;
+        menu.name = "Window position";
+        menu.has_popup = true;
+        menu.bounds = to_window(absolute, placed.menu);
+        menu.states = SemanticState::visible;
+        if (effectively_enabled()) {
+            menu.states |= SemanticState::enabled;
+        }
+        if (menu_open_on(index)) {
+            menu.states |= SemanticState::expanded;
+        }
+        menu.actions = {SemanticAction::press, SemanticAction::show_menu};
+        nodes.push_back(std::move(menu));
     }
-    if (menu_open_on(index)) {
-        menu.states |= SemanticState::expanded;
-    }
-    menu.actions = {SemanticAction::press, SemanticAction::show_menu};
-    nodes.push_back(std::move(menu));
     if (!placed.pin.empty()) {
         SemanticNode pin{};
         pin.stable_id = prefix + ".pin";
@@ -4028,11 +4053,13 @@ DockSite::StackParts DockSite::stack_parts(const StackSlot& slot, std::size_t in
     if (slot.kind != DockNodeKind::tool_stack || slot.caption.empty()) {
         return record;
     }
-    const CaptionGeometry placed = caption_geometry(slot.caption, pin_shown(slot), close_shown(slot));
+    const CaptionGeometry placed =
+        caption_geometry(slot.caption, menu_shown(slot), pin_shown(slot), close_shown(slot));
     // Drawn from the caption's last refresh (its cached button flags),
     // which equals the live layout whenever those are current; the buttons
     // in their zones' states unfiltered.
-    const CaptionGeometry drawn = caption_geometry(slot.caption, slot.pin_visible, slot.close_visible);
+    const CaptionGeometry drawn =
+        caption_geometry(slot.caption, slot.menu_visible, slot.pin_visible, slot.close_visible);
     const AnatomyStateSet drawn_states = stack_states(slot);
     record.caption = PartGeometry::from_bounds(placed.caption);
     if (stack_current(slot)) {

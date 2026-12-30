@@ -808,8 +808,10 @@ private:
         bool title_cut{};
         bool caption_text_valid{};
         // The caption's buttons as of the last refresh_caption_state: whether
-        // the pin and close buttons are shown (pin_shown, close_shown) and
-        // whether the selected panel's commands let them act.
+        // the position menu, pin and close buttons are shown (menu_shown,
+        // pin_shown, close_shown) and whether the selected panel's commands
+        // let them act.
+        bool menu_visible{};
         bool pin_visible{};
         bool close_visible{};
         bool pin_available{};
@@ -935,7 +937,9 @@ private:
     [[nodiscard]] Size stack_maximum(const DockNode& node) const;
     [[nodiscard]] std::vector<DockNodeId> plan_collapse(Size available) const;
     void place(DockNodeId node, Rect bounds, std::span<const DockNodeId> collapsed);
-    [[nodiscard]] CaptionGeometry caption_geometry(Rect caption, bool pin, bool close) const;
+    // The caption's boxes; a button not shown (`menu`, `pin`, `close`
+    // false) has an empty box, so nothing hits or paints there.
+    [[nodiscard]] CaptionGeometry caption_geometry(Rect caption, bool menu, bool pin, bool close) const;
     // The caption grip's box in `placed`: the label's free run after the
     // title's measured width (the slot's title_width), a gap in, the grip's
     // height centered on the caption; empty where the run is shorter than
@@ -983,6 +987,9 @@ private:
     [[nodiscard]] AnatomyStateSet stack_states(const StackSlot& slot) const;
     [[nodiscard]] AnatomyStateSet button_states(std::size_t stack, Zone zone) const;
     [[nodiscard]] bool stack_current(const StackSlot& slot) const;
+    // Whether the caption shows the position menu's button: not in a
+    // locked layout, which offers no position menu (show_position_menu).
+    [[nodiscard]] bool menu_shown(const StackSlot& slot) const;
     [[nodiscard]] bool pin_shown(const StackSlot& slot) const;
     // Whether the stack's selected panel shows a close button
     // (DockPanelDescriptor::close_button_visible).
