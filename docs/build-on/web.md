@@ -125,14 +125,15 @@ uploads the site as the artifact `plan-paint-web-site`.
   `localhost`).
 - **`application/wasm`.** `shell.js` compiles the module while it downloads only when it
   arrives with that type, and compiles it whole otherwise. `.htaccess` sets it.
-- **Precompressed copies.** `web_precompress.cmake` writes `<file>.gz` beside each file a
-  site target names (gzip level 9), and rewrites it only when the file is newer. A
-  `page.json` with `"gzip": true` has `shell.js` ask for each file's `.gz` copy by its
-  URL (`<file>.gz?v=<version>`), the module, the packs and the files the program fetches
-  alike, so a cache that keeps files by their URL's extension keeps them. With
-  mod_headers, `.htaccess` sends each copy with the file's own type and
-  `Content-Encoding: gzip`, and the browser decodes it; without mod_headers the client
-  receives the `.gz` bytes with no `Content-Encoding`, and the page does not start.
+- **Precompressed copies.** `web_precompress.cmake` writes a brotli copy, `<file>.br`
+  (quality 11, a 16 MiB window), beside each file a site target names, with the emsdk's
+  Node (`GUI_FORMS_WEB_NODE`), and rewrites it only when the file is newer. A `page.json`
+  with `"compression": "br"` has `shell.js` ask for each file's copy by its URL
+  (`<file>.br?v=<version>`), the module, the packs and the files the program fetches
+  alike, so a cache that keeps files by their URL keeps them. With mod_headers,
+  `.htaccess` sends each copy with the file's own type and `Content-Encoding: br`, which
+  every current browser decodes over HTTPS; without mod_headers the client receives the
+  compressed bytes with no `Content-Encoding`, and the page does not start.
 - **Plain files at mode 644.** wasm-ld writes the module as an executable file, and the
   site target's copy keeps the mode. No file of the site needs to be executable: publish
   every file at 644.
