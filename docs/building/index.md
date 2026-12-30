@@ -124,6 +124,13 @@ python3 tools/ci_tests.py --archive ../caches/gui_forms_test_cache-<platform>.ta
 `ci_build.py --install-only` stops after the SDK checks and packs nothing,
 for a consumer's smoke build at a commit that GUI.Forms CI has built.
 
+Three of `ci_build.py`'s checks run only in CI (`GITHUB_ACTIONS=true`): the CERT
+clang-tidy gate and the STXC passes' clang gates, on the plain Linux x64 tree, and, on
+Linux, the requirement that the effect-verification plugin builds
+(`-DGUI_FORMS_EFFECT_VERIFY_REQUIRED=ON`). A local run skips them. To run them on a Linux
+build host, set `GITHUB_ACTIONS=true` in the build's environment; the host needs LLVM 23's
+development packages and `clang-tidy-23`, as the CI image has.
+
 ## Install prefix and SDK layout
 
 `cmake --install build` installs headers, libraries, the CMake package and
