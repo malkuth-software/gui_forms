@@ -1,8 +1,8 @@
-# Writes a gzip copy beside each named file of a web site, for a server that
-# answers a request with the precompressed file (web/paint/.htaccess: a
-# client that accepts gzip gets <file>.gz as <file>, Content-Encoding gzip).
-# The page itself is unchanged: the browser decodes the transfer before the
-# program sees a byte. A copy is rewritten only when its file is newer.
+# Writes a gzip copy beside each named file of a web site, which the page
+# asks for by its URL (web/paint/shell.js, page.json "gzip") and the server
+# sends with the file's own type and Content-Encoding gzip (web/paint/
+# .htaccess). The page itself is unchanged: the browser decodes the transfer
+# before the program sees a byte. A copy is rewritten only when its file is newer.
 #   cmake -DSITE=<site> -DFILES=<file|file|...> -P web_precompress.cmake
 # A named file that is missing fails the build.
 cmake_minimum_required(VERSION 3.25)

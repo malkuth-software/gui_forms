@@ -24,16 +24,11 @@
 </IfModule>
 # The build writes a gzip copy beside the module, the asset pack, the
 # scripts and the files the program fetches when it needs them (fallback
-# faces, translations; cmake/web_precompress.cmake). A client that accepts gzip is sent
-# the copy in place of the file, with the file's type and Content-Encoding
-# gzip: the 27 MB module travels as about 17 MB. Without mod_rewrite the
-# files are sent as they are.
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteCond %{HTTP:Accept-Encoding} gzip
-  RewriteCond %{REQUEST_FILENAME}.gz -f
-  RewriteRule ^(.+)\.(wasm|data|js|json|ttf|otf)$ $1.$2.gz [L]
-</IfModule>
+# faces, translations; cmake/web_precompress.cmake), and page.json says so
+# ("gzip"): the shell asks for each file's .gz copy by its URL. It is sent
+# with the file's own type and Content-Encoding gzip, so the browser hands
+# the program the file itself (the 27 MB module travels as about 17 MB),
+# and a cache that keeps files by their URL's extension keeps it.
 <FilesMatch "\.wasm\.gz$">
   ForceType application/wasm
 </FilesMatch>

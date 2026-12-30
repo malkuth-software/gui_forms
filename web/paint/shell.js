@@ -6,6 +6,8 @@
 // {
 //   "program": "plan_paint.js",            the Emscripten output (its .wasm beside it)
 //   "version": "2026.11.15-1",             appended to every URL (?v=), for caching
+//   "gzip": true,                          every file below has a .gz copy, which is
+//                                          what the shell asks for (or omitted)
 //   "arguments": [],                        passed to main
 //   "persist": "/home/web_user",            an IndexedDB-backed directory, or omitted
 //   "packs": [                              file_packager outputs (--js-output)
@@ -23,7 +25,7 @@
 // (gf_web_post_fonts) once its sentinel file exists.
 //
 // The module starts first. A page whose script tag names the program
-//   <script src="shell.js" data-program="plan_paint.js" data-version="..."></script>
+//   <script src="shell.js" data-program="plan_paint.js" data-version="..." data-gzip="true"></script>
 // has its module fetched and compiled (WebAssembly.compileStreaming) and its
 // loader fetched the moment this script runs, in parallel with the isolation
 // check, page.json and the packs; a page that names none starts both as soon
@@ -87,6 +89,15 @@
     return version ? url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(version) : url;
   }
 
+  // The URL a file is fetched at: its .gz copy where page.json says the
+  // build wrote one (gzip), with the version. The server sends a .gz copy
+  // with the file's own type and Content-Encoding gzip (.htaccess), so the
+  // browser hands the program the file itself; a cache that keys by the
+  // URL's extension (a CDN's static list) keeps .gz files.
+  function served(url, page) {
+    return versioned(page.gzip ? url + '.gz' : url, page.version || '');
+  }
+
   // The program's module, compiled while its bytes arrive. A server that
   // sends the module without application/wasm refuses streaming; the bytes
   // are then compiled whole (the second fetch is the browser cache's).
@@ -107,21 +118,24 @@
   // the module compiling, the loader fetched by a preload (run later by
   // loadScript, from the same URL, so the browser uses what it fetched).
   let started = null;
-  function startProgram(program, version) {
+  function startProgram(program, page) {
+    const version = page.version || '';
     if (started && started.program === program && started.version === version) return started;
-    const wasm = versioned(program.replace(/\.js$/, '') + '.wasm', version);
+    const wasm = served(program.replace(/\.js$/, '') + '.wasm', page);
     const module = compileModule(wasm);
     // A refusal is reported when the loader asks for the module.
     module.catch(() => {});
     const preload = document.createElement('link');
     preload.rel = 'preload';
     preload.as = 'script';
-    preload.href = versioned(program, version);
+    preload.href = served(program, page);
     document.head.append(preload);
     started = { program, version, module };
     return started;
   }
-  if (declared.program && self.WebAssembly) startProgram(declared.program, declared.version || '');
+  if (declared.program && self.WebAssembly) {
+    startProgram(declared.program, { version: declared.version || '', gzip: declared.gzip === 'true' });
+  }
 
   // Waits for a lazy font group's sentinel file, then tells the program.
   function watchFontGroup(group) {
@@ -185,7 +199,6 @@
       fail('Plan Paint could not be loaded (page.json): ' + error.message);
       return;
     }
-    const version = page.version || '';
     const persistPath = page.persist || '';
     const fonts = page.fonts || {};
     // page.json names the program; a declaration that names another is
@@ -194,12 +207,15 @@
       fail('Plan Paint could not be loaded: page.json names no program');
       return;
     }
-    const program = startProgram(page.program, version);
+    const program = startProgram(page.program, page);
     let totalDependencies = 0;
     window.Module = {
       guiFormsCanvas: document.getElementById('gui-forms-canvas'),
       noInitialRun: true,
-      locateFile: (path) => versioned(path, version),
+      locateFile: (path) => served(path, page),
+      // The files the program fetches itself (request_page_file: its
+      // translations, fallback faces), as the shell's own.
+      gfPageFileUrl: (path) => served(path, page),
       print: (text) => console.log(text),
       printErr: (text) => console.error(text),
       // The module compiled above, instantiated with the loader's imports.
@@ -229,7 +245,7 @@
         Module.callMain(page.arguments || []);
         const lazy = fonts.lazy || [];
         for (const group of lazy) {
-          loadScript(versioned(group.script, version)).then(() => watchFontGroup(group),
+          loadScript(served(group.script, page)).then(() => watchFontGroup(group),
             (error) => console.warn('GUI.Forms: ' + error.message));
         }
       },
@@ -240,12 +256,12 @@
       // Pack loaders register their files with Module before the program
       // script runs (file_packager --js-output).
       for (const pack of page.packs || []) {
-        if (pack.required !== false) await loadScript(versioned(pack.script, version));
+        if (pack.required !== false) await loadScript(served(pack.script, page));
       }
-      for (const group of fonts.required || []) await loadScript(versioned(group.script, version));
-      await loadScript(versioned(page.program, version));
+      for (const group of fonts.required || []) await loadScript(served(group.script, page));
+      await loadScript(served(page.program, page));
       for (const pack of page.packs || []) {
-        if (pack.required === false) loadScript(versioned(pack.script, version));
+        if (pack.required === false) loadScript(served(pack.script, page));
       }
     } catch (error) {
       fail('Plan Paint could not be loaded: ' + error.message);
