@@ -944,7 +944,7 @@ std::string capture_path_refusal(const std::string& path) {
     if (ending != ".png") {
         return "path must name a .png file";
     }
-    std::string refused = detail::model_new_file_refusal(path);
+    std::string refused = ::gui_forms::detail::model_new_file_refusal(path);
     return refused;
 }
 
