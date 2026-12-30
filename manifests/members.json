@@ -5057,6 +5057,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "visited", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"}
     ]},
     {"type": "HelpBookViewer", "winforms": null, "gui_forms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/breaker_state_copies_tests.cpp", "members": [
+      {"kind": "property", "winforms": null, "gui_forms": "bar_visible", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "property", "winforms": null, "gui_forms": "book", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "can_go_back", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/help-book_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "can_go_forward", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
@@ -5100,6 +5101,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "open_index_row", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "open_search_result", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "select_tab", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/breaker_state_copies_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "set_bar_visible", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "set_home", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "set_images", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "set_presentation_switch_visible", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},

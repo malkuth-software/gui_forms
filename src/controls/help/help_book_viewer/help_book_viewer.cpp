@@ -1460,22 +1460,30 @@ void HelpBookViewer::refresh_buttons() {
     }
     const std::string page = current_page();
     const bool has_page = !page.empty() && !page.starts_with(search_page_prefix);
+    // Without its bar (set_bar_visible) none of the bar's controls shows.
+    const bool bar = bar_visible_;
     (*back_button_).enabled = can_go_back();
     (*forward_button_).enabled = can_go_forward();
     (*home_button_).enabled = !home_page().empty();
     (*print_button_).enabled = has_page;
+    (*hide_button_).visible = bar;
+    (*back_button_).visible = bar;
+    (*forward_button_).visible = bar;
+    (*home_button_).visible = bar;
+    (*find_button_).visible = bar;
+    (*search_field_).visible = bar;
     // Absent, not dead, where the host does not print; a handler of
     // print_requested prints where it does.
-    (*print_button_).visible = PrintDialog::available(*this);
+    (*print_button_).visible = bar && PrintDialog::available(*this);
     // Absent, not dead, where nothing carries Show me out.
-    (*show_me_button_).visible = show_me_visible_;
+    (*show_me_button_).visible = bar && show_me_visible_;
     (*show_me_button_).enabled = page_names_control();
     (*hide_button_).text = navigation_visible_ ? labels_.hide : labels_.show;
     (*presentation_button_).text =
         presentation_ == HelpViewerPresentation::window ? labels_.dock : labels_.window;
-    (*presentation_button_).visible = presentation_switch_visible_;
-    (*close_button_).visible = presentation_ == HelpViewerPresentation::docked;
-    (*language_button_).visible = !labels_.built_in_language.empty();
+    (*presentation_button_).visible = bar && presentation_switch_visible_;
+    (*close_button_).visible = bar && presentation_ == HelpViewerPresentation::docked;
+    (*language_button_).visible = bar && !labels_.built_in_language.empty();
 }
 
 void HelpBookViewer::apply_labels() {
@@ -1540,6 +1548,16 @@ void HelpBookViewer::set_presentation_switch_visible(bool shown) {
         return;
     }
     presentation_switch_visible_ = shown;
+    refresh_buttons();
+    invalidate(Dirty::layout);
+}
+
+void HelpBookViewer::set_bar_visible(bool shown) {
+    require_mutable();
+    if (bar_visible_ == shown) {
+        return;
+    }
+    bar_visible_ = shown;
     refresh_buttons();
     invalidate(Dirty::layout);
 }
@@ -1654,7 +1672,11 @@ void HelpBookViewer::on_key_preview(KeyEvent& event) {
             focus_child(index_field_);
         } else if (key == PhysicalKey::s) {
             select_tab(HelpNavigationTab::search);
-            focus_child(search_field_);
+            // The field is in the bar; without it the program's own field
+            // is the program's to focus.
+            if (bar_visible_) {
+                focus_child(search_field_);
+            }
         } else if (key == PhysicalKey::left) {
             back();
         } else if (key == PhysicalKey::right) {
@@ -1755,10 +1777,13 @@ void HelpBookViewer::arrange(Rect final_bounds) {
         set_child_layout(command, Rect{left, button_top, width, toolbar_button_height});
         left += width + viewer_gap;
     }
-    const double field = std::clamp(right - left, 0.0, search_field_width);
-    set_child_layout(search_field_,
-                     Rect{right - field, (toolbar_height - field_height) / 2.0, field, field_height});
-    const double top = toolbar_height;
+    if (bar_visible_) {
+        const double field = std::clamp(right - left, 0.0, search_field_width);
+        set_child_layout(search_field_,
+                         Rect{right - field, (toolbar_height - field_height) / 2.0, field, field_height});
+    }
+    // Without the bar the docking site fills the viewer.
+    const double top = bar_visible_ ? toolbar_height : 0.0;
     const double height = std::max(0.0, final_bounds.height - top);
     set_child_layout(dock_site_, Rect{0.0, top, final_bounds.width, height});
 }

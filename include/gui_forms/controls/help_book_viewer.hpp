@@ -191,6 +191,16 @@ public:
     // shows no button that does nothing. Show me links and show_me() are
     // unchanged.
     void set_show_me_visible(bool shown);
+    // Whether the viewer's own top bar shows (on by default). A program
+    // that gives the book a bar of its own (Pocket Reference's browser bar)
+    // turns it off: the navigation and the page then fill the viewer, and
+    // the program drives back(), forward(), home(), show_search() and the
+    // search field's text (search_field(), which lists the names as typed
+    // in the Search tab though it is not shown). The keys the viewer answers
+    // itself (Alt+Left, Alt+Right, Alt+Home, Ctrl+F, Escape, Ctrl+P, F6)
+    // still work; Alt+S selects the Search tab.
+    void set_bar_visible(bool shown);
+    [[nodiscard]] bool bar_visible() const noexcept { return bar_visible_; }
 
     // The index tab's rows: one per keyword and subkeyword, in index order.
     [[nodiscard]] std::size_t index_row_count() const noexcept { return index_rows_.size(); }
@@ -330,6 +340,7 @@ private:
     HelpViewerPresentation presentation_{HelpViewerPresentation::window};
     bool presentation_switch_visible_{};
     bool show_me_visible_{};
+    bool bar_visible_{true};
     bool navigation_visible_{true};
     bool find_bar_visible_{};
     bool syncing_contents_{};
