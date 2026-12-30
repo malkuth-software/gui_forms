@@ -146,5 +146,5 @@
 repository = "malkuth-software/stx"
 # 4cccaa8 (claude/fold-cp2) is stx main (7d49215) with checkpoint 2 (1e6051c), own-tests (75b4478) and run-after-red, on STXlib's fold (0369a6c2); it replaces both pins above.
 # f759c78 is stx main (stx#45, its checkpoint-2 fold cecaa14) on STXlib main 32280d8e (stxlib#60).
-# 537b838 (claude/fold-audit, stx#46) is stx main with the audit's held items and S3 fixes, on STXlib's audit fold; it moves to #46's merge.
-commit = "537b838a5c5740efa7c542084dbb1b6e55df6c06"
+# 12be5d0 (claude/fold-audit, stx#46) is stx main with the audit's held items, S3 fixes and lane C of the 12-29 audit, on STXlib's audit fold aa5109c5; it moves to #46's merge.
+commit = "12be5d06f95e9b07b4aa290d75d24fd48b4a9dca"
