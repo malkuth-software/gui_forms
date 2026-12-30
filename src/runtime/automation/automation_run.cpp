@@ -25,6 +25,7 @@
 #include <stxlib/text_view.hpp>
 
 #include <algorithm>
+#include <iterator>
 #include <atomic>
 #include <chrono>
 #include <climits>
@@ -239,14 +240,19 @@ bool read_launch_argument(std::string_view argument, const std::string* next, Au
 // Reads GUI.Forms' options up to `--` (library_options.hpp): nothing at or
 // after it is GUI.Forms', and `--` is never an option's value.
 void read_launch_arguments(const std::vector<std::string>& arguments, AutomationLaunch& launch) {
-    for (std::size_t index = 0U; index < arguments.size(); ++index) {
-        if (gui_forms::detail::ends_library_options(arguments[index])) {
+    for (auto argument = arguments.begin(); argument != arguments.end(); ++argument) {
+        if (gui_forms::detail::ends_library_options(*argument)) {
             return;
         }
-        const bool next_valued = index + 1U < arguments.size() && !gui_forms::detail::ends_library_options(arguments[index + 1U]);
-        const std::string* const next = next_valued ? &arguments[index + 1U] : nullptr;
-        if (read_launch_argument(arguments[index], next, launch)) {
-            ++index;
+        const auto following = std::next(argument);
+        const bool next_valued = following != arguments.end() && !gui_forms::detail::ends_library_options(*following);
+        const std::string* const next = next_valued ? &*following : nullptr;
+        if (read_launch_argument(*argument, next, launch)) {
+            // The value was this option's: the walk goes on after it.
+            if (following == arguments.end()) {
+                return;
+            }
+            argument = following;
         }
     }
 }
@@ -1109,12 +1115,9 @@ bool AutomationRun::serve_attached(McpTransport& transport, std::string& error) 
 void AutomationRun::end_attached(const McpTransport* transport) noexcept {
     {
         const stxlib::ScopedLock lock(mutex_);
-        for (std::size_t index = 0U; index < attached_transports_.size(); ++index) {
-            if (attached_transports_[index] != transport) {
-                continue;
-            }
-            attached_transports_.erase(attached_transports_.begin() + static_cast<std::ptrdiff_t>(index));
-            break;
+        const auto found = std::find(attached_transports_.begin(), attached_transports_.end(), transport);
+        if (found != attached_transports_.end()) {
+            attached_transports_.erase(found);
         }
     }
     if (!session_gate_.ended()) {

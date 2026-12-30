@@ -1320,10 +1320,12 @@ public:
             std::size_t& count;
             std::size_t face_index;
             void operator()(const Utf8Range piece) {
-                if (count != 0U && list[count - 1U].face_index == face_index &&
-                    piece.end.value() - list[count - 1U].range.start.value() <= maximum_run_bytes) {
-                    list[count - 1U].range.end = piece.end;
-                    return;
+                if (count != 0U) {
+                    WorkspaceFontSegment& last = list[count - 1U];
+                    if (last.face_index == face_index && piece.end.value() - last.range.start.value() <= maximum_run_bytes) {
+                        last.range.end = piece.end;
+                        return;
+                    }
                 }
                 if (count == list.size()) {
                     throw std::length_error("Font segment capacity exceeded");
