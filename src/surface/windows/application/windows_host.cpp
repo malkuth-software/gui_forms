@@ -213,6 +213,11 @@ constexpr UINT program_close_message = WM_APP + 0x46U;
 // Posted by the first paint that reaches a shown window (post_start_up):
 // the start-up work the first frame does not wait for (finish_start_up).
 constexpr UINT start_up_message = WM_APP + 0x47U;
+// Posted by a resize or scale report the session refused for memory and
+// recovered itself (the event dropped): the window reports its size and
+// scale again on a later turn of the loop (retry_geometry). 0x48 is the
+// guest chooser's.
+constexpr UINT geometry_retry_message = WM_APP + 0x49U;
 // A scheduled wake nearer than this rides the high-resolution scheduler
 // clock instead of WM_TIMER, whose floor is about 10 ms, whose granularity
 // is the system timer's (15.6 ms by default) and whose message has the
@@ -2522,6 +2527,7 @@ public:
             return false;
         }
         native_phase_ = NativePhase::attached;
+        reported_scale_ = scale_;
         compositor_generation_ = first_generation;
         reported_input_settings_ = input;
         reported_window_state_ = state;
@@ -3199,6 +3205,9 @@ public:
             return 0;
         case start_up_message:
             finish_start_up();
+            return 0;
+        case geometry_retry_message:
+            retry_geometry();
             return 0;
 #if defined(GUI_FORMS_GUEST_BUILD)
         case guest_chooser_message:
@@ -3943,7 +3952,7 @@ private:
         // needs pixels); that is the host's, never the model's size.
         static_cast<void>(raster_.resize(client_extent(client)));
         raster_holds_frame_ = false;
-        dispatch(HostResizeEvent{logical});
+        owe_geometry_if_refused(dispatch(HostResizeEvent{logical}));
         // A resize handler may have closed this window through the
         // windowing, which destroys it before dispatch returns; a null
         // window would invalidate the whole desktop (A-gf-host-03-F8).
@@ -3962,6 +3971,38 @@ private:
         expose_whole_raster_ = true;
         InvalidateRect(hwnd_, nullptr, FALSE);
 #endif
+    }
+
+    // The scale to the model when it differs from the one its session took.
+    void report_scale() {
+        if (reported_scale_ == scale_) {
+            return;
+        }
+        const HostDispatchResult reported = dispatch(HostScaleEvent{scale_});
+        if (reported.accepted()) {
+            reported_scale_ = scale_;
+        }
+        owe_geometry_if_refused(reported);
+    }
+
+    // A size or scale the session refused for memory (the event dropped,
+    // its caches yielded): reported again on a later turn, once.
+    void owe_geometry_if_refused(const HostDispatchResult& result) {
+        if (result.error != HostDispatchError::memory_refused || geometry_retry_posted_ || hwnd_ == nullptr) {
+            return;
+        }
+        geometry_retry_posted_ = PostMessageW(hwnd_, geometry_retry_message, 0, 0) != FALSE;
+    }
+
+    // geometry_retry_message: the scale, then the size, as dpi_changed
+    // reports them. A minimised window keeps its size (resize).
+    void retry_geometry() {
+        geometry_retry_posted_ = false;
+        report_scale();
+        if (hwnd_ == nullptr) {
+            return;
+        }
+        resize();
     }
 
     // Lays out the newest size coalesced during the size/move loop, if any.
@@ -3985,7 +4026,10 @@ private:
                 gui_forms::detail::PositiveFiniteScale::of(options_.scale_override)) {
             next = (*own).value();
         }
-        if (next != scale_) { scale_ = next; dispatch(HostScaleEvent{scale_}); }
+        // scale_ is the monitor's; the model's is what its session took
+        // (reported_scale_), so a refused report is sent again.
+        scale_ = next;
+        report_scale();
         // The icons follow the monitor's DPI, not an overridden scale.
         if (HIWORD(wparam) != 0U) {
             services_.apply_program_icons(static_cast<UINT>(HIWORD(wparam)));
@@ -5260,7 +5304,7 @@ private:
         const bool rescaled = next != scale_;
         if (rescaled) {
             scale_ = next;
-            dispatch(HostScaleEvent{scale_});
+            report_scale();
             if (hwnd_ == nullptr) {
                 return;
             }
@@ -5296,7 +5340,7 @@ private:
         raster_holds_frame_ = false;
         const Size logical{std::max(0.0, (client.right - client.left) / scale_),
                            std::max(0.0, (client.bottom - client.top) / scale_)};
-        dispatch(HostResizeEvent{logical});
+        owe_geometry_if_refused(dispatch(HostResizeEvent{logical}));
     }
 
     // The first WM_PAINT after the first show: the raster holds the frame
@@ -6486,6 +6530,9 @@ private:
     bool recovery_expose_pending_{};
 #endif
     double scale_{1.0};
+    // The scale the model's session last took (report_scale).
+    double reported_scale_{1.0};
+    bool geometry_retry_posted_{};
     std::uint64_t next_sequence_{1};
     // The double-click interval last reported; 0 before the first report.
     std::optional<HostInputSettingsEvent> reported_input_settings_{};

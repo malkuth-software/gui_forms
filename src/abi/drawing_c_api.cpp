@@ -235,6 +235,12 @@ class Registry final {
 public:
     template <typename Object, typename... Arguments>
     gd_result create(std::uint32_t kind, gd_handle* output, Arguments&&... arguments) {
+        // Process scope (process_memory_scope.hpp): what a handle names is
+        // the process's, made and worked on in the process heap, so a kill
+        // of the run that made it takes nothing an operation on another
+        // thread (the serialized handoff) can be standing on. The handle
+        // still goes stale with its run (lost).
+        const gui_forms::detail::ProcessMemoryScope process_scope{};
         if (output == nullptr) {
             return fail(GD_ERROR_INVALID_ARGUMENT, "drawing creation requires an output handle");
         }
@@ -246,6 +252,7 @@ public:
     template <typename Object>
     gd_result adopt(std::uint32_t kind, gd_handle* output,
                     std::unique_ptr<Object> object) {
+        const gui_forms::detail::ProcessMemoryScope process_scope{};
         if (output == nullptr || !object) {
             return fail(GD_ERROR_INVALID_ARGUMENT,
                         "drawing adoption requires an object and output handle");
@@ -324,6 +331,7 @@ public:
     // call (drawing_c_api.h: "Calls on one object are serialized"), with the
     // owner thread checked under the lock (A-gf-abi-01-F2).
     gd_result dispose(gd_handle handle) {
+        const gui_forms::detail::ProcessMemoryScope process_scope{};
         std::shared_ptr<ObjectRecord> record;
         if (const gd_result result = get(handle, 0U, record, true); result != GD_OK) {
             return result;
@@ -378,6 +386,7 @@ public:
     template <typename Object, typename Operation, typename... Arguments>
     gd_result with(gd_handle handle, std::uint32_t kind, Operation operation,
                    Arguments&&... arguments) {
+        const gui_forms::detail::ProcessMemoryScope process_scope{};
         std::shared_ptr<ObjectRecord> record;
         constexpr bool serialized_handoff = true;
         if (const gd_result result = get(handle, kind, record, false,
@@ -410,6 +419,7 @@ public:
     // the handle record's surface staging, under the same operation lock.
     template <typename Operation, typename... Arguments>
     gd_result with_surface_staging(gd_handle handle, Operation operation, Arguments&&... arguments) {
+        const gui_forms::detail::ProcessMemoryScope process_scope{};
         std::shared_ptr<ObjectRecord> record;
         constexpr bool serialized_handoff = true;
         if (const gd_result result = get(handle, GD_OBJECT_BITMAP, record, false,
@@ -438,6 +448,7 @@ public:
     gd_result with_two(gd_handle left_handle, std::uint32_t left_kind,
                        gd_handle right_handle, std::uint32_t right_kind,
                        Operation operation, Arguments&&... arguments) {
+        const gui_forms::detail::ProcessMemoryScope process_scope{};
         std::shared_ptr<ObjectRecord> left_record;
         if (const gd_result result = get(left_handle, left_kind, left_record, false,
                                          true);
@@ -490,6 +501,7 @@ public:
                                 gd_handle format_handle,
                                 Operation operation,
                                 Arguments&&... arguments) {
+        const gui_forms::detail::ProcessMemoryScope process_scope{};
         std::shared_ptr<ObjectRecord> recorder_record;
         std::shared_ptr<ObjectRecord> font_record;
         std::shared_ptr<ObjectRecord> brush_record;
@@ -549,6 +561,7 @@ public:
     template <typename Operation, typename... Arguments>
     gd_result with_strings_objects(gd_handle recorder_handle, gd_handle font_handle, gd_handle format_handle,
                                    Operation operation, Arguments&&... arguments) {
+        const gui_forms::detail::ProcessMemoryScope process_scope{};
         std::shared_ptr<ObjectRecord> recorder_record;
         std::shared_ptr<ObjectRecord> font_record;
         std::shared_ptr<ObjectRecord> format_record;
@@ -1696,6 +1709,8 @@ gd_result export_bitmap_hbitmap(gui_drawing::Bitmap& bitmap,
 }
 
 gd_result import_bitmap_hbitmap(std::uintptr_t source, gd_handle* output) {
+    // The imported bitmap is the process's (Registry::create).
+    const gui_forms::detail::ProcessMemoryScope process_scope{};
     std::unique_ptr<gui_drawing::Bitmap> bitmap;
     const gd_result result = gui_drawing::abi::platform::import_hbitmap(
         source, bitmap);
@@ -2592,6 +2607,8 @@ gd_result api_bitmap_encode_png(gd_handle bitmap, void* buffer,
 
 gd_result api_bitmap_decode_png(const void* data, std::uint64_t size,
                                 gd_handle* output) {
+    // The decoded bitmap is the process's (Registry::create).
+    const gui_forms::detail::ProcessMemoryScope process_scope{};
     if (data == nullptr || size == 0U || output == nullptr) {
         return fail(GD_ERROR_INVALID_ARGUMENT,
                     "PNG decode requires nonempty bytes and output handle");

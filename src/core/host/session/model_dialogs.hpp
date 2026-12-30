@@ -275,6 +275,14 @@ struct ModelAnswerVerdict final {
 [[nodiscard]] ModelAnswerVerdict check_model_dialog_answer(const HostDialogRequest& request,
                                                            const ModelDialogAnswer& answer);
 
+// A file a model's tool call writes outside any dialog (capture's path): the
+// same boundary as every other path a model names. `path` must be absolute,
+// inside the program's document roots or the launch's --mcp-files folders,
+// reach no symbolic link below its root, name nothing that exists (a model's
+// write never replaces a file) and lie in an existing folder. Empty when
+// admitted, else the reason. Reads the file system. Throws std::bad_alloc.
+[[nodiscard]] std::string model_new_file_refusal(const std::string& path);
+
 // The program's document roots and the launch's --mcp-files folders: a
 // model's path inside one is in scope. An absolute folder path; false,
 // adding nothing, for a relative or empty one, or past 64 roots. Any thread.

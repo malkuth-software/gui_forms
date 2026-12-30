@@ -11,14 +11,26 @@
 // A parent lost while attached (GuestOptions::parent_lost): the native host
 // has detached its child itself and tells the state (parent_went), which
 // marks the guest detached before it tells the embedder.
+//
+// A guest destroyed inside one of its own turns (a handler of its form, or
+// GuestOptions::parent_lost, that destroys the GuestSurface): every native
+// callback is a turn (the fail-fast gates, core/failure/fail_fast.hpp), and
+// so is each call of the embedder's into the guest. The destructor detaches
+// at once and gives the state to the thread's open turn; the outermost
+// turn's end destroys it (finish_state), so the dispatch on the stack
+// returns into a live host, window and session, and the module's last share
+// (GuestModuleUse, in the state) is let go after every frame of the guest
+// has returned. With no turn open the state goes at once.
 
 #include "gui_forms/guest/guest_surface.hpp"
 
 #include "guest_host.hpp"
+#include "../../core/failure/fail_fast.hpp"
 #include "../../core/surface_root/access/surface_host_access.hpp"
 
 #include <stxlib/threads.hpp>
 
+#include <cstdint>
 #include <new>
 #include <stdexcept>
 #include <utility>
@@ -47,7 +59,56 @@ struct GuestSurfaceState final {
     std::unique_ptr<GuestHost> host{};
     bool attached{};
     bool lost{};
+    // While retired (destroyed inside a turn): the state owns itself, and
+    // the thread's retired list goes on to `retired_next`.
+    stxlib::Unique<GuestSurfaceState> retired_self{};
+    GuestSurfaceState* retired_next{};
 };
+
+namespace {
+
+// This thread's open turns and the states retired under them. Plain data,
+// as a thread_local must be (trivially destructible).
+struct GuestTurns final {
+    std::uint32_t depth{};
+    bool finishing{};
+    GuestSurfaceState* retired{};
+};
+constinit thread_local GuestTurns guest_turns{};
+
+// The state's end, in the order its members need: the native host first
+// (its child, timers and sources, and the window it owns), then a window
+// never attached; the module's share last, with the state itself.
+void end_state(GuestSurfaceState& state) noexcept {
+    state.host.reset();
+    state.model.reset();
+    state.window = nullptr;
+}
+
+} // namespace
+
+void open_guest_turn() noexcept {
+    guest_turns.depth = guest_turns.depth + 1U;
+}
+
+void close_guest_turn() noexcept {
+    guest_turns.depth = guest_turns.depth - 1U;
+    // A turn a state's end opens (its window's close runs gates) ends inside
+    // the loop below, which goes on with whatever it retired.
+    if (guest_turns.depth != 0U || guest_turns.finishing) {
+        return;
+    }
+    guest_turns.finishing = true;
+    while (guest_turns.retired != nullptr) {
+        GuestSurfaceState& state = *guest_turns.retired;
+        guest_turns.retired = state.retired_next;
+        state.retired_next = nullptr;
+        end_state(state);
+        stxlib::Unique<GuestSurfaceState> owned = std::move(state.retired_self);
+        owned.reset();
+    }
+    guest_turns.finishing = false;
+}
 
 } // namespace detail
 
@@ -101,18 +162,34 @@ GuestSurface::~GuestSurface() {
     }
     detach();
     detail::GuestSurfaceState& state = *state_;
-    // The native host first (its child, timers and sources, and the window
-    // it owns), then a window never attached; the module's share last, with
-    // the state.
-    state.host.reset();
-    state.model.reset();
-    state.window = nullptr;
+    // Nothing of the guest reports to the embedder after this.
+    if (state.host) {
+        (*state.host).report_parent_loss_to(GuestLoopCall{});
+    }
+    if (detail::guest_turns.depth != 0U) {
+        // Inside a turn: the outermost turn's end destroys it. What is the
+        // embedder's (its loop, its callbacks' contexts) may go with the
+        // GuestSurface, so nothing of it is used from here.
+        if (state.host) {
+            (*state.host).retire();
+        }
+        // (size_request is kept: it may be the call running now.)
+        state.options.loop = nullptr;
+        state.options.parent_lost = GuestLoopCall{};
+        state.retired_next = detail::guest_turns.retired;
+        detail::guest_turns.retired = &state;
+        state.retired_self = std::move(state_);
+        return;
+    }
+    detail::end_state(state);
 }
 
 GuestAttachStatus GuestSurface::attach(GuestParent parent, GuestOptions options) {
     if (!state_) {
         return GuestAttachStatus::host_refused;
     }
+    // A turn: the first attach runs the guest's first turn (its handlers).
+    const detail::GuestTurnScope turn{};
     detail::GuestSurfaceState& state = *state_;
     if (stxlib::current_thread() != state.thread) {
         return GuestAttachStatus::wrong_thread;
@@ -156,6 +233,7 @@ void GuestSurface::detach() noexcept {
     if (!state_) {
         return;
     }
+    const detail::GuestTurnScope turn{};
     detail::GuestSurfaceState& state = *state_;
     if (!state.attached || !state.host) {
         return;
@@ -173,6 +251,7 @@ void GuestSurface::set_size(const Size size) {
     if (!state_) {
         return;
     }
+    const detail::GuestTurnScope turn{};
     detail::GuestSurfaceState& state = *state_;
     state.size = size;
     if (state.host) {
@@ -196,6 +275,7 @@ GuestPump GuestSurface::pump() {
     if (!state_ || !(*state_).attached || !(*state_).host) {
         return GuestPump{};
     }
+    const detail::GuestTurnScope turn{};
     const GuestPump result = (*(*state_).host).pump();
     return result;
 }

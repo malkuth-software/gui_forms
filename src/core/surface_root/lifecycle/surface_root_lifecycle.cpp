@@ -26,6 +26,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 #include <optional>
 #include <cstdio>
 #include <cstdlib>
@@ -129,20 +130,31 @@ bool SurfaceRoot::resize_surface(Size client_size) {
     // What the root is handed changes with its slot, which the insets keep
     // apart from the client area's edges.
     const Rect old_slot = root_slot();
+    // The size is the model's once every mark it needs is made: a refusal
+    // (std::bad_alloc) part of the way leaves the old size, so the host's
+    // retry of the same size still differs and makes the marks whole (they
+    // are idempotent).
+    const detail::ExtentSize previous = client_extent_;
     client_extent_ = *extent;
-    refresh_raster_cache_budget();
-    const Rect new_slot = root_slot();
-    const bool width_changed = old_slot.width != new_slot.width;
-    const bool height_changed = old_slot.height != new_slot.height;
-    ++frame_.surface_epoch;
-    apply_client_resize(old_bounds, new_bounds, width_changed, height_changed);
-    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-        if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-            mark_subtree_dirty(*overlay_root, invalidation::bounds);
+    try {
+        refresh_raster_cache_budget();
+        const Rect new_slot = root_slot();
+        const bool width_changed = old_slot.width != new_slot.width;
+        const bool height_changed = old_slot.height != new_slot.height;
+        ++frame_.surface_epoch;
+        apply_client_resize(old_bounds, new_bounds, width_changed, height_changed);
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+            if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+                mark_subtree_dirty(*overlay_root, invalidation::bounds);
+            }
         }
+        // Outsets that reach the window's edges follow its size (stage C, 2.2).
+        refresh_window_following_outsets(true);
+    } catch (const std::bad_alloc&) {
+        client_extent_ = previous;
+        refresh_raster_cache_budget();
+        throw;
     }
-    // Outsets that reach the window's edges follow its size (stage C, 2.2).
-    refresh_window_following_outsets(true);
     return true;
 }
 
@@ -319,10 +331,21 @@ bool SurfaceRoot::set_surface_scale(double scale) {
     if (scale_ == scale) {
         return false;
     }
+    // As resize_surface: the scale is the model's once its marks are made;
+    // a refusal before them leaves the old scale, so the same scale tried
+    // again still differs. (After the backdrop chain a handler may have
+    // destroyed the window, so nothing is restored past it.)
+    const double previous = scale_;
     scale_ = scale;
     scale_settle_owed_ = true;
-    publish_surface_facts();
-    refresh_raster_cache_budget();
+    try {
+        publish_surface_facts();
+        refresh_raster_cache_budget();
+    } catch (const std::bad_alloc&) {
+        scale_ = previous;
+        refresh_raster_cache_budget();
+        throw;
+    }
     // A resolution media query may give the window another backdrop. A
     // backdrop_changed handler that destroyed the window: changed, and
     // nothing more of it is touched.

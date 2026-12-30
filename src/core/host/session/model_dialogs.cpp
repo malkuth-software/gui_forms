@@ -876,6 +876,28 @@ ModelAnswerVerdict check_model_dialog_answer(const HostDialogRequest& request, c
     return verdict;
 }
 
+std::string model_new_file_refusal(const std::string& path) {
+    const std::filesystem::path given(path);
+    if (given.empty() || !given.is_absolute()) {
+        return "the path must be absolute";
+    }
+    const std::filesystem::path normal = resolved_path(path, std::string{});
+    std::vector<std::filesystem::path> roots{};
+    scope_roots(std::string{}, roots);
+    std::string reason{};
+    if (!in_file_scope(normal, roots, reason)) {
+        reason = normal.string() + ": " + reason;
+        return reason;
+    }
+    if (platform::file_information(normal, stxlib::LinkMode::no_follow).has_value()) {
+        return "something is already at " + normal.string() + " (a model's write never replaces a file)";
+    }
+    if (!platform::names_directory(normal.parent_path())) {
+        return "the folder " + normal.parent_path().string() + " does not exist";
+    }
+    return std::string{};
+}
+
 bool add_model_file_root(const std::string_view directory) {
     const std::filesystem::path root(directory);
     if (directory.empty() || !root.is_absolute()) {

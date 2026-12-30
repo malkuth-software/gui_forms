@@ -190,6 +190,13 @@ It then permits STXlib to release the module's memory when the module is unloade
 (`stxlib::permit_module_release`). A new guest withholds that release again. After the
 unload, nothing of the module remains registered, mapped or running.
 
+A `GuestSurface` may be destroyed from inside one of its own callbacks: a handler of its
+form that closes the editor, or `parent_lost`. It is detached at once, and freed, with
+what the module's last guest releases, when that dispatch has returned to the embedder.
+On Windows, when the last guest goes inside its parent's `WM_DESTROY`, comctl32 (which
+the guest loaded to watch its parents) stays loaded, because its dispatcher is still on
+the stack; a later guest reuses it.
+
 The module does not have to be unloaded. A host may keep it and open another guest later,
 as often as it likes: the renderer makes its caches again as they are used, and the worker
 pool opens with the first new guest. The form may be built before the last guest closes or

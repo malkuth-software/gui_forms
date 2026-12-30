@@ -163,6 +163,11 @@ public:
         turn();
     }
 
+    void retire() noexcept override {
+        stop_watching();
+        loop_ = nullptr;
+    }
+
     GuestPump pump() override {
         GuestPump result{};
         if (!pumped_) {
@@ -179,7 +184,11 @@ public:
     }
 
 private:
+    // The embedder's loop calls this: a turn (core/failure/fail_fast.hpp,
+    // GuestTurnScope), so that a GuestSurface its handlers destroy goes only
+    // once turn() has returned.
     static void turn_now(void* const context) noexcept {
+        const gui_forms::detail::GuestTurnScope turn{};
         LinuxGuestHost& host = *static_cast<LinuxGuestHost*>(context);
         host.turn();
     }
@@ -193,6 +202,11 @@ private:
         const ForeignWindowScope errors(runtime_.display, 0, ForeignWindowErrors::guest_connection);
         const RunWait wait = runtime_.guest_step();
         take_lost_window();
+        // Retired in this turn (its GuestSurface destroyed by a handler):
+        // the loop is no longer the host's to use.
+        if (loop_ == nullptr) {
+            return;
+        }
         watch_bus();
         if (wait.milliseconds < 0) {
             if (timer_running_) {
