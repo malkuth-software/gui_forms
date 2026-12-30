@@ -2621,7 +2621,8 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
             impl.scale = scale;
             return true;
         }
-        if (same_scale) {
+        // A refusal above dropped the old surface: nothing is left to carry.
+        if (same_scale && impl.surface) {
             carried = carry_overlap(*impl.surface, *replacement);
         }
         impl.surface = std::move(replacement);
