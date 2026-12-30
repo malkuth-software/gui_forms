@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3821 | 694 | 1590 | 1024 | 2735 |
+| 3821 | 694 | 1590 | 1025 | 2736 |
 
 ## GUI.Forms types
 
@@ -177,11 +177,12 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Binding` | `Binding` | 17 | 0 | 4 | 5 | 3 |
 | `BindingSource` | `BindingSource` | 58 | 2 | 20 | 18 | 21 |
 | `BindingContext` | `BindingContext` | 11 | 0 | 3 | 0 | 1 |
+| `FormConverter` | GUI.Forms-only | 0 | 0 | 0 | 2 | 2 |
 | `TextBoxBase` | `TextBoxBase` | 21 | 19 | 3 | 6 | 2 |
 | `ListControl` | `ListControl` | 2 | 23 | 8 | 2 | 1 |
 | `UpDownBase` | `UpDownBase` | 11 | 3 | 12 | 6 | 2 |
 | `BusinessCard` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
-| `Window` | `Form` | 334 | 27 | 52 | 57 | 330 |
+| `Window` | `Form` | 334 | 27 | 52 | 56 | 329 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -320,7 +321,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 772 |
+| `untested` | 773 |
 | `untested-mapped` | 108 |
 | `w-open` | 5 |
 

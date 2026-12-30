@@ -5320,6 +5320,10 @@
       {"kind": "method", "winforms": "UpdateBinding", "scope": "admitted", "static": true, "gui_forms": null, "status": "excluded", "reason": "A `Binding` follows its own `BindingSource`'s `CurrencyManager`, so no binding moves between contexts.", "basis": "owner", "evidence": "members mapping study, 2026-12-07, accepted by the owner as relayed by the coordinator (docs-style NOTES.md items 38-39; work/docs-style/work/members-mapping.md)"},
       {"kind": "property", "winforms": null, "gui_forms": "size", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/binding_tests.cpp"}
     ]},
+    {"type": "FormConverter", "winforms": null, "gui_forms_base": "Component", "status": "unclassified", "basis": "none", "question": "untested: no test names the type", "members": [
+      {"kind": "method", "winforms": null, "gui_forms": "format", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "method", "winforms": null, "gui_forms": "parse", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"}
+    ]},
     {"type": "TextBoxBase", "winforms": "TextBoxBase", "gui_forms_base": "Panel", "winforms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/schema_export_tests.cpp", "members": [
       {"kind": "property", "winforms": "AcceptsTab", "scope": "admitted", "maps_to": "TextBox::accepts_tab", "maps_note": "Declared on `TextBox` and `RichTextBox`.", "gui_forms": null, "status": "supported", "basis": "test", "evidence": "tests/content_text_editor_tests.cpp"},
       {"kind": "property", "winforms": "BorderStyle", "scope": "admitted", "gui_forms": "border_style", "status": "supported", "basis": "test", "evidence": "tests/anatomy_tests.cpp"},
