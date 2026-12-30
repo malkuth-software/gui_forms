@@ -11,12 +11,17 @@
 </IfModule>
 # The program's module compiles while it downloads only when served as
 # application/wasm; the asset pack is plain bytes.
-AddType application/wasm .wasm
-AddType application/octet-stream .data
-AddType application/json .json
-AddType text/javascript .js
-AddType font/ttf .ttf
-AddType font/otf .otf
+# Every module directive sits inside its module's IfModule: a directive of a
+# module the server lacks is an error for the whole directory (500). Files,
+# FilesMatch and ForceType are core.
+<IfModule mod_mime.c>
+  AddType application/wasm .wasm
+  AddType application/octet-stream .data
+  AddType application/json .json
+  AddType text/javascript .js
+  AddType font/ttf .ttf
+  AddType font/otf .otf
+</IfModule>
 # The build writes a gzip copy beside the module, the asset pack, the
 # scripts and the files the program fetches when it needs them (fallback
 # faces, translations; cmake/web_precompress.cmake). A client that accepts gzip is sent
@@ -50,7 +55,9 @@ AddType font/otf .otf
 <FilesMatch "\.(wasm|data|js|json|ttf|otf)\.gz$">
   # No second compression by mod_deflate, and caches keep one copy per
   # encoding.
-  SetEnv no-gzip 1
+  <IfModule mod_env.c>
+    SetEnv no-gzip 1
+  </IfModule>
   <IfModule mod_headers.c>
     Header set Content-Encoding gzip
     Header append Vary Accept-Encoding
