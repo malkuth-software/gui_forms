@@ -257,8 +257,10 @@ struct GUI_FORMS_API DiagnosticWords final {
         }
         if (!known) {
             // Nowhere to report a failed write to standard error.
-            static_cast<void>(std::fprintf(stderr, "GUI.Forms: GUI_FORMS_DIAGNOSTICS: `%.*s` is not a diagnostic; ignored\n",
-                                           static_cast<int>(key.size()), key.data()));
+            // The word goes out by its length (fwrite), so no size is narrowed to a precision.
+            static_cast<void>(std::fputs("GUI.Forms: GUI_FORMS_DIAGNOSTICS: `", stderr));
+            static_cast<void>(std::fwrite(key.data(), 1U, key.size(), stderr));
+            static_cast<void>(std::fputs("` is not a diagnostic; ignored\n", stderr));
         }
     }
     return words;
