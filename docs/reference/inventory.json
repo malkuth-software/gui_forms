@@ -19320,7 +19320,7 @@
       "kind": "class",
       "header": "gui_forms/application/application.hpp",
       "source": "include/gui_forms/application/application.hpp",
-      "line": 409,
+      "line": 413,
       "declaration": "class GUI_FORMS_API Application final : public LibraryAllocated",
       "comment": "The application (APP_WINDOW_RULES_DESIGN Part A): made once by `create`, owned by the program, and the current application while it lives. It owns what every window shares: the resources (the image registry and the theme, compiled once at create), the presentation defaults, the keyboard-command keys and the tooltip switch. A top-level Window made on the application's thread while it is current joins it: it shares its resources (unless given its own) and starts from its presentation. Popups, dialogs, menus and tooltips open from a window and take its configuration. With no current application (tests, headless use) a window makes its own resources with the built-in theme. Link GUIForms::Application for `run` and `capabilities`; the rest is part of GUIForms::Core. Window models given to `run` are consumed even on failure. UI thread: every member but the tooltip switch and current().",
       "access": "public",
@@ -19340,7 +19340,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 411,
+          "line": 415,
           "page": "gui-forms-application-maximum-windows-const-std-size-t-ceb6628b0c.html"
         },
         {
@@ -19361,7 +19361,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 426,
+          "line": 430,
           "page": "gui-forms-application-create-applicationcreateresult-applicationconfig-b06c8d8d86.html"
         },
         {
@@ -19376,7 +19376,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 429,
+          "line": 433,
           "page": "gui-forms-application-current-application-noexcept-8c69987662.html"
         },
         {
@@ -19391,7 +19391,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 433,
+          "line": 437,
           "page": "gui-forms-application-application-void-275dae37cf.html"
         },
         {
@@ -19412,7 +19412,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 434,
+          "line": 438,
           "page": "gui-forms-application-application-void-const-application-668c361cb5.html"
         },
         {
@@ -19433,7 +19433,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 435,
+          "line": 439,
           "page": "gui-forms-application-operator-application-const-application-491da5a687.html"
         },
         {
@@ -19454,7 +19454,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 436,
+          "line": 440,
           "page": "gui-forms-application-application-void-application-37c488eb40.html"
         },
         {
@@ -19475,7 +19475,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 437,
+          "line": 441,
           "page": "gui-forms-application-operator-application-application-b307d3a117.html"
         },
         {
@@ -19490,7 +19490,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 444,
+          "line": 448,
           "page": "gui-forms-application-close-applicationresult-44b74901e5.html"
         },
         {
@@ -19505,7 +19505,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 445,
+          "line": 449,
           "page": "gui-forms-application-closed-bool-const-noexcept-6c23781ee2.html"
         },
         {
@@ -19520,7 +19520,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 447,
+          "line": 451,
           "page": "gui-forms-application-window-count-std-size-t-const-noexcept-49c51ef475.html"
         },
         {
@@ -19535,7 +19535,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 449,
+          "line": 453,
           "page": "gui-forms-application-resources-const-std-shared-ptr-applicationresources-const-noexcept-09fd5c747d.html"
         },
         {
@@ -19550,7 +19550,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 452,
+          "line": 456,
           "page": "gui-forms-application-presentation-settings-const-presentationsettings-const-noexcept-419295e7bb.html"
         },
         {
@@ -19571,7 +19571,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 458,
+          "line": 462,
           "page": "gui-forms-application-set-presentation-settings-void-presentationsettings-e2dac45291.html"
         },
         {
@@ -19592,7 +19592,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 466,
+          "line": 470,
           "page": "gui-forms-application-set-theme-void-std-shared-ptr-const-theme-09ea337a4b.html"
         },
         {
@@ -19613,7 +19613,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 468,
+          "line": 472,
           "page": "gui-forms-application-validate-applicationresult-const-std-vector-applicationwindow-6cf91e12c9.html"
         },
         {
@@ -19628,7 +19628,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 470,
+          "line": 474,
           "page": "gui-forms-application-capabilities-hostcapabilities-ca51f0af66.html"
         },
         {
@@ -19643,7 +19643,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 481,
+          "line": 485,
           "page": "gui-forms-application-host-locale-hostlocale-3b143872c0.html"
         },
         {
@@ -19658,7 +19658,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 486,
+          "line": 490,
           "page": "gui-forms-application-key-bindings-const-std-shared-ptr-keybindings-const-noexcept-271f3de5c4.html"
         },
         {
@@ -19679,7 +19679,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 492,
+          "line": 496,
           "page": "gui-forms-application-set-tool-tips-shown-void-bool-noexcept-b0fed446af.html"
         },
         {
@@ -19694,7 +19694,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 493,
+          "line": 497,
           "page": "gui-forms-application-tool-tips-shown-bool-const-noexcept-e486e20ff7.html"
         },
         {
@@ -19715,7 +19715,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 505,
+          "line": 509,
           "page": "gui-forms-application-set-invalidation-overlay-void-bool-noexcept-38b2b8413f.html"
         },
         {
@@ -19730,7 +19730,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 506,
+          "line": 510,
           "page": "gui-forms-application-invalidation-overlay-bool-const-noexcept-9010a5ae09.html"
         },
         {
@@ -19745,7 +19745,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 511,
+          "line": 515,
           "page": "gui-forms-application-maximum-pending-open-files-const-std-size-t-cc607a3cd0.html"
         },
         {
@@ -19766,7 +19766,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 525,
+          "line": 529,
           "page": "gui-forms-application-request-open-files-bool-std-vector-std-string-b5cfe85b09.html"
         },
         {
@@ -19781,7 +19781,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 528,
+          "line": 532,
           "page": "gui-forms-application-take-open-files-std-vector-std-string-a5320adc9f.html"
         },
         {
@@ -19796,7 +19796,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 531,
+          "line": 535,
           "page": "gui-forms-application-open-files-requested-event-noexcept-72274b3da1.html"
         },
         {
@@ -19822,7 +19822,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 533,
+          "line": 537,
           "page": "gui-forms-application-run-applicationresult-std-unique-ptr-window-applicationwindowoptions-bb0ed4b25b.html"
         },
         {
@@ -19843,7 +19843,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 535,
+          "line": 539,
           "page": "gui-forms-application-run-applicationresult-std-vector-applicationwindow-0795a4fa98.html"
         },
         {
@@ -19858,7 +19858,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 544,
+          "line": 548,
           "page": "gui-forms-application-shutdown-applicationresult-4a6eeaf0fa.html"
         }
       ],
@@ -20011,7 +20011,7 @@
       "kind": "struct",
       "header": "gui_forms/application/application.hpp",
       "source": "include/gui_forms/application/application.hpp",
-      "line": 350,
+      "line": 354,
       "declaration": "struct GUI_FORMS_API ApplicationConfig final",
       "comment": "",
       "access": "public",
@@ -20029,7 +20029,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 351,
+          "line": 355,
           "page": "gui-forms-applicationconfig-theme-applicationthemeconfig-ad99637b47.html"
         },
         {
@@ -20044,7 +20044,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 354,
+          "line": 358,
           "page": "gui-forms-applicationconfig-presentation-stxlib-optional-presentationsettings-43861d5f9f.html"
         },
         {
@@ -20059,7 +20059,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 356,
+          "line": 360,
           "page": "gui-forms-applicationconfig-image-limits-imageregistrylimits-880f1d4e3b.html"
         },
         {
@@ -20074,7 +20074,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 361,
+          "line": 365,
           "page": "gui-forms-applicationconfig-damage-limits-damagelimits-bdfce2a73c.html"
         },
         {
@@ -20089,7 +20089,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 367,
+          "line": 371,
           "page": "gui-forms-applicationconfig-connect-host-bool-63379f51a5.html"
         }
       ],
@@ -20103,7 +20103,7 @@
       "kind": "enum",
       "header": "gui_forms/application/application.hpp",
       "source": "include/gui_forms/application/application.hpp",
-      "line": 370,
+      "line": 374,
       "declaration": "enum class ApplicationCreateError : std::uint8_t",
       "comment": "",
       "access": "public",
@@ -20121,7 +20121,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 371,
+          "line": 375,
           "page": "gui-forms-applicationcreateerror-none-gui-forms-applicationcreateerror-136d3216de.html"
         },
         {
@@ -20136,7 +20136,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 373,
+          "line": 377,
           "page": "gui-forms-applicationcreateerror-already-exists-gui-forms-applicationcreateerror-a8b40f0899.html"
         },
         {
@@ -20151,7 +20151,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 375,
+          "line": 379,
           "page": "gui-forms-applicationcreateerror-theme-refused-gui-forms-applicationcreateerror-ebd19b646d.html"
         }
       ],
@@ -20165,7 +20165,7 @@
       "kind": "struct",
       "header": "gui_forms/application/application.hpp",
       "source": "include/gui_forms/application/application.hpp",
-      "line": 383,
+      "line": 387,
       "declaration": "struct GUI_FORMS_API ApplicationCreateResult final",
       "comment": "",
       "access": "public",
@@ -20183,7 +20183,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 384,
+          "line": 388,
           "page": "gui-forms-applicationcreateresult-error-applicationcreateerror-187f8630de.html"
         },
         {
@@ -20198,7 +20198,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 385,
+          "line": 389,
           "page": "gui-forms-applicationcreateresult-application-std-unique-ptr-application-544ea44770.html"
         },
         {
@@ -20213,7 +20213,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 386,
+          "line": 390,
           "page": "gui-forms-applicationcreateresult-findings-std-vector-themecompilediagnostic-5f57b322e3.html"
         }
       ],
@@ -21795,6 +21795,21 @@
           "page": "gui-forms-applicationthemeconfig-base-themebase-1d69cc6944.html"
         },
         {
+          "id": "gui_forms::ApplicationThemeConfig::mode|GuiThemeMode",
+          "name": "mode",
+          "type": "GuiThemeMode",
+          "namespace": "gui_forms::ApplicationThemeConfig",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "GuiThemeMode mode{GuiThemeMode::depth}",
+          "comment": "",
+          "header": "gui_forms/application/application.hpp",
+          "source": "include/gui_forms/application/application.hpp",
+          "line": 329,
+          "page": "gui-forms-applicationthemeconfig-mode-guithememode-1e284c337f.html"
+        },
+        {
           "id": "gui_forms::ApplicationThemeConfig::packages|std::vector<ThemePackage>",
           "name": "packages",
           "type": "std::vector<ThemePackage>",
@@ -21806,7 +21821,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 328,
+          "line": 332,
           "page": "gui-forms-applicationthemeconfig-packages-std-vector-themepackage-cc4883cd41.html"
         },
         {
@@ -21821,7 +21836,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 330,
+          "line": 334,
           "page": "gui-forms-applicationthemeconfig-library-themelibrary-335e3be980.html"
         },
         {
@@ -21836,7 +21851,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 333,
+          "line": 337,
           "page": "gui-forms-applicationthemeconfig-controls-std-span-const-controlanatomy-1878d1366e.html"
         },
         {
@@ -21851,7 +21866,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 340,
+          "line": 344,
           "page": "gui-forms-applicationthemeconfig-effects-const-effectregistry-f62fcb2b48.html"
         },
         {
@@ -21866,7 +21881,7 @@
           "comment": "",
           "header": "gui_forms/application/application.hpp",
           "source": "include/gui_forms/application/application.hpp",
-          "line": 346,
+          "line": 350,
           "page": "gui-forms-applicationthemeconfig-primitives-const-primitiveregistry-0d402c9261.html"
         }
       ],
@@ -184813,6 +184828,42 @@
           "page": "gui-forms-helpbookviewer-set-show-me-visible-void-bool-19a56e7872.html"
         },
         {
+          "id": "gui_forms::HelpBookViewer::set_bar_visible|void (bool)",
+          "name": "set_bar_visible",
+          "type": "void (bool)",
+          "namespace": "gui_forms::HelpBookViewer",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [
+            {
+              "name": "shown",
+              "type": "bool",
+              "declaration": "bool shown"
+            }
+          ],
+          "declaration": "void set_bar_visible(bool shown)",
+          "comment": "",
+          "header": "gui_forms/controls/help_book_viewer.hpp",
+          "source": "include/gui_forms/controls/help_book_viewer.hpp",
+          "line": 202,
+          "page": "gui-forms-helpbookviewer-set-bar-visible-void-bool-493742720b.html"
+        },
+        {
+          "id": "gui_forms::HelpBookViewer::bar_visible|bool () const noexcept",
+          "name": "bar_visible",
+          "type": "bool () const noexcept",
+          "namespace": "gui_forms::HelpBookViewer",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "[[nodiscard]] bool bar_visible() const noexcept",
+          "comment": "",
+          "header": "gui_forms/controls/help_book_viewer.hpp",
+          "source": "include/gui_forms/controls/help_book_viewer.hpp",
+          "line": 203,
+          "page": "gui-forms-helpbookviewer-bar-visible-bool-const-noexcept-db0085b62c.html"
+        },
+        {
           "id": "gui_forms::HelpBookViewer::index_row_count|std::size_t () const noexcept",
           "name": "index_row_count",
           "type": "std::size_t () const noexcept",
@@ -184824,7 +184875,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 196,
+          "line": 206,
           "page": "gui-forms-helpbookviewer-index-row-count-std-size-t-const-noexcept-8a1813a871.html"
         },
         {
@@ -184845,7 +184896,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 201,
+          "line": 211,
           "page": "gui-forms-helpbookviewer-open-index-row-bool-std-size-t-b71fe9f409.html"
         },
         {
@@ -184860,7 +184911,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 203,
+          "line": 213,
           "page": "gui-forms-helpbookviewer-chooser-records-std-vector-std-string-const-02ec200cd6.html"
         },
         {
@@ -184881,7 +184932,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 204,
+          "line": 214,
           "page": "gui-forms-helpbookviewer-open-chooser-entry-bool-std-size-t-1807a29403.html"
         },
         {
@@ -184896,7 +184947,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 208,
+          "line": 218,
           "page": "gui-forms-helpbookviewer-search-results-std-vector-std-string-const-cf7ff1096e.html"
         },
         {
@@ -184917,7 +184968,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 209,
+          "line": 219,
           "page": "gui-forms-helpbookviewer-open-search-result-bool-std-size-t-866749a589.html"
         },
         {
@@ -184938,7 +184989,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 212,
+          "line": 222,
           "page": "gui-forms-helpbookviewer-show-find-void-std-string-view-4b300229e7.html"
         },
         {
@@ -184953,7 +185004,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 213,
+          "line": 223,
           "page": "gui-forms-helpbookviewer-hide-find-void-79a9981fc4.html"
         },
         {
@@ -184968,7 +185019,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 214,
+          "line": 224,
           "page": "gui-forms-helpbookviewer-find-bar-visible-bool-const-noexcept-847713600d.html"
         },
         {
@@ -184983,7 +185034,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 218,
+          "line": 228,
           "page": "gui-forms-helpbookviewer-show-me-bool-7f20b89e08.html"
         },
         {
@@ -184998,7 +185049,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 219,
+          "line": 229,
           "page": "gui-forms-helpbookviewer-page-names-control-bool-const-4e9b095015.html"
         },
         {
@@ -185013,7 +185064,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 221,
+          "line": 231,
           "page": "gui-forms-helpbookviewer-status-text-const-std-string-const-noexcept-7f67113b1e.html"
         },
         {
@@ -185028,7 +185079,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 222,
+          "line": 232,
           "page": "gui-forms-helpbookviewer-status-text-const-std-string-const-448e016137.html"
         },
         {
@@ -185043,7 +185094,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 224,
+          "line": 234,
           "page": "gui-forms-helpbookviewer-book-std-shared-ptr-helpbook-const-noexcept-79b9bef4b7.html"
         },
         {
@@ -185058,7 +185109,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 225,
+          "line": 235,
           "page": "gui-forms-helpbookviewer-contents-tree-std-shared-ptr-treeview-const-noexcept-c001a6a592.html"
         },
         {
@@ -185073,7 +185124,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 226,
+          "line": 236,
           "page": "gui-forms-helpbookviewer-index-field-std-shared-ptr-textbox-const-noexcept-35c3715d29.html"
         },
         {
@@ -185088,7 +185139,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 227,
+          "line": 237,
           "page": "gui-forms-helpbookviewer-search-field-std-shared-ptr-textbox-const-noexcept-46a1d15b48.html"
         },
         {
@@ -185103,7 +185154,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 228,
+          "line": 238,
           "page": "gui-forms-helpbookviewer-find-field-std-shared-ptr-textbox-const-noexcept-3663a87d54.html"
         },
         {
@@ -185118,7 +185169,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 229,
+          "line": 239,
           "page": "gui-forms-helpbookviewer-dock-site-std-shared-ptr-docksite-const-noexcept-ac25db3da5.html"
         },
         {
@@ -185133,7 +185184,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 231,
+          "line": 241,
           "page": "gui-forms-helpbookviewer-workspace-const-dockworkspace-const-noexcept-a9dc333b0b.html"
         },
         {
@@ -185148,7 +185199,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 232,
+          "line": 242,
           "page": "gui-forms-helpbookviewer-snapshot-helpbookviewersnapshot-const-noexcept-adbf46a831.html"
         },
         {
@@ -185163,7 +185214,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 235,
+          "line": 245,
           "page": "gui-forms-helpbookviewer-navigated-event-const-std-string-noexcept-d16fc60601.html"
         },
         {
@@ -185178,7 +185229,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 237,
+          "line": 247,
           "page": "gui-forms-helpbookviewer-external-link-event-helplinkactivation-noexcept-4189359c21.html"
         },
         {
@@ -185193,7 +185244,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 239,
+          "line": 249,
           "page": "gui-forms-helpbookviewer-popup-requested-event-helplinkactivation-noexcept-959e3ca131.html"
         },
         {
@@ -185208,7 +185259,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 242,
+          "line": 252,
           "page": "gui-forms-helpbookviewer-show-requested-event-helplinkactivation-noexcept-7f212c255f.html"
         },
         {
@@ -185223,7 +185274,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 243,
+          "line": 253,
           "page": "gui-forms-helpbookviewer-print-requested-event-helpprintrequest-noexcept-733c54c473.html"
         },
         {
@@ -185238,7 +185289,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 245,
+          "line": 255,
           "page": "gui-forms-helpbookviewer-status-changed-event-const-std-string-noexcept-f5efe67fbe.html"
         },
         {
@@ -185253,7 +185304,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 247,
+          "line": 257,
           "page": "gui-forms-helpbookviewer-presentation-requested-event-noexcept-6fa2aaa6b1.html"
         },
         {
@@ -185268,7 +185319,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 249,
+          "line": 259,
           "page": "gui-forms-helpbookviewer-close-requested-event-noexcept-2956d43df5.html"
         },
         {
@@ -185283,7 +185334,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 252,
+          "line": 262,
           "page": "gui-forms-helpbookviewer-built-in-language-requested-event-noexcept-e2c800814e.html"
         },
         {
@@ -185304,7 +185355,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 255,
+          "line": 265,
           "page": "gui-forms-helpbookviewer-set-status-void-std-string-95ea6d048b.html"
         },
         {
@@ -185325,7 +185376,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 257,
+          "line": 267,
           "page": "gui-forms-helpbookviewer-arrange-void-rect-2ba295619d.html"
         },
         {
@@ -185346,7 +185397,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 258,
+          "line": 268,
           "page": "gui-forms-helpbookviewer-measure-size-size-048886bd97.html"
         },
         {
@@ -185367,7 +185418,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 259,
+          "line": 269,
           "page": "gui-forms-helpbookviewer-on-key-preview-void-keyevent-921448ba7e.html"
         },
         {
@@ -185382,7 +185433,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 260,
+          "line": 270,
           "page": "gui-forms-helpbookviewer-semantic-descriptor-semanticdescriptor-const-0ccfce1787.html"
         },
         {
@@ -185403,7 +185454,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 263,
+          "line": 273,
           "page": "gui-forms-helpbookviewer-append-interactions-void-std-vector-interactiondeclaration-const-ad7079a315.html"
         },
         {
@@ -185418,7 +185469,7 @@
           "comment": "",
           "header": "gui_forms/controls/help_book_viewer.hpp",
           "source": "include/gui_forms/controls/help_book_viewer.hpp",
-          "line": 265,
+          "line": 275,
           "page": "gui-forms-helpbookviewer-on-attached-to-window-void-77ddb8e833.html"
         }
       ],

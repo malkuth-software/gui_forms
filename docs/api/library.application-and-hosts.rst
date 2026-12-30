@@ -501,6 +501,10 @@ Related types
 
       The process default's base (default_theme_base) unless chosen. Default: ``{default_theme_base}``.
 
+   .. cpp:member:: GuiThemeMode mode
+
+      GUI.Theme's treatment, when the base is GUI.Theme: Depth, or Color, which layers the package's ``color`` variant (its flat, accent-inked faces) and follows the host's accent. Ignored for another base. Default: ``{GuiThemeMode::depth}``.
+
    .. cpp:member:: std::vector<ThemePackage> packages
 
       The program's packages, in compile order: a later one overrides an earlier one. At most maximum_theme_packages, with distinct names.

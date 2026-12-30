@@ -69,6 +69,8 @@ gui_forms::HelpBookViewer
          Whether the viewer is the docked book or the help window's
          (:cpp:enum:`HelpViewerPresentation <gui_forms::HelpViewerPresentation>`); :cpp:func:`set_presentation <gui_forms::HelpBookViewer::set_presentation>` changes it.
 
+      **bar_visible** : ``bool``
+
       **index_row_count** : ``std::size_t``, read-only
          The Index tab's rows: one per keyword and subkeyword, in index order.
 
@@ -289,6 +291,12 @@ gui_forms::HelpBookViewer
    .. cpp:function:: void set_presentation(HelpViewerPresentation presentation)
 
       Sets :cpp:func:`presentation <gui_forms::HelpBookViewer::presentation>`; see the property's description above.
+
+   .. cpp:function:: bool bar_visible() const noexcept
+
+   .. cpp:function:: void set_bar_visible(bool shown)
+
+      Whether the viewer's own top bar shows (on by default). A program that gives the book a bar of its own (Pocket Reference's browser bar) turns it off: the navigation and the page then fill the viewer, and the program drives back(), forward(), home(), show_search() and the search field's text (search_field(), which lists the names as typed in the Search tab though it is not shown). The keys the viewer answers itself (Alt+Left, Alt+Right, Alt+Home, Ctrl+F, Escape, Ctrl+P, F6) still work; Alt+S selects the Search tab.
 
    .. cpp:function:: std::size_t index_row_count() const noexcept
 
@@ -563,7 +571,7 @@ gui_forms::HelpBookViewer
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 31 supported, 0 deferred, 0 excluded, 24 unclassified; 55 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 31 supported, 0 deferred, 0 excluded, 25 unclassified; 56 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -574,6 +582,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 31 s
      - Windows Forms
      - GUI.Forms
      - Status
+   * - property
+     - GUI.Forms-only
+     - ``bar_visible``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``book``

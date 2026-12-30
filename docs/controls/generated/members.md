@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3827 | 694 | 1590 | 1020 | 2737 |
+| 3827 | 694 | 1590 | 1021 | 2738 |
 
 ## GUI.Forms types
 
@@ -171,7 +171,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ErrorProvider` | `ErrorProvider` | 21 | 0 | 1 | 6 | 6 |
 | `HelpProvider` | `HelpProvider` | 18 | 0 | 0 | 1 | 6 |
 | `HelpBook` | GUI.Forms-only | 25 | 0 | 0 | 15 | 40 |
-| `HelpBookViewer` | GUI.Forms-only | 31 | 0 | 0 | 24 | 55 |
+| `HelpBookViewer` | GUI.Forms-only | 31 | 0 | 0 | 25 | 56 |
 | `HelpBookSystem` | `Help` | 37 | 0 | 0 | 15 | 49 |
 | `SemanticFeedback` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
 | `Binding` | `Binding` | 17 | 0 | 4 | 5 | 3 |
@@ -321,7 +321,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 768 |
+| `untested` | 769 |
 | `untested-mapped` | 108 |
 | `w-open` | 5 |
 
