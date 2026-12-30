@@ -573,7 +573,7 @@ gui_forms::HelpBook
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 21 supported, 0 deferred, 0 excluded, 19 unclassified; 40 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 25 supported, 0 deferred, 0 excluded, 15 unclassified; 40 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -611,7 +611,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 21 s
    * - property
      - GUI.Forms-only
      - ``has_selection``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``labels``
@@ -627,7 +627,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 21 s
    * - property
      - GUI.Forms-only
      - ``selected_text``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``close_requested``
@@ -663,7 +663,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 21 s
    * - method
      - GUI.Forms-only
      - ``copy``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``find``
@@ -711,7 +711,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 21 s
    * - method
      - GUI.Forms-only
      - ``select_all``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``set_highlight``

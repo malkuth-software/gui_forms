@@ -8,13 +8,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3821 | 694 | 1590 | 1025 | 2736 |
+| 3827 | 694 | 1590 | 1020 | 2737 |
 
 ## GUI.Forms types
 
 | Type | Windows Forms | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|---|---|
-| `Control` | `Control` | 346 | 52 | 115 | 112 | 268 |
+| `Control` | `Control` | 348 | 52 | 115 | 110 | 268 |
 | `Component` | `Component` | 11 | 2 | 5 | 2 | 11 |
 | `ButtonBase` | `ButtonBase` | 36 | 4 | 9 | 4 | 20 |
 | `Button` | `Button` | 15 | 0 | 0 | 1 | 9 |
@@ -170,8 +170,8 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ImageList` | `ImageList` | 18 | 0 | 6 | 5 | 18 |
 | `ErrorProvider` | `ErrorProvider` | 21 | 0 | 1 | 6 | 6 |
 | `HelpProvider` | `HelpProvider` | 18 | 0 | 0 | 1 | 6 |
-| `HelpBook` | GUI.Forms-only | 21 | 0 | 0 | 19 | 40 |
-| `HelpBookViewer` | GUI.Forms-only | 31 | 0 | 0 | 23 | 54 |
+| `HelpBook` | GUI.Forms-only | 25 | 0 | 0 | 15 | 40 |
+| `HelpBookViewer` | GUI.Forms-only | 31 | 0 | 0 | 24 | 55 |
 | `HelpBookSystem` | `Help` | 37 | 0 | 0 | 15 | 49 |
 | `SemanticFeedback` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
 | `Binding` | `Binding` | 17 | 0 | 4 | 5 | 3 |
@@ -321,7 +321,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 773 |
+| `untested` | 768 |
 | `untested-mapped` | 108 |
 | `w-open` | 5 |
 

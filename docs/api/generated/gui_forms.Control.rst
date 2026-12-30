@@ -3628,7 +3628,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 346 supported, 52 deferred, 115 excluded, 112 unclassified; 268 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 348 supported, 52 deferred, 115 excluded, 110 unclassified; 268 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -5846,7 +5846,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 346 supp
    * - method
      - GUI.Forms-only
      - ``overlay_hit_rectangles``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``paint_depends_on_size``
@@ -5858,7 +5858,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 346 supp
    * - method
      - GUI.Forms-only
      - ``paints_overlay``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``perform_dialog_command``

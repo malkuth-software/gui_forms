@@ -207,6 +207,8 @@ gui_forms::HelpBookViewer
         - Sets the PNG resources the pages may show (:cpp:class:`HelpBookImage <gui_forms::HelpBookImage>`).
       * - :cpp:func:`set_presentation_switch_visible <gui_forms::HelpBookViewer::set_presentation_switch_visible>`
         - Whether the Dock or Window button shows (the help system offers it when the program gave it a docked viewer).
+      * - :cpp:func:`set_show_me_visible <gui_forms::HelpBookViewer::set_show_me_visible>`
+        - Whether the Show me button shows (off by default): the help system turns it on, as it carries Show me out (show_requested reveals and rings the control); a viewer whose program carries out no Show me shows no button that does nothing.
       * - :cpp:func:`set_status <gui_forms::HelpBookViewer::set_status>`
         - Puts the help system's announcement of a Show me in the status strip, which is a polite live region while it carries one.
 
@@ -497,6 +499,10 @@ gui_forms::HelpBookViewer
 
       Whether the Dock or Window button shows (the help system offers it when the program gave it a docked viewer).
 
+   .. cpp:function:: void set_show_me_visible(bool shown)
+
+      Whether the Show me button shows (off by default): the help system turns it on, as it carries Show me out (show_requested reveals and rings the control); a viewer whose program carries out no Show me shows no button that does nothing. Show me links and show_me() are unchanged.
+
    .. cpp:function:: void set_status(std::string text)
 
       Puts the help system's announcement of a Show me in the status strip,
@@ -557,7 +563,7 @@ gui_forms::HelpBookViewer
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 31 supported, 0 deferred, 0 excluded, 23 unclassified; 54 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 31 supported, 0 deferred, 0 excluded, 24 unclassified; 55 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -751,6 +757,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 31 s
    * - method
      - GUI.Forms-only
      - ``set_presentation_switch_visible``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``set_show_me_visible``
      - unclassified (untested)
    * - method
      - GUI.Forms-only
