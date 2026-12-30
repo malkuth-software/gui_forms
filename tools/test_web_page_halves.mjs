@@ -262,6 +262,9 @@ class FakeTarget {
 function matches(element, selector) {
   if (selector === '[data-gf-window]') return element.hasAttribute('data-gf-window');
   if (selector === 'canvas.gf-stale') return element.tagName === 'CANVAS' && element.classes.has('gf-stale');
+  if (selector === 'canvas.gf-window.gf-stale') {
+    return element.tagName === 'CANVAS' && element.classes.has('gf-window') && element.classes.has('gf-stale');
+  }
   if (selector === 'canvas.gf-window:not(.gf-stale)') {
     return element.tagName === 'CANVAS' && element.classes.has('gf-window') && !element.classes.has('gf-stale');
   }
@@ -687,6 +690,9 @@ function stoppedTakesNothing(source) {
   const delivered = deliverEverything(run.page);
   if (delivered === 0) findings.push('nothing to deliver (the coverage guard)');
   run.page.runFrames();
+  // The next instance's start (gf_region_js_start) times the stale canvas;
+  // no window of its draws there, so the canvas goes at staleLimit.
+  run.host.region.expireStale();
   run.page.advance(run.host.region.staleLimit + 1000);
   for (const call of run.page.calls(start)) {
     findings.push('after stop the page called ' + call.name + '(' + call.values.join(', ') + ')');
