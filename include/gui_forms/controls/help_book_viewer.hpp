@@ -188,7 +188,9 @@ public:
     // The index tab's rows: one per keyword and subkeyword, in index order.
     [[nodiscard]] std::size_t index_row_count() const noexcept { return index_rows_.size(); }
     // Opens index row `row`: its record, or the chooser when it names
-    // several records. Returns false when the row is out of range.
+    // several records; a heading row (a keyword with only subkeywords)
+    // opens its first subkeyword's. Returns false when the row is out of
+    // range.
     bool open_index_row(std::size_t row);
     // The records the chooser offers (stable IDs), empty when it is closed.
     [[nodiscard]] std::vector<std::string> chooser_records() const;

@@ -413,7 +413,8 @@ struct IndexListing final {
         const HelpKeywordEntry& entry = keywords[first];
         if (!entry.subkeyword.empty()) {
             // A subkeyword whose keyword has no row of its own gets a
-            // heading row that opens nothing.
+            // heading row, which opens its first subkeyword's topic
+            // (open_index_row).
             const bool keyword_shown = first > 0U && keywords[first - 1U].keyword == entry.keyword;
             if (!keyword_shown) {
                 listing.rows.push_back(IndexListing::Row{first, 0U});
@@ -957,7 +958,10 @@ bool HelpBookViewer::open_index_row(std::size_t row) {
     if (!section_ || row >= index_rows_.size()) {
         return false;
     }
-    const IndexRow index_row = index_rows_[row];
+    // A heading row (a keyword with only subkeywords) opens the row below
+    // it, its first subkeyword, which index_listing_of puts there.
+    const std::size_t opened = index_rows_[row].count == 0U && row + 1U < index_rows_.size() ? row + 1U : row;
+    const IndexRow index_row = index_rows_[opened];
     if (index_row.count == 0U) {
         return true;
     }
