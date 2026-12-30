@@ -126,11 +126,13 @@ uploads the site as the artifact `plan-paint-web-site`.
 - **`application/wasm`.** `shell.js` compiles the module while it downloads only when it
   arrives with that type, and compiles it whole otherwise. `.htaccess` sets it.
 - **Precompressed copies.** `web_precompress.cmake` writes `<file>.gz` beside each file a
-  site target names (gzip level 9), and rewrites it only when the file is newer. With
-  mod_rewrite and mod_headers, `.htaccess` sends a client that accepts gzip the copy with
-  the file's type and `Content-Encoding: gzip`. Without mod_rewrite the files go as they
-  are. With mod_rewrite and without mod_headers, the client receives the `.gz` bytes with
-  no `Content-Encoding`, and the page does not start.
+  site target names (gzip level 9), and rewrites it only when the file is newer. A
+  `page.json` with `"gzip": true` has `shell.js` ask for each file's `.gz` copy by its
+  URL (`<file>.gz?v=<version>`), the module, the packs and the files the program fetches
+  alike, so a cache that keeps files by their URL's extension keeps them. With
+  mod_headers, `.htaccess` sends each copy with the file's own type and
+  `Content-Encoding: gzip`, and the browser decodes it; without mod_headers the client
+  receives the `.gz` bytes with no `Content-Encoding`, and the page does not start.
 - **Plain files at mode 644.** wasm-ld writes the module as an executable file, and the
   site target's copy keeps the mode. No file of the site needs to be executable: publish
   every file at 644.
