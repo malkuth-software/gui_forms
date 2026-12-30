@@ -335,16 +335,25 @@ void clear_exposed(stxlib::Byte* const pixels, const std::size_t row_bytes, cons
 
 // Reserves a window raster's block for `width` x `height` device pixels or
 // the largest screen at scale 2, whichever is larger in each direction,
-// committing the bands `height` rows need. False, reserving nothing, when
-// the sizes overflow or the reservation is refused.
+// committing the bands `height` rows need. A window in a page element (the
+// web) reserves for `width` x `height` alone: its element at the page's
+// scale is the largest it is, and a larger element takes a new block
+// (replace_surface). False, reserving nothing, when the sizes overflow or
+// the reservation is refused.
 bool reserve_raster_pixels(const std::int32_t width, const std::int32_t height, stxlib::GrowableBlock& block,
                            std::size_t& row_bytes) noexcept {
-    const Size screen = gui_forms::detail::largest_screen_size();
-    constexpr double largest = static_cast<double>(std::numeric_limits<std::int32_t>::max());
-    const double screen_width = std::min(std::ceil(screen.width * gui_forms::detail::raster_reservation_scale), largest);
-    const double screen_height = std::min(std::ceil(screen.height * gui_forms::detail::raster_reservation_scale), largest);
-    const std::size_t columns = std::max(static_cast<std::size_t>(width), static_cast<std::size_t>(screen_width));
-    std::size_t rows = std::max(static_cast<std::size_t>(height), static_cast<std::size_t>(screen_height));
+    std::size_t columns = static_cast<std::size_t>(width);
+    std::size_t rows = static_cast<std::size_t>(height);
+    if (!gui_forms::detail::windows_in_page_elements()) {
+        const Size screen = gui_forms::detail::largest_screen_size();
+        constexpr double largest = static_cast<double>(std::numeric_limits<std::int32_t>::max());
+        const double screen_width =
+            std::min(std::ceil(screen.width * gui_forms::detail::raster_reservation_scale), largest);
+        const double screen_height =
+            std::min(std::ceil(screen.height * gui_forms::detail::raster_reservation_scale), largest);
+        columns = std::max(columns, static_cast<std::size_t>(screen_width));
+        rows = std::max(rows, static_cast<std::size_t>(screen_height));
+    }
     std::size_t stride = columns * 4U;
     // A screen too large for the address space reserves for the window only.
     if (rows > std::numeric_limits<std::size_t>::max() / stride) {

@@ -1,6 +1,7 @@
 // The browser host's program half (web_surface_host.hpp): the canvas as the
 // window manager's surface, and the public entry points (web_host.hpp).
 #include "../../../core/collections/array.hpp"
+#include "../../../core/host/windowing/screen_extent.hpp"
 #include "gui_forms/detail/environment.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "../../../host/surface/manager/surface_host.hpp"
@@ -366,6 +367,8 @@ surface_detail::SurfaceHostStart WebSurfaceHost::start() {
     double height = 0.0;
     double ratio = 1.0;
     gf_web_js_attach(&present_record, &width, &height, &ratio);
+    // Each window sits in a page element: its raster reserves for the window (screen_extent.hpp).
+    gui_forms::detail::note_windows_in_page_elements();
     // The page chose who presents by its features (web_host.js,
     // pageVariant). A presenter that cannot be made leaves the page's main
     // thread presenting, as where there is no OffscreenCanvas.
