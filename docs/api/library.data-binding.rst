@@ -85,10 +85,6 @@ Related types
      - ControlBindingsCollection owns the unique active binding for each canonical target property and disposes the set deterministically.
    * - :cpp:class:`CurrencyManager <gui_forms::CurrencyManager>`
      - CurrencyManager is the non-owning facade over exactly one BindingSource, keeping navigation, edit, and bulk transfer vocabulary uniform.
-   * - :cpp:class:`FormConverter <gui_forms::FormConverter>`
-     - A named converter of a form's field binding (``converter="<name>"``): the program derives one and gives it as the owner's member ``<name>`` (the generated code) or under ``<name>`` in a run-time load's FormConverters.
-   * - :cpp:class:`FormConverters <gui_forms::FormConverters>`
-     - Named converters, by the name a ``converter="<name>"`` writes: what a run-time load's field bindings take (load_form) and what a composite is made with (CompositeControl), as generated code takes the owner's member ``<name>``.
    * - :cpp:class:`FormDocumentSource <gui_forms::FormDocumentSource>`
      - One member the form binds, by the name its document's ``to`` gives.
    * - :cpp:class:`NumberFormat <gui_forms::NumberFormat>`
@@ -1111,45 +1107,6 @@ Related types
    .. cpp:function:: Event<const std::string&>& data_error() noexcept override
 
       Returns the source error event.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: FormConverter : public Component
-
-   ``#include <gui_forms/binding/form_binding/form_binding.hpp>`` (:src:`source <include/gui_forms/binding/form_binding/form_binding.hpp>`)
-
-   A named converter of a form's field binding (``converter="<name>"``): the program derives one and gives it as the owner's member ``<name>`` (the generated code) or under ``<name>`` in a run-time load's FormConverters. ``format`` turns the field's value into the property's kind on its way to the control (Binding::format), ``parse`` the property's back on its way to the field (Binding::parse); each sets the event's value and ``handled``, or leaves it unhandled for the standard conversion. The base converts nothing. A Component, so the binding's subscriptions end with it; it must outlive the bound control or be disposed first. UI thread.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: FormConverter() = default
-
-
-   .. rubric:: Extension points
-
-   .. cpp:function:: virtual void format(BindingConvertEvent& event)
-
-   .. cpp:function:: virtual void parse(BindingConvertEvent& event)
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: FormConverters final : public LibraryAllocated
-
-   ``#include <gui_forms/binding/form_binding/form_binding.hpp>`` (:src:`source <include/gui_forms/binding/form_binding/form_binding.hpp>`)
-
-   Named converters, by the name a ``converter="<name>"`` writes: what a run-time load's field bindings take (load_form) and what a composite is made with (CompositeControl), as generated code takes the owner's member ``<name>``. Caller-owned and borrowed for the call; each converter must outlive the controls bound through it, or be disposed first.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void add(std::string name, FormConverter& converter)
-
-      Adds ``converter`` under ``name``. A name added before, or one that is not one C++ identifier, is std::invalid_argument, adding nothing.
-
-   .. cpp:function:: FormConverter* find(std::string_view name) const noexcept
-
-      The converter added under ``name``, or null.
 
 .. cpp:namespace:: gui_forms
 
@@ -2215,16 +2172,6 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:enum-class:: FormUpdateTrigger
-
-   ``#include <gui_forms/binding/form_binding/form_binding.hpp>`` (:src:`source <include/gui_forms/binding/form_binding/form_binding.hpp>`)
-
-   .. cpp:enumerator:: on_validate
-
-   .. cpp:enumerator:: on_change
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:enum-class:: NumberFormatKind
 
    ``#include <gui_forms/binding/number_format/number_format.hpp>`` (:src:`source <include/gui_forms/binding/number_format/number_format.hpp>`)
@@ -2313,36 +2260,6 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t binding_maximum_rows
 
    A provider's row count past this is refused as a data error (the source shows no rows until the next reset). The view index numbers rows in 32 bits, which this keeps clear of. Value: ``std::size_t{1} << 31U``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/binding/form_binding/form_binding.hpp>`` (:src:`source <include/gui_forms/binding/form_binding/form_binding.hpp>`)
-
-.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<bool>& source, PropertyBindingDirection direction)
-
-   Binds ``property`` of ``target`` to ``source``. See the header comment.
-
-.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<std::int32_t>& source, PropertyBindingDirection direction)
-
-.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<double>& source, PropertyBindingDirection direction)
-
-.. cpp:function:: template <BindingValueKind Kind, typename T> void bind_form_value(Control& target, std::string_view property, Value<T>& source, PropertyBindingDirection direction)
-
-   The generated code's spelling: :cpp:enum:`Kind <gui_forms::PagePlacement::Kind>` is the bound property's kind as the form schema recorded it, so a Value whose type does not carry that kind does not compile.
-
-.. cpp:function:: void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source, std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger)
-
-   Binds ``property`` of ``target`` to the field ``field`` of ``source``'s current record. ``trigger`` matters only for a two-way binding.
-
-.. cpp:function:: void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source, std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger, FormConverter& converter)
-
-   The same, the value converted by ``converter`` both ways (FormConverter).
-
-.. cpp:function:: ImageId form_image_resource(const ApplicationResources& resources, std::string_view name)
-
-   The image resource ``name`` of ``resources`` (ApplicationResources::icon), or of the current Application's resources: what a form's ``image="<name>"`` is when the object is made. std::invalid_argument naming it when no resource holds that name (or there are no resources). UI thread.
-
-.. cpp:function:: ImageId form_image_resource(std::string_view name)
 
 .. cpp:namespace:: gui_forms
 
