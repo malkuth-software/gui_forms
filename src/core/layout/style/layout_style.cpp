@@ -320,9 +320,7 @@ LengthExpressionHandle LengthExpressionBuilder::add(const LengthExpression& expr
             positions_.erase(placed);
             throw;
         }
-    } catch (const std::bad_alloc&) {
-        return LengthExpressionHandle{};
-    } catch (const std::length_error&) {
+    } catch (const std::exception&) {
         return LengthExpressionHandle{};
     }
     added_ = true;

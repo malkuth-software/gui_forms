@@ -68,7 +68,9 @@ bool plainly_relative(std::string_view path) noexcept {
 // another site: no `//`, scheme or `..`.
 bool site_form_path(std::string_view path) noexcept {
     if (!path.empty() && path.front() == '/') {
-        return plainly_relative(path.substr(1U));
+        std::string_view rest = path;
+        rest.remove_prefix(1U);
+        return plainly_relative(rest);
     }
     return plainly_relative(path);
 }
@@ -271,7 +273,10 @@ bool well_formed_utf8(std::string_view text) noexcept {
             return false;
         }
         // The continuation bytes: the sequence's own, after its lead.
-        for (const char continuation : rest.substr(1U, count - 1U)) {
+        std::string_view continuations = rest;
+        continuations.remove_suffix(rest.size() - count);
+        continuations.remove_prefix(1U);
+        for (const char continuation : continuations) {
             const unsigned char next = static_cast<unsigned char>(continuation);
             if ((next & 0xc0U) != 0x80U) {
                 return false;
