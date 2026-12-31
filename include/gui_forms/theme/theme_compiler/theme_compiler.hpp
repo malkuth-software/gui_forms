@@ -138,6 +138,20 @@ struct GUI_FORMS_API ThemeCompileOptions final {
     // requests a compatibility base. Supply the stock control anatomies
     // alongside project types so the base sheet can name its parts.
     ThemeBase base{default_theme_base};
+    // The base by a registered theme's id, in place of `base`: any id
+    // built_in_theme_named resolves, so every theme built_in_themes() lists
+    // and the deprecated ones kept for compatibility. The theme's recipes
+    // and its sheet come first in the cascade, as `base`'s do. `gui-theme`
+    // is the same base as ThemeBase::gui_theme, with its Color variant under
+    // `accent_seeding`. Borrowed for the call. Empty, `base` chooses; an id
+    // the registry does not hold refuses the package (E608).
+    std::string_view base_theme{};
+    // No built-in theme under the sheets, in place of `base`: the recipes
+    // start from a default ThemeDefinition and no base sheet precedes the
+    // package's, so every rule the theme holds is the package's own. Set
+    // together with `base_theme`, the package is refused (E608). A package
+    // with its own floor stands on its floor whatever is chosen here.
+    bool bare_base{};
     // The effects a sheet's `effect` may name (EP-3), borrowed for the call;
     // usually built_in_effect_registry(). A name it does not hold refuses
     // the package (E417, at the name). Null, only the name's form is

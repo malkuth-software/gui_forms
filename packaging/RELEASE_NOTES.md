@@ -6,6 +6,18 @@
      series; the generated header carries version, commit and platforms. Earlier
      series' notes are kept in docs/release/ (0.1.md to 0.5.md). -->
 
+## Unreleased: a theme package chooses any registered base, or none
+
+### Other changes
+
+- **Themes:** `ThemeCompileOptions::base_theme` compiles a package onto any
+  registered theme by its id, as `built_in_theme_named` resolves it, and
+  `ThemeCompileOptions::bare_base` compiles it onto the engine's defaults with
+  no built-in theme underneath. An id the registry does not hold, or both set
+  at once, refuses the package with E608 `base_not_registered`.
+  `ThemeCompileOptions::base` and its default, GUI.Theme in Depth, are
+  unchanged.
+
 ## Unreleased: every stock control answers its own type name
 
 ### Breaking changes

@@ -90,6 +90,7 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::import_cycle:
     case DiagnosticCode::published_value_invalid:
     case DiagnosticCode::engine_too_old:
+    case DiagnosticCode::base_not_registered:
     case DiagnosticCode::reserved_input_set:
     case DiagnosticCode::form_root_invalid:
     case DiagnosticCode::form_type_unknown:
@@ -245,6 +246,7 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::import_cycle: return "import_cycle";
     case DiagnosticCode::published_value_invalid: return "published_value_invalid";
     case DiagnosticCode::engine_too_old: return "engine_too_old";
+    case DiagnosticCode::base_not_registered: return "base_not_registered";
     case DiagnosticCode::reserved_input_set: return "reserved_input_set";
     case DiagnosticCode::form_root_invalid: return "form_root_invalid";
     case DiagnosticCode::form_type_unknown: return "form_type_unknown";

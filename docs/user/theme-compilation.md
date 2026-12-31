@@ -120,7 +120,37 @@ the sheets set nothing. `ThemeCompileOptions::base` names it:
 
 `gui-forms` draws its control families from a floor sheet (`gui_forms_floor_sheet()`) of
 `:family()` blocks, read once into its recipes when the theme is first built. Use `familiar_theme(FamiliarTheme)` for an explicit window or application override.
-Only the named bases above participate in package compilation.
+
+Two more choices stand in place of `base`:
+
+- `ThemeCompileOptions::base_theme` names a registered theme by its id: any id
+  `built_in_theme_named` resolves, so every theme `built_in_themes()` lists, `classic`
+  among them, and the deprecated ones. The theme's build (`built_in_theme_build`)
+  supplies the recipes, and its sheet comes first in the cascade under the theme's id, so
+  the package's sheets override it. `gui-theme` is the same base as
+  `ThemeBase::gui_theme`, Color included under `accent_seeding`. An id the registry does
+  not hold refuses the package with E608.
+- `ThemeCompileOptions::bare_base` puts no built-in theme under the sheets. The recipes
+  start from a default `ThemeDefinition`, and no base sheet comes before the package's,
+  so every rule of the compiled theme is the package's own: its provenance names the
+  package's sheets and nothing else. Setting both `bare_base` and `base_theme` refuses
+  the package with E608.
+
+A package with its own floor stands on its floor whichever base is chosen; an unknown
+`base_theme` refuses it all the same.
+
+```cpp
+#include <gui_forms/gui_forms.hpp>
+
+gui_forms::ThemeCompileResult onto_classic(gui_forms::ApplicationResources& resources,
+                                           const gui_forms::ThemePackage& package) {
+    gui_forms::ThemeCompileOptions options{};
+    options.controls = gui_forms::stock_control_anatomies();
+    options.base_theme = "classic";
+    const gui_forms::ThemeLibrary library{};
+    return resources.compile_theme_package(package, library, options);
+}
+```
 
 ## The cascade of an application
 
