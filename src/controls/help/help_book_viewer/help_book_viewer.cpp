@@ -1811,6 +1811,21 @@ SemanticDescriptor HelpBookViewer::semantic_descriptor() const {
     return descriptor;
 }
 
+// The base control's parts and states under the viewer's catalog name:
+// with the base anatomy the viewer stood in its descendants' ancestor
+// chain as "control", and a rule such as GUI.Theme's
+// `help-book-viewer help-book::part(paper)` never matched.
+const ControlAnatomy& HelpBookViewer::anatomy() const noexcept {
+    static const ControlAnatomy viewer{
+        .control_id = "help_book_viewer",
+        .parts = base_control_anatomy().parts,
+        .states = base_control_anatomy().states,
+        .custom_states = {},
+        .item_systems = {},
+    };
+    return viewer;
+}
+
 void HelpBookViewer::append_interactions(std::vector<InteractionDeclaration>& interactions) const {
     Control::append_interactions(interactions);
     interactions.insert(interactions.end(), help_book_viewer_interactions.begin(), help_book_viewer_interactions.end());

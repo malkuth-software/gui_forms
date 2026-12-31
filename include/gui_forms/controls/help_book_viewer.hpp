@@ -268,6 +268,10 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     void on_key_preview(KeyEvent& event) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // The base control's parts under the viewer's own type name, so that a
+    // theme selector naming help-book-viewer (a subject or an ancestor
+    // compound) matches it.
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 protected:
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
