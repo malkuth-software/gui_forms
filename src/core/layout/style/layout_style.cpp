@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <memory>
 #include <new>
+#include <stdexcept>
 #include <utility>
 
 namespace gui_forms {
@@ -303,15 +304,27 @@ LengthExpressionHandle LengthExpressionBuilder::add(const LengthExpression& expr
         return LengthExpressionHandle{};
     }
     const std::uint32_t position = static_cast<std::uint32_t>(entries_.size() + 1U);
+    // Refused, the builder unchanged: room for the entry and its check, then
+    // its position, then the entry (which the reserved room takes).
     try {
         entries_.reserve(entries_.size() + 1U);
         checks_.reserve(checks_.size() + 1U);
-        static_cast<void>(positions_.emplace(hash, position));
+        const Positions::iterator placed = positions_.emplace(hash, position);
+        try {
+            entries_.push_back(expression);
+            checks_.push_back(check);
+        } catch (...) {
+            if (entries_.size() == position) {
+                entries_.pop_back();
+            }
+            positions_.erase(placed);
+            throw;
+        }
     } catch (const std::bad_alloc&) {
         return LengthExpressionHandle{};
+    } catch (const std::length_error&) {
+        return LengthExpressionHandle{};
     }
-    entries_.push_back(expression);
-    checks_.push_back(check);
     added_ = true;
     return LengthExpressionHandle{position | summary, check};
 }
@@ -678,6 +691,8 @@ bool adopt_length(LengthPercentage& value, const LengthExpressions& source, Leng
         destination = std::move(made);
         value.expression = adopted;
     } catch (const std::bad_alloc&) {
+        return false;
+    } catch (const std::length_error&) {
         return false;
     }
     return true;
