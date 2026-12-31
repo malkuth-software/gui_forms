@@ -406,7 +406,7 @@ gui_forms::TrackBar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TrackBar``. Members declared here and by the counterpart: 25 supported, 2 deferred, 9 excluded, 6 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TrackBar``. Members declared here and by the counterpart: 25 supported, 2 deferred, 9 excluded, 7 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -439,7 +439,7 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 25 supp
      - supported
    * - property
      - ``Orientation``
-     - none
+     - ``orientation``
      - supported
    * - property
      - ``Padding``
@@ -557,6 +557,10 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 25 supp
      - GUI.Forms-only
      - ``fill_bounds``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``reversed``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``thumb_bounds``

@@ -429,7 +429,7 @@ gui_forms::Label
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Label``. Members declared here and by the counterpart: 18 supported, 5 deferred, 11 excluded, 10 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Label``. Members declared here and by the counterpart: 18 supported, 5 deferred, 11 excluded, 11 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -580,6 +580,10 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 18 support
      - GUI.Forms-only
      - ``resolved_font``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``rotation``
+     - unclassified (untested)
    * - property
      - ``Control.Text``
      - ``text``
