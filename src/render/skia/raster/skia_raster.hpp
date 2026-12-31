@@ -418,9 +418,10 @@ public:
     // Retained draws that found their command's product absent or made for
     // another scale or phase, and drew as they would without it.
     [[nodiscard]] std::uint64_t retained_memo_misses() const noexcept;
-    // The frame generator's kept clip masks: built, and reused by a later
-    // item under the same clip (FrameGenerator::clip_masks_built); zero
-    // before the generator is made.
+    // The kept clip masks: built, and reused by a later item under the same
+    // clip (FrameGenerator::clip_masks_built), by this raster's generator
+    // and by the framebuffers it made (create_framebuffer) at their frames'
+    // ends; zero before either draws.
     [[nodiscard]] std::uint64_t clip_masks_built() const noexcept;
     [[nodiscard]] std::uint64_t clip_masks_reused() const noexcept;
 

@@ -73,6 +73,7 @@
 #include <stxlib/result.hpp>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cstring>
 #include <cmath>
@@ -1255,6 +1256,16 @@ SkRegion surface_damage_region(const DamageRegion& damage, const double scale, c
     return region;
 }
 
+// The kept clip masks counted by the framebuffers a raster made
+// (create_framebuffer): each paints through its own raster and generator,
+// and adds what its frame counted when the frame ends. Shared, so a
+// framebuffer that outlives its maker writes into nothing that is gone;
+// atomic, as a sub-surface's framebuffer ends its frames on its own thread.
+struct FramebufferClipMasks final {
+    std::atomic<std::uint64_t> built{};
+    std::atomic<std::uint64_t> reused{};
+};
+
 } // namespace
 
 struct SkiaRaster::Impl : public LibraryAllocated {
@@ -1764,6 +1775,8 @@ public:
     // emptied when the walk ends.
     std::vector<DecodeAhead> decoded_ahead{};
     std::unique_ptr<frame::FrameGenerator> frame_generator{};
+    // What the framebuffers this raster made counted (FramebufferClipMasks).
+    std::shared_ptr<FramebufferClipMasks> framebuffer_clip_masks = std::make_shared<FramebufferClipMasks>();
     // The frame generator, made on first call: by the first batch, or by
     // the first image walk with bundled images to decode
     // (decode_named_bundled).
@@ -2476,7 +2489,16 @@ public:
         raster.begin_frame(region);
         return true;
     }
-    void end() override { raster.end_frame(); }
+    void end() override {
+        raster.end_frame();
+        // What this frame counted joins the maker's (FramebufferClipMasks).
+        const std::uint64_t built = raster.clip_masks_built();
+        const std::uint64_t reused = raster.clip_masks_reused();
+        (*clip_masks).built.fetch_add(built - built_seen, std::memory_order_relaxed);
+        (*clip_masks).reused.fetch_add(reused - reused_seen, std::memory_order_relaxed);
+        built_seen = built;
+        reused_seen = reused;
+    }
     Painter& painter() noexcept override { return raster; }
     BorrowedMutableSpan<std::byte> pixels() noexcept override {
         std::byte* const bytes = static_cast<std::byte*>(const_cast<void*>(raster.pixels()));
@@ -2486,6 +2508,10 @@ public:
     std::size_t row_bytes() const noexcept override { return raster.row_bytes(); }
     std::uint32_t width() const noexcept override { return raster.pixel_width(); }
     std::uint32_t height() const noexcept override { return raster.pixel_height(); }
+    // The maker's tally, and what of this raster's counts it holds already.
+    std::shared_ptr<FramebufferClipMasks> clip_masks{};
+    std::uint64_t built_seen{};
+    std::uint64_t reused_seen{};
 };
 std::unique_ptr<PaintFramebuffer> SkiaRaster::create_framebuffer(Size logical_size, double scale) {
     if (!std::isfinite(scale) || scale <= 0 || !std::isfinite(logical_size.width) ||
@@ -2494,6 +2520,7 @@ std::unique_ptr<PaintFramebuffer> SkiaRaster::create_framebuffer(Size logical_si
         return {};
     }
     std::unique_ptr<SkiaFramebuffer> result = std::make_unique<SkiaFramebuffer>();
+    (*result).clip_masks = (*impl_).framebuffer_clip_masks;
     for (const Impl::FontSource& source : (*impl_).font_sources) {
         bool registered = false;
         if (source.family.value != 0U) {
@@ -5567,12 +5594,14 @@ std::uint64_t SkiaRaster::retained_memo_misses() const noexcept {
 
 std::uint64_t SkiaRaster::clip_masks_built() const noexcept {
     const frame::FrameGenerator* const generator = (*impl_).frame_generator.get();
-    return generator == nullptr ? 0U : (*generator).clip_masks_built();
+    const std::uint64_t own = generator == nullptr ? 0U : (*generator).clip_masks_built();
+    return own + (*(*impl_).framebuffer_clip_masks).built.load(std::memory_order_relaxed);
 }
 
 std::uint64_t SkiaRaster::clip_masks_reused() const noexcept {
     const frame::FrameGenerator* const generator = (*impl_).frame_generator.get();
-    return generator == nullptr ? 0U : (*generator).clip_masks_reused();
+    const std::uint64_t own = generator == nullptr ? 0U : (*generator).clip_masks_reused();
+    return own + (*(*impl_).framebuffer_clip_masks).reused.load(std::memory_order_relaxed);
 }
 
 SkiaRaster::Impl::PartImagePlan SkiaRaster::Impl::part_image_plan(const SkMatrix& matrix, const PartRaster& raster,
