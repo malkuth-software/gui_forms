@@ -95,7 +95,8 @@ std::string delocalized_decimal(std::string_view text, const HostLocale& locale)
 // control's root's thread, from the engine's dispatch.
 struct NumericUpDownScrub final : public ScrubTarget, public LibraryAllocated {
 public:
-    explicit NumericUpDownScrub(NumericUpDown& numeric) noexcept : numeric_(&numeric), gesture(numeric, *this) {}
+    // Not noexcept: the gesture's DragClient base allocates its lifetime cell.
+    explicit NumericUpDownScrub(NumericUpDown& numeric) : numeric_(&numeric), gesture(numeric, *this) {}
 
     [[nodiscard]] bool begin_scrub(ScrubRange& range) override;
     void preview_scrub(double value) override;

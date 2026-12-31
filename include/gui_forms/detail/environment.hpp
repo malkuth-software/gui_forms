@@ -242,12 +242,14 @@ struct GUI_FORMS_API DiagnosticWords final {
         std::size_t end = at;
         while (end < text.size() && !separates(text[end])) ++end;
         if (end == at) break;
-        // A view by position and length (substr checks its start and may throw).
+        // Views by position and length (substr checks its start and may throw).
         const std::string_view word(text.data() + at, end - at);
         at = end;
         const std::size_t equals = word.find('=');
-        const std::string_view key = equals == std::string_view::npos ? word : word.substr(0U, equals);
-        const std::string_view value = equals == std::string_view::npos ? std::string_view{} : word.substr(equals + 1U);
+        const std::string_view key = equals == std::string_view::npos ? word : std::string_view(word.data(), equals);
+        const std::string_view value = equals == std::string_view::npos
+            ? std::string_view{}
+            : std::string_view(word.data() + equals + 1U, word.size() - equals - 1U);
         bool known = false;
         for (std::size_t index = 0U; index < diagnostic_count; ++index) {
             if (diagnostics[index].word != key) continue;

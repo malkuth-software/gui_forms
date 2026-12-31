@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include <stxlib/math.hpp>
 #include <stxlib/optional.hpp>
 
 namespace gui_forms::gallery {
@@ -86,7 +87,7 @@ std::vector<std::byte> make_test_card() {
     for (std::uint32_t x = 4U; x < test_card_width - 4U; ++x) {
         const double phase = static_cast<double>(x) * 0.17;
         const std::uint32_t y = static_cast<std::uint32_t>(
-            std::clamp(59.0 + std::sin(phase) * 9.0, 48.0, 72.0));
+            std::clamp(59.0 + stxlib::math::sin(phase) * 9.0, 48.0, 72.0));
         set_test_pixel(pixels, test_card_width, x, y,
                        Color::rgba(232U, 241U, 247U));
         if (y + 1U < test_card_height) {

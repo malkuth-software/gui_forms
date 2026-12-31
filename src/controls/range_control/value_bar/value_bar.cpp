@@ -56,7 +56,8 @@ constexpr double value_bar_overrange_width = 3.0;
 // bar's root's thread, from the engine's dispatch.
 struct ValueBarScrub final : public ScrubTarget, public LibraryAllocated {
 public:
-    explicit ValueBarScrub(ValueBar& bar) noexcept : bar_(&bar), gesture(bar, *this) {}
+    // Not noexcept: the gesture's DragClient base allocates its lifetime cell.
+    explicit ValueBarScrub(ValueBar& bar) : bar_(&bar), gesture(bar, *this) {}
 
     [[nodiscard]] bool begin_scrub(ScrubRange& range) override;
     void preview_scrub(double value) override;
