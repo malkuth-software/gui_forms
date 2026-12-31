@@ -139,6 +139,24 @@ Two more choices stand in place of `base`:
 A package with its own floor stands on its floor whichever base is chosen; an unknown
 `base_theme` refuses it all the same.
 
+A package can also name its base in its manifest (format 2), and then compiles on that
+base whatever the options choose:
+
+```json
+{"format": "gui-forms-theme/2", "name": "my_app", "version": "1.0.0", "engine": ">=0.3",
+ "base": "gui-theme", "base-variant": "color",
+ "sheet": {"path": "my_app.theme.css", "sha256": "..."}}
+```
+
+- `base` is a registered theme's ID, as `base_theme` takes, or `none`, as `bare_base`
+  chooses. An ID the registry does not hold refuses the package with E608.
+- `base-variant` names a variant of the base and needs a `base`. GUI.Theme's one variant
+  is `color`, for Color; without it the base is Depth. Another variant, or a variant of
+  any other base, refuses the package with E608.
+- A manifest without `base` compiles on the base the options choose, as before.
+
+The base is the last package's, for a program theme; a user theme names none.
+
 ```cpp
 #include <gui_forms/gui_forms.hpp>
 

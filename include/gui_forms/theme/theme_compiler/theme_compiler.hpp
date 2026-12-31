@@ -150,7 +150,10 @@ struct GUI_FORMS_API ThemeCompileOptions final {
     // start from a default ThemeDefinition and no base sheet precedes the
     // package's, so every rule the theme holds is the package's own. Set
     // together with `base_theme`, the package is refused (E608). A package
-    // with its own floor stands on its floor whatever is chosen here.
+    // with its own floor stands on its floor whatever is chosen here, and a
+    // program package whose manifest names a base (`"base"`, a registered
+    // id or `none`, and `"base-variant"`) compiles on that base instead of
+    // the one chosen here.
     bool bare_base{};
     // The effects a sheet's `effect` may name (EP-3), borrowed for the call;
     // usually built_in_effect_registry(). A name it does not hold refuses

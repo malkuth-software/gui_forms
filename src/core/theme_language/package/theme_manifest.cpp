@@ -15,10 +15,10 @@ namespace {
 using detail::JsonKind;
 using detail::JsonValue;
 
-constexpr stx::Array<std::string_view, 18> manifest_keys{
+constexpr stx::Array<std::string_view, 20> manifest_keys{
     "format", "name",  "title",     "order",   "accent",    "version",          "engine",   "author",
     "provenance", "sheet", "floor", "floor-dark", "imports", "resources", "published_values", "coverage",
-    "deprecated", "variants",
+    "deprecated", "variants", "base", "base-variant",
 };
 
 // Whether `text` is a colour as `#rrggbb`, lowercase.
@@ -265,6 +265,31 @@ bool ManifestReader::read_rest() {
             return invalid("order");
         }
         manifest_.order = value;
+    }
+    // The base the package compiles onto: a registered theme's id, or
+    // `none` for no built-in theme under it (format 2). Whether the id is
+    // registered is the compiler's to judge (E608); here it is a package
+    // name's form. `base-variant` names a variant of the base, `color` for
+    // GUI.Theme Color; it needs a `base`.
+    manifest_.base.clear();
+    manifest_.base_variant.clear();
+    if (!current_format && (root_.find("base") != nullptr || root_.find("base-variant") != nullptr)) {
+        return invalid("base");
+    }
+    if (!read_text(root_, "base", "base", maximum_package_name_bytes, false, manifest_.base)) {
+        return false;
+    }
+    if (root_.find("base") != nullptr && !package_name_valid(manifest_.base)) {
+        return invalid("base");
+    }
+    if (!read_text(root_, "base-variant", "base-variant", maximum_package_name_bytes, false,
+                   manifest_.base_variant)) {
+        return false;
+    }
+    if (root_.find("base-variant") != nullptr &&
+        (manifest_.base.empty() || manifest_.base == theme_manifest_bare_base ||
+         !package_name_valid(manifest_.base_variant))) {
+        return invalid("base-variant");
     }
     // A theme kept for saved settings and existing programs: the built-in
     // registry resolves it by id and does not offer it (built_in_themes).

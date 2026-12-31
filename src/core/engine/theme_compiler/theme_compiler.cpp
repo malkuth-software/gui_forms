@@ -616,6 +616,46 @@ bool report_relations(const Theme& theme, std::span<const ClosureSegment> segmen
     return refuses;
 }
 
+// Sets `options`' base to the one `pack`'s manifest names (its `base`, which
+// is not empty, and `base-variant`): no built-in theme for `none`, else the
+// registered theme by id, which compile_closure then checks (E608).
+// GUI.Theme's only variant is `color`; without one it is Depth. A variant
+// any other base is given, or another of GUI.Theme's, refuses (E608, with
+// `problem`) and returns false.
+bool manifest_base_options(const VerifiedThemePack& pack, ThemeCompileOptions& options, ThemeDiagnostic& problem) {
+    const theme_language::ThemeManifest& manifest = pack.manifest;
+    if (manifest.base == theme_language::theme_manifest_bare_base) {
+        options.bare_base = true;
+        options.base_theme = std::string_view{};
+        return true;
+    }
+    options.bare_base = false;
+    options.base_theme = manifest.base;
+    const BuiltInTheme* const registered = built_in_theme_named(manifest.base);
+    const bool house = registered != nullptr &&
+                       (*registered).familiar == stxlib::Optional<FamiliarTheme>::of(FamiliarTheme::gui_theme);
+    if (!manifest.base_variant.empty() && (!house || manifest.base_variant != color_variant)) {
+        problem = problem_of(DiagnosticCode::base_not_registered, manifest_file(pack),
+                             "no variant " + theme_language::clipped_theme_detail(manifest.base_variant) + " of " +
+                                 theme_language::clipped_theme_detail(manifest.base));
+        return false;
+    }
+    if (house && manifest.base_variant == color_variant) {
+        options.accent_seeding.derivation = ThemeAccentDerivation::gui_theme;
+        options.accent_seeding.mode = GuiThemeMode::color;
+    } else if (house && options.accent_seeding.derivation == ThemeAccentDerivation::gui_theme) {
+        options.accent_seeding.mode = GuiThemeMode::depth;
+    }
+    return true;
+}
+
+// Whether `left` and `right` choose the same base.
+bool same_base(const ThemeCompileOptions& left, const ThemeCompileOptions& right) noexcept {
+    const bool same = left.bare_base == right.bare_base && left.base_theme == right.base_theme &&
+                      left.accent_seeding == right.accent_seeding;
+    return same;
+}
+
 // The bare base's recipes (ThemeCompileOptions::bare_base): a default
 // ThemeDefinition, made on the first call (thread-safe) and never destroyed
 // (rule 1; process_static.hpp).
@@ -636,6 +676,22 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     // floor is evaluated into the definition the sheets compile over, as a
     // familiar theme's is, and the closure compiled again onto it with the
     // content parts' rules as its base sheet (the familiar build's).
+    // A program package whose manifest names its base (`"base"`, with any
+    // `"base-variant"`) compiles on that base, whatever the caller chose:
+    // the closure is compiled again with the options set to it.
+    if (seeded_definition == nullptr && set == ThemeRuleSet::program && !roots.empty() &&
+        !(*roots.back()).manifest.base.empty()) {
+        ThemeCompileOptions chosen = options;
+        ThemeDiagnostic problem{};
+        if (!manifest_base_options(*roots.back(), chosen, problem)) {
+            return refusal(problem);
+        }
+        if (!same_base(chosen, options)) {
+            ThemeCompileResult again =
+                compile_closure(roots, index, images, shares, chosen, set, id, icons, nullptr, {}, operations);
+            return again;
+        }
+    }
     // A base chosen by id names a registered theme, and is not also bare;
     // checked before a floor is read, so a package with a floor is refused
     // for the same choice as one without.
