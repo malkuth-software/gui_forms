@@ -458,7 +458,7 @@ jobs:
   thread-sanitizer:
     name: Thread sanitizer (Linux, TSan)
     needs: house-style
-    if: github.event_name == 'workflow_dispatch' && inputs.run_thread_sanitizer
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.run_thread_sanitizer }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     # 50, the owner's line, as the Sanitizers job: one instrumented tree,
     # built whole (the tests link its libraries and programs). Not measured
@@ -603,7 +603,7 @@ jobs:
   sanitizers:
     name: Sanitizers (Linux, ASan + UBSan + LSan)
     needs: house-style
-    if: github.event_name == 'workflow_dispatch' && inputs.run_sanitizers
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.run_sanitizers }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     # 50, the owner's line. The job builds the sanitized tree only (the tests
     # run in gui_forms_tests); a cold native Linux build takes 37 minutes
@@ -857,6 +857,7 @@ jobs:
   native-macos-arm64:
     name: native (macos-15, macos-arm64, bash)
     needs: [house-style, changes, native-linux-x64]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.native-linux-x64.result == 'success' }}
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: macos-15
@@ -928,9 +929,9 @@ jobs:
   # publish-linux-x64 after the source gates.
   publish-macos-arm64:
     name: publish (macos-arm64)
-    needs: [native-macos-arm64, macos-run-arm64]
+    needs: [house-style, native-macos-arm64, macos-run-arm64]
     if: >-
-      !cancelled() && needs.native-macos-arm64.result == 'success' && needs.macos-run-arm64.result == 'success'
+      !cancelled() && needs.house-style.result == 'success' && needs.native-macos-arm64.result == 'success' && needs.macos-run-arm64.result == 'success'
       && needs.native-macos-arm64.outputs.mac-job == 'true' && github.event_name != 'pull_request'
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
@@ -1008,7 +1009,7 @@ jobs:
   compile-shards-linux-x64:
     name: compile-shard (linux-x64, ${{ matrix.shard }}/3)
     needs: [house-style, changes]
-    if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request'
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 50
     continue-on-error: true
@@ -1166,10 +1167,12 @@ jobs:
 
   native-linux-x64:
     name: native (ubuntu-24.04, linux-x64, bash)
-    # After the shards whatever their result (they only save work); the
-    # house-style and changes results as the implicit success() asked before.
+    # After the shards whatever their result (they only save work), and
+    # after house-style whatever its result: every build runs and reports
+    # while house-style still fails the run (independent work runs after a
+    # red). Only the publish jobs wait for a green house-style.
     needs: [house-style, changes, compile-shards-linux-x64]
-    if: ${{ !cancelled() && needs.house-style.result == 'success' && needs.changes.result == 'success' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' }}
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: ubuntu-24.04
@@ -1396,10 +1399,10 @@ jobs:
   # job per platform; it finds the receipt by its artifact name.
   publish-linux-x64:
     name: publish (linux-x64)
-    needs: [native-linux-x64, source-gates-linux-x64]
+    needs: [house-style, native-linux-x64, source-gates-linux-x64]
     # Explicit results, as source-gates' condition and for the same reason.
     if: >-
-      !cancelled() && needs.native-linux-x64.result == 'success' && needs.source-gates-linux-x64.result == 'success'
+      !cancelled() && needs.house-style.result == 'success' && needs.native-linux-x64.result == 'success' && needs.source-gates-linux-x64.result == 'success'
       && needs.native-linux-x64.outputs.gates-tree == 'true' && github.event_name != 'pull_request'
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
@@ -1456,6 +1459,7 @@ jobs:
   native-linux-arm64:
     name: native (ubuntu-24.04-arm, linux-arm64, bash)
     needs: [house-style, changes]
+    if: ${{ !cancelled() && needs.changes.result == 'success' }}
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: ubuntu-24.04-arm
@@ -1471,6 +1475,7 @@ jobs:
   native-windows-x64:
     name: native (windows-2022, windows-x64, bash)
     needs: [house-style, changes]
+    if: ${{ !cancelled() && needs.changes.result == 'success' }}
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: windows-2022
@@ -1503,7 +1508,7 @@ jobs:
   native-windows-arm64:
     name: native (windows-11-arm, windows-arm64, bash)
     needs: [house-style, changes]
-    if: (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: windows-11-arm
@@ -1824,7 +1829,7 @@ jobs:
     # ruling, 2026-12-23), with native-linux-x64's build-time tools, which the
     # cross configure runs (.github/actions/macos-cross).
     needs: [house-style, changes, native-linux-x64]
-    if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && needs.native-linux-x64.result == 'success'
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && needs.native-linux-x64.result == 'success' }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 50
     continue-on-error: true
@@ -2008,7 +2013,7 @@ jobs:
   deployment-shards-windows-x64:
     name: deployment-compile-shard (windows-x64, ${{ matrix.shard }}/2)
     needs: [house-style, changes]
-    if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1' }}
     runs-on: windows-2022
     timeout-minutes: 50
     continue-on-error: true
@@ -2266,9 +2271,9 @@ jobs:
   # passed: a release needs all five (the LTS gate platform, windows-arm64,
   # included).
   publish:
-    needs: [deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64, deployment-windows-arm64]
+    needs: [house-style, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64, deployment-windows-arm64]
     if: >-
-      !cancelled()
+      !cancelled() && needs.house-style.result == 'success'
       && needs.deployment-macos-arm64.result == 'success' && needs.deployment-linux-x64.result == 'success'
       && needs.deployment-linux-arm64.result == 'success' && needs.deployment-windows-x64.result == 'success'
       && needs.deployment-windows-arm64.result == 'success'
@@ -2291,9 +2296,9 @@ jobs:
   # DEVKIT_DISPATCH_APP_KEY); without them the job says so and passes, since
   # gui_forms never waits on the devkit.
   devkit-dispatch:
-    needs: [changes, native-macos-arm64, macos-run-arm64, publish-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64]
+    needs: [house-style, changes, native-macos-arm64, macos-run-arm64, publish-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64]
     if: >-
-      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      !cancelled() && needs.house-style.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
       && needs.changes.outputs.docs_only != 'true'
       && needs.native-macos-arm64.result == 'success' && needs.native-linux-x64.result == 'success'
       && needs.macos-run-arm64.result != 'failure' && needs.publish-macos-arm64.result != 'failure'
