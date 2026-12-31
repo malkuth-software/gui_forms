@@ -5158,6 +5158,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "on_help_requested", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "on_ribbon_button_help", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "on_ribbon_help", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "relabel", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "resolve", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "resolve_field", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "section", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},

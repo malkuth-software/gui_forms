@@ -155,6 +155,8 @@ gui_forms::HelpBookSystem
         - Detaches a window: What's This mode in it ends, a popup anchored in it closes, and its structure leaves the contents at the next compile.
       * - :cpp:func:`offer_docked_viewer <gui_forms::HelpBookSystem::offer_docked_viewer>`
         - Offers a viewer in the program's own panel as the docked book: Dock and Window then show in the viewers' top bars.
+      * - :cpp:func:`relabel <gui_forms::HelpBookSystem::relabel>`
+        - A change of the program's language: the labels the options were made with give way to these.
       * - :cpp:func:`show_naming_page <gui_forms::HelpBookSystem::show_naming_page>`
         - Shows the first page in contents order whose links name a stable ID, at the line that does; false when none does.
       * - :cpp:func:`show_control <gui_forms::HelpBookSystem::show_control>`
@@ -387,6 +389,10 @@ gui_forms::HelpBookSystem
 
       Offers a viewer in the program's own panel as the docked book: Dock and
       Window then show in the viewers' top bars. Null withdraws it.
+
+   .. cpp:function:: void relabel(HelpBookViewerLabels labels, HelpBookLabels book_labels, std::string more, std::string window_title)
+
+      A change of the program's language: the labels the options were made with give way to these. Every viewer shown now (the embedded one, the docked one, the help window's) and the open popup's book take them at once, each laying out once for the change; a viewer, popup or card made later is made with them. ``window_title`` names the next help window opened (an open one keeps its title). UI thread.
 
    .. cpp:function:: bool show_naming_page(std::string_view stable_id)
 
