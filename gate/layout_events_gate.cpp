@@ -567,10 +567,11 @@ std::string language_probe_document() {
                        "  <property name=\"cancels\" kind=\"number\" default=\"0\"/>\n"
                        "  <property name=\"activations\" kind=\"number\" default=\"0\"/>\n"
                        "  <children>\n"
-                       "    <text-box id=\"@field\" text=\"x\" accepts-enter=\"true\" bounds=\"100 10 80 24\"/>\n"
+                       "    <text-box id=\"@field\" text=\"x\" bounds=\"100 10 80 24\"/>\n"
                        "    <button id=\"@go\" text=\"Go\" bounds=\"100 40 80 30\"/>\n"
                        "    <button id=\"@next\" text=\"Next\" bounds=\"100 74 80 30\"/>\n"
                        "  </children>\n"
+                       "  <semantics from=\"child(@go)\"/>\n"
                        "  <focus target=\"child(@go)\" roving=\"arrows\" activation=\"two-click\"/>\n"
                        "  <on trigger=\"click(@go)\"><set property=\"share\" to=\"at-fraction(level)\"/>"
                        "<toggle property=\"causes-validation\"/></on>\n"
@@ -614,6 +615,9 @@ void test_composite_declared_features_run() {
     const Control::Ptr go = (*probe).child("go");
     const Control::Ptr next = (*probe).child("next");
     require(field != nullptr && go != nullptr && next != nullptr, "the language probe has its children");
+    // accepts_enter is a capability the control language does not write:
+    // @field is the definition's text-box, a TextBox.
+    (*std::static_pointer_cast<TextBox>(field)).accepts_enter = true;
 
     // A self alias is its target: the same value both ways.
     require(counter(*probe, "echo") == 50.0, "the alias echo reads level");
