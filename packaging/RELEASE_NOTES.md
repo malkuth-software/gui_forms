@@ -24,6 +24,9 @@
   the four bases above now matches that control, as the subject or as an
   ancestor. GUI.Theme's help viewer page takes the window's surface instead
   of the tool-tip paper.
+- **Help:** `HelpBookSystem::relabel` takes a new language's labels at run
+  time: the viewers shown now and an open popup change at once, and every
+  help window, popup and card made later uses them.
 
 ## Unreleased: a material's color filter is made by name
 

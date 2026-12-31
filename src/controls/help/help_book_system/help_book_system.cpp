@@ -604,6 +604,31 @@ void HelpBookSystem::on_window_viewer_created(HelpBookViewer& viewer) {
     viewer.set_presentation(HelpViewerPresentation::window);
 }
 
+void HelpBookSystem::relabel(HelpBookViewerLabels labels, HelpBookLabels book_labels, std::string more,
+                             std::string window_title) {
+    options_.labels = std::move(labels);
+    options_.book_labels = std::move(book_labels);
+    options_.more = std::move(more);
+    options_.window_title = std::move(window_title);
+    // One viewer may be in two places (embedded and docked are the same
+    // viewer when the program offers its pane both ways): it is told once.
+    const std::array<std::shared_ptr<HelpBookViewer>, 3> shown{embedded_viewer_, docked_viewer_, window_.viewer()};
+    for (std::size_t index = 0; index < shown.size(); ++index) {
+        const std::shared_ptr<HelpBookViewer>& viewer = shown[index];
+        bool earlier = false;
+        for (std::size_t before = 0; before < index; ++before) {
+            earlier = earlier || shown[before] == viewer;
+        }
+        if (viewer != nullptr && !earlier) {
+            (*viewer).set_labels(options_.labels);
+        }
+    }
+    const std::shared_ptr<HelpBook> book = popup_book();
+    if (book != nullptr) {
+        (*book).set_labels(options_.book_labels);
+    }
+}
+
 void HelpBookSystem::offer_docked_viewer(std::shared_ptr<HelpBookViewer> viewer) {
     if (viewer == docked_viewer_) {
         return;
