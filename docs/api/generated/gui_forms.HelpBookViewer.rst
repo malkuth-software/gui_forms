@@ -545,6 +545,10 @@ gui_forms::HelpBookViewer
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      The base control's parts under the viewer's own type name, so that a theme selector naming help-book-viewer (a subject or an ancestor compound) matches it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
