@@ -1,0 +1,7 @@
+{
+  "repository": "gui_forms",
+  "dynamic_cast_exempt": [
+    "src/abi/stable/events/abi_event_catalog.hpp",
+    "src/controls/composite_control/composite_interaction_catalog.hpp"
+  ]
+}

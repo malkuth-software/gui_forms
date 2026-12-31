@@ -28,6 +28,12 @@
   `up-down-base`, `gauge-base`) instead of `panel` or `range-control`. A
   sheet that styled such a class through `panel` or `range-control` names
   the base instead.
+- `PropertyRangeBounds::none` is a `std::optional<double>`, empty when the
+  property has no "nothing" value; it was a `double` holding NaN. Test
+  `bounds.none.has_value() && value == *bounds.none` where a program
+  compared `value == bounds.none`. `value_within_bounds` takes the bounding
+  properties' current values as `std::optional<double>`: pass
+  `std::nullopt`, not NaN, for a value that is unknown.
 
 ### Other changes
 

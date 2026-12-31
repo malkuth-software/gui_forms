@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -130,35 +131,36 @@ bool below_maximum(const PropertyRangeBounds& bounds, double value) noexcept {
 
 } // namespace
 
-bool value_within_bounds(const PropertyRangeBounds& bounds, double value, double minimum_property_value,
-                         double maximum_property_value) noexcept {
+bool value_within_bounds(const PropertyRangeBounds& bounds, double value,
+                         const std::optional<double> minimum_property_value,
+                         const std::optional<double> maximum_property_value) noexcept {
     if (!std::isfinite(value)) {
         return false;
     }
-    // `none` is in range whatever the bounds say (NaN never compares equal).
-    if (value == bounds.none) {
+    // `none`, where the property has one, is in range whatever the bounds say.
+    if (bounds.none.has_value() && value == *bounds.none) {
         return true;
     }
     if (!above_minimum(bounds, value) || !below_maximum(bounds, value)) {
         return false;
     }
-    const bool minimum_known = !bounds.minimum_property.empty() && !std::isnan(minimum_property_value);
-    if (minimum_known && value < minimum_property_value) {
+    const bool minimum_known = !bounds.minimum_property.empty() && minimum_property_value.has_value();
+    if (minimum_known && value < *minimum_property_value) {
         return false;
     }
     // A requested index past the count is kept and read as the fallback.
     if (bounds.read_against_count) {
         return true;
     }
-    const bool maximum_known = !bounds.maximum_property.empty() && !std::isnan(maximum_property_value);
+    const bool maximum_known = !bounds.maximum_property.empty() && maximum_property_value.has_value();
     if (!maximum_known) {
         return true;
     }
     if (bounds.maximum_property_exclusive) {
-        const bool below = value < maximum_property_value;
+        const bool below = value < *maximum_property_value;
         return below;
     }
-    const bool at_most = value <= maximum_property_value;
+    const bool at_most = value <= *maximum_property_value;
     return at_most;
 }
 

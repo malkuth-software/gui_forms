@@ -1912,7 +1912,7 @@ void ModelBuilder::check_ranges(const FormModel& scratch) {
         }
         const PropertyDescriptor& descriptor = form_property_descriptor(schema_, scratch, property);
         const PropertyRangeBounds* const bounds = descriptor.range.bounds();
-        if (bounds == nullptr || *value == (*bounds).none) {
+        if (bounds == nullptr || ((*bounds).none.has_value() && *value == *(*bounds).none)) {
             continue;
         }
         // The bounds as they apply to this object: a named property's value
