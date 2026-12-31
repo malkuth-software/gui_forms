@@ -28,6 +28,15 @@
   time: the viewers shown now and an open popup change at once, and every
   help window, popup and card made later uses them.
 
+## Unreleased: Classic is a current theme
+
+### Other changes
+
+- **Themes:** `classic`, the Windows 2000 look, is a current built-in theme
+  again. `built_in_themes()` lists it after GUI.Theme, so a theme chooser built
+  from the registry, the Gallery's among them, offers it. Saved settings and
+  programs that name `classic` work as before.
+
 ## Unreleased: a material's color filter is made by name
 
 ### Breaking changes
