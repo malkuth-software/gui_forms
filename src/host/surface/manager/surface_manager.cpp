@@ -19,6 +19,8 @@
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "stxlib/rounding.hpp"
+#include "../../../platform/stxlib_bridge.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <array>
@@ -39,7 +41,9 @@
 #include <stdexcept>
 #include <string>
 #include <stxlib/casts.hpp>
+#include <stxlib/console.hpp>
 #include <stxlib/fixed_region.hpp>
+#include <stxlib/numeric_text.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -47,6 +51,36 @@
 
 namespace gui_forms::host::surface_detail {
 namespace {
+
+// `text` and a line end on standard error; a console that cannot take it
+// loses the line, which only reports.
+void report_line(const std::string& text) noexcept {
+    const stxlib::OperationResult<stxlib::TextView> valid = platform::validated_text(text);
+    if (valid.failed()) {
+        return;
+    }
+    static_cast<void>(stxlib::write_console_line(stxlib::ConsoleStream::error, *valid.value()));
+}
+
+// `value` appended in decimal.
+void append_count(std::string& text, const std::uint64_t value) {
+    const stxlib::text::NumberText number = stxlib::text::to_text(value);
+    const stxlib::TextView digits = number.view();
+    text.append(digits.data(), digits.count());
+}
+
+// `value` appended with six significant digits, as printf's %g writes it.
+void append_real(std::string& text, const double value) {
+    std::array<char, 32U> digits{};
+    stxlib::text::RealFormat format{};
+    format.notation = stxlib::text::Notation::general;
+    const stxlib::text::Formatted written =
+        stxlib::text::format_real(stxlib::MutableView<char>(digits.data(), digits.size()), value, format);
+    const stxlib::TextView* const view = written.text();
+    if (view != nullptr) {
+        text.append((*view).data(), (*view).count());
+    }
+}
 
 // A delivery the session refused for memory and recovered itself (the event
 // dropped): the level it carried is not the model's.
@@ -1468,7 +1502,7 @@ void NativeWindow::drop_refused_frame() noexcept {
     // restored; the next begin_frame resets it whole in any case).
     try {
         raster.end_frame();
-    } catch (...) {
+    } catch (const std::exception&) {
     }
     live_frames.clear();
     pending_copies.clear();
@@ -1486,7 +1520,7 @@ void NativeWindow::drop_refused_frame() noexcept {
     // paints at least that.
     try {
         damage.add(Rect{0.0, 0.0, content.width, content.height});
-    } catch (...) {
+    } catch (const std::exception&) {
     }
     drop_present();
 }
@@ -1923,7 +1957,7 @@ std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostW
     windows.push_back(window);
     try {
         (*window).attach();
-    } catch (...) {
+    } catch (const std::exception&) {
         // A window whose attach failed is not the run's: open retires its
         // id and layer, and nothing turns over it.
         (*window).closed = true;
@@ -2370,7 +2404,7 @@ void Runtime::prepare_compose_retry() noexcept {
     }
     try {
         surface_damage_.add(Rect{0.0, 0.0, extent.width, extent.height});
-    } catch (...) {
+    } catch (const std::exception&) {
     }
     scene_request_.request();
 }
@@ -2412,23 +2446,33 @@ void Runtime::drop_refused_frames(const char* const what) noexcept {
         return;
     }
     try {
-        std::cerr << "GUI.Forms surface window manager: a frame was dropped, its memory refused (" << what << ")";
+        std::string text = "GUI.Forms surface window manager: a frame was dropped, its memory refused (";
+        text += what;
+        text += ")";
 #if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
         constexpr double mebibyte = 1024.0 * 1024.0;
         // The allocator records the size it refused; a refused reservation
         // (a window raster's growable block) records none, and no size is
         // said for it.
-        std::cerr << ": ";
+        text += ": ";
         if (refused != 0U) {
-            std::cerr << "a request of " << static_cast<double>(refused) / mebibyte << " MiB, ";
+            text += "a request of ";
+            append_real(text, static_cast<double>(refused) / mebibyte);
+            text += " MiB, ";
         }
-        std::cerr << "with " << static_cast<double>(usage.in_use) / mebibyte << " MiB of the block's "
-                  << static_cast<double>(usage.budget) / mebibyte << " MiB in use (peak "
-                  << static_cast<double>(usage.in_use_peak) / mebibyte << " MiB)";
+        text += "with ";
+        append_real(text, static_cast<double>(usage.in_use) / mebibyte);
+        text += " MiB of the block's ";
+        append_real(text, static_cast<double>(usage.budget) / mebibyte);
+        text += " MiB in use (peak ";
+        append_real(text, static_cast<double>(usage.in_use_peak) / mebibyte);
+        text += " MiB)";
 #endif
-        std::cerr << "; the windows are drawn again in " << refusal_wait_.count()
-                  << " ms, then at longer waits while memory stays refused\n";
-    } catch (...) {
+        text += "; the windows are drawn again in ";
+        append_count(text, static_cast<std::uint64_t>(refusal_wait_.count()));
+        text += " ms, then at longer waits while memory stays refused";
+        report_line(text);
+    } catch (const std::exception&) {
     }
     static_cast<void>(refused);
 }
@@ -4104,8 +4148,8 @@ void step_refusing(Runtime& runtime) {
 // The run made in turns (start_surface_application), static storage: it
 // lives until end_surface_application, past the call that started it.
 std::unique_ptr<SurfaceTurnRun>& turn_run() noexcept {
-    static std::unique_ptr<SurfaceTurnRun> run{};
-    return run;
+    static gui_forms::detail::ProcessStatic<std::unique_ptr<SurfaceTurnRun>> run{};
+    return run.get();
 }
 
 } // namespace
@@ -4125,7 +4169,7 @@ std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceAppli
         }
         return 0;
     } catch (const std::exception& error) {
-        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        report_line(std::string("GUI.Forms surface window manager: ") + error.what());
         return 1;
     }
 }
@@ -4134,7 +4178,7 @@ std::int32_t start_surface_application(SurfaceHost& host, std::vector<SurfaceApp
                                        SurfaceApplicationOptions application) {
     std::unique_ptr<SurfaceTurnRun>& run = turn_run();
     if (run) {
-        std::cerr << "GUI.Forms surface window manager: a run in turns is already under way\n";
+        report_line("GUI.Forms surface window manager: a run in turns is already under way");
         return 1;
     }
     try {
@@ -4146,7 +4190,7 @@ std::int32_t start_surface_application(SurfaceHost& host, std::vector<SurfaceApp
         }
         return begun;
     } catch (const std::exception& error) {
-        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        report_line(std::string("GUI.Forms surface window manager: ") + error.what());
         run.reset();
         return 1;
     }
@@ -4170,7 +4214,7 @@ bool turn_surface_application(std::optional<std::chrono::milliseconds>& next_tur
         next_turn = runtime.turn_wait();
         return true;
     } catch (const std::exception& error) {
-        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        report_line(std::string("GUI.Forms surface window manager: ") + error.what());
         return false;
     }
 }

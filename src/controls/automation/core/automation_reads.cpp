@@ -1109,7 +1109,7 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
         if (!unwritten.empty()) {
             return ToolReply::failure(ToolError::unsupported_action, unwritten);
         }
-        success.text += "\nsaved: " + *path + " (" + std::to_string(image.bytes.size()) + " bytes, " +
+        success.text += "\nsaved: " + *path + " (" + std::to_string(static_cast<std::uint64_t>(image.bytes.size())) + " bytes, " +
                         std::to_string((*capture).pixel_width) + " x " + std::to_string((*capture).pixel_height) +
                         " px)";
         return ToolReply::success(std::move(success));

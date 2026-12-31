@@ -733,7 +733,7 @@ void Ribbon::set_tabs(std::vector<RibbonTabSpec> tabs, std::vector<RibbonTabSetS
     TabsDraft draft;
     try {
         draft_records(tabs, draft);
-    } catch (...) {
+    } catch (const std::exception&) {
         abandon_draft(draft);
         throw;
     }

@@ -109,7 +109,8 @@ public:
     [[nodiscard]] const std::byte* data() const noexcept { return static_cast<const std::byte*>(data_); }
     [[nodiscard]] std::size_t size() const noexcept { return size_; }
     // The bytes as one length-bearing view: empty when nothing is held.
-    [[nodiscard]] std::span<const std::byte> view() const noexcept { return {data(), size_}; }
+    [[nodiscard]] std::span<const std::byte> view() const& noexcept { return {data(), size_}; }
+    std::span<const std::byte> view() const&& = delete;
 
 private:
     void* data_{};

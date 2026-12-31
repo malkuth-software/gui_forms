@@ -7414,7 +7414,7 @@ bool SurfaceRoot::settle_scale_change() {
         bool survived = false;
         try {
             survived = detail::call_out_to(caller, &detail::ControlTreeAccess::on_scale_settled, *control, scale);
-        } catch (...) {
+        } catch (const std::exception&) {
             // A refused step (an override that ran out of memory rebuilding
             // for the new scale) is owed again: the window manager's retry
             // settles it whole, where before the step was lost and the

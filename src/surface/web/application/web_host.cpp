@@ -225,7 +225,7 @@ void add_line(std::string& text, const std::string_view name, const std::size_t 
     add_line(text, "  in use", usage.in_use);
     add_line(text, "  in use at most", usage.in_use_peak);
     add_line(text, "  latest refused request", usage.refused_last);
-    text += "stxlib: " + std::to_string(census.regions) + " regions\n";
+    text += "stxlib: " + std::to_string(static_cast<std::uint64_t>(census.regions)) + " regions\n";
     add_line(text, "  region tables", census.region_table_bytes);
     add_line(text, "  idle units", census.idle_bytes);
     add_line(text, "  free runs", census.free_run_bytes);
@@ -238,9 +238,9 @@ void add_line(std::string& text, const std::string_view name, const std::size_t 
         const bool singletons = row + 1U == stxlib::FixedRegionCensus::classes;
         text += singletons ? std::string("  one-block") : "  " + std::to_string(row);
         text += ' ';
-        text += singletons ? std::string("-") : std::to_string(census.class_block_bytes[row]);
+        text += singletons ? std::string("-") : std::to_string(static_cast<std::uint64_t>(census.class_block_bytes[row]));
         text += ' ';
-        text += std::to_string(census.class_pages[row]);
+        text += std::to_string(static_cast<std::uint64_t>(census.class_pages[row]));
         text += ' ';
         add_kib(text, census.class_page_bytes[row]);
         text += ' ';

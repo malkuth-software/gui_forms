@@ -622,12 +622,12 @@ void CompositeEvaluator::evaluate_geometry(const Rect client, CompositeControl::
     pass_ = nullptr;
 }
 
-// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 480 bytes per level
 Rect CompositeEvaluator::box(const CompositeExpression& box, const Rect client) const {
     const Rect evaluated = evaluate_box(box, client);
     return evaluated;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 480 bytes per level
 Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect client) const {
     Rect current = client;
     Rect reference = client;

@@ -2566,12 +2566,16 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
     Impl& impl = *impl_;
     // The window surface and the block under it given back: after a refusal,
     // pixels() is null until the next resize makes a surface.
-    const auto drop_surface = [&impl]() noexcept {
-        impl.surface.reset();
-        impl.raster_pixels = stxlib::GrowableBlock{};
-        impl.raster_row_bytes = 0U;
-        impl.surface_carried = false;
+    struct DropSurface final {
+        Impl& impl;
+        void operator()() const noexcept {
+            impl.surface.reset();
+            impl.raster_pixels = stxlib::GrowableBlock{};
+            impl.raster_row_bytes = 0U;
+            impl.surface_carried = false;
+        }
     };
+    const DropSurface drop_surface{impl};
     // At an unchanged scale the pixels both extents cover stay as they were,
     // so a host need repaint only what the resize exposed; at a new scale
     // nothing lines up and the surface starts clear.
