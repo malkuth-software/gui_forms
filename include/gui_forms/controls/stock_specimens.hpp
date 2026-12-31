@@ -59,8 +59,8 @@ using StockSpecimenPresenter = void (*)(const StockSpecimenInstance& instance, W
 
 struct GUI_FORMS_API StockSpecimen final {
     // The subject's control id, as stock_control_anatomies() names it
-    // ("check_box"). A type without an anatomy of its own (a plot item)
-    // publishes the base anatomy, "control", at run time.
+    // ("check_box"). The subject's anatomy() answers the same name at run
+    // time, for every row (gate/layout_events_gate.cpp, gate class 6).
     std::string_view control_id;
     // The registry's category (manifests/controls.json), a palette's family
     // ("Value setting").

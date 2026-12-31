@@ -94,12 +94,25 @@
 //   fresh control with that radius; the two radii checked first to draw
 //   differently, so a mask shared between them would be seen.
 
+// Gate class 6: every stock control type answers its own anatomy name. A
+// theme rule names a control type, and the subject and every ancestor
+// compound are matched against anatomy().control_id. A class that does not
+// override anatomy() publishes its base's record ("control", "panel",
+// "range_control"), and no selector naming the type reaches it: GUI.Theme's
+// `help-book-viewer help-book::part(paper)` never matched for that reason
+// (2026-12-30), nor did any rule naming eight other types. The stock
+// specimen catalog has one row per control type of the control schema, so
+// its walk covers every type; each row's subject must answer the row's id.
+// The negative control is a Panel subclass without an anatomy of its own:
+// it answers "panel", and the check tells that apart from its own name.
+
 #include <gui_forms/binding/form_binding/form_binding.hpp>
 #include <gui_forms/composites/composite_control/composite_control.hpp>
 #include <gui_forms/controls/button.hpp>
 #include <gui_forms/controls/check_box.hpp>
 #include <gui_forms/controls/label.hpp>
 #include <gui_forms/controls/panel.hpp>
+#include <gui_forms/controls/stock_specimens.hpp>
 #include <gui_forms/controls/text_box.hpp>
 #include <gui_forms/capture/offscreen_raster/offscreen_raster.hpp>
 #include <gui_forms/controls/data_grid_view.hpp>
@@ -114,6 +127,7 @@
 #include <gui_forms/window.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -1207,6 +1221,46 @@ void test_a_kept_clip_mask_is_matched_by_its_outline() {
     require(changed.pixels == round.pixels, "a clip re-recorded with another outline drew through the kept mask");
 }
 
+// --- Gate class 6: every stock control type answers its own anatomy name ---
+
+namespace {
+
+// Whether `control` answers `name` as its anatomy's type.
+bool answers_name(const Control& control, const std::string_view name) {
+    return control.anatomy().control_id == name;
+}
+
+void test_every_stock_type_answers_its_anatomy_name() {
+    std::string wrong;
+    std::size_t rows = 0;
+    for (const StockSpecimen& specimen : stock_specimens()) {
+        const std::string id = "gate.anatomy." + std::to_string(rows);
+        ++rows;
+        const StockSpecimenInstance instance = make_stock_specimen(specimen, StableId(id));
+        require(instance.subject != nullptr, std::string(specimen.control_id) + "'s specimen has no subject");
+        if (!answers_name(*instance.subject, specimen.control_id)) {
+            wrong += " " + std::string(specimen.control_id) + " (answers \"" +
+                     std::string((*instance.subject).anatomy().control_id) + "\")";
+        }
+    }
+    require(rows > 100U, "the specimen catalog holds " + std::to_string(rows) + " rows, fewer than the schema's types");
+    require(wrong.empty(), "stock types that answer another type's anatomy name:" + wrong);
+}
+
+// A Panel with nothing of its own: the base's record, as the eight types had.
+class UnnamedPanel final : public Panel {
+public:
+    explicit UnnamedPanel(StableId stable_id) : Panel(std::move(stable_id)) {}
+};
+
+void test_the_check_finds_a_type_answering_its_base() {
+    const std::shared_ptr<UnnamedPanel> control = make_control<UnnamedPanel>(StableId("gate.anatomy.unnamed"));
+    require(answers_name(*control, "panel"), "a type without an anatomy of its own does not answer its base's name");
+    require(!answers_name(*control, "unnamed_panel"), "the check does not tell a type from its base");
+}
+
+} // namespace
+
 int main() {
     try {
         test_events_lay_nothing_out();
@@ -1223,6 +1277,8 @@ int main() {
         test_a_lifetime_observer_never_names_a_new_window();
         test_kept_text_is_matched_by_its_text();
         test_a_kept_clip_mask_is_matched_by_its_outline();
+        test_every_stock_type_answers_its_anatomy_name();
+        test_the_check_finds_a_type_answering_its_base();
     } catch (const std::exception& error) {
         std::cerr << "layout_events_gate: " << error.what() << '\n';
         return EXIT_FAILURE;
