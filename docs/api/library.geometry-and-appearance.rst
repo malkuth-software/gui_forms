@@ -9226,7 +9226,7 @@ Related types
 
    .. cpp:member:: bool bare_base
 
-      No built-in theme under the sheets, in place of :cpp:member:`base <gui_forms::ThemeCompileOptions::base>`: the recipes start from a default ThemeDefinition and no base sheet precedes the package's, so every rule the theme holds is the package's own. Set together with :cpp:member:`base_theme <gui_forms::ThemeCompileOptions::base_theme>`, the package is refused (E608). A package with its own floor stands on its floor whatever is chosen here.
+      No built-in theme under the sheets, in place of :cpp:member:`base <gui_forms::ThemeCompileOptions::base>`: the recipes start from a default ThemeDefinition and no base sheet precedes the package's, so every rule the theme holds is the package's own. Set together with :cpp:member:`base_theme <gui_forms::ThemeCompileOptions::base_theme>`, the package is refused (E608). A package with its own floor stands on its floor whatever is chosen here, and a program package whose manifest names a base (``"base"``, a registered id or ``none``, and ``"base-variant"``) compiles on that base instead of the one chosen here.
 
    .. cpp:member:: const EffectRegistry* effects
 

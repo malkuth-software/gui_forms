@@ -114,6 +114,9 @@ struct ThemeManifestVariant final {
     }
 };
 
+// The manifest's `"base"` for no built-in theme under the package.
+inline constexpr std::string_view theme_manifest_bare_base = "none";
+
 struct ThemeManifest final {
     std::string name{};
     // The title a program shows for the theme; empty where the manifest
@@ -146,6 +149,13 @@ struct ThemeManifest final {
     std::vector<std::string> coverage{};
     // In the manifest's order; names unique.
     std::vector<ThemeManifestVariant> variants{};
+    // The base the package compiles onto (`"base"`): a registered theme's
+    // id, or theme_manifest_bare_base for none; empty where the manifest
+    // names none, and the caller's choice stands. `base_variant` is the
+    // base's variant (`"base-variant"`, `color` for GUI.Theme Color); empty
+    // for none.
+    std::string base{};
+    std::string base_variant{};
 
     friend bool operator==(const ThemeManifest& left, const ThemeManifest& right) noexcept {
         return left.name == right.name && left.title == right.title && left.order == right.order &&
@@ -155,7 +165,8 @@ struct ThemeManifest final {
                left.floor == right.floor && left.floor_dark == right.floor_dark &&
                left.imports == right.imports && left.resources == right.resources &&
                left.published_values == right.published_values && left.coverage == right.coverage &&
-               left.variants == right.variants;
+               left.variants == right.variants && left.base == right.base &&
+               left.base_variant == right.base_variant;
     }
 };
 

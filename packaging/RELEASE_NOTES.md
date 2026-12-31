@@ -17,6 +17,11 @@
   at once, refuses the package with E608 `base_not_registered`.
   `ThemeCompileOptions::base` and its default, GUI.Theme in Depth, are
   unchanged.
+- **Theme packages:** a `gui-forms-theme/2` manifest may name its base:
+  `"base"` is a registered theme's id or `"none"`, and `"base-variant":
+  "color"` picks GUI.Theme Color. The package then compiles on that base. A
+  base the registry does not hold, or a variant its base lacks, is E608. A
+  manifest without `base` compiles as before.
 
 ## Unreleased: every stock control answers its own type name
 
