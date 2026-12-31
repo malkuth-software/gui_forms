@@ -1660,7 +1660,7 @@ Related types
 
    ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
 
-   A finite value within numeric bounds and, where named, within the current values of other properties of the same owner (an index below a count, a value between a minimum and a maximum). Each bound applies on its own; a value is in range when it satisfies every bound stated. ``none`` is the value that means "nothing" for an index (-1 for no selection, 0 for an empty wizard's page), in range even when a property bound excludes it; NaN when the property has none.
+   A finite value within numeric bounds and, where named, within the current values of other properties of the same owner (an index below a count, a value between a minimum and a maximum). Each bound applies on its own; a value is in range when it satisfies every bound stated. ``none`` is the value that means "nothing" for an index (-1 for no selection, 0 for an empty wizard's page), in range even when a property bound excludes it; empty when the property has none.
 
    .. cpp:member:: double minimum
 
@@ -1684,9 +1684,7 @@ Related types
 
       Whether the value stays strictly below maximum_property (an index below a count) rather than at most it.
 
-   .. cpp:member:: double none
-
-      Default: ``{std::numeric_limits<double>::quiet_NaN()}``.
+   .. cpp:member:: std::optional<double> none
 
    .. cpp:member:: bool read_against_count
 
@@ -2357,9 +2355,9 @@ Functions, constants and aliases
 
 ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
 
-.. cpp:function:: bool value_within_bounds(const PropertyRangeBounds& bounds, double value, double minimum_property_value, double maximum_property_value) noexcept
+.. cpp:function:: bool value_within_bounds(const PropertyRangeBounds& bounds, double value, std::optional<double> minimum_property_value, std::optional<double> maximum_property_value) noexcept
 
-   Whether ``value`` lies in ``bounds``, given the current values of the named properties (NaN where the bound names none or its value is unknown, which leaves that bound unchecked). For the engine and the schema; nothing on a write calls it.
+   Whether ``value`` lies in ``bounds``, given the current values of the named properties (empty where the bound names none or its value is unknown, which leaves that bound unchecked). For the engine and the schema; nothing on a write calls it.
 
 .. cpp:namespace:: gui_forms
 
