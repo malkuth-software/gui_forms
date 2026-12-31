@@ -578,7 +578,7 @@ Related types
 
    .. cpp:member:: std::string_view control_id
 
-      The subject's control id, as stock_control_anatomies() names it ("check_box"). A type without an anatomy of its own (a plot item) publishes the base anatomy, "control", at run time.
+      The subject's control id, as stock_control_anatomies() names it ("check_box"). The subject's anatomy() answers the same name at run time, for every row (gate/layout_events_gate.cpp, gate class 6).
 
    .. cpp:member:: std::string_view family
 
