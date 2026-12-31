@@ -129,9 +129,10 @@ static void audio_refusals(gf_kit* kit, const gf_kit_audio_tables* tables) {
         gf_kit_status(kit, (*tables).audio.open_stream(&cases[index], &callbacks, &stream), GF_STATUS_INVALID_ARGUMENT,
                       "audio: a callback open refuses a configuration outside a limit");
     }
-    /* Every refused callback open released its context, once each. */
-    gf_kit_check(kit, atomic_load(&recorder.released) == (unsigned)(sizeof(cases) / sizeof(cases[0])),
-                 "audio: a refused callback open releases its context");
+    /* A failed call takes no callback (gf_abi.h, "Callbacks"): no refused
+     * callback open released its context. */
+    gf_kit_check(kit, atomic_load(&recorder.released) == 0u,
+                 "audio: a refused callback open takes no context and never releases it");
     gf_kit_check(kit, atomic_load(&recorder.blocks) == 0u, "audio: a refused open runs no block");
     callbacks.process = NULL;
     config = null_config(2u, 0u);

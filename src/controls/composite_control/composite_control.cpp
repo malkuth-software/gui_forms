@@ -1549,15 +1549,21 @@ void CompositeControl::on_detaching_from_window(SurfaceRoot& former_root) noexce
 }
 
 // The mnemonic is the one marked in the text of the property `<focus
-// mnemonic="property(...)">` names, as a button's is in its text.
+// mnemonic="property(...)">` names, as a button's is in its text. A text
+// that cannot be read (its copy refused, or read off the window's thread)
+// marks no mnemonic.
 bool CompositeControl::mnemonic_matches(const char32_t character) const noexcept {
     const std::optional<std::size_t> index = (*definition_).focus.mnemonic;
     if (!index || *index >= (*definition_).properties.size()) {
         return false;
     }
-    const BindingValue value = read_property(*index);
-    const std::string* const text = std::get_if<std::string>(&value);
-    return text != nullptr && is_mnemonic(character, *text);
+    try {
+        const BindingValue value = read_property(*index);
+        const std::string* const text = std::get_if<std::string>(&value);
+        return text != nullptr && is_mnemonic(character, *text);
+    } catch (const std::exception&) {
+        return false;
+    }
 }
 
 // The mnemonic gives the focus to the composite's focus target.
