@@ -52,6 +52,20 @@ void require_equal_lengths(std::span<const double> xs, std::span<const double> y
 
 } // namespace
 
+// The base control's record under "plot_series_item": a type that published its base's
+// record matched no `plot-series-item` selector, as subject or ancestor.
+const ControlAnatomy& PlotSeriesItem::anatomy() const noexcept {
+    static const ControlAnatomy own{
+        .control_id = "plot_series_item",
+        .parts = base_control_anatomy().parts,
+        .states = base_control_anatomy().states,
+        .custom_states = base_control_anatomy().custom_states,
+        .item_systems = base_control_anatomy().item_systems,
+        .style_properties = base_control_anatomy().style_properties,
+    };
+    return own;
+}
+
 PlotSeriesItem::PlotSeriesItem(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = false;
     tab_stop = false;

@@ -116,6 +116,9 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // The base control's parts and states under the type's own catalog name
+    // ("plot_series_item"), so that a theme selector naming plot-series-item matches it.
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 private:
     // Bumps the revision and invalidates the owning plot.

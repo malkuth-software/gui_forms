@@ -6,6 +6,25 @@
      series; the generated header carries version, commit and platforms. Earlier
      series' notes are kept in docs/release/ (0.1.md to 0.5.md). -->
 
+## Unreleased: every stock control answers its own type name
+
+### Breaking changes
+
+- A class of your own derived from `TextBoxBase`, `ListControl`,
+  `UpDownBase` or `GaugeBase` without an `anatomy()` of its own now answers
+  that base's name to the theme (`text-box-base`, `list-control`,
+  `up-down-base`, `gauge-base`) instead of `panel` or `range-control`. A
+  sheet that styled such a class through `panel` or `range-control` names
+  the base instead.
+
+### Other changes
+
+- **Themes:** a rule naming `help-book-viewer`, `wizard-page`,
+  `plot-axis-item`, `plot-series-item`, `plot-annotation-item` or one of
+  the four bases above now matches that control, as the subject or as an
+  ancestor. GUI.Theme's help viewer page takes the window's surface instead
+  of the tool-tip paper.
+
 ## Unreleased: a material's color filter is made by name
 
 ### Breaking changes

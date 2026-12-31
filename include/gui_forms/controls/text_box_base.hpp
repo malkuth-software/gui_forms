@@ -67,6 +67,7 @@ class TextEditingEngine;
 class GUI_FORMS_API TextBoxBase : public Panel {
 public:
     ~TextBoxBase() override;
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
     // The selection, as byte offsets into the text (empty, at 0, before the
     // leaf made its engine).

@@ -10,6 +10,20 @@
 
 namespace gui_forms {
 
+// Panel's record under "wizard_page": a type that published its base's
+// record matched no `wizard-page` selector, as subject or ancestor.
+const ControlAnatomy& WizardPage::anatomy() const noexcept {
+    static const ControlAnatomy own{
+        .control_id = "wizard_page",
+        .parts = Panel::anatomy().parts,
+        .states = Panel::anatomy().states,
+        .custom_states = Panel::anatomy().custom_states,
+        .item_systems = Panel::anatomy().item_systems,
+        .style_properties = Panel::anatomy().style_properties,
+    };
+    return own;
+}
+
 WizardPage::WizardPage(StableId stable_id) : Panel(std::move(stable_id)) {}
 
 void WizardPage::notify_wizard() {

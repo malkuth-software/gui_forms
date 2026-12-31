@@ -29,6 +29,7 @@ namespace gui_forms {
 class GUI_FORMS_API UpDownBase : public Panel {
 public:
     ~UpDownBase() override;
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
     // The edit field, or null before the derived class made it.
     [[nodiscard]] std::shared_ptr<TextBox> editor() const noexcept { return editor_; }

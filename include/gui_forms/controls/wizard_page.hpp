@@ -16,6 +16,9 @@ namespace gui_forms {
 class GUI_FORMS_API WizardPage final : public Panel, public WizardPageCapabilities<WizardPage> {
 public:
     explicit WizardPage(StableId stable_id);
+    // Panel's parts and states under the type's own catalog name
+    // ("wizard_page"), so that a theme selector naming wizard-page matches it.
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 private:
     // Tells the owning wizard, if any, that the page's title, description
