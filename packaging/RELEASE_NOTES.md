@@ -19,6 +19,10 @@
 
 ### Other changes
 
+- **Themes:** `classic`, the Windows 2000 look, is a current built-in theme
+  again. `built_in_themes()` lists it after GUI.Theme, so a theme chooser built
+  from the registry, the Gallery's among them, offers it. Saved settings and
+  programs that name `classic` work as before.
 - **Themes:** a rule naming `help-book-viewer`, `wizard-page`,
   `plot-axis-item`, `plot-series-item`, `plot-annotation-item` or one of
   the four bases above now matches that control, as the subject or as an
