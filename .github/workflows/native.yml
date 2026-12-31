@@ -124,7 +124,11 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_pinned_macos_sdk.py
       - name: Check scanner fixtures and corrected authoring scope
         if: ${{ !cancelled() && steps.python.outcome == 'success' && (steps.covered.outputs.covered != 'true') }}
+        # Every check runs: no -e; each failing command is named, and the step fails at the end.
+        shell: bash --noprofile --norc -o pipefail {0}
         run: |
+          failed=()
+          trap 'failed+=("$BASH_COMMAND"); echo "::error::house-style check failed: $BASH_COMMAND"' ERR
           python3 -B -m unittest discover -s tools -p test_readthedocs_build.py
           python3 -B -m unittest discover -s tools -p test_stack_frames.py
           python3 -B -m unittest discover -s tools -p test_workflow_pipelines.py
@@ -329,6 +333,12 @@ jobs:
           # 1.0 condition 3: every control and member, supported, deferred or excluded.
           python3 -B -m unittest discover -s tools -p test_member_manifest.py
           python3 -B tools/control_registry.py members --check
+          trap - ERR
+          if [ "${#failed[@]}" -ne 0 ]; then
+            printf 'house-style: %d check(s) failed:\n' "${#failed[@]}"
+            printf '  %s\n' "${failed[@]}"
+            exit 1
+          fi
       # What a push to main that merges this tree takes instead of checking it
       # again (tools/ci_main_coverage.py): a receipt of a pull request's or a
       # merge group's checks, written only when every check above ran here.
