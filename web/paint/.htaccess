@@ -21,6 +21,7 @@
   AddType text/javascript .js
   AddType font/ttf .ttf
   AddType font/otf .otf
+  AddType application/xml .xml
 </IfModule>
 # The build writes a brotli copy beside the module, the asset pack, the
 # scripts and the files the program fetches when it needs them (fallback
@@ -47,7 +48,14 @@
 <FilesMatch "\.otf\.br$">
   ForceType font/otf
 </FilesMatch>
-<FilesMatch "\.(wasm|data|js|json|ttf|otf)\.br$">
+<FilesMatch "\.xml\.br$">
+  ForceType application/xml
+</FilesMatch>
+# Every .br copy, whatever its file's type: a copy sent without the header
+# reaches the program as brotli bytes (a translation, locales-<tag>.xml.br,
+# was refused as a broken pack and the program stayed in English), and a
+# cache in front of the server compresses it a second time.
+<FilesMatch "\.br$">
   # No second compression by mod_deflate or mod_brotli.
   <IfModule mod_env.c>
     SetEnv no-gzip 1
