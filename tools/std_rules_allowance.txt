@@ -75,7 +75,7 @@ iostreams src/host/headless/application/headless_application.cpp 14
 iostreams src/host/headless/capabilities/headless_capabilities.cpp 1
 iostreams src/host/headless/services/headless_host_services.cpp 8
 iostreams src/host/headless/session/headless_host.cpp 2
-iostreams src/host/surface/manager/surface_manager.cpp 3
+iostreams src/host/surface/manager/surface_manager.cpp 2
 numeric-text src/runtime/automation/automation_run.cpp 1
 iostreams src/runtime/automation/automation_script.cpp 2
 iostreams src/surface/linux/accessibility/linux_accessibility.cpp 2
