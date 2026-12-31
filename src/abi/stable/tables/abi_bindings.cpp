@@ -19,6 +19,7 @@
 
 #include <stxlib/optional.hpp>
 #include <cstddef>
+#include <exception>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -670,7 +671,7 @@ gf_status bindings_set_provider_body(gf_object source, const gf_binding_column* 
     // runs for it.
     try {
         (*typed).set_provider(made);
-    } catch (...) {
+    } catch (const std::exception&) {
         if (made.use_count() == 1) {
             (*made).give_back();
         }

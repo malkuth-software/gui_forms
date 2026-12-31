@@ -313,7 +313,7 @@ LengthExpressionHandle LengthExpressionBuilder::add(const LengthExpression& expr
         try {
             entries_.push_back(expression);
             checks_.push_back(check);
-        } catch (...) {
+        } catch (const std::exception&) {
             if (entries_.size() == position) {
                 entries_.pop_back();
             }

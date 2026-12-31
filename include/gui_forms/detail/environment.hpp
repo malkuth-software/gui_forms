@@ -38,6 +38,7 @@
 // built-in value.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/environment.hpp>
@@ -216,7 +217,7 @@ struct GUI_FORMS_API ReadValue final {
     return result;
 }
 
-[[nodiscard]] inline std::string_view view_of(const stxlib::Utf8String& text) noexcept {
+[[nodiscard]] inline std::string_view view_of(const stxlib::Utf8String& text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::TextView view = text.view();
     const std::string_view result(view.data(), static_cast<std::size_t>(view.count()));
     return result;
@@ -236,20 +237,27 @@ struct GUI_FORMS_API DiagnosticWords final {
 // The words of `text`; an unknown word is named on standard error.
 [[nodiscard]] inline DiagnosticWords read_words(const std::string_view text) noexcept {
     DiagnosticWords words;
-    std::size_t at = 0U;
-    while (at < text.size()) {
-        while (at < text.size() && separates(text[at])) ++at;
-        std::size_t end = at;
-        while (end < text.size() && !separates(text[end])) ++end;
-        if (end == at) break;
-        // Views by position and length (substr checks its start and may throw).
-        const std::string_view word(text.data() + at, end - at);
-        at = end;
+    // The text still to read, walked by dropping what was read (remove_prefix and
+    // remove_suffix do not throw; substr checks its start and may).
+    std::string_view rest = text;
+    while (!rest.empty()) {
+        std::size_t skipped = 0U;
+        while (skipped < rest.size() && separates(rest[skipped])) ++skipped;
+        rest.remove_prefix(skipped);
+        std::size_t length = 0U;
+        while (length < rest.size() && !separates(rest[length])) ++length;
+        if (length == 0U) break;
+        std::string_view word = rest;
+        word.remove_suffix(rest.size() - length);
+        rest.remove_prefix(length);
         const std::size_t equals = word.find('=');
-        const std::string_view key = equals == std::string_view::npos ? word : std::string_view(word.data(), equals);
-        const std::string_view value = equals == std::string_view::npos
-            ? std::string_view{}
-            : std::string_view(word.data() + equals + 1U, word.size() - equals - 1U);
+        std::string_view key = word;
+        std::string_view value{};
+        if (equals != std::string_view::npos) {
+            key.remove_suffix(word.size() - equals);
+            value = word;
+            value.remove_prefix(equals + 1U);
+        }
         bool known = false;
         for (std::size_t index = 0U; index < diagnostic_count; ++index) {
             if (diagnostics[index].word != key) continue;

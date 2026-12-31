@@ -240,11 +240,11 @@ bool read_launch_argument(std::string_view argument, const std::string* next, Au
 // Reads GUI.Forms' options up to `--` (library_options.hpp): nothing at or
 // after it is GUI.Forms', and `--` is never an option's value.
 void read_launch_arguments(const std::vector<std::string>& arguments, AutomationLaunch& launch) {
-    for (auto argument = arguments.begin(); argument != arguments.end(); ++argument) {
+    for (std::vector<std::string>::const_iterator argument = arguments.begin(); argument != arguments.end(); ++argument) {
         if (gui_forms::detail::ends_library_options(*argument)) {
             return;
         }
-        const auto following = std::next(argument);
+        const std::vector<std::string>::const_iterator following = std::next(argument);
         const bool next_valued = following != arguments.end() && !gui_forms::detail::ends_library_options(*following);
         const std::string* const next = next_valued ? &*following : nullptr;
         if (read_launch_argument(*argument, next, launch)) {
@@ -1115,7 +1115,8 @@ bool AutomationRun::serve_attached(McpTransport& transport, std::string& error) 
 void AutomationRun::end_attached(const McpTransport* transport) noexcept {
     {
         const stxlib::ScopedLock lock(mutex_);
-        const auto found = std::find(attached_transports_.begin(), attached_transports_.end(), transport);
+        const std::vector<McpTransport*>::iterator found =
+            std::find(attached_transports_.begin(), attached_transports_.end(), transport);
         if (found != attached_transports_.end()) {
             attached_transports_.erase(found);
         }

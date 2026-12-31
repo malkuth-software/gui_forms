@@ -7,6 +7,7 @@
 // margins its content shares with this one, and runs the solver.
 
 #include "../../../../core/binding/property_table/local_entries.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/controls/block_panel.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -142,7 +143,12 @@ bool leaf_control(const Control& child) noexcept {
     return dynamic_cast<const ContainerControl*>(&child) == nullptr && child.children().empty();
 }
 
-const BlockFlowItemLayout default_item_layout{};
+// The record of a child with none of its own: built once, never destroyed
+// (process_static.hpp; rule 1).
+const BlockFlowItemLayout& default_item_layout() noexcept {
+    static const detail::ProcessStatic<const BlockFlowItemLayout> held{};
+    return held.get();
+}
 
 // The record of a child that fills its slot (Control::fills_layout_slot)
 // and has none of its own: a block that takes the panel's width, as every
@@ -154,7 +160,10 @@ BlockFlowItemLayout make_filling_item_layout() noexcept {
     return layout;
 }
 
-const BlockFlowItemLayout filling_item_layout = make_filling_item_layout();
+const BlockFlowItemLayout& filling_item_layout() noexcept {
+    static const detail::ProcessStatic<const BlockFlowItemLayout> held{make_filling_item_layout};
+    return held.get();
+}
 
 constexpr ControlAnatomy block_panel_anatomy{
     .control_id = "block_panel",
@@ -491,14 +500,14 @@ void BlockPanel::set_item_layout(const Control& child, const BlockFlowItemLayout
 
 BlockFlowItemLayout BlockPanel::item_layout(const Control& child) const {
     if (child.parent().get() != this || !child.is_alive()) {
-        return default_item_layout;
+        return default_item_layout();
     }
     const BlockFlowItemLayout layout = record_for(child);
     return layout;
 }
 
 BlockFlowItemLayout BlockPanel::default_item_layout_for(const Control& child) const noexcept {
-    const BlockFlowItemLayout layout = child.fills_layout_slot() ? filling_item_layout : default_item_layout;
+    const BlockFlowItemLayout layout = child.fills_layout_slot() ? filling_item_layout() : default_item_layout();
     return layout;
 }
 
@@ -506,9 +515,9 @@ const BlockFlowItemLayout& BlockPanel::record_for(const Control& child) const no
     const ItemMap::const_iterator found = items_.find(child.runtime_id().value);
     if (found == items_.end()) {
         if (child.fills_layout_slot()) {
-            return filling_item_layout;
+            return filling_item_layout();
         }
-        return default_item_layout;
+        return default_item_layout();
     }
     return (*found).second.layout;
 }

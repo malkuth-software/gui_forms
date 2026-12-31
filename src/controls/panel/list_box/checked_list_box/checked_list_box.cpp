@@ -38,7 +38,7 @@ void CheckedListBox::add_item(std::string item, CheckState state) {
     inserting_state_ = state;
     try {
         items.append(std::move(item));
-    } catch (...) {
+    } catch (const std::exception&) {
         inserting_state_ = CheckState::unchecked;
         throw;
     }

@@ -1741,7 +1741,8 @@ void paint_edge_shadow(Painter& painter, Rect bounds, const TrailingEdge& edge, 
     // overlap: 1 - (1 - s)^steps = alpha.
     const double alpha = static_cast<double>(colour.alpha) / 255.0;
     const double share = 1.0 - stxlib::math::pow(1.0 - alpha, 1.0 / static_cast<double>(falloff_steps));
-    const auto layer = static_cast<std::uint8_t>(std::clamp(std::lround(share * 255.0), 1L, 255L));
+    // Rounded half up (share is never negative), then held to 1..255.
+    const std::uint8_t layer = static_cast<std::uint8_t>(std::clamp(share * 255.0 + 0.5, 1.0, 255.0));
     StrokeStyle pen{};
     pen.color = Color::rgba(colour.red, colour.green, colour.blue, layer);
     pen.cap = StrokeCap::round;

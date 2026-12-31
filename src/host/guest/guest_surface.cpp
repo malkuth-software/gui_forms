@@ -32,6 +32,7 @@
 
 #include <cstdint>
 #include <new>
+#include <type_traits>
 #include <stdexcept>
 #include <utility>
 
@@ -74,6 +75,7 @@ struct GuestTurns final {
     bool finishing{};
     GuestSurfaceState* retired{};
 };
+static_assert(std::is_trivially_destructible_v<GuestTurns>);
 constinit thread_local GuestTurns guest_turns{};
 
 // The state's end, in the order its members need: the native host first
