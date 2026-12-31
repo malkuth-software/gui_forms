@@ -454,7 +454,8 @@ std::string probe_document() {
             "    <button id=\"@go\" text=\"Go\" bounds=\"100 10 80 30\"/>\n"
             "    <button id=\"@idle\" text=\"Idle\" bounds=\"100 50 80 30\"/>\n"
             "  </children>\n"
-            "  <focus target=\"self\" tab-stop=\"no\"/>\n";
+            "  <semantics role=\"group\" name=\"property(accessible-name)\" children=\"exposed\"/>\n"
+            "  <focus target=\"self\" tab-stop=\"no\" visible-cue=\"part(whole)\"/>\n";
     for (const std::string_view trigger : probe_triggers) {
         for (const std::string_view subject : probe_subjects) {
             const std::string target = subject == "self" ? std::string("self") : "@" + std::string(subject);

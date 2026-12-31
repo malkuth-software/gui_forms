@@ -155,6 +155,12 @@ Component::Ptr create_type<PrintDialog>(StableId stable_id) {
 }
 
 template <>
+Component::Ptr create_type<FormConverter>(StableId stable_id) {
+    static_cast<void>(stable_id);
+    return nullptr;
+}
+
+template <>
 void describe_type<GaugeBase>(SchemaSample& sample) {
     const Control::Ptr control = make_control<SampleGauge>(sample_id());
     record_control(*control, sample);
@@ -212,6 +218,13 @@ void describe_type<Toast>(SchemaSample& sample) {
 // Made only from a definition (abi_schema_recipes.hpp): nothing to record.
 template <>
 void describe_type<CompositeControl>(SchemaSample& sample) {
+    static_cast<void>(sample);
+}
+
+// Made only by a program's own definition (abi_schema_recipes.hpp): nothing
+// to record.
+template <>
+void describe_type<FormConverter>(SchemaSample& sample) {
     static_cast<void>(sample);
 }
 

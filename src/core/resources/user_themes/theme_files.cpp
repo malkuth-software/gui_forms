@@ -81,6 +81,9 @@ std::string environment(const gui_forms::detail::StartVariable variable) {
 #endif
 }
 
+#if !defined(_WIN32)
+// The home folder, read where the configuration folder is under it (not
+// Windows, which names its own).
 std::string home_environment() {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return std::string{};
@@ -90,6 +93,7 @@ std::string home_environment() {
     return made;
 #endif
 }
+#endif
 
 } // namespace
 

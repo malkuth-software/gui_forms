@@ -69,7 +69,9 @@ void append_count(std::string& text, const std::uint64_t value) {
     text.append(digits.data(), digits.count());
 }
 
-// `value` appended with six significant digits, as printf's %g writes it.
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+// `value` appended with six significant digits, as printf's %g writes it:
+// the sizes a fixed-region allocator records.
 void append_real(std::string& text, const double value) {
     std::array<char, 32U> digits{};
     stxlib::text::RealFormat format{};
@@ -81,6 +83,7 @@ void append_real(std::string& text, const double value) {
         text.append((*view).data(), (*view).count());
     }
 }
+#endif
 
 // A delivery the session refused for memory and recovered itself (the event
 // dropped): the level it carried is not the model's.

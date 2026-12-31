@@ -2605,7 +2605,7 @@ demo/demo.theme.css:1:33: error E401 value_syntax: none or a width and a color (
 
 Syntax `<length>`, 0 to 64px. It is the canvas part's radius; a primitive's
 `corner-radius` parameter is not reached by this name
-([the primitives reference](primitives.md#parameters-hidden-by-property-names)).
+([the primitives reference](primitives.md#parameters-that-share-a-propertys-name)).
 
 ```css
 node-canvas::part(node) { corner-radius: 80px; }
