@@ -866,6 +866,7 @@ jobs:
       force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true }}
       cold_build: ${{ inputs.cold_build == true }}
       docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}
+      optimisation_lint: ${{ github.event_name == 'workflow_dispatch' && inputs.run_sanitizers == true }}
       host_tools_run: ${{ needs.native-linux-x64.outputs.test-cache-run }}
     permissions:
       contents: write

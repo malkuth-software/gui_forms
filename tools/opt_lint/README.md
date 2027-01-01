@@ -113,8 +113,13 @@ together (one pass at a time with `--passes`, for example).
 The `native (macos-15, macos-arm64, bash) / build` job
 (`.github/workflows/native-platform.yml`, macOS only) runs after the build:
 
-1. `run --scope library` over the build tree, then `check --passes
-   spill,reload`.
+1. `run --scope library` over the build tree. Only on sanitizer runs (a
+   `native.yml` dispatch with `run_sanitizers`) does it then gate `check
+   --passes spill,reload` against the baseline: an optimisation tool runs with
+   the sanitizers, not on every pull request, push or merge. The scheduled
+   sanitizer builds (`sanitizers.yml`) are Linux only and have no macOS
+   objects, so a dispatch is the way to run it. The self-tests
+   (`test_opt_lint*.py`) run in every native build's tools step.
 2. It uploads `opt_lint.json` (findings, objects read, and every function's
    unwind evidence with its demangled name) as the artifact
    `opt-lint-objects-<commit>`.
