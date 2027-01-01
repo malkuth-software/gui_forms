@@ -147,4 +147,5 @@ repository = "malkuth-software/stx"
 # 4cccaa8 (claude/fold-cp2) is stx main (7d49215) with checkpoint 2 (1e6051c), own-tests (75b4478) and run-after-red, on STXlib's fold (0369a6c2); it replaces both pins above.
 # f759c78 is stx main (stx#45, its checkpoint-2 fold cecaa14) on STXlib main 32280d8e (stxlib#60).
 # eb1939d5 is stx main: the audit fold (#46), with the audit's held items, S3 fixes, lane C of the 12-29 audit and the TArray capacity records, on STXlib main at its audit fold (463c77e4, stxlib#64).
-commit = "eb1939d5e24c81e58e702d05cf18d1a424769f17"
+# 42f5748e is stx main (stx#47): eb1939d5 on STXlib 3bd2c18f (stxlib#65), whose macOS-from-Linux rules name the runtime path flag, so the C ABI dylib is @rpath and its consumers get an LC_RPATH.
+commit = "42f5748e143a132c470b9965ad3c391537493c95"
