@@ -270,6 +270,15 @@ Related types
    BindingManagerBase is the renderer-neutral currency/edit/transfer contract shared by list, grid, property, and settings surfaces.
 
 
+   .. rubric:: Construction
+
+   .. cpp:function:: BindingManagerBase() = default
+
+   .. cpp:function:: BindingManagerBase(const BindingManagerBase&) = default
+
+   .. cpp:function:: BindingManagerBase(BindingManagerBase&&) = default
+
+
    .. rubric:: Methods
 
    .. cpp:function:: virtual bool set_position(std::ptrdiff_t position) = 0
