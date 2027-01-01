@@ -588,7 +588,7 @@ void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
             // `--` is never a value: it stays, and ends the options.
             const bool valued = gui_forms::detail::may_be_option_value(next == nullptr ? nullptr : &next_text);
             if (valued) {
-                keep_taken_argument(next);
+                keep_taken_argument(next_text);
             }
             read += valued ? 2 : 1;
             continue;

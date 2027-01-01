@@ -2274,6 +2274,11 @@ void Runtime::step() {
     ++step_depth_;
     struct DepthEnd final {
         std::uint32_t& depth;
+        explicit DepthEnd(std::uint32_t& counted) noexcept : depth(counted) {}
+        DepthEnd(const DepthEnd&) = delete;
+        DepthEnd& operator=(const DepthEnd&) = delete;
+        DepthEnd(DepthEnd&&) = delete;
+        DepthEnd& operator=(DepthEnd&&) = delete;
         ~DepthEnd() { --depth; }
     } depth_end{step_depth_};
     bool immediate = false;
@@ -2450,7 +2455,7 @@ void Runtime::drop_refused_frames(const char* const what) noexcept {
     }
     try {
         std::string text = "GUI.Forms surface window manager: a frame was dropped, its memory refused (";
-        text += what;
+        text += what == nullptr ? std::string_view{} : std::string_view(what);
         text += ")";
 #if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
         constexpr double mebibyte = 1024.0 * 1024.0;

@@ -75,6 +75,8 @@ protected:
     SelectableText() = default;
     SelectableText(const SelectableText&) = default;
     SelectableText& operator=(const SelectableText&) = default;
+    SelectableText(SelectableText&&) = default;
+    SelectableText& operator=(SelectableText&&) = default;
 };
 
 // LaidTextSelection: a selection over laid text that its owner paints

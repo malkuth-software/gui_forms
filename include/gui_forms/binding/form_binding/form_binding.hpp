@@ -60,6 +60,10 @@ class Control;
 class GUI_FORMS_API FormConverter : public Component {
 public:
     FormConverter() = default;
+    FormConverter(const FormConverter&) = delete;
+    FormConverter& operator=(const FormConverter&) = delete;
+    FormConverter(FormConverter&&) = delete;
+    FormConverter& operator=(FormConverter&&) = delete;
     ~FormConverter() override;
     virtual void format(BindingConvertEvent& event);
     virtual void parse(BindingConvertEvent& event);

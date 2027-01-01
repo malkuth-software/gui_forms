@@ -288,7 +288,7 @@ void DropDownLayer::on_mouse_wheel(MouseEventArgs& arguments) {
             return;
         }
         arguments.handled = true;
-        if (root) {
+        if (root != nullptr) {
             SurfaceRoot* const target = &*root;
             static_cast<void>((*target).begin_invoke(RouteWheelAgain{target, wheel}));
         }

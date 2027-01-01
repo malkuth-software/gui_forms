@@ -158,7 +158,7 @@ AudioLoopReceipt AudioLoopTransportState::poll(std::uint64_t id) {
     collect();
     for (LoopReceiptCell& cell : receipts) {
         if (cell.id.load(std::memory_order_seq_cst) != id || id == 0) { continue; }
-        for (unsigned attempt = 0; attempt < 2; ++attempt) {
+        for (std::uint32_t attempt = 0; attempt < 2; ++attempt) {
             const std::uint64_t before = cell.sequence.load(std::memory_order_seq_cst);
             if ((before & 1) != 0) { continue; }
             AudioLoopReceipt result{};
@@ -258,7 +258,8 @@ void AudioLoopTransportState::render(float* output, std::size_t frames) noexcept
     ingest();
     for (std::size_t frame = 0; frame < frames; ++frame) {
         const audio_experiment::SamplePlan plan = scheduler.next_sample();
-        double left{}, right{};
+        double left{};
+        double right{};
         if (const LoopPayload* const current = planned(plan.current); current != nullptr) {
             const LoopPayload& payload = *current;
             const std::size_t offset = static_cast<std::size_t>(plan.current_position) * 2;

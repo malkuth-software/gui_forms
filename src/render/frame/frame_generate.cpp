@@ -427,12 +427,18 @@ struct HeldSince final {
     HeldSince& operator=(const HeldSince&) = delete;
     HeldSince(HeldSince&&) = delete;
     HeldSince& operator=(HeldSince&&) = delete;
+    // Shrinks only, so nothing allocates: each list back to its length when
+    // made.
     ~HeldSince() {
-        images.resize(image_count);
+        while (images.size() > image_count) {
+            images.pop_back();
+        }
         while (frames.size() > frame_count) {
             frames.pop_back();
         }
-        slices.resize(slice_count);
+        while (slices.size() > slice_count) {
+            slices.pop_back();
+        }
     }
 };
 

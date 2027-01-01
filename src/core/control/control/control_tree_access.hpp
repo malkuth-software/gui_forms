@@ -480,8 +480,8 @@ public:
     [[nodiscard]] static bool collect_inline_restyles(Control& control,
                                                       const Theme& theme,
                                                       std::vector<detail::InlineRestyle>& restyles,
-                                                      std::vector<ThemeCompileDiagnostic>& diagnostics) {
-        return control.collect_inline_restyles(theme, restyles, diagnostics);
+                                                      std::vector<ThemeCompileDiagnostic>& found) {
+        return control.collect_inline_restyles(theme, restyles, found);
     }
     static void commit_inline_restyles(std::vector<detail::InlineRestyle>& restyles) {
         Control::commit_inline_restyles(restyles);

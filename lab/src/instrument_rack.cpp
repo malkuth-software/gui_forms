@@ -1002,33 +1002,33 @@ std::optional<Rect> InstrumentRack::module_bounds(
     return (module != nullptr) ? std::optional<Rect>((*module).bounds) : std::nullopt;
 }
 
-bool InstrumentRack::set_module_enabled(std::string_view module_id, bool enabled) {
+bool InstrumentRack::set_module_enabled(std::string_view module_id, bool module_on) {
     require_mutable();
     if ((*impl_).setting_modules) {
-        return apply_module_enabled(module_id, enabled);
+        return apply_module_enabled(module_id, module_on);
     }
     // Held for the call: the writes below raise application handlers.
     const Control::Ptr lifetime = weak_from_this().lock();
     bool applied = false;
     {
         const SettingModules running((*impl_).setting_modules);
-        applied = apply_module_enabled(module_id, enabled);
+        applied = apply_module_enabled(module_id, module_on);
     }
     run_deferred_modules();
     return applied;
 }
 
-bool InstrumentRack::apply_module_enabled(std::string_view module_id, bool enabled) {
+bool InstrumentRack::apply_module_enabled(std::string_view module_id, bool module_on) {
     require_mutable();
     Impl::ModuleState* module = (*impl_).find_module(module_id);
-    if ((module == nullptr) || (*module).spec.enabled == enabled) {
+    if ((module == nullptr) || (*module).spec.enabled == module_on) {
         return module != nullptr;
     }
-    (*module).spec.enabled = enabled;
+    (*module).spec.enabled = module_on;
     (*impl_).update_module_presentation(*module);
     for (InstrumentModuleSpec& public_module : (*impl_).public_modules) {
         if (public_module.stable_id == module_id) {
-            public_module.enabled = enabled;
+            public_module.enabled = module_on;
         }
     }
     return true;

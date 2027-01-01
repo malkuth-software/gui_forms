@@ -712,58 +712,63 @@ bool HandleRegistry::sweep_let_go() noexcept {
         if (!owner.occupied || owner.let_go_swept || !domain_let_go(domain)) {
             continue;
         }
-        owner.ending = true;
-        owner.let_go_swept = true;
-        // Room first, so the sweep below moves pointers and allocates
-        // nothing; refused, the process cannot keep the run's references
-        // safely, and stops (STXC A5).
-        std::size_t objects = owner.deferred.size();
-        std::size_t subscriptions = 0U;
-        for (const ObjectSlot& slot : objects_) {
-            if (slot.occupied && !slot.orphaned && slot.domain.value == domain.value) {
-                objects = objects + 1U;
-                const std::unordered_map<const Component*, std::vector<std::uint32_t>>::const_iterator listed =
-                    subscriptions_by_source_.find(slot.object.get());
-                if (listed != subscriptions_by_source_.end()) {
-                    subscriptions = subscriptions + (*listed).second.size();
-                }
-            }
-        }
-        detail::call_failing_fast("abi_registry.abandon_domain", &HandleRegistry::reserve_abandoned_locked, *this,
-                                  objects, subscriptions);
-        for (ObjectSlot& slot : objects_) {
-            if (!slot.occupied || slot.orphaned || slot.domain.value != domain.value) {
-                continue;
-            }
-            const Component* const key = slot.object.get();
-            object_index_.erase(key);
-            const std::unordered_map<const Component*, std::vector<std::uint32_t>>::iterator listed =
-                subscriptions_by_source_.find(key);
-            if (listed != subscriptions_by_source_.end()) {
-                const std::vector<std::uint32_t> indices = std::move((*listed).second);
-                subscriptions_by_source_.erase(listed);
-                for (const std::uint32_t subscription_index : indices) {
-                    SubscriptionSlot& subscription = subscriptions_[subscription_index - 1U];
-                    abandoned_tokens_.push_back(std::move(subscription.token));
-                    abandoned_sources_.push_back(std::move(subscription.source));
-                    subscription.source_key = nullptr;
-                    subscription.occupied = false;
-                    if (!retires_at(subscription.generation)) {
-                        subscription.generation = next_generation(subscription.generation);
-                        push_within_capacity(free_subscriptions_, subscription_index, "abi_registry.abandon_domain");
-                    }
-                    --live_subscriptions_;
-                }
-            }
-            abandoned_objects_.push_back(std::move(slot.object));
-            slot.orphaned = true;
-        }
-        for (Component::Ptr& deferred : owner.deferred) {
-            abandoned_objects_.push_back(std::move(deferred));
-        }
-        owner.deferred.clear();
+        detail::call_failing_fast("abi_registry.abandon_domain", &HandleRegistry::sweep_domain_locked, *this, owner,
+                                  domain);
     }
     return true;
+}
+
+// One let-go domain's sweep, behind sweep_let_go's fail-fast gate.
+void HandleRegistry::sweep_domain_locked(SubSurfaceDomain& owner, const ThreadDomain domain) {
+    owner.ending = true;
+    owner.let_go_swept = true;
+    // Room first, so the sweep below moves pointers and allocates
+    // nothing; refused, the process cannot keep the run's references
+    // safely, and stops (STXC A5).
+    std::size_t objects = owner.deferred.size();
+    std::size_t subscriptions = 0U;
+    for (const ObjectSlot& slot : objects_) {
+        if (slot.occupied && !slot.orphaned && slot.domain.value == domain.value) {
+            objects = objects + 1U;
+            const std::unordered_map<const Component*, std::vector<std::uint32_t>>::const_iterator listed =
+                subscriptions_by_source_.find(slot.object.get());
+            if (listed != subscriptions_by_source_.end()) {
+                subscriptions = subscriptions + (*listed).second.size();
+            }
+        }
+    }
+    reserve_abandoned_locked(objects, subscriptions);
+    for (ObjectSlot& slot : objects_) {
+        if (!slot.occupied || slot.orphaned || slot.domain.value != domain.value) {
+            continue;
+        }
+        const Component* const key = slot.object.get();
+        object_index_.erase(key);
+        const std::unordered_map<const Component*, std::vector<std::uint32_t>>::iterator listed =
+            subscriptions_by_source_.find(key);
+        if (listed != subscriptions_by_source_.end()) {
+            const std::vector<std::uint32_t> indices = std::move((*listed).second);
+            subscriptions_by_source_.erase(listed);
+            for (const std::uint32_t subscription_index : indices) {
+                SubscriptionSlot& subscription = subscriptions_[subscription_index - 1U];
+                abandoned_tokens_.push_back(std::move(subscription.token));
+                abandoned_sources_.push_back(std::move(subscription.source));
+                subscription.source_key = nullptr;
+                subscription.occupied = false;
+                if (!retires_at(subscription.generation)) {
+                    subscription.generation = next_generation(subscription.generation);
+                    push_within_capacity(free_subscriptions_, subscription_index, "abi_registry.abandon_domain");
+                }
+                --live_subscriptions_;
+            }
+        }
+        abandoned_objects_.push_back(std::move(slot.object));
+        slot.orphaned = true;
+    }
+    for (Component::Ptr& deferred : owner.deferred) {
+        abandoned_objects_.push_back(std::move(deferred));
+    }
+    owner.deferred.clear();
 }
 
 // The posted calls of the swept domains, one per try-lock, as end_domain:
@@ -823,6 +828,15 @@ void HandleRegistry::release_or_queue(const gf_object object) {
     }
 }
 
+bool HandleRegistry::release_or_retry(const gf_object object, const SlotIdentity slot, gf_status& status) {
+    try {
+        return release_once(object, slot, false, status);
+    } catch (const std::bad_alloc&) {
+        // A deferral that could not reserve: tried again later.
+        return false;
+    }
+}
+
 void HandleRegistry::queue_release(const gf_object object) {
     QueuedRelease* node = nullptr;
     {
@@ -846,13 +860,8 @@ bool HandleRegistry::release_queued() noexcept {
     while (node != nullptr) {
         const SlotIdentity dispatch_slot{GF_TABLE_DISPATCH, 0U};
         gf_status status = GF_STATUS_OK;
-        bool made = false;
-        try {
-            made = release_once((*node).object, dispatch_slot, false, status);
-        } catch (const std::bad_alloc&) {
-            // A deferral that could not reserve: tried again later.
-            made = false;
-        }
+        const bool made = detail::call_failing_fast("abi_registry.release_queued", &HandleRegistry::release_or_retry,
+                                                    *this, (*node).object, dispatch_slot, status);
         if (!made) {
             QueuedRelease* last = node;
             while ((*last).next != nullptr) {

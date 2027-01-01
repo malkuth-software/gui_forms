@@ -114,7 +114,7 @@ GUI_FORMS_API void destroy_frame_plan(FramePlan* plan) noexcept;
 // The PNG decodes a root asked for since its last flush
 // (src/core/image/picture_decode_queue.hpp), made at the first and
 // destroyed through this.
-class PictureDecodeHold;
+struct PictureDecodeHold;
 GUI_FORMS_API void destroy_picture_decode_hold(PictureDecodeHold* held) noexcept;
 // Drawing sub-plans 9 and 11 (src/core/display/paint_list/): where a
 // finished product is written as an item, and the window's keeper.

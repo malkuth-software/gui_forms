@@ -1830,7 +1830,7 @@ public:
                          std::span<const GradientStop> stops);
     // A box shadow by the frame kernels' shadows (frame_shadow.hpp): false
     // where kernel_draw is.
-    bool kernel_shadow(SkCanvas& target, Rect rect, double corner_radius, Point offset, double blur_radius,
+    bool kernel_shadow(SkCanvas& target, Rect rect, double corner_radius, Point shadow_offset, double blur_radius,
                        double spread, Color color, bool inset);
     std::size_t transform_depth{};
     std::size_t refused_transforms_open{};
@@ -2950,16 +2950,16 @@ bool SkiaRaster::Impl::kernel_gradient(SkCanvas& target, frame::FrameKernelInput
 }
 
 bool SkiaRaster::Impl::kernel_shadow(SkCanvas& target, const Rect rect, const double corner_radius,
-                                     const Point offset, const double blur_radius, const double spread,
+                                     const Point shadow_offset, const double blur_radius, const double spread,
                                      const Color color, const bool inset) {
-    if (!rect.finite() || !std::isfinite(corner_radius) || !std::isfinite(offset.x) || !std::isfinite(offset.y) ||
-        !std::isfinite(blur_radius) || !std::isfinite(spread)) {
+    if (!rect.finite() || !std::isfinite(corner_radius) || !std::isfinite(shadow_offset.x) ||
+        !std::isfinite(shadow_offset.y) || !std::isfinite(blur_radius) || !std::isfinite(spread)) {
         return false;
     }
     frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::shadow, color);
     input.rect = rect;
     input.radii = uniform_corners(corner_radius);
-    input.shadow_offset = offset;
+    input.shadow_offset = shadow_offset;
     input.shadow_blur = blur_radius;
     input.shadow_spread = spread;
     input.inset = inset;
@@ -2967,7 +2967,7 @@ bool SkiaRaster::Impl::kernel_shadow(SkCanvas& target, const Rect rect, const do
     // rectangle moved and grown; an inset one stays inside the rectangle.
     Rect reach = outset_rect(rect, 1.0);
     if (!inset) {
-        const Rect moved{rect.x + offset.x, rect.y + offset.y, rect.width, rect.height};
+        const Rect moved{rect.x + shadow_offset.x, rect.y + shadow_offset.y, rect.width, rect.height};
         const double around = std::fabs(spread) + blur_radius * 3.0 + 2.0;
         const Rect grown = outset_rect(moved, around);
         const double left = std::min(reach.x, grown.x);

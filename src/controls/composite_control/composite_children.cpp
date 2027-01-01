@@ -558,7 +558,7 @@ void CompositeControl::rove_to(const std::optional<std::size_t> child_index) {
     }
 }
 
-bool CompositeControl::rove_focus(const int step) {
+bool CompositeControl::rove_focus(const std::int32_t step) {
     const std::optional<std::size_t> current = roving_child();
     if (!current) {
         return false;
@@ -594,7 +594,7 @@ void CompositeControl::on_key_bubble(KeyEvent& event) {
         // Up and Down go back and forth in document order; Left and Right
         // in reading order, so they swap under right-to-left.
         const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
-        int step = 0;
+        std::int32_t step = 0;
         if (event.physical_key == PhysicalKey::up) {
             step = -1;
         } else if (event.physical_key == PhysicalKey::down) {

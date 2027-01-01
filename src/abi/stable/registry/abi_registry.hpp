@@ -501,6 +501,13 @@ private:
     void queue_release(gf_object object);
     // release_once without waiting, queued when it could not act.
     void release_or_queue(gf_object object);
+    // release_once without waiting for release_queued; false when it could
+    // not act, or a deferral could not reserve (tried again later).
+    [[nodiscard]] bool release_or_retry(gf_object object, SlotIdentity slot, gf_status& status);
+    // One let-go domain's sweep (sweep_let_go): its objects orphaned and
+    // kept, their subscriptions freed and kept, admission closed. The caller
+    // holds the lock.
+    void sweep_domain_locked(SubSurfaceDomain& owner, ThreadDomain domain);
     // The let-go word of object slot index (zero-based), its chunk made on
     // first use; the caller holds the lock. Throws std::bad_alloc, and
     // std::length_error past maximum_objects.

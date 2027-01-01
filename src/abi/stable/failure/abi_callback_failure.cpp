@@ -634,7 +634,7 @@ void write_number_part(const std::uint64_t value) noexcept {
         digits[first] = static_cast<char>('0' + static_cast<int>(left % 10U));
         left = left / 10U;
     } while (left != 0U);
-    write_text_part(std::string_view(digits.data(), digits.size()).substr(first));
+    write_text_part(std::string_view(digits.data() + first, digits.size() - first));
 }
 
 void write_labelled(const std::string_view label, const std::string_view text) noexcept {
