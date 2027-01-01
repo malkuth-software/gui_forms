@@ -25,7 +25,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <new>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -1562,8 +1561,7 @@ bool CompositeControl::mnemonic_matches(const char32_t character) const noexcept
         const BindingValue value = read_property(*index);
         const std::string* const text = std::get_if<std::string>(&value);
         return text != nullptr && is_mnemonic(character, *text);
-    } catch (const std::bad_alloc&) {
-        // A refused copy of the value: no match this time.
+    } catch (const std::exception&) {
         return false;
     }
 }
