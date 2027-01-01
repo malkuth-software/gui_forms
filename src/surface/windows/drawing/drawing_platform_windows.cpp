@@ -13,6 +13,7 @@
 #include <windows.h>
 
 #include "gui_forms/c/gf_abi.h"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -139,7 +140,7 @@ BITMAPINFO bitmap_info(std::uint32_t width, std::uint32_t height) {
 // copies the surface into before the bitmap. Owned by the bitmap's handle
 // record; its destructor (the one release, with the record) restores the
 // DC's first bitmap and deletes both objects.
-struct SurfaceStaging final {
+struct SurfaceStaging final : gui_forms::LibraryAllocated {
     HDC device{};
     HBITMAP dib{};
     HGDIOBJ previous{};
@@ -392,9 +393,9 @@ bool top_down_section(HDC device, HGDIOBJ selected, const DIBSECTION& section) n
 // (the copying path then serves the surface).
 bool borrowable_dib(HDC device, BorrowableDib& dib) noexcept {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
-    // Read once (B3): getenv walks the environment on every call. A
-    // high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-    static const bool borrowing_refused = gui_forms::detail::environment_value("GUI_DRAWING_NO_BORROW") != nullptr;
+    // GUI_FORMS_DIAGNOSTICS=no-borrow. A high-integrity build reads no
+    // environment variable (cmake/HighIntegrity.cmake).
+    static const bool borrowing_refused = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::no_borrow);
     if (borrowing_refused) {
         return false;
     }
@@ -518,7 +519,7 @@ gd_result capture_surface(std::uintptr_t source, std::uint32_t kind,
     // No environment variable is read (cmake/HighIntegrity.cmake), so nothing is traced.
     constexpr bool traced = false;
 #else
-    static const bool traced = gui_forms::detail::environment_value("GUI_DRAWING_TRACE_NATIVE_SURFACES") != nullptr;
+    static const bool traced = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::native_surfaces);
 #endif
     if (traced && !ok) {
         // Nowhere to report a failed write to standard error.

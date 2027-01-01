@@ -222,6 +222,12 @@ HostScreenPointResult X11Windowing::pointer_position_impl() {
   Display *display = runtime_.display;
   const ::Window root = DefaultRootWindow(display);
   ::Window current = window;
+  // Above the client the parents are the window manager's frames, which it
+  // may destroy between the round trip that named one and the one that
+  // queries it: BadWindow for any of them is absorbed, XQueryTree then
+  // fails and the walk ends at the last window it read (audit 2026-12-20
+  // L05-002: outside a scope Xlib's default handler ended the process).
+  const linux_detail::ForeignWindowScope frame_walk(display, root, linux_detail::ForeignWindowErrors::any_bad_window);
   // Window managers reparent at most a few levels deep; the bound stops a
   // malformed tree from looping.
   for (unsigned depth = 0; depth < 16U; ++depth) {
@@ -330,6 +336,8 @@ HostServiceStatus X11Windowing::bring_to_front_impl(HostWindowId window) {
   ::Window parent{};
   ::Window *children = nullptr;
   unsigned count{};
+  const linux_detail::ForeignWindowScope foreign_children(display, root,
+                                                          linux_detail::ForeignWindowErrors::any_bad_window);
   if (!XQueryTree(display, root, &root_return, &parent, &children, &count)) {
         return {HostServiceError::backend_failure};
     }

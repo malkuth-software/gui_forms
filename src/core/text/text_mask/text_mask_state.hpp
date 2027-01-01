@@ -1,7 +1,7 @@
 #pragma once
 
 #include "text_mask_budget.hpp"
-#include "../prepared/prepared_storage.hpp"
+#include "mask_font_bank.hpp"
 #include <stxlib/threads.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +12,7 @@ namespace gui_forms::detail {
 struct MaskFontOwner final {
     MaskCharge count{};
     MaskCharge bytes{};
-    PreparedFontBank bank{};
+    MaskFontBank bank{};
 };
 
 struct MaskOptions final {
@@ -84,7 +84,7 @@ struct TextMaskSessionState final {
     mutable stxlib::Mutex mutex{};
     stxlib::ConditionVariable condition{};
     stxlib::Thread worker{};
-    PreparedTextWakeTarget* wake{};
+    TextMaskWakeTarget* wake{};
     MaskBackend* backend{};
     std::array<MaskSlot, 9> slots{};
     std::array<MaskCacheEntry, 700> cache{};
@@ -105,7 +105,7 @@ struct TextMaskSessionState final {
     void cache_insert_locked(const std::shared_ptr<const TextMaskStorage>& value);
     [[nodiscard]] std::shared_ptr<const TextMaskStorage> cache_lookup_locked(
         const MaskFontOwner& fonts, const MaskOptions& options, const std::string_view text);
-    [[nodiscard]] std::shared_ptr<const MaskFontOwner> find_bank(const EncodedFontLease& fonts) const;
+    [[nodiscard]] std::shared_ptr<const MaskFontOwner> find_bank(const TextMaskFontBank& fonts) const;
     ~TextMaskSessionState();
 };
 
@@ -120,6 +120,10 @@ struct TextMaskServiceState final {
 
 struct TextMaskAccess final {
     static std::shared_ptr<const TextMaskStorage>& storage(TextMaskLease& lease) noexcept { return lease.storage_; }
+    static std::shared_ptr<const MaskFontBank>& fonts(TextMaskFontBank& bank) noexcept { return bank.storage_; }
+    static const std::shared_ptr<const MaskFontBank>& fonts(const TextMaskFontBank& bank) noexcept {
+        return bank.storage_;
+    }
     static std::shared_ptr<TextMaskServiceState>& state(TextMaskService& service) noexcept { return service.state_; }
     static std::shared_ptr<TextMaskSessionState>& state(TextMaskSession& session) noexcept { return session.state_; }
     [[nodiscard]] static std::unique_ptr<TextMaskSession> session(std::shared_ptr<TextMaskSessionState> state);

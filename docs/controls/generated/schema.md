@@ -422,7 +422,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `alignment` (enumeration), `font` (font), `maximum_lines` (unsigned_integer), `text` (text), `text_wrapping` (enumeration), `vertical_alignment` (enumeration).
+Properties beyond every control's: `alignment` (enumeration), `font` (font), `maximum_lines` (unsigned_integer), `rotation` (number), `text` (text), `text_wrapping` (enumeration), `vertical_alignment` (enumeration).
 
 | Interaction | Payload |
 |---|---|
@@ -581,7 +581,7 @@ Interactions beyond every control's: none.
 
 States: `normal`, `indeterminate`, `enabled`, `disabled`, `reduced_motion`.
 
-Properties beyond every control's: `effect` (text), `effect_input` (enumeration), `effect_seed` (unsigned_integer), `maximum` (number), `minimum` (number), `value` (number), `visual_style` (enumeration).
+Properties beyond every control's: `effect` (text), `effect_input` (enumeration), `effect_seed` (unsigned_integer), `maximum` (number), `minimum` (number), `orientation` (enumeration), `value` (number), `visual_style` (enumeration).
 
 | Interaction | Payload |
 |---|---|
@@ -632,7 +632,7 @@ Interactions beyond every control's: none.
 
 States: `normal`, `enabled`, `disabled`, `reduced_motion`.
 
-Properties beyond every control's: `caption` (text), `maximum` (number), `minimum` (number), `sweep_period` (number), `value` (number).
+Properties beyond every control's: `caption` (text), `maximum` (number), `minimum` (number), `orientation` (enumeration), `sweep_period` (number), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -1457,7 +1457,7 @@ Properties beyond every control's: `checked` (boolean), `content_padding` (inset
 
 States: `normal`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `maximum` (number), `minimum` (number), `value` (number).
+Properties beyond every control's: `maximum` (number), `minimum` (number), `orientation` (enumeration), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -1478,7 +1478,7 @@ Properties beyond every control's: `maximum` (number), `minimum` (number), `valu
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `maximum` (number), `minimum` (number), `thumb_extent` (number), `tick_frequency` (number), `value` (number), `visual_style` (enumeration).
+Properties beyond every control's: `maximum` (number), `minimum` (number), `orientation` (enumeration), `reversed` (boolean), `thumb_extent` (number), `tick_frequency` (number), `value` (number), `visual_style` (enumeration).
 
 | Interaction | Payload |
 |---|---|
@@ -1496,7 +1496,7 @@ Properties beyond every control's: `maximum` (number), `minimum` (number), `thum
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `selected`, `hot`.
 
-Properties beyond every control's: `allow_half` (boolean), `glyph` (enumeration), `maximum` (number), `minimum` (number), `value` (number).
+Properties beyond every control's: `allow_half` (boolean), `glyph` (enumeration), `maximum` (number), `minimum` (number), `orientation` (enumeration), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -1523,7 +1523,7 @@ Properties beyond every control's: `allow_half` (boolean), `glyph` (enumeration)
 
 States: `normal`, `hot`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `invalid`.
 
-Properties beyond every control's: `default_value` (number), `label` (text), `maximum` (number), `minimum` (number), `precision` (signed_integer), `presentation` (enumeration), `scrub_rate` (number), `snap_step` (number), `soft_maximum` (number), `soft_minimum` (number), `unit` (enumeration), `value` (number).
+Properties beyond every control's: `default_value` (number), `label` (text), `maximum` (number), `minimum` (number), `orientation` (enumeration), `precision` (signed_integer), `presentation` (enumeration), `scrub_rate` (number), `snap_step` (number), `soft_maximum` (number), `soft_minimum` (number), `unit` (enumeration), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -2771,7 +2771,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `large_change` (number), `maximum` (number), `minimum` (number), `value` (number).
+Properties beyond every control's: `large_change` (number), `maximum` (number), `minimum` (number), `orientation` (enumeration), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -2794,7 +2794,7 @@ Properties beyond every control's: `large_change` (number), `maximum` (number), 
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `large_change` (number), `maximum` (number), `minimum` (number), `value` (number).
+Properties beyond every control's: `large_change` (number), `maximum` (number), `minimum` (number), `orientation` (enumeration), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -2817,7 +2817,7 @@ Properties beyond every control's: `large_change` (number), `maximum` (number), 
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `large_change` (number), `maximum` (number), `minimum` (number), `value` (number).
+Properties beyond every control's: `large_change` (number), `maximum` (number), `minimum` (number), `orientation` (enumeration), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -3432,7 +3432,7 @@ Properties beyond every control's: none.
 
 States: `normal`, `enabled`, `disabled`, `invalid`.
 
-Properties beyond every control's: `backlight` (enumeration), `decimal_places` (unsigned_integer), `lamp_color` (color), `maximum` (number), `minimum` (number), `show_value` (boolean), `tick_frequency` (number), `units` (text), `value` (number).
+Properties beyond every control's: `backlight` (enumeration), `decimal_places` (unsigned_integer), `lamp_color` (color), `maximum` (number), `minimum` (number), `orientation` (enumeration), `show_value` (boolean), `tick_frequency` (number), `units` (text), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -3483,7 +3483,7 @@ Properties beyond every control's: `digit_count` (unsigned_integer), `ghost_segm
 
 States: `normal`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `decimal_places` (unsigned_integer), `maximum` (number), `minimum` (number), `show_value` (boolean), `tick_frequency` (number), `units` (text), `value` (number).
+Properties beyond every control's: `decimal_places` (unsigned_integer), `maximum` (number), `minimum` (number), `orientation` (enumeration), `show_value` (boolean), `tick_frequency` (number), `units` (text), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -3504,7 +3504,7 @@ Properties beyond every control's: `decimal_places` (unsigned_integer), `maximum
 
 States: `normal`, `selected`, `enabled`, `disabled`, `invalid`.
 
-Properties beyond every control's: `decimal_places` (unsigned_integer), `maximum` (number), `minimum` (number), `show_value` (boolean), `tick_frequency` (number), `units` (text), `value` (number).
+Properties beyond every control's: `decimal_places` (unsigned_integer), `maximum` (number), `minimum` (number), `orientation` (enumeration), `show_value` (boolean), `tick_frequency` (number), `units` (text), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -3527,7 +3527,7 @@ Properties beyond every control's: `decimal_places` (unsigned_integer), `maximum
 
 States: `normal`, `selected`, `enabled`, `disabled`, `invalid`.
 
-Properties beyond every control's: `decimal_places` (unsigned_integer), `maximum` (number), `minimum` (number), `show_value` (boolean), `tick_frequency` (number), `units` (text), `value` (number).
+Properties beyond every control's: `decimal_places` (unsigned_integer), `maximum` (number), `minimum` (number), `orientation` (enumeration), `show_value` (boolean), `tick_frequency` (number), `units` (text), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -3549,7 +3549,7 @@ Properties beyond every control's: `decimal_places` (unsigned_integer), `maximum
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `selected`, `hot`.
 
-Properties beyond every control's: `maximum` (number), `minimum` (number), `show_arc` (boolean), `tick_frequency` (number), `value` (number).
+Properties beyond every control's: `maximum` (number), `minimum` (number), `orientation` (enumeration), `show_arc` (boolean), `tick_frequency` (number), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -4097,6 +4097,10 @@ Properties beyond every control's: none.
 | Interaction | Payload |
 |---|---|
 | `collection_changed` | `BindingContextChange` |
+
+## `form_converter` (FormConverter, defined_control)
+
+Interactions: none.
 
 ## `text_box_base` (TextBoxBase, control)
 

@@ -8,6 +8,7 @@
 #include "../../core/resources/fonts/core_font_start.hpp"
 #include "../../core/application/host_start.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #if defined(GUI_FORMS_MCP_BUILT)
 #include "../automation/automation_run.hpp"
 #include "../../host/headless/application/headless_application.hpp"
@@ -708,9 +709,9 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
     // The static web host returns once the windows are open, and the page
     // makes the run's turns after (web_region_host.hpp): the bridges live
     // as long as the page, and are never released.
-    static std::shared_ptr<BridgeScope> page_bridges{};
-    page_bridges = gui_forms::detail::make_library_shared<BridgeScope>();
-    BridgeScope& bridges = *page_bridges;
+    static gui_forms::detail::ProcessStatic<std::shared_ptr<BridgeScope>> page_bridges{};
+    page_bridges.get() = gui_forms::detail::make_library_shared<BridgeScope>();
+    BridgeScope& bridges = *page_bridges.get();
 #else
     BridgeScope bridges{};
 #endif

@@ -2325,10 +2325,10 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
         if (family.present()) {
             result.report.append("   ·   chart " + colour_hex((*family.value()).foreground));
         }
-        ThemeDepthReading reading{};
-        read_theme_depth(theme, reading);
+        ThemeDepthReading depth_reading{};
+        read_theme_depth(theme, depth_reading);
         result.report.push_back('\n');
-        result.report.append(theme_depth_report(reading));
+        result.report.append(theme_depth_report(depth_reading));
     } else {
         PerceptualSeed perceptual{};
         perceptual.accent = accent;

@@ -145,8 +145,8 @@ LIBRARY_GROUPS: tuple[Group, ...] = (
           ("drawing", "paint_framebuffer", "live_surface", "content", "graphics")),
     Group("text", "Text",
           "The text store, shaping and typography records, and the development "
-          "prepared-text, text-mask and document-view services.",
-          ("text", "text_shaping", "typography", "prepared_text", "text_mask",
+          "text-mask and document-view services.",
+          ("text", "text_shaping", "typography", "text_mask",
            "document_view")),
     Group("docking", "Docking",
           "The renderer-free docking layout model: binary splits, tool and "

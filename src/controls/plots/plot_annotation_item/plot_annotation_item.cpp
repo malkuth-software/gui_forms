@@ -10,6 +10,20 @@
 namespace gui_forms {
 namespace ic = detail::ic::plot_annotation_item;
 
+// The base control's record under "plot_annotation_item": a type that published its base's
+// record matched no `plot-annotation-item` selector, as subject or ancestor.
+const ControlAnatomy& PlotAnnotationItem::anatomy() const noexcept {
+    static const ControlAnatomy own{
+        .control_id = "plot_annotation_item",
+        .parts = base_control_anatomy().parts,
+        .states = base_control_anatomy().states,
+        .custom_states = base_control_anatomy().custom_states,
+        .item_systems = base_control_anatomy().item_systems,
+        .style_properties = base_control_anatomy().style_properties,
+    };
+    return own;
+}
+
 PlotAnnotationItem::PlotAnnotationItem(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = false;
     tab_stop = false;

@@ -504,7 +504,7 @@ private:
     [[nodiscard]] bool focusable_child(std::size_t child) const;
     [[nodiscard]] std::optional<std::size_t> roving_child() const;
     void rove_to(std::optional<std::size_t> child);
-    bool rove_focus(int step);
+    bool rove_focus(std::int32_t step);
     // A child's typed interaction (`committed(@field)`) was raised: fires
     // rule `rule`. The payload is not read (a rule reads properties).
     template <typename... Arguments>

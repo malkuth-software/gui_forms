@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3821 | 694 | 1590 | 1024 | 2735 |
+| 3822 | 694 | 1590 | 1030 | 2742 |
 
 ## GUI.Forms types
 
@@ -28,7 +28,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ButtonTextBox` | GUI.Forms-only | 12 | 0 | 0 | 4 | 16 |
 | `MaskedTextBox` | `MaskedTextBox` | 29 | 9 | 11 | 4 | 5 |
 | `RichTextBox` | `RichTextBox` | 29 | 26 | 20 | 6 | 18 |
-| `Label` | `Label` | 18 | 5 | 11 | 10 | 9 |
+| `Label` | `Label` | 18 | 5 | 11 | 11 | 10 |
 | `TextBlock` | GUI.Forms-only | 7 | 0 | 0 | 3 | 10 |
 | `Badge` | GUI.Forms-only | 7 | 0 | 0 | 0 | 7 |
 | `IndicatorLamp` | GUI.Forms-only | 12 | 0 | 0 | 1 | 13 |
@@ -62,8 +62,8 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `CheckBox` | `CheckBox` | 11 | 2 | 0 | 5 | 3 |
 | `RadioButton` | `RadioButton` | 9 | 3 | 0 | 4 | 4 |
 | `ToggleSwitch` | GUI.Forms-only | 7 | 0 | 0 | 0 | 7 |
-| `RangeControl` | GUI.Forms-only | 13 | 0 | 0 | 1 | 14 |
-| `TrackBar` | `TrackBar` | 25 | 2 | 9 | 6 | 8 |
+| `RangeControl` | GUI.Forms-only | 14 | 0 | 0 | 1 | 15 |
+| `TrackBar` | `TrackBar` | 25 | 2 | 9 | 7 | 9 |
 | `Rating` | GUI.Forms-only | 4 | 0 | 0 | 2 | 6 |
 | `ValueBar` | GUI.Forms-only | 33 | 0 | 0 | 4 | 37 |
 | `NumericUpDown` | `NumericUpDown` | 20 | 2 | 1 | 3 | 9 |
@@ -171,17 +171,18 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ErrorProvider` | `ErrorProvider` | 21 | 0 | 1 | 6 | 6 |
 | `HelpProvider` | `HelpProvider` | 18 | 0 | 0 | 1 | 6 |
 | `HelpBook` | GUI.Forms-only | 21 | 0 | 0 | 19 | 40 |
-| `HelpBookViewer` | GUI.Forms-only | 31 | 0 | 0 | 23 | 54 |
-| `HelpBookSystem` | `Help` | 37 | 0 | 0 | 15 | 49 |
+| `HelpBookViewer` | GUI.Forms-only | 31 | 0 | 0 | 25 | 56 |
+| `HelpBookSystem` | `Help` | 37 | 0 | 0 | 16 | 50 |
 | `SemanticFeedback` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
 | `Binding` | `Binding` | 17 | 0 | 4 | 5 | 3 |
 | `BindingSource` | `BindingSource` | 58 | 2 | 20 | 18 | 21 |
 | `BindingContext` | `BindingContext` | 11 | 0 | 3 | 0 | 1 |
+| `FormConverter` | GUI.Forms-only | 0 | 0 | 0 | 2 | 2 |
 | `TextBoxBase` | `TextBoxBase` | 21 | 19 | 3 | 6 | 2 |
 | `ListControl` | `ListControl` | 2 | 23 | 8 | 2 | 1 |
 | `UpDownBase` | `UpDownBase` | 11 | 3 | 12 | 6 | 2 |
 | `BusinessCard` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
-| `Window` | `Form` | 334 | 27 | 52 | 57 | 330 |
+| `Window` | `Form` | 334 | 27 | 52 | 56 | 329 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -320,7 +321,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 772 |
+| `untested` | 778 |
 | `untested-mapped` | 108 |
 | `w-open` | 5 |
 

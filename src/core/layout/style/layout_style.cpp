@@ -1,5 +1,6 @@
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "../../allocation/process_scope/process_lock.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../../collections/array.hpp"
 #include "length_expression_table.hpp"
@@ -19,6 +20,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <new>
+#include <stdexcept>
 #include <utility>
 
 namespace gui_forms {
@@ -223,16 +227,135 @@ private:
 
 } // namespace
 
+// The table counts its entries from one; a handle it gives is that
+// position with shared_bit set.
 LengthExpressionHandle intern_length_expression(const LengthExpression& expression) noexcept {
-    return expression_table().intern(expression);
+    const LengthExpressionHandle position = expression_table().intern(expression);
+    if (!position.present()) {
+        return LengthExpressionHandle{};
+    }
+    return LengthExpressionHandle{position.index | LengthExpressionHandle::shared_bit};
 }
 
 const LengthExpression* length_expression(const LengthExpressionHandle handle) noexcept {
-    return expression_table().find(handle);
+    if (!handle.shared()) {
+        return nullptr;
+    }
+    return expression_table().find(LengthExpressionHandle{handle.index & ~LengthExpressionHandle::shared_bit});
 }
 
 std::size_t interned_length_expressions() noexcept {
     return expression_table().size();
+}
+
+namespace {
+
+// The summary bits of an owned handle for `expression`'s terms.
+[[nodiscard]] std::uint32_t summary_of(const LengthExpression& expression) noexcept {
+    std::uint32_t bits = 0U;
+    const std::size_t count = std::min<std::size_t>(expression.count, maximum_length_expression_nodes);
+    for (std::size_t index = 0U; index < count; ++index) {
+        const LengthExpressionNode& node = expression.nodes[index];
+        const LengthPercentage& term = node.term;
+        bits |= term.percent != 0.0 ? LengthExpressionHandle::owned_percent : 0U;
+        bits |= term.em != 0.0 ? LengthExpressionHandle::owned_em : 0U;
+        bits |= term.rem != 0.0 ? LengthExpressionHandle::owned_rem : 0U;
+        bits |= term.ch != 0.0 ? LengthExpressionHandle::owned_ch : 0U;
+        const bool finite = std::isfinite(term.length.value()) && std::isfinite(term.percent) &&
+                            std::isfinite(term.em) && std::isfinite(term.rem) && std::isfinite(term.ch) &&
+                            std::isfinite(term.dpx) && std::isfinite(node.factor);
+        bits |= finite ? 0U : LengthExpressionHandle::owned_nonfinite;
+    }
+    return bits;
+}
+
+} // namespace
+
+void LengthExpressionBuilder::start(const LengthExpressions& base) {
+    entries_.clear();
+    checks_.clear();
+    positions_.clear();
+    added_ = false;
+    base_ = base;
+    if (base.block_ == nullptr) {
+        return;
+    }
+    const LengthExpressionBlock& block = *base.block_;
+    entries_ = block.entries;
+    checks_ = block.checks;
+    for (std::size_t index = 0U; index < entries_.size(); ++index) {
+        static_cast<void>(positions_.emplace(hash_of(entries_[index]), static_cast<std::uint32_t>(index + 1U)));
+    }
+}
+
+LengthExpressionHandle LengthExpressionBuilder::add(const LengthExpression& expression) noexcept {
+    const std::uint64_t hash = hash_of(expression);
+    const std::uint32_t summary = summary_of(expression);
+    using Positions = LibraryMultimap<std::uint64_t, std::uint32_t>;
+    const std::pair<Positions::const_iterator, Positions::const_iterator> equal = positions_.equal_range(hash);
+    const std::uint32_t check = static_cast<std::uint32_t>(hash);
+    for (Positions::const_iterator found = equal.first; found != equal.second; ++found) {
+        const std::size_t slot = (*found).second - 1U;
+        if (same_bits(entries_[slot], expression)) {
+            return LengthExpressionHandle{(*found).second | summary, check};
+        }
+    }
+    if (entries_.size() >= maximum_owned_length_expressions) {
+        return LengthExpressionHandle{};
+    }
+    const std::uint32_t position = static_cast<std::uint32_t>(entries_.size() + 1U);
+    // Refused, the builder unchanged: room for the entry and its check, then
+    // its position, then the entry (which the reserved room takes).
+    try {
+        entries_.reserve(entries_.size() + 1U);
+        checks_.reserve(checks_.size() + 1U);
+        const Positions::iterator placed = positions_.emplace(hash, position);
+        try {
+            entries_.push_back(expression);
+            checks_.push_back(check);
+        } catch (const std::exception&) {
+            if (entries_.size() == position) {
+                entries_.pop_back();
+            }
+            positions_.erase(placed);
+            throw;
+        }
+    } catch (const std::exception&) {
+        return LengthExpressionHandle{};
+    }
+    added_ = true;
+    return LengthExpressionHandle{position | summary, check};
+}
+
+const LengthExpression* LengthExpressionBuilder::find(const LengthExpressionHandle handle) const noexcept {
+    if (handle.shared()) {
+        return length_expression(handle);
+    }
+    const std::size_t position = handle.index & LengthExpressionHandle::owned_position_mask;
+    if (position == 0U || position > entries_.size()) {
+        return nullptr;
+    }
+    const std::size_t slot = position - 1U;
+    if (checks_[slot] != handle.check) {
+        return nullptr;
+    }
+    return &entries_[slot];
+}
+
+LengthExpressions LengthExpressionBuilder::finish() {
+    if (!added_) {
+        return base_;
+    }
+    const std::shared_ptr<LengthExpressionBlock> block = make_library_shared<LengthExpressionBlock>();
+    (*block).entries = std::move(entries_);
+    (*block).checks = std::move(checks_);
+    entries_.clear();
+    checks_.clear();
+    positions_.clear();
+    added_ = false;
+    LengthExpressions made{};
+    made.block_ = block;
+    return made;
 }
 
 } // namespace detail
@@ -308,12 +431,52 @@ void add_linear_units(FontUnitUse& use, const LengthPercentage& value) noexcept 
 
 } // namespace
 
+const LengthExpression* LengthExpressions::find(const LengthExpressionHandle handle) const noexcept {
+    if (!handle.owned() || block_ == nullptr) {
+        return nullptr;
+    }
+    const detail::LengthExpressionBlock& block = *block_;
+    const std::size_t position = handle.index & LengthExpressionHandle::owned_position_mask;
+    if (position == 0U || position > block.entries.size()) {
+        return nullptr;
+    }
+    const std::size_t slot = position - 1U;
+    if (block.checks[slot] != handle.check) {
+        return nullptr;
+    }
+    return &block.entries[slot];
+}
+
+std::size_t LengthExpressions::count() const noexcept {
+    return block_ == nullptr ? 0U : (*block_).entries.size();
+}
+
+bool operator==(const LengthExpressions& left, const LengthExpressions& right) noexcept {
+    if (left.block_ == right.block_) {
+        return true;
+    }
+    const std::size_t count = left.count();
+    if (count != right.count()) {
+        return false;
+    }
+    for (std::size_t index = 0U; index < count; ++index) {
+        if (!detail::same_bits((*left.block_).entries[index], (*right.block_).entries[index])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool operator==(const LengthPercentage& left, const LengthPercentage& right) noexcept {
     if (!same_linear(left, right)) {
         return false;
     }
     if (left.expression == right.expression) {
         return true;
+    }
+    // Owned handles name their holders' sets, which the holders compare.
+    if (!left.expression.shared() || !right.expression.shared()) {
+        return false;
     }
     const LengthExpression* const left_expression = detail::length_expression(left.expression);
     const LengthExpression* const right_expression = detail::length_expression(right.expression);
@@ -346,6 +509,13 @@ FontUnitUse font_units(const LengthPercentage& value) noexcept {
 
 void add_font_units(FontUnitUse& use, const LengthPercentage& value) noexcept {
     add_linear_units(use, value);
+    if (value.expression.owned()) {
+        const std::uint32_t bits = value.expression.index;
+        use.em = use.em || (bits & LengthExpressionHandle::owned_em) != 0U;
+        use.rem = use.rem || (bits & LengthExpressionHandle::owned_rem) != 0U;
+        use.ch = use.ch || (bits & LengthExpressionHandle::owned_ch) != 0U;
+        return;
+    }
     const LengthExpression* const expression = detail::length_expression(value.expression);
     if (expression == nullptr) {
         return;
@@ -358,6 +528,9 @@ void add_font_units(FontUnitUse& use, const LengthPercentage& value) noexcept {
 bool depends_on_percent(const LengthPercentage& value) noexcept {
     if (value.percent != 0.0) {
         return true;
+    }
+    if (value.expression.owned()) {
+        return (value.expression.index & LengthExpressionHandle::owned_percent) != 0U;
     }
     const LengthExpression* const expression = detail::length_expression(value.expression);
     if (expression == nullptr) {
@@ -374,6 +547,9 @@ bool depends_on_percent(const LengthPercentage& value) noexcept {
 bool finite_length(const LengthPercentage& value) noexcept {
     if (!finite_linear(value)) {
         return false;
+    }
+    if (value.expression.owned()) {
+        return (value.expression.index & LengthExpressionHandle::owned_nonfinite) == 0U;
     }
     const LengthExpression* const expression = detail::length_expression(value.expression);
     if (expression == nullptr) {
@@ -395,7 +571,12 @@ bool nonnegative_length(const LengthPercentage& value) noexcept {
 
 double resolve_length(const LengthPercentage& value, double percent_basis, const FontRelativeBasis& font) noexcept {
     const double linear = resolve_linear(value, percent_basis, font);
-    const LengthExpression* const expression = detail::length_expression(value.expression);
+    // An owned expression is the holder's, which the basis carries; a
+    // shared one is the process table's.
+    const LengthExpression* const expression =
+        value.expression.owned()
+            ? (font.expressions != nullptr ? (*font.expressions).find(value.expression) : nullptr)
+            : detail::length_expression(value.expression);
     if (expression == nullptr) {
         return linear;
     }
@@ -461,6 +642,58 @@ double resolve_length(const LengthPercentage& value, double percent_basis, const
     }
     const double bounded = stack.empty() ? 0.0 : *stack.begin();
     return linear + bounded;
+}
+
+bool share_length(LengthPercentage& value, const LengthExpressions& owner) noexcept {
+    if (!value.expression.owned()) {
+        return true;
+    }
+    const LengthExpression* const expression = owner.find(value.expression);
+    if (expression == nullptr) {
+        return false;
+    }
+    const LengthExpressionHandle shared = detail::intern_length_expression(*expression);
+    if (!shared.present()) {
+        return false;
+    }
+    value.expression = shared;
+    return true;
+}
+
+bool LengthExpressions::holds(const LengthPercentage& value) const noexcept {
+    if (!value.expression.present()) {
+        return true;
+    }
+    if (value.expression.shared()) {
+        return detail::length_expression(value.expression) != nullptr;
+    }
+    return find(value.expression) != nullptr;
+}
+
+bool adopt_length(LengthPercentage& value, const LengthExpressions& source, LengthExpressions& destination) noexcept {
+    if (destination.holds(value)) {
+        return true;
+    }
+    const LengthExpression* const expression = source.find(value.expression);
+    if (expression == nullptr) {
+        return false;
+    }
+    try {
+        detail::LengthExpressionBuilder builder;
+        builder.start(destination);
+        const LengthExpressionHandle adopted = builder.add(*expression);
+        if (!adopted.present()) {
+            return false;
+        }
+        LengthExpressions made = builder.finish();
+        destination = std::move(made);
+        value.expression = adopted;
+    } catch (const std::bad_alloc&) {
+        return false;
+    } catch (const std::length_error&) {
+        return false;
+    }
+    return true;
 }
 
 } // namespace gui_forms

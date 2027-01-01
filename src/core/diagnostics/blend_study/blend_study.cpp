@@ -141,14 +141,11 @@ std::string blend_frame_counters_json(const BlendFrameCounters& counters) {
 // -- the process switch -------------------------------------------------------------
 
 BlendStudyMode blend_study_requested_by_environment() noexcept {
-    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_DEBUG_BLEND");
-    if (value == nullptr) {
+    // GUI_FORMS_DIAGNOSTICS=blend (counters), blend=depth or blend=blend.
+    if (!gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::blend)) {
         return BlendStudyMode::off;
     }
-    const std::string_view text(value);
-    if (text.empty() || text == "0") {
-        return BlendStudyMode::off;
-    }
+    const std::string_view text = gui_forms::detail::diagnostic_value(gui_forms::detail::Diagnostic::blend);
     if (text == "depth") {
         return BlendStudyMode::overdraw_heat_map;
     }
@@ -228,10 +225,12 @@ void append_blend_study_log(const std::string_view window, const std::uint64_t f
         const gui_forms::detail::ProcessLock held(log.lock);
         if (!log.opened) {
             log.opened = true;
-            const char* const path = gui_forms::detail::environment_value("GUI_FORMS_BLEND_STUDY_LOG");
-            if (path != nullptr && path[0] != '\0') {
+            const std::string_view path =
+                gui_forms::detail::start_value(gui_forms::detail::StartVariable::blend_study_log);
+            if (!path.empty()) {
+                const std::u8string utf8(path.begin(), path.end());
                 stxlib::OperationResult<stxlib::File> opened =
-                    platform::open_file(std::filesystem::path(path), stxlib::FileMode::append);
+                    platform::open_file(std::filesystem::path(utf8), stxlib::FileMode::append);
                 if (opened.succeeded()) {
                     log.file = static_cast<stxlib::OperationResult<stxlib::File>&&>(opened).take_value();
                 }

@@ -40,7 +40,7 @@ public:
 private:
     void derive(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                 std::span<double> values) const noexcept override;
-    void fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+    FillOutcome fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
               std::span<const double> prepared, const PartRasterView& destination) const noexcept override;
 };
 
@@ -78,7 +78,7 @@ public:
 private:
     void derive(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                 std::span<double> values) const noexcept override;
-    void fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+    FillOutcome fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
               std::span<const double> prepared, const PartRasterView& destination) const noexcept override;
 };
 
@@ -95,7 +95,7 @@ public:
 private:
     void derive(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                 std::span<double> values) const noexcept override;
-    void fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+    FillOutcome fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
               std::span<const double> prepared, const PartRasterView& destination) const noexcept override;
 };
 

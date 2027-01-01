@@ -37,6 +37,17 @@ set(GUI_FORMS_WEB_STATIC_LINEAR_BYTES 134217728 CACHE STRING
     "With GUI_FORMS_WEB_STATIC: the module's linear memory in bytes, fixed (a multiple of 65536)")
 set(GUI_FORMS_WEB_STATIC_STACK_BYTES 4194304 CACHE STRING
     "With GUI_FORMS_WEB_STATIC: the program's stack in bytes")
+# The window rasters' own address space: the block's growable area
+# (STXLIB_MINMALLOCPP_FIXED_GROWABLE_BYTES), apart from the heap, so no other
+# allocation takes their room. A window in a page element reserves its
+# raster for the element at the page's scale (src/render/skia/raster/
+# skia_raster.cpp), and a larger element moves it to a new reservation, the
+# old one held until the move ends: size the area for the page's windows'
+# rasters, twice the largest of them. Its commits count against
+# GUI_FORMS_WEB_STATIC_MEMORY_BYTES; the area itself lies in the image
+# beside the block, in the linear memory.
+set(GUI_FORMS_WEB_STATIC_GROWABLE_BYTES 16777216 CACHE STRING
+    "With GUI_FORMS_WEB_STATIC: the block's growable area for the window rasters in bytes (a multiple of 65536)")
 
 set(GUI_FORMS_WEB_STATIC_STX_ARGUMENTS)
 if(NOT GUI_FORMS_WEB_STATIC)
@@ -49,21 +60,23 @@ if(GUI_FORMS_HIGH_INTEGRITY_MEMORY AND NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY STREQ
     message(FATAL_ERROR "GUI_FORMS_WEB_STATIC chooses STXlib's block itself; leave GUI_FORMS_HIGH_INTEGRITY_MEMORY OFF")
 endif()
 foreach(_gf_static_size IN ITEMS GUI_FORMS_WEB_STATIC_MEMORY_BYTES GUI_FORMS_WEB_STATIC_LINEAR_BYTES
-                                 GUI_FORMS_WEB_STATIC_STACK_BYTES)
+                                 GUI_FORMS_WEB_STATIC_STACK_BYTES GUI_FORMS_WEB_STATIC_GROWABLE_BYTES)
     if(NOT ${_gf_static_size} MATCHES "^[0-9]+$")
         message(FATAL_ERROR "${_gf_static_size} must be a decimal byte count")
     endif()
 endforeach()
 math(EXPR _gf_static_granule "${GUI_FORMS_WEB_STATIC_MEMORY_BYTES} % 4096")
 math(EXPR _gf_static_page "${GUI_FORMS_WEB_STATIC_LINEAR_BYTES} % 65536")
-if(NOT _gf_static_granule EQUAL 0 OR NOT _gf_static_page EQUAL 0)
-    message(FATAL_ERROR "GUI_FORMS_WEB_STATIC_MEMORY_BYTES must be a multiple of 4096 and "
-                        "GUI_FORMS_WEB_STATIC_LINEAR_BYTES of 65536")
+math(EXPR _gf_static_growable_page "${GUI_FORMS_WEB_STATIC_GROWABLE_BYTES} % 65536")
+if(NOT _gf_static_granule EQUAL 0 OR NOT _gf_static_page EQUAL 0 OR NOT _gf_static_growable_page EQUAL 0)
+    message(FATAL_ERROR "GUI_FORMS_WEB_STATIC_MEMORY_BYTES must be a multiple of 4096, and "
+                        "GUI_FORMS_WEB_STATIC_LINEAR_BYTES and GUI_FORMS_WEB_STATIC_GROWABLE_BYTES of 65536")
 endif()
 # STXlib's 16 MiB regions on wasm32: the block spans its budget rounded up to
-# whole regions, plus one region of alignment slack (STXlib's
-# minmallocpp_os_fixed.cpp), all of it in the image.
-math(EXPR _gf_static_span "((${GUI_FORMS_WEB_STATIC_MEMORY_BYTES} + 16777215) / 16777216 + 1) * 16777216")
+# whole regions, plus one region of alignment slack, then the growable area
+# at a 64 KiB boundary (STXlib's minmallocpp_os_fixed.cpp), all of it in the
+# image.
+math(EXPR _gf_static_span "((${GUI_FORMS_WEB_STATIC_MEMORY_BYTES} + 16777215) / 16777216 + 1) * 16777216 + 65536 + ${GUI_FORMS_WEB_STATIC_GROWABLE_BYTES}")
 math(EXPR _gf_static_room "${GUI_FORMS_WEB_STATIC_LINEAR_BYTES} - ${_gf_static_span} - ${GUI_FORMS_WEB_STATIC_STACK_BYTES}")
 if(_gf_static_room LESS 8388608)
     message(FATAL_ERROR "GUI_FORMS_WEB_STATIC_LINEAR_BYTES (${GUI_FORMS_WEB_STATIC_LINEAR_BYTES}) leaves less than 8 MiB "
@@ -76,9 +89,11 @@ list(APPEND GUI_FORMS_WEB_STATIC_STX_ARGUMENTS
      -DSTXLIB_ALLOCATOR=stx_minmallocpp
      -DSTXLIB_MINMALLOCPP_FIXED_REGION=static
      -DSTXLIB_MINMALLOCPP_FIXED_BYTES=${GUI_FORMS_WEB_STATIC_MEMORY_BYTES}
+     -DSTXLIB_MINMALLOCPP_FIXED_GROWABLE_BYTES=${GUI_FORMS_WEB_STATIC_GROWABLE_BYTES}
      # STXlib makes its XML bounded-only by default over a fixed block; the
      # static build keeps GUI.Forms' ordinary XML (bounded storage is the
      # high-integrity configuration's, cmake/HighIntegrity.cmake).
      -DSTXLIB_XML_BOUNDED_ONLY=OFF)
 message(STATUS "GUI.Forms static web build: one thread, STXlib's block ${GUI_FORMS_WEB_STATIC_MEMORY_BYTES} bytes "
+               "with a ${GUI_FORMS_WEB_STATIC_GROWABLE_BYTES}-byte growable area "
                "(${_gf_static_span} spanned), linear memory ${GUI_FORMS_WEB_STATIC_LINEAR_BYTES} bytes, fixed")

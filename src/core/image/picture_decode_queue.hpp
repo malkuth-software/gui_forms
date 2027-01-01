@@ -41,6 +41,11 @@ struct DecodedPicture final {
 // the picture on: post it, never touch a window.
 class PictureDecodeDelivery : public LibraryAllocated {
 public:
+    PictureDecodeDelivery() = default;
+    PictureDecodeDelivery(const PictureDecodeDelivery&) = default;
+    PictureDecodeDelivery& operator=(const PictureDecodeDelivery&) = default;
+    PictureDecodeDelivery(PictureDecodeDelivery&&) = default;
+    PictureDecodeDelivery& operator=(PictureDecodeDelivery&&) = default;
     virtual ~PictureDecodeDelivery() = default;
     virtual void deliver(DecodedPicture picture) noexcept = 0;
 };
@@ -70,7 +75,7 @@ struct PictureJob final {
 // The decodes one surface root asked for since its last flush. The root
 // owns it (SurfaceRoot's held decodes, made at the first) and only the
 // root's thread touches it.
-class PictureDecodeHold final : public LibraryAllocated {
+struct PictureDecodeHold final : public LibraryAllocated {
 public:
     PictureDecodeHold() = default;
     PictureDecodeHold(const PictureDecodeHold&) = delete;

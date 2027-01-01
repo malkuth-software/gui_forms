@@ -550,6 +550,16 @@ void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
     while (read < argc) {
         const char* const argument = argv[read];
         const std::string_view text = argument == nullptr ? std::string_view{} : std::string_view(argument);
+        // GUI.Forms' options end at `--` (library_options.hpp): it and
+        // everything after it stay the program's, in their order.
+        if (gui_forms::detail::ends_library_options(text)) {
+            while (read < argc) {
+                argv[write] = argv[read];
+                ++write;
+                ++read;
+            }
+            break;
+        }
         const gui_forms::detail::LibraryOptionValue option = gui_forms::detail::mcp_option(text);
         if (option == gui_forms::detail::LibraryOptionValue::flag) {
             keep_taken_argument(text);
@@ -560,6 +570,7 @@ void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
             // The option and its topic, when the next argument is one.
             keep_taken_argument(text);
             const char* const next = read + 1 < argc ? argv[read + 1] : nullptr;
+            // A topic never starts with `-`, so `--` is never one.
             if (next != nullptr && next[0] != '-') {
                 keep_taken_argument(next);
                 read += 2;
@@ -573,10 +584,13 @@ void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
             // dropped alone.
             keep_taken_argument(text);
             const char* const next = read + 1 < argc ? argv[read + 1] : nullptr;
-            if (next != nullptr) {
-                keep_taken_argument(next);
+            const std::string_view next_text = next == nullptr ? std::string_view{} : std::string_view(next);
+            // `--` is never a value: it stays, and ends the options.
+            const bool valued = gui_forms::detail::may_be_option_value(next == nullptr ? nullptr : &next_text);
+            if (valued) {
+                keep_taken_argument(next_text);
             }
-            read += read + 1 < argc ? 2 : 1;
+            read += valued ? 2 : 1;
             continue;
         }
         argv[write] = argv[read];

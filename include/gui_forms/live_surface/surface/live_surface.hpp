@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/live_surface/frame/live_surface_frame.hpp"
 #include "gui_forms/live_surface/types/live_surface_types.hpp"
@@ -29,7 +30,7 @@ struct LiveSurfaceState;
 // grant waits for that tick, so the producer is refused, not blocked, once
 // buffer_count - 1 frames are ahead of the screen; under display pacing, or
 // before any presenter took a frame, a newer grant retires an untaken one.
-class GUI_FORMS_API LiveSurface final : public std::enable_shared_from_this<LiveSurface> {
+class GUI_FORMS_API LiveSurface final : public std::enable_shared_from_this<LiveSurface>, public LibraryAllocated {
 public:
     static std::shared_ptr<LiveSurface> create(
         LiveSurfaceDescription description);

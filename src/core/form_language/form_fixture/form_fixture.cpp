@@ -155,24 +155,16 @@ struct ListReading final {
 
 // Whether `records` has a column named `name`, ASCII letters folded as
 // BindingSchema folds them.
-[[nodiscard]] bool column_name_repeated(const FixtureRecords& records, std::string_view name) noexcept {
-    for (const BindingColumn& column : records.columns) {
-        if (column.name.size() != name.size()) {
-            continue;
-        }
-        bool same = true;
-        for (std::size_t index = 0U; same && index < name.size(); ++index) {
-            const char left = column.name[index];
-            const char right = name[index];
-            const char folded_left = left >= 'A' && left <= 'Z' ? static_cast<char>(left - 'A' + 'a') : left;
-            const char folded_right = right >= 'A' && right <= 'Z' ? static_cast<char>(right - 'A' + 'a') : right;
-            same = folded_left == folded_right;
-        }
-        if (same) {
-            return true;
+// A column name folded to ASCII lower case: two names that fold alike are
+// one column.
+[[nodiscard]] std::string folded_column_name(std::string_view name) {
+    std::string folded(name);
+    for (char& character : folded) {
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
         }
     }
-    return false;
+    return folded;
 }
 
 // The admitted attributes of one element, each one's position among the
@@ -244,6 +236,8 @@ private:
     theme_language::SourcePositionCursor cursor_;
     std::unordered_set<std::string> names_{};
     std::unordered_set<std::string> item_ids_{};
+    // The stable IDs of the rows kept in the records being read.
+    std::unordered_set<std::string> row_ids_{};
     std::size_t item_count_{};
     bool defective_{};
 };
@@ -316,6 +310,7 @@ void FixtureReader::read_records(std::uint32_t index, FormFixture& scratch) {
     check_text(index);
     FixtureRecords records{};
     records.position = element_position(index);
+    row_ids_.clear();
     const std::optional<std::string_view> name = required(index, attributes.name, "name");
     const std::optional<std::string_view> columns = required(index, attributes.columns, "columns");
     bool usable = name && columns && admit_name(*name, index, *attributes.name);
@@ -326,9 +321,11 @@ void FixtureReader::read_records(std::uint32_t index, FormFixture& scratch) {
         const std::optional<std::vector<std::string>> written = list_of(index, *attributes.columns);
         usable = usable && written.has_value();
         if (written) {
+            // The names taken so far, folded, so a repeat costs one lookup.
+            std::unordered_set<std::string> column_names{};
             for (const std::string& spelled : *written) {
                 const std::optional<BindingColumn> column = column_from(spelled);
-                if (!column || column_name_repeated(records, (*column).name)) {
+                if (!column || !column_names.insert(folded_column_name((*column).name)).second) {
                     report(DiagnosticCode::form_value_invalid, attribute_position(index, *attributes.columns),
                            element_name, "columns",
                            "a column is name or name:text, name:boolean, name:integer or name:number, once: " +
@@ -378,10 +375,7 @@ void FixtureReader::read_row(std::uint32_t index, FixtureRecords& records) {
     if (attributes.id) {
         row.stable_id = std::string(attribute_value(index, *attributes.id));
     }
-    for (const BindingRow& earlier : records.rows) {
-        if (earlier.stable_id != row.stable_id) {
-            continue;
-        }
+    if (row_ids_.contains(row.stable_id)) {
         report(DiagnosticCode::form_identity_repeated, element_position(index), element_name, "id",
                "a row's stable ID is used once in its records: " + row.stable_id);
         return;
@@ -407,6 +401,7 @@ void FixtureReader::read_row(std::uint32_t index, FixtureRecords& records) {
             row.values.push_back(*cell);
         }
     }
+    row_ids_.insert(row.stable_id);
     records.rows.push_back(std::move(row));
 }
 

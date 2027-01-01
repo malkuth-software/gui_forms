@@ -105,9 +105,12 @@ program's name is its executable's file name without the extension. A sheet name
 way needs no `@theme` header. The environment variable `GUI_FORMS_THEME_SHEET` takes the
 same values, for a program started without `--theme`.
 
-The command line wins over the environment, and both win over the program's own choice
-(its saved setting, selected with `set_user_theme`) for that run. The program's
-`UserThemePolicy` holds over all of them. The request is read when the application is
+The command line wins over the environment. Either is a user theme: it stands for that
+run only where the program's `UserThemePolicy` is `replaces_program_sheet`, and then it
+replaces the program's own choice (its saved setting, selected with `set_user_theme`).
+Under `layered` and `refused` the request is ignored by policy and the log says so,
+so a launch option never changes a theme the program or
+its user chose against the program's policy. The request is read when the application is
 made and settled when its first window is made, after the program has chosen its policy
 (C ABI: `themes.set_user_theme_policy`).
 

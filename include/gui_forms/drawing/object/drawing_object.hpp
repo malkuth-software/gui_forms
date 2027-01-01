@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 #include <cstdint>
@@ -8,7 +9,7 @@ namespace gui_drawing {
 
 enum class ObjectState : std::uint8_t { alive, disposing, disposed };
 
-class GUI_FORMS_API DrawingObject {
+class GUI_FORMS_API DrawingObject : public gui_forms::LibraryAllocated {
 public:
     DrawingObject();
     virtual ~DrawingObject();

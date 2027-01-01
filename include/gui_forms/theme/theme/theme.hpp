@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -51,7 +52,7 @@ struct GUI_FORMS_API ThemeRoleColours final {
     }
 };
 
-class GUI_FORMS_API Theme final {
+class GUI_FORMS_API Theme final : public LibraryAllocated {
 public:
     // Validates `definition` and makes a theme holding its own copy, with
     // every family's high-contrast records derived from its ordinary ones.

@@ -621,9 +621,9 @@ HostDialogResult retained_dialog(NativeWindow &owner,
                                .subscribe(ChangeFilter{&state}));
     state.tokens.push_back(
         (*state.location).committed().subscribe(EnterPath{&state}));
-    const char *home = gui_forms::detail::environment_value("HOME");
+    const gui_forms::detail::LiveValue home(gui_forms::detail::LiveVariable::home);
     std::filesystem::path start =
-        initial.empty() ? std::filesystem::path(home == nullptr ? "/" : home)
+        initial.empty() ? std::filesystem::path(home.set() ? std::string(home.view()) : std::string("/"))
                         : std::filesystem::path(initial);
     if (!platform::names_directory(start)) {
             start = "/";

@@ -1089,7 +1089,9 @@ DockSite::Hit DockSite::flyout_hit(Point local) const {
     if (!placed.caption.contains(local)) {
         return hit;
     }
-    const CaptionGeometry caption = caption_geometry(placed.caption, pin_shown(stacks_[index]), close_shown(stacks_[index]));
+    const StackSlot& slot = stacks_[index];
+    const CaptionGeometry caption =
+        caption_geometry(placed.caption, menu_shown(slot), pin_shown(slot), close_shown(slot));
     hit.zone = Zone::caption;
     if (caption.menu.contains(local)) {
         hit.zone = Zone::menu;

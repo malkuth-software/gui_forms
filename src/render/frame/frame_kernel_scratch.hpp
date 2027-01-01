@@ -11,6 +11,8 @@
 #include "stx_skia/generator_kernels.hpp"
 #include "stx_skia/shadow_kernels.hpp"
 
+#include "include/core/SkPath.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -40,12 +42,20 @@ struct FrameKernelScratch final {
     std::vector<std::uint16_t> clip_mask{};
     const void* clip_identity{};
     detail::PaintMap clip_map{};
+    // The device outline the mask was built from: what the kept mask is
+    // matched by (audit 2026-12-20 Q24-003). The payload's address alone
+    // does not tell a clip re-recorded in place with another outline.
+    SkPath clip_outline{};
     std::array<std::int64_t, 4> clip_area{};
     std::int64_t clip_left{};
     std::int64_t clip_top{};
     std::uint32_t clip_width{};
     std::uint32_t clip_height{};
     bool clip_empty{};
+    // Read-only counts of the kept clip mask, for tests and diagnostics:
+    // masks built, and items drawn through the one kept (skia_clip_mask).
+    std::uint64_t clip_masks_built{};
+    std::uint64_t clip_masks_reused{};
 };
 
 } // namespace gui_forms::render::frame

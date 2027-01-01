@@ -18,6 +18,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <stxlib/casts.hpp>
 #include <stxlib/clocks.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -67,7 +68,9 @@ bool plainly_relative(std::string_view path) noexcept {
 // another site: no `//`, scheme or `..`.
 bool site_form_path(std::string_view path) noexcept {
     if (!path.empty() && path.front() == '/') {
-        return plainly_relative(path.substr(1U));
+        std::string_view rest = path;
+        rest.remove_prefix(1U);
+        return plainly_relative(rest);
     }
     return plainly_relative(path);
 }
@@ -106,7 +109,8 @@ public:
     [[nodiscard]] const std::byte* data() const noexcept { return static_cast<const std::byte*>(data_); }
     [[nodiscard]] std::size_t size() const noexcept { return size_; }
     // The bytes as one length-bearing view: empty when nothing is held.
-    [[nodiscard]] std::span<const std::byte> view() const noexcept { return {data(), size_}; }
+    [[nodiscard]] std::span<const std::byte> view() const& noexcept { return {data(), size_}; }
+    std::span<const std::byte> view() const&& = delete;
 
 private:
     void* data_{};
@@ -270,7 +274,10 @@ bool well_formed_utf8(std::string_view text) noexcept {
             return false;
         }
         // The continuation bytes: the sequence's own, after its lead.
-        for (const char continuation : rest.substr(1U, count - 1U)) {
+        std::string_view continuations = rest;
+        continuations.remove_suffix(rest.size() - count);
+        continuations.remove_prefix(1U);
+        for (const char continuation : continuations) {
             const unsigned char next = static_cast<unsigned char>(continuation);
             if ((next & 0xc0U) != 0x80U) {
                 return false;
@@ -425,7 +432,7 @@ void gui_forms::detail::page_form_answered(int id, int status, int redirected, v
                 answer.http_status = static_cast<std::uint16_t>(status);
                 answer.redirected = redirected != 0;
                 if (held_url.data() != nullptr) {
-                    const char* const first = reinterpret_cast<const char*>(held_url.data());
+                    const char* const first = stxlib::byte_view<const char>(held_url.data());
                     answer.url.assign(first, held_url.size());
                 }
                 if (held_body.data() != nullptr) {

@@ -32,10 +32,16 @@ void CheckedListBox::add_item(std::string item, CheckState state) {
         state != CheckState::indeterminate) {
         throw std::invalid_argument("invalid CheckedListBox item state");
     }
-    items.append(std::move(item));
-    // The insertion gave the new item an unchecked state; its row repaints
-    // at the flush either way.
-    check_states_.back() = state;
+    // The insertion itself gives the item its state (on_items_changed);
+    // the append's handlers may clear or add rows, so nothing is written
+    // after it.
+    inserting_state_ = state;
+    try {
+        items.append(std::move(item));
+    } catch (const std::exception&) {
+        inserting_state_ = CheckState::unchecked;
+        throw;
+    }
 }
 
 // Reserves the check states an assignment or insertion needs, so
@@ -56,7 +62,8 @@ void CheckedListBox::on_items_changing(const CollectionEdit& edit) {
     }
 }
 
-// New items are unchecked; a replaced item keeps its state.
+// New items are unchecked, or add_item's state for its item; a replaced
+// item keeps its state.
 void CheckedListBox::on_items_changed(const CollectionEdit& edit) noexcept {
     switch (edit.kind()) {
     case CollectionEditKind::assign:
@@ -68,12 +75,13 @@ void CheckedListBox::on_items_changed(const CollectionEdit& edit) noexcept {
         break;
     case CollectionEditKind::insert: {
         // Appended within the reserved capacity, then rotated into place.
+        const CheckState inserted = std::exchange(inserting_state_, CheckState::unchecked);
         const std::size_t before = check_states_.size();
         if (edit.index() > before) {
             detail::fail_fast("checked_list_box.items_changed", "insert past the end");
         }
         for (std::size_t added = 0; added < edit.count(); ++added) {
-            push_within_capacity(check_states_, CheckState::unchecked, "checked_list_box.items_changed");
+            push_within_capacity(check_states_, inserted, "checked_list_box.items_changed");
         }
         std::rotate(check_states_.begin() + static_cast<std::ptrdiff_t>(edit.index()),
                     check_states_.begin() + static_cast<std::ptrdiff_t>(before), check_states_.end());

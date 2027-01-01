@@ -106,10 +106,11 @@ PrimitiveSlicePlan OverlayShadowPrimitive::slice_plan(const PrimitiveParameterBl
 void OverlayShadowPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&,
                                     std::span<double>) const noexcept {}
 
-void OverlayShadowPrimitive::fill(const PrimitiveParameterBlock&, const PrimitiveTarget& target,
+FillOutcome OverlayShadowPrimitive::fill(const PrimitiveParameterBlock&, const PrimitiveTarget& target,
                                   std::span<const double>, const PartRasterView& destination) const noexcept {
     // accepts() has passed: the target lends a valid material.
     bake_material(*target.material, target, destination, overlay_shadow_outset);
+    return FillOutcome::drawn;
 }
 
 } // namespace gui_forms::engine_primitives

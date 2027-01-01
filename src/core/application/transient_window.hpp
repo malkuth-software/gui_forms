@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "native_popup_record.hpp"
 
 #include <cstdint>
@@ -35,7 +36,7 @@ struct TransientWindowOpening final {
 // The host window closes when this object is destroyed, when its owner
 // window closes, or when the host destroys it; closed() is raised once
 // then, and every later show is refused. UI thread only.
-class TransientWindow final {
+class TransientWindow final : public LibraryAllocated {
 public:
     // Opens the window hidden, at 1 x 1; null when the run refuses (no run,
     // a host without windows of this kind, or a host refusal).

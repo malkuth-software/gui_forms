@@ -21,6 +21,7 @@
 // Every failure is given back or dropped exactly once, except one left in
 // the returned slot by a thread that ends without another library call.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "abi_failure.hpp"
 
 #include "gui_forms/c/gf_abi.h"
@@ -211,7 +212,7 @@ void deliver_failure(FailureHome& home) noexcept;
 // device's thread has no library call under way. The places are made as streams
 // open, reused as they close and never freed, so callback_failed walks their
 // list without a lock.
-struct StreamHome final {
+struct StreamHome final : public gui_forms::LibraryAllocated {
     FailureHome home{};
     // The thread's identity while the stream's process, or its changed, runs;
     // else zero. Apart, since the two may run on two threads at once.

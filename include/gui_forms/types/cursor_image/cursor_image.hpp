@@ -1,4 +1,5 @@
 #pragma once
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
@@ -18,7 +19,7 @@ struct GUI_FORMS_API CursorImage final {
 
 // Immutable owned representations of one logical cursor. Hotspots use fractions
 // of logical width/height from the top-left, not fractions of width minus one.
-class GUI_FORMS_API CursorImages final {
+class GUI_FORMS_API CursorImages final : public LibraryAllocated {
 public:
     static std::shared_ptr<const CursorImages> create(
         std::vector<CursorImage> images, double hotspot_x, double hotspot_y);

@@ -21,7 +21,10 @@ public:
     void operator()() const;
 
 private:
-    GUIFormsView* view_;
+    // Observed, never held (audit 2026-12-20 L05-003): the wake is copied to
+    // other threads, and a strong copy dropped last there would deallocate
+    // the view off the main thread. A wake after the view went finds nil.
+    __weak GUIFormsView* view_;
     std::function<void()> dispatch_pending_;
 };
 

@@ -193,6 +193,9 @@ enum class DiagnosticCode : std::uint16_t {
     // A manifest whose engine bound the running engine does not meet; the
     // detail is the version needed (C8).
     engine_too_old = 607,
+    // A base the registry does not hold (ThemeCompileOptions::base_theme),
+    // or a base chosen both by id and as bare; the detail says which.
+    base_not_registered = 608,
     // E7xx reserved names: a theme that defines an engine input or a
     // published value (R2-06).
     reserved_input_set = 701,

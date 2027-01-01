@@ -1783,6 +1783,18 @@
       "doc": "api/generated/gui_forms.BindingContext.rst"
     },
     {
+      "id": "form_converter",
+      "type": "FormConverter",
+      "header": "gui_forms/binding/form_binding/form_binding.hpp",
+      "category": "Components",
+      "purpose": "Named converter of a form's field binding (converter=\"<name>\"): format turns the field's value into the property's kind, parse turns it back; a Component, so the binding's subscriptions end with it.",
+      "winforms": "GUI.Forms-only",
+      "status": "provisional",
+      "gallery_page": null,
+      "doc": "api/generated/gui_forms.FormConverter.rst",
+      "construction": "definition"
+    },
+    {
       "id": "text_box_base",
       "type": "TextBoxBase",
       "header": "gui_forms/controls/text_box_base.hpp",

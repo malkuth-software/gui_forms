@@ -11,7 +11,9 @@ namespace gui_forms::abi1 {
 
 WindowHandle::WindowHandle(std::unique_ptr<Window> window, Control::Ptr root) noexcept
     : owned_(std::move(window)), root_(std::move(root)) {
-    window_ = owned_.get();
+    if (owned_ != nullptr) {
+        window_ = (*owned_).window_ref();
+    }
 }
 
 std::unique_ptr<Window> WindowHandle::take_for_run() noexcept {
@@ -20,7 +22,7 @@ std::unique_ptr<Window> WindowHandle::take_for_run() noexcept {
 }
 
 void WindowHandle::end_run() noexcept {
-    window_ = nullptr;
+    window_.reset();
     // The run ends on the UI thread; a disposal that fails (wrong thread, no
     // memory) is a defect, reported and stopped at the gate.
     if (is_alive()) {
@@ -31,7 +33,7 @@ void WindowHandle::end_run() noexcept {
 
 void WindowHandle::append_interactions(std::vector<InteractionDeclaration>& interactions) const {
     Component::append_interactions(interactions);
-    if (window_ != nullptr) {
+    if (window_.get() != nullptr) {
         Window::append_interactions(interactions);
     }
 }
@@ -39,7 +41,7 @@ void WindowHandle::append_interactions(std::vector<InteractionDeclaration>& inte
 void WindowHandle::on_dispose() noexcept {
     // During a run the window is Application::run's; the run ends it.
     if (owned_ != nullptr) {
-        window_ = nullptr;
+        window_.reset();
         owned_.reset();
     }
     Component::on_dispose();

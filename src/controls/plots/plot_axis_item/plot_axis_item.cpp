@@ -49,6 +49,20 @@ void require_finite(double value, const char* message) {
 
 } // namespace
 
+// The base control's record under "plot_axis_item": a type that published its base's
+// record matched no `plot-axis-item` selector, as subject or ancestor.
+const ControlAnatomy& PlotAxisItem::anatomy() const noexcept {
+    static const ControlAnatomy own{
+        .control_id = "plot_axis_item",
+        .parts = base_control_anatomy().parts,
+        .states = base_control_anatomy().states,
+        .custom_states = base_control_anatomy().custom_states,
+        .item_systems = base_control_anatomy().item_systems,
+        .style_properties = base_control_anatomy().style_properties,
+    };
+    return own;
+}
+
 PlotAxisItem::PlotAxisItem(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = false;
     tab_stop = false;

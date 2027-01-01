@@ -129,6 +129,12 @@ struct VeilVisit final {
     std::size_t depth{};
 };
 
+// A part to walk and its depth in the control's part tree (from 1).
+struct VeilPart final {
+    const SemanticNode* node{};
+    std::size_t depth{};
+};
+
 } // namespace
 
 void SurfaceRoot::gather_veil_surfaces(detail::ModelSignState& sign) {
@@ -161,13 +167,17 @@ void SurfaceRoot::gather_veil_surfaces(detail::ModelSignState& sign) {
         // A container's own parts that are surfaces (a scrolling control's
         // scroll bars, a tab control's tabs, a ribbon's commands inside its
         // groups: parts nest, round 3), then its children.
+        // Bounded as the focus ring's search of the same trees is: nothing
+        // nested past maximum_virtual_semantic_depth is walked (audit
+        // 2026-12-20 Q17-005 c).
         const std::vector<SemanticNode> parts = (*control).semantic_virtual_children();
-        stx::Vector<const SemanticNode*> part_work{};
+        stx::Vector<VeilPart> part_work{};
         for (const SemanticNode& part : parts) {
-            part_work.append_or_throw(&part);
+            part_work.append_or_throw(VeilPart{&part, 1U});
         }
         while (!part_work.empty()) {
-            const SemanticNode& part = *part_work.take_last();
+            const VeilPart taken = part_work.take_last();
+            const SemanticNode& part = *taken.node;
             const VeilKind part_kind = veil_kind(part.role);
             if (part_kind == VeilKind::surface) {
                 if (!part.bounds.empty() && part.bounds.finite()) {
@@ -178,8 +188,11 @@ void SurfaceRoot::gather_veil_surfaces(detail::ModelSignState& sign) {
             if (part_kind == VeilKind::content) {
                 continue;
             }
+            if (taken.depth >= maximum_virtual_semantic_depth) {
+                continue;
+            }
             for (const SemanticNode& inner : part.children) {
-                part_work.append_or_throw(&inner);
+                part_work.append_or_throw(VeilPart{&inner, taken.depth + 1U});
             }
         }
         if (visit.depth >= veil_depth_limit) {

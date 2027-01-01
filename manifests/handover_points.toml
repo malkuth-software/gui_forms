@@ -60,7 +60,7 @@ functions = ["SurfaceRoot::raise_alert", "SurfaceRoot::withdraw_alert"]
 
 [[point]]
 file = "src/core/surface_root/scheduler/window_scheduler.cpp"
-functions = ["SurfaceRoot::cancel_frame_requests", "SurfaceRoot::note_presentation_completed", "SurfaceRoot::poll_frame_schedule", "SurfaceRoot::request_motion_frames", "SurfaceRoot::schedule_paint", "SurfaceRoot::schedule_ui_timer", "SurfaceRoot::set_display_timing", "SurfaceRoot::set_native_window_state", "SurfaceRoot::set_occluded"]
+functions = ["SurfaceRoot::admit_ui_timer", "SurfaceRoot::cancel_frame_requests", "SurfaceRoot::note_presentation_completed", "SurfaceRoot::poll_frame_schedule", "SurfaceRoot::request_motion_frames", "SurfaceRoot::schedule_paint", "SurfaceRoot::set_display_timing", "SurfaceRoot::set_native_window_state", "SurfaceRoot::set_occluded"]
 
 [[point]]
 file = "src/core/surface_root/sub_surface/sub_surface.cpp"

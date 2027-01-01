@@ -20,6 +20,7 @@
 // returns (accessibility_run_deferred), so an action that opens a modal
 // loop never runs inside the bus's own dispatch.
 #include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/environment.hpp"
 #include "linux_accessibility.hpp"
 #include "../services/linux_desktop_bus.hpp"
@@ -133,7 +134,7 @@ bool operator<(const NodeKey& left, const NodeKey& right) {
     return left.virtual_child < right.virtual_child;
 }
 
-struct Object final {
+struct Object final : public gui_forms::LibraryAllocated {
     LinuxAccessibility::Impl* owner{nullptr};
     // Issued once per object, never reused: its path's last segment.
     std::uint64_t id{};
@@ -364,13 +365,15 @@ std::string description_of(const Object& object) {
 // The environment's locale for the root ("en_GB" from "en_GB.UTF-8"), or
 // empty.
 std::string environment_locale() {
-    const char* const names[] = {"LC_ALL", "LC_MESSAGES", "LANG"};
-    for (const char* const name : names) {
-        const char* const value = gui_forms::detail::environment_value(name);
-        if (value == nullptr || value[0] == '\0') {
+    const gui_forms::detail::LiveVariable names[] = {gui_forms::detail::LiveVariable::locale_all,
+                                                     gui_forms::detail::LiveVariable::locale_messages,
+                                                     gui_forms::detail::LiveVariable::lang};
+    for (const gui_forms::detail::LiveVariable name : names) {
+        const gui_forms::detail::LiveValue value(name);
+        if (value.view().empty()) {
             continue;
         }
-        std::string locale(value);
+        std::string locale(value.view());
         const std::size_t dot = locale.find_first_of(".@");
         if (dot != std::string::npos) {
             locale.resize(dot);
@@ -2669,8 +2672,9 @@ std::string root_window_address(Display* display) {
 // starts the accessibility bus where it is not running, as every toolkit's
 // bridge does).
 void start_registration() noexcept {
-    const char* const environment = gui_forms::detail::environment_value("AT_SPI_BUS_ADDRESS");
-    if (environment != nullptr && environment[0] != '\0') {
+    const std::string_view environment =
+        gui_forms::detail::start_value(gui_forms::detail::StartVariable::at_spi_bus_address);
+    if (!environment.empty()) {
         const std::string address(environment);
         open_accessibility_bus(text_of(address));
         return;

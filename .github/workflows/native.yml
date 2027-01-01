@@ -199,6 +199,10 @@ jobs:
           # system through STXlib (manifests/platform_header_allowance.json, empty, only shrinks).
           python3 -B -m unittest discover -s tools -p test_check_platform_headers.py
           python3 -B tools/check_platform_headers.py check
+          # One environment intake (audit ENV, 2026-12-20): no environment read outside
+          # include/gui_forms/detail/environment.hpp (tools/environment_reads.txt, only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_environment_reads.py
+          python3 -B tools/check_environment_reads.py
           # STXC R5: no reference points up the layer table (manifests/layers.toml; the
           # baseline, manifests/layers_baseline.json, only shrinks; exceptions E1-E6), and
           # the tracker's section names stay in their areas (manifests/tracker_sections.toml).
@@ -862,6 +866,7 @@ jobs:
       force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true }}
       cold_build: ${{ inputs.cold_build == true }}
       docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}
+      optimisation_lint: ${{ github.event_name == 'workflow_dispatch' && inputs.run_sanitizers == true }}
       host_tools_run: ${{ needs.native-linux-x64.outputs.test-cache-run }}
     permissions:
       contents: write
@@ -2403,9 +2408,12 @@ jobs:
   # superseded, keeping the newest of each family on the pull request's ref.
   # Runs after failed jobs too, since those save as well (the check efficiency
   # audit's fix 2). Main's caches are on another ref and never touched here.
+  # Skipped for a documentation-only pull request: its native builds are
+  # skipped and save no cache. A failed changes leaves docs_only empty, and
+  # it prunes as before.
   cache-prune-pull-request:
-    needs: [native-macos-arm64, native-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    needs: [changes, native-macos-arm64, native-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     permissions:

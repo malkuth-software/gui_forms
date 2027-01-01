@@ -30,6 +30,7 @@ namespace gui_forms {
 class GUI_FORMS_API ListControl : public Panel {
 public:
     ~ListControl() override;
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
     // The selected item's index, or none without a selection.
     [[nodiscard]] stxlib::Optional<std::size_t> selected_index() const noexcept { return selected_index_value_; }

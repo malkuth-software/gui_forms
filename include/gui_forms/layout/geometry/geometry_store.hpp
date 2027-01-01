@@ -125,6 +125,7 @@ private:
     // Writes each item's relation facts (GeometryFacts) from the shapes,
     // marking a child whose record changed for paint only.
     void write_facts(const GeometryLayoutView& view);
+    [[nodiscard]] bool every_child_holds_facts(const GeometryLayoutView& view) const noexcept;
 
     GeometryPlacements admitted_{};
     std::vector<GeometryDeclaration> declarations_{};

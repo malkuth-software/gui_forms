@@ -497,6 +497,7 @@ given here.
 | E605 | `import_cycle` | a package that imports itself through any chain |
 | E606 | `published_value_invalid` | a published value that is ill-formed, listed twice, or that the application does not publish |
 | E607 | `engine_too_old` | an engine bound the running engine does not meet; the detail is the version needed |
+| E608 | `base_not_registered` | a base the theme registry does not hold, named by `ThemeCompileOptions::base_theme` or a manifest's `base`; `base_theme` set together with `bare_base`; or a manifest's `base-variant` its base does not have; the detail says which |
 
 All refuse the theme. The manifest is described in [GUI.Forms themes: a theme
 package](../themes.md#a-theme-package).

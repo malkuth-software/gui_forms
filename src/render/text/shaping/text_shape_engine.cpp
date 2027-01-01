@@ -46,6 +46,34 @@ constexpr std::size_t maximum_face_bytes = 64U * 1024U * 1024U;
 constexpr std::size_t maximum_faces = 64U;
 // The longest text shape() takes, in bytes.
 constexpr std::size_t maximum_shaped_text_bytes = 16U * 1024U * 1024U;
+// The longest run handed to STXlib's shaper, in bytes: the one bound that
+// makes the engine's runs and the shaper's agree, stated from the shaper's
+// own limits. A run's characters are at most its bytes, so a run this long
+// is a quarter of the shaper's character limit, which leaves room under its
+// glyph limit for runs that come to several glyphs a character. Runs are cut
+// at grapheme boundaries below it (cut_run_pieces); a grapheme longer than
+// it (combining marks without end) is cut at character boundaries.
+constexpr std::size_t maximum_run_bytes = stxlib::glyphs::ShaperLimits{}.characters / 4U;
+static_assert(maximum_run_bytes != 0U && maximum_run_bytes * 8U <= stxlib::glyphs::ShaperLimits{}.glyphs,
+              "a run of maximum_run_bytes stays inside the shaper's character and glyph limits");
+
+// The pieces of grapheme `range` that each fit maximum_run_bytes: the whole
+// grapheme when it fits, else cut at UTF-8 lead bytes. Calls `add(piece)`
+// for each, in order.
+template <typename Add>
+void cut_run_pieces(std::string_view utf8, Utf8Range range, Add& add) {
+    std::size_t start = range.start.value();
+    const std::size_t end = range.end.value();
+    while (end - start > maximum_run_bytes) {
+        std::size_t cut = start + maximum_run_bytes;
+        while (cut > start && (static_cast<unsigned char>(utf8[cut]) & 0xc0U) == 0x80U) {
+            --cut;
+        }
+        add(Utf8Range{Utf8Offset(start), Utf8Offset(cut)});
+        start = cut;
+    }
+    add(Utf8Range{Utf8Offset(start), Utf8Offset(end)});
+}
 constexpr std::uint32_t maximum_glyphs = 1'000'000U;
 
 void account_array(std::size_t count, std::size_t element_bytes,
@@ -787,8 +815,18 @@ public:
         if (scalars.size() != 2U) {
             return false;
         }
-        const bool composed = composes(face, scalars);
-        return composed;
+        // An application face STXlib refuses here is quarantined
+        // (require_face) and covers nothing; a bundled face's refusal is the
+        // engine's and propagates.
+        try {
+            const bool composed = composes(face, scalars);
+            return composed;
+        } catch (const std::runtime_error&) {
+            if (!app_font_family_number(family_of(face))) {
+                throw;
+            }
+            return false;
+        }
     }
 
     // Whether shaping the two scalars in `face` gives no missing glyph (STXlib composes a
@@ -803,7 +841,7 @@ public:
         stxlib::glyphs::TextRun run{};
         run.characters = stxlib::View<std::uint32_t>(coverage_scratch.characters.data(), coverage_scratch.characters.size());
         const stxlib::OperationStatus shaped = face.shaper.shape(run, coverage_scratch.glyphs);
-        require_stxlib(shaped, "STXlib refused a coverage shaping");
+        require_face(face, shaped, "STXlib refused a coverage shaping");
         for (const stxlib::glyphs::ShapedGlyph& glyph : coverage_scratch.glyphs) {
             if (glyph.glyph == 0U) {
                 return false;
@@ -812,13 +850,32 @@ public:
         return true;
     }
 
-    // Opens the face's shaper if it is not open. Throws as require_stxlib does.
+    // STXlib's answer for `face`, the one place a face's failure is decided:
+    // a refusal of an application family's face (not an allocation failure,
+    // which is the call's) quarantines the family here, so no later shaping,
+    // bounded or not, meets it again; then it throws as require_stxlib does.
+    static void require_face(const Face& face, const stxlib::OperationStatus& status, const char* const what) {
+        if (!status.succeeded()) {
+            const stxlib::ErrorRecord* const record = status.error();
+            const bool out_of_memory = record != nullptr && (*record).kind() == stxlib::ErrorKind::out_of_memory;
+            // A length refusal is the call's, never the face's: the font is
+            // sound (runs are cut below the shaper's limits, maximum_run_bytes).
+            const bool too_long = record != nullptr && (*record).kind() == stxlib::ErrorKind::limit_exceeded;
+            const FontFamilyId family = family_of(face);
+            if (!out_of_memory && !too_long && app_font_family_number(family)) {
+                quarantine_app_font_family(family, AppFontQuarantine::shaping_failed);
+            }
+        }
+        require_stxlib(status, what);
+    }
+
+    // Opens the face's shaper if it is not open. Throws as require_face does.
     void open_shaper(Face& face) {
         if (face.shaper_open) {
             return;
         }
         const stxlib::OperationStatus opened = face.shaper.open((*face.typeface.typeface).typeface());
-        require_stxlib(opened, "STXlib refused a face's shaper");
+        require_face(face, opened, "STXlib refused a face's shaper");
         face.shaper_open = true;
     }
 
@@ -983,6 +1040,9 @@ public:
     // vector stays unchanged for the call.
     struct ShapeCall final {
         ShapeScratch scratch{};
+        // The face being shaped, so a refusal is known by its face wherever
+        // it is caught (shape, shape_in_workspace).
+        Face* shaping{};
     };
 
     // A face's ink box of `glyph` at `size`: from the face's cache, or read once from its
@@ -1082,8 +1142,9 @@ public:
             throw std::runtime_error("Diagnostic shaping refusal");
         }
 #endif
+        call.shaping = &face;
         const stxlib::OperationStatus shaped = face.shaper.shape(run_text, scratch.glyphs);
-        require_stxlib(shaped, "STXlib shaping failed");
+        require_face(face, shaped, "STXlib shaping failed");
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
         if (take_failure(TextLayoutFailure::after_shape)) { throw std::bad_alloc(); }
         shape_timer.stop();
@@ -1251,6 +1312,28 @@ public:
         const std::size_t scalar_capacity = scalar_scratch.size();
         const std::size_t visual_capacity = visual.size();
         std::size_t segment_count = 0;
+        // A grapheme joins the run before it (same face) while the run stays
+        // within maximum_run_bytes; each piece takes a scalar at least, so the
+        // pieces fit the one-a-scalar capacity.
+        struct BoundedSegmentPiece final {
+            std::span<WorkspaceFontSegment> list;
+            std::size_t& count;
+            std::size_t face_index;
+            void operator()(const Utf8Range piece) {
+                if (count != 0U) {
+                    WorkspaceFontSegment& last = list[count - 1U];
+                    if (last.face_index == face_index && piece.end.value() - last.range.start.value() <= maximum_run_bytes) {
+                        last.range.end = piece.end;
+                        return;
+                    }
+                }
+                if (count == list.size()) {
+                    throw std::length_error("Font segment capacity exceeded");
+                }
+                list[count] = WorkspaceFontSegment{.face_index = face_index, .range = piece};
+                ++count;
+            }
+        };
         for (std::size_t index = 1; index < edges.size(); ++index) {
             const Utf8Range range{Utf8Offset(edges[index - 1U]), Utf8Offset(edges[index])};
             const std::size_t scalar_count = decode_scalars_to(utf8, range, scalar_scratch);
@@ -1261,15 +1344,8 @@ public:
             }
             if (selected == nullptr) { selected = candidates[0]; ++output.missing_clusters; }
             const std::size_t selected_index = static_cast<std::size_t>(selected - faces.data());
-            if (segment_count != 0 && segments[segment_count - 1U].face_index == selected_index) {
-                segments[segment_count - 1U].range.end = range.end;
-            } else {
-                if (segment_count == scalar_capacity) {
-                    throw std::length_error("Font segment capacity exceeded");
-                }
-                segments[segment_count] = WorkspaceFontSegment{.face_index = selected_index, .range = range};
-                ++segment_count;
-            }
+            BoundedSegmentPiece add{segments, segment_count, selected_index};
+            cut_run_pieces(utf8, range, add);
         }
 
         // Each paragraph reordered as one line (stxlib::textlayout); the runs'
@@ -1500,6 +1576,20 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
     LibraryVector<Segment> segments{};
     // Grow only when a distinct font run is published. Most text coalesces
     // into one run; reserving one Segment per grapheme wastes input-sized space.
+    // A grapheme joins the run before it (same face, adjacent) while the
+    // run stays within maximum_run_bytes, the shaper's bound.
+    struct SegmentPiece final {
+        LibraryVector<Segment>& list;
+        Impl::Face* face;
+        void operator()(const Utf8Range piece) {
+            if (!list.empty() && list.back().face == face && list.back().range.end == piece.start &&
+                piece.end.value() - list.back().range.start.value() <= maximum_run_bytes) {
+                list.back().range.end = piece.end;
+                return;
+            }
+            list.push_back({face, piece});
+        }
+    };
     std::size_t cluster_start = 0U;
     for (const std::size_t end : grapheme_ends) {
         const Utf8Range range{Utf8Offset(cluster_start), Utf8Offset(end)};
@@ -1515,12 +1605,8 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
             selected = candidates.front();
             ++result.missing_clusters;
         }
-        if (!segments.empty() && segments.back().face == selected &&
-            segments.back().range.end == range.start) {
-            segments.back().range.end = range.end;
-        } else {
-            segments.push_back({selected, range});
-        }
+        SegmentPiece add{segments, selected};
+        cut_run_pieces(utf8, range, add);
         cluster_start = end;
     }
 
@@ -1849,6 +1935,7 @@ TextExtent TextShapeEngine::shape_in_workspace(const std::string_view utf8, cons
         return extent;
     }
     StagedShaping& staged = workspace.staged_;
+    bool retry_without_family = false;
     if (utf8.empty()) {
         staged.height = font.size;
     } else {
@@ -1872,10 +1959,31 @@ TextExtent TextShapeEngine::shape_in_workspace(const std::string_view utf8, cons
             // More runs or glyphs than the workspace stages.
             workspace.forget_shaping();
             return refused_extent();
+        } catch (const std::runtime_error&) {
+            // The recovery shape() makes, made here too: a run an application
+            // family's face failed to shape quarantines that family, and the
+            // text is shaped again into the workspace without it. Each retry
+            // quarantines one more family of the font's order, so retries
+            // end; a failure in a bundled face is the engine's and propagates.
+            workspace.forget_shaping();
+            if (call.shaping == nullptr) {
+                throw;
+            }
+            const FontFamilyId failed = Impl::family_of(*call.shaping);
+            if (!app_font_family_number(failed)) {
+                throw;
+            }
+            quarantine_app_font_family(failed, AppFontQuarantine::shaping_failed);
+            retry_without_family = true;
         } catch (...) {
             workspace.forget_shaping();
             throw;
         }
+    }
+    // Shaped again once the scratch is home (the loan ended with its block).
+    if (retry_without_family) {
+        TextExtent retried = shape_in_workspace(utf8, font, workspace);
+        return retried;
     }
     const Impl::Face& primary = *candidates[0];
     extent.logical_size = {staged.width, staged.height};

@@ -31,6 +31,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <functional>
 #include <vector>
 
 namespace gui_forms {
@@ -952,6 +953,15 @@ struct PropertyGrid::Impl final : public LibraryAllocated {
         const PropertyValueOrigin origin =
             (*object).property_value_origin((*descriptor).second.name);
         const std::string authored_name = (*descriptor).second.name;
+        // The editors' synchronizes are application code that may rebuild
+        // the maps walked here (audit 2026-12-20 Q32-001): each is taken
+        // with its value during the walk and run after it, from its own
+        // copy, and they stop when the projection moves.
+        struct PendingSynchronize final {
+            std::function<void(const BindingValue&)> synchronize;
+            BindingValue value;
+        };
+        std::vector<PendingSynchronize> synchronizes{};
         if (!same_shape(previous, *current)) {
             rebuild();
         } else {
@@ -977,10 +987,10 @@ struct PropertyGrid::Impl final : public LibraryAllocated {
                 if (const InstalledEditorMap::iterator installed =
                         installed_editors.find(path_name);
                     installed != installed_editors.end()) {
-                    // The editor's synchronize is application code; the grid's
-                    // refresh holds the grid (its caller pins it) across it.
-                    detail::call_out_held_relaying("property_grid.synchronize",
-                                                 (*installed).second.binding.synchronize, *path_value);
+                    if ((*installed).second.binding.synchronize) {
+                        synchronizes.push_back(
+                            PendingSynchronize{(*installed).second.binding.synchronize, *path_value});
+                    }
                 }
                 static_cast<void>((*list).set_validation((*path_row).second, {}));
             }
@@ -996,6 +1006,16 @@ struct PropertyGrid::Impl final : public LibraryAllocated {
                         (*object).should_serialize_property(
                             (*descriptor).second.name)));
                 }
+            }
+        }
+        // The grid's refresh holds the grid (its caller pins it) across
+        // each synchronize; a synchronize that rebuilt the grid ends the
+        // rest, which the rebuild made anew.
+        const std::uint64_t expected_projection = projection_revision;
+        for (PendingSynchronize& pending : synchronizes) {
+            detail::call_out_held_relaying("property_grid.synchronize", pending.synchronize, pending.value);
+            if (!owner.is_alive() || projection_revision != expected_projection) {
+                return;
             }
         }
         if (publish && previous != *current) {

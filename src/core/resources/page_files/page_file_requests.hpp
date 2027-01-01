@@ -20,6 +20,11 @@ namespace gui_forms::detail {
 // or call back into the page file table.
 class PageFileDelivery : public LibraryAllocated {
 public:
+    PageFileDelivery() = default;
+    PageFileDelivery(const PageFileDelivery&) = default;
+    PageFileDelivery& operator=(const PageFileDelivery&) = default;
+    PageFileDelivery(PageFileDelivery&&) = default;
+    PageFileDelivery& operator=(PageFileDelivery&&) = default;
     virtual ~PageFileDelivery() = default;
     virtual void deliver(PageFileAnswer answer) noexcept = 0;
 };

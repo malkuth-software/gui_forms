@@ -6,10 +6,79 @@
      series; the generated header carries version, commit and platforms. Earlier
      series' notes are kept in docs/release/ (0.1.md to 0.5.md). -->
 
+## Unreleased: a theme package chooses any registered base, or none
+
+### Other changes
+
+- **Themes:** `ThemeCompileOptions::base_theme` compiles a package onto any
+  registered theme by its id, as `built_in_theme_named` resolves it, and
+  `ThemeCompileOptions::bare_base` compiles it onto the engine's defaults with
+  no built-in theme underneath. An id the registry does not hold, or both set
+  at once, refuses the package with E608 `base_not_registered`.
+  `ThemeCompileOptions::base` and its default, GUI.Theme in Depth, are
+  unchanged.
+- **Theme packages:** a `gui-forms-theme/2` manifest may name its base:
+  `"base"` is a registered theme's id or `"none"`, and `"base-variant":
+  "color"` picks GUI.Theme Color. The package then compiles on that base. A
+  base the registry does not hold, or a variant its base lacks, is E608. A
+  manifest without `base` compiles as before.
+
+## Unreleased: every stock control answers its own type name
+
+### Breaking changes
+
+- A class of your own derived from `TextBoxBase`, `ListControl`,
+  `UpDownBase` or `GaugeBase` without an `anatomy()` of its own now answers
+  that base's name to the theme (`text-box-base`, `list-control`,
+  `up-down-base`, `gauge-base`) instead of `panel` or `range-control`. A
+  sheet that styled such a class through `panel` or `range-control` names
+  the base instead.
+- `PropertyRangeBounds::none` is a `std::optional<double>`, empty when the
+  property has no "nothing" value; it was a `double` holding NaN. Test
+  `bounds.none.has_value() && value == *bounds.none` where a program
+  compared `value == bounds.none`. `value_within_bounds` takes the bounding
+  properties' current values as `std::optional<double>`: pass
+  `std::nullopt`, not NaN, for a value that is unknown.
+
+### Other changes
+
+- **Themes:** `classic`, the Windows 2000 look, is a current built-in theme
+  again. `built_in_themes()` lists it after GUI.Theme, so a theme chooser built
+  from the registry, the Gallery's among them, offers it. Saved settings and
+  programs that name `classic` work as before.
+- **Themes:** a rule naming `help-book-viewer`, `wizard-page`,
+  `plot-axis-item`, `plot-series-item`, `plot-annotation-item` or one of
+  the four bases above now matches that control, as the subject or as an
+  ancestor. GUI.Theme's help viewer page takes the window's surface instead
+  of the tool-tip paper.
+- **Help:** `HelpBookSystem::relabel` takes a new language's labels at run
+  time: the viewers shown now and an open popup change at once, and every
+  help window, popup and card made later uses them.
+
 ## Unreleased: a material's color filter is made by name
 
 ### Breaking changes
 
+- Debug and trace switches are words of one variable,
+  `GUI_FORMS_DIAGNOSTICS` (`GUI_FORMS_DIAGNOSTICS=invalidation,press`).
+  The separate `GUI_FORMS_TRACE*`, `GUI_FORMS_DEBUG_*`, `GUI_DRAWING_TRACE_*`,
+  `GUI_DRAWING_NO_BORROW`, `GUI_FORMS_NO_ITEM_PIECES`,
+  `GUI_FORMS_PUBLISHED_CHECKING`, `GUI_FORMS_IMMEDIATE_PRESENTING` and
+  `GUI_FORMS_MCP_DIAGNOSTICS` variables are no longer read. The list of
+  every word and variable is in Debugging.
+- `GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR` is no longer read: no variable ends
+  a program. `GUI_FORMS_DIAGNOSTICS=allocator` prints which allocator
+  `operator new` is, and `tools/check_allocator_startup.py` and
+  `tools/check_mcp_launch.py --require-library-allocator` judge that line.
+- `--` ends GUI.Forms' options: an argument after it is the program's,
+  and `--` is never an option's value.
+- A `--theme` or `GUI_FORMS_THEME_SHEET` request stands only under
+  `UserThemePolicy::replaces_program_sheet`, as the user theme; under
+  `layered` and `refused` it is ignored by policy.
+- `stxlib::PeerRefusal::other_privilege`: a local endpoint refuses a peer of
+  the same user at another privilege (another integrity level on Windows,
+  another effective group on Linux, macOS and BSD); the automation's attach
+  socket says so on standard error.
 - **`MaterialColourFilter` is no longer made implicitly from a
   `MaterialColourMatrix`**, because making one allocates. Write
   `material.colour_filter = gf::MaterialColourFilter(matrix);` where a

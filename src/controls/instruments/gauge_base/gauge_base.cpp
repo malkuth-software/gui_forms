@@ -27,6 +27,20 @@ constexpr std::size_t maximum_ticks = 101U;
 
 } // namespace
 
+// RangeControl's record under "gauge_base": a type that published its base's
+// record matched no `gauge-base` selector, as subject or ancestor.
+const ControlAnatomy& GaugeBase::anatomy() const noexcept {
+    static const ControlAnatomy own{
+        .control_id = "gauge_base",
+        .parts = RangeControl::anatomy().parts,
+        .states = RangeControl::anatomy().states,
+        .custom_states = RangeControl::anatomy().custom_states,
+        .item_systems = RangeControl::anatomy().item_systems,
+        .style_properties = RangeControl::anatomy().style_properties,
+    };
+    return own;
+}
+
 GaugeBase::GaugeBase(StableId stable_id) : RangeControl(std::move(stable_id)) {}
 
 bool GaugeBase::in_alarm() const noexcept {

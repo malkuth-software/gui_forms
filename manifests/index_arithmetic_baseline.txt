@@ -172,7 +172,7 @@ src/core/engine/primitives/kernel/box_blur.cpp	8
 src/core/engine/primitives/kernel/dither.cpp	3
 src/core/engine/primitives/kernel/pixel_kernel.cpp	6
 src/core/engine/primitives/lcd/lcd_primitives.cpp	2
-src/core/engine/primitives/lcd/lcd_stack.cpp	39
+src/core/engine/primitives/lcd/lcd_stack.cpp	38
 src/core/engine/primitives/light/glass_primitive.cpp	9
 src/core/engine/primitives/light/light_map_primitive.cpp	27
 src/core/engine/primitives/light/sheen_primitive.cpp	2
@@ -254,7 +254,6 @@ src/core/text/localizable/localizable.cpp	2
 src/core/text/markdown/markdown.cpp	26
 src/core/text/messages/messages.cpp	2
 src/core/text/paragraph_layout/paragraph_layout.cpp	6
-src/core/text/prepared/prepared_storage.cpp	6
 src/core/text/text_mask/text_mask_storage.cpp	6
 src/core/text/text_store/text_store.cpp	14
 src/core/text/unicode/unicode_grapheme.cpp	5
@@ -318,14 +317,13 @@ src/render/skia/raster/paint_product_maker_skia.cpp	2
 src/render/skia/raster/skia_raster.cpp	17
 src/render/skia/raster/skia_splash_bake.cpp	1
 src/render/text/glyph_run/glyph_run_raster.cpp	4
-src/render/text/shaping/text_shape_engine.cpp	15
+src/render/text/shaping/text_shape_engine.cpp	14
 src/render/text/text_mask/text_mask_layout.cpp	10
 src/render/text/text_mask/text_mask_raster.cpp	6
 src/render/text/text_mask/text_mask_shape.cpp	8
 src/runtime/application/application.cpp	2
 src/runtime/automation/attach_protocol.cpp	3
 src/runtime/automation/attach_server.cpp	2
-src/runtime/automation/automation_run.cpp	2
 src/runtime/automation/automation_script.cpp	3
 src/surface/linux/accessibility/linux_accessibility.cpp	5
 src/surface/linux/application/linux_host.cpp	9

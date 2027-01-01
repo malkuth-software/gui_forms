@@ -263,11 +263,20 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: BindingManagerBase
+.. cpp:class:: BindingManagerBase : public LibraryAllocated
 
    ``#include <gui_forms/binding/binding_manager_base/binding_manager_base.hpp>`` (:src:`source <include/gui_forms/binding/binding_manager_base/binding_manager_base.hpp>`)
 
    BindingManagerBase is the renderer-neutral currency/edit/transfer contract shared by list, grid, property, and settings surfaces.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: BindingManagerBase() = default
+
+   .. cpp:function:: BindingManagerBase(const BindingManagerBase&) = default
+
+   .. cpp:function:: BindingManagerBase(BindingManagerBase&&) = default
 
 
    .. rubric:: Methods
@@ -1660,7 +1669,7 @@ Related types
 
    ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
 
-   A finite value within numeric bounds and, where named, within the current values of other properties of the same owner (an index below a count, a value between a minimum and a maximum). Each bound applies on its own; a value is in range when it satisfies every bound stated. ``none`` is the value that means "nothing" for an index (-1 for no selection, 0 for an empty wizard's page), in range even when a property bound excludes it; NaN when the property has none.
+   A finite value within numeric bounds and, where named, within the current values of other properties of the same owner (an index below a count, a value between a minimum and a maximum). Each bound applies on its own; a value is in range when it satisfies every bound stated. ``none`` is the value that means "nothing" for an index (-1 for no selection, 0 for an empty wizard's page), in range even when a property bound excludes it; empty when the property has none.
 
    .. cpp:member:: double minimum
 
@@ -1684,9 +1693,7 @@ Related types
 
       Whether the value stays strictly below maximum_property (an index below a count) rather than at most it.
 
-   .. cpp:member:: double none
-
-      Default: ``{std::numeric_limits<double>::quiet_NaN()}``.
+   .. cpp:member:: std::optional<double> none
 
    .. cpp:member:: bool read_against_count
 
@@ -1889,7 +1896,7 @@ Related types
 
    .. cpp:function:: constexpr RequestedIndex(std::uint32_t position) noexcept
 
-      A plain position is a request. Implicit, so ``(*series).x_axis = std::uint32_t{1U};`` and other writes of a number keep compiling (a recorded E5 verdict: the conversion does not change the meaning).
+      A plain position is a request. Implicit because the conversion is total and lossless: every std::uint32_t is a valid request, kept as given, and whether the collection has that position is checked where it is read (within, within_or_first).
 
 
    .. rubric:: Methods
@@ -2172,16 +2179,6 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:enum-class:: FormUpdateTrigger
-
-   ``#include <gui_forms/binding/form_binding/form_binding.hpp>`` (:src:`source <include/gui_forms/binding/form_binding/form_binding.hpp>`)
-
-   .. cpp:enumerator:: on_validate
-
-   .. cpp:enumerator:: on_change
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:enum-class:: NumberFormatKind
 
    ``#include <gui_forms/binding/number_format/number_format.hpp>`` (:src:`source <include/gui_forms/binding/number_format/number_format.hpp>`)
@@ -2270,26 +2267,6 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t binding_maximum_rows
 
    A provider's row count past this is refused as a data error (the source shows no rows until the next reset). The view index numbers rows in 32 bits, which this keeps clear of. Value: ``std::size_t{1} << 31U``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/binding/form_binding/form_binding.hpp>`` (:src:`source <include/gui_forms/binding/form_binding/form_binding.hpp>`)
-
-.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<bool>& source, PropertyBindingDirection direction)
-
-   Binds ``property`` of ``target`` to ``source``. See the header comment.
-
-.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<std::int32_t>& source, PropertyBindingDirection direction)
-
-.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<double>& source, PropertyBindingDirection direction)
-
-.. cpp:function:: template <BindingValueKind Kind, typename T> void bind_form_value(Control& target, std::string_view property, Value<T>& source, PropertyBindingDirection direction)
-
-   The generated code's spelling: :cpp:enum:`Kind <gui_forms::PagePlacement::Kind>` is the bound property's kind as the form schema recorded it, so a Value whose type does not carry that kind does not compile.
-
-.. cpp:function:: void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source, std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger)
-
-   Binds ``property`` of ``target`` to the field ``field`` of ``source``'s current record. ``trigger`` matters only for a two-way binding.
 
 .. cpp:namespace:: gui_forms
 
@@ -2387,9 +2364,9 @@ Functions, constants and aliases
 
 ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
 
-.. cpp:function:: bool value_within_bounds(const PropertyRangeBounds& bounds, double value, double minimum_property_value, double maximum_property_value) noexcept
+.. cpp:function:: bool value_within_bounds(const PropertyRangeBounds& bounds, double value, std::optional<double> minimum_property_value, std::optional<double> maximum_property_value) noexcept
 
-   Whether ``value`` lies in ``bounds``, given the current values of the named properties (NaN where the bound names none or its value is unknown, which leaves that bound unchecked). For the engine and the schema; nothing on a write calls it.
+   Whether ``value`` lies in ``bounds``, given the current values of the named properties (empty where the bound names none or its value is unknown, which leaves that bound unchecked). For the engine and the schema; nothing on a write calls it.
 
 .. cpp:namespace:: gui_forms
 

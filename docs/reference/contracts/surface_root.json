@@ -13,7 +13,7 @@
       "reviewed": false,
       "summary": "Returns native device-pixel scale without conflating it with presentation text scale."
     },
-    "gui_forms::SurfaceRoot::presentation_settings|const PresentationSettings &() const noexcept": {
+    "gui_forms::SurfaceRoot::presentation_settings|PresentationSettings () const noexcept": {
       "reviewed": false,
       "summary": "Returns logical text-scale, contrast, motion, and sound preferences."
     },

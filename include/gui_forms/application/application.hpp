@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/host/types/host_types.hpp"
@@ -322,6 +323,10 @@ private:
 struct GUI_FORMS_API ApplicationThemeConfig final {
     // The process default's base (default_theme_base) unless chosen.
     ThemeBase base{default_theme_base};
+    // GUI.Theme's treatment, when the base is GUI.Theme: Depth, or Color,
+    // which layers the package's `color` variant (its flat, accent-inked
+    // faces) and follows the host's accent. Ignored for another base.
+    GuiThemeMode mode{GuiThemeMode::depth};
     // The program's packages, in compile order: a later one overrides an
     // earlier one. At most maximum_theme_packages, with distinct names.
     std::vector<ThemePackage> packages{};
@@ -405,7 +410,7 @@ struct GUI_FORMS_API ApplicationCreateResult final {
 /// Link GUIForms::Application for `run` and `capabilities`; the rest is
 /// part of GUIForms::Core. Window models given to `run` are consumed even
 /// on failure. UI thread: every member but the tooltip switch and current().
-class GUI_FORMS_API Application final {
+class GUI_FORMS_API Application final : public LibraryAllocated {
 public:
     static constexpr std::size_t maximum_windows = 64U;
     // Makes the application and registers it as current: publishes the
@@ -499,7 +504,7 @@ public:
     // the program ends. It is the process switch
     // (set_invalidation_overlay_default), so windows opened later follow it
     // too; it starts as
-    // GUI_FORMS_DEBUG_INVALIDATION asks. A window applies a change from
+    // GUI_FORMS_DIAGNOSTICS=invalidation-overlay asks. A window applies a change from
     // its next damage or paint. Any thread.
     void set_invalidation_overlay(bool enabled) noexcept;
     [[nodiscard]] bool invalidation_overlay() const noexcept;

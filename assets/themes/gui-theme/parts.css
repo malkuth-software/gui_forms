@@ -559,6 +559,18 @@ content-surface::part(caption):state(interrupted) {
 }
 
 .print-ink { color: role(ink-on-paper foreground); }
+/* A help book read in the viewer is the window's page, not help stock: a
+   HelpBook draws its paper in the tool-tip family, the pale help stock its
+   popup wears over a program (HelpBookSystem), and the viewer's reading
+   pane would take that cream. In the viewer the paper is the window's
+   neutral chrome, flat to its edges, in both treatments and both schemes,
+   and the cards stand on it. */
+help-book-viewer help-book::part(paper) {
+  background: role(ink-on-chrome background);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
 .title-text { font-size: 15px; font-weight: 700; }
 .pane-heading { font-size: 14px; font-weight: 700; }
 button.navigation-key::part(face) { border-radius: 14px; }

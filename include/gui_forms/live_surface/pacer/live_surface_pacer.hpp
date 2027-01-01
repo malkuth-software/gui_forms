@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
@@ -76,7 +77,7 @@ struct GUI_FORMS_API LivePacingResult final {
 // One grant per display frame: a report that arrives inside the refresh
 // already granted leaves the next frame for the next refresh. Idle is a
 // closed need: no grant and no wake.
-class GUI_FORMS_API LiveSurfacePacer final {
+class GUI_FORMS_API LiveSurfacePacer final : public LibraryAllocated {
 public:
     LiveSurfacePacer() noexcept { gate_.need(); }
     explicit LiveSurfacePacer(std::shared_ptr<LiveSurface> surface) noexcept;

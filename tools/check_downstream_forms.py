@@ -12,6 +12,11 @@ that only those options settle are not findings:
 - E802 form_type_unknown: the project's own types and composites (TYPES, COMPOSITES);
 - E812 form_generation_refused: a binding without its MODEL, or a class name the
   project's CLASS settles.
+A mockup (a form beside a .fixture of its own name, or in a mockups directory) is read
+by FormMockup, not the form compiler, and its `on-<interaction>` handlers record
+themselves (docs/user/mockups.md). So a mockup's E816 form_handler_removed is not a
+finding either.
+
 Every other refusal is a finding: the document breaks a rule of the language as this
 commit has it.
 
@@ -56,6 +61,9 @@ PINNING_PROJECTS: tuple[tuple[str, str], ...] = (
 # Refusals that only a project's own build options settle (see the module text).
 PROJECT_CODES: frozenset[str] = frozenset({'E802', 'E812'})
 
+# Refusals a mockup's loader accepts: its handlers record themselves (see the module text).
+MOCKUP_CODES: frozenset[str] = frozenset({'E816'})
+
 # Directories of a project's tree that hold no first-party forms.
 SKIPPED_DIRECTORIES: frozenset[str] = frozenset({'.git', '.build', 'build', 'third_party', 'node_modules',
                                                   'generated', '_deps'})
@@ -76,9 +84,11 @@ class Finding(NamedTuple):
     line: str
 
 
-def diagnostic_findings(form: str, status: int, errors: str) -> list[Finding]:
+def diagnostic_findings(form: str, status: int, errors: str, mockup: bool = False) -> list[Finding]:
     """The findings in one compiler run over `form`: its exit status and standard error.
-    A refusal with no diagnostic in a code we know (exit 2, or a crash) is a finding too."""
+    A refusal with no diagnostic in a code we know (exit 2, or a crash) is a finding too.
+    For a mockup, MOCKUP_CODES are not findings."""
+    settled: frozenset[str] = PROJECT_CODES | MOCKUP_CODES if mockup else PROJECT_CODES
     findings: list[Finding] = []
     recognised: bool = False
     line: str
@@ -87,7 +97,7 @@ def diagnostic_findings(form: str, status: int, errors: str) -> list[Finding]:
         if match is None:
             continue
         recognised = True
-        if match.group(1) == 'error' and match.group(2) not in PROJECT_CODES:
+        if match.group(1) == 'error' and match.group(2) not in settled:
             findings.append(Finding(form, match.group(2), line.strip()))
     if status != 0 and not recognised:
         first: str = errors.strip().splitlines()[0] if errors.strip() else f'exit status {status}'
@@ -108,6 +118,11 @@ def project_forms(root: Path) -> list[Path]:
             if name.endswith('.form'):
                 forms.append(Path(directory) / name)
     return forms
+
+
+def is_mockup(form: Path) -> bool:
+    """Whether FormMockup reads `form`: a .fixture of its name beside it, or a mockups directory."""
+    return form.with_suffix('.fixture').is_file() or form.parent.name == 'mockups'
 
 
 def control_form_text(source: str) -> str:
@@ -154,7 +169,7 @@ def check(compiler: Path, root: Path, scratch: Path) -> int:
         for form in project_forms(project):
             checked += 1
             status, errors = compile_form(compiler, form, scratch)
-            findings.extend(diagnostic_findings(str(form.relative_to(root)), status, errors))
+            findings.extend(diagnostic_findings(str(form.relative_to(root)), status, errors, is_mockup(form)))
     finding: Finding
     for finding in findings:
         print(f'{finding.form}: {finding.line}', flush=True)

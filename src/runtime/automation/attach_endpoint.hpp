@@ -30,12 +30,15 @@
 //   executable, the endpoint's address, tool count, the first line of the
 //   program's note), so `ls` and `cat *.info` show what is running. Entries
 //   of ended processes are removed by the next listing.
-// - Each accepted peer's user is read from the kernel and must be the
-//   program's own: STXlib's io layer checks it before a connection becomes
-//   a stream (docs/dev/io_layer.md section 4, "The user's own": getpeereid
-//   on macOS and BSD, SO_PEERCRED on Linux; on Windows the client's process
-//   from GetNamedPipeClientProcessId and its token user against the
-//   server's). Another user's connection is closed unread.
+// - Each accepted peer's user and privilege are read from the kernel and
+//   must be the program's own: STXlib's io layer checks them before a
+//   connection becomes a stream (docs/dev/io_layer.md section 4, "The
+//   user's own": the effective uid and gid from getpeereid on macOS and
+//   BSD, SO_PEERCRED on Linux; on Windows the client's process from
+//   GetNamedPipeClientProcessId, its token user and its integrity level
+//   against the server's). Another user's connection, or this user's at
+//   another privilege (an unelevated client of an elevated program, or the
+//   reverse), is closed unread.
 //
 // Windows listens on the named pipe \\.\pipe\gui-forms-<SID>-<pid>, made
 // with a protected DACL that grants only the user's SID (the io layer's
@@ -52,6 +55,8 @@
 // This file is platform-neutral and holds no gui_forms type, so the bridge
 // compiles the platform file and attach_protocol.cpp with nothing else of
 // the library.
+
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <stxlib/io.hpp>
 #include <stxlib/threads.hpp>

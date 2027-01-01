@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/binding/types/binding_contract_types.hpp"
 #include "gui_forms/event.hpp"
@@ -10,8 +11,13 @@
 namespace gui_forms {
 
 // Renderer-neutral currency contract shared by list and property surfaces.
-class GUI_FORMS_API BindingManagerBase {
+class GUI_FORMS_API BindingManagerBase : public LibraryAllocated {
 public:
+    BindingManagerBase() = default;
+    BindingManagerBase(const BindingManagerBase&) = default;
+    BindingManagerBase& operator=(const BindingManagerBase&) = default;
+    BindingManagerBase(BindingManagerBase&&) = default;
+    BindingManagerBase& operator=(BindingManagerBase&&) = default;
     virtual ~BindingManagerBase() = default;
     [[nodiscard]] virtual std::size_t count() const noexcept = 0;
     // The current row's stable ID, or empty with no current row.

@@ -320,10 +320,10 @@ bool catalog_type_made_from_definition(std::size_t index) {
 
 // lifetimebound: none, the ids are the static schema catalog
 std::string_view catalog_type_id_of(const Component& object) {
-    // A schema type is found by its exact type: one with no anatomy of its
-    // own publishes its base's (a plot item the base "control", a wizard page
-    // "panel"). An application's own subclass publishes its nearest schema
-    // type's anatomy, and with it that type's id.
+    // A schema type is found by its exact type. Every schema type answers
+    // its own id from anatomy() too (gate/layout_events_gate.cpp, gate
+    // class 6), and an application's own subclass publishes its nearest
+    // schema type's anatomy, and with it that type's id.
     for (const SchemaCatalogEntry& entry : schema_catalog) {
         if ((*entry.is_exact)(object)) {
             return entry.id;

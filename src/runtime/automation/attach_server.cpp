@@ -265,9 +265,11 @@ void on_accepted(void* context, io::ListenerId, io::StreamId stream, stxlib::i64
 
 void on_refused(void* context, io::ListenerId, io::PeerRefusal why) noexcept {
     AttachServer::State& state = *static_cast<AttachServer::State*>(context);
-    const char* const note = why == io::PeerRefusal::other_user     ? "a connection from another user was refused"
-                             : why == io::PeerRefusal::unknown_user ? "a connection whose user could not be read was refused"
-                                                                     : "a connection was refused: every slot is in use";
+    const char* const note =
+        why == io::PeerRefusal::other_user        ? "a connection from another user was refused"
+        : why == io::PeerRefusal::other_privilege ? "a connection from this user at another privilege was refused"
+        : why == io::PeerRefusal::unknown_user    ? "a connection whose user could not be read was refused"
+                                                  : "a connection was refused: every slot is in use";
     static_cast<void>(std::fprintf(stderr, "GUI.Forms: attach: %s\n", note));
     try {
         (*state.run).console_note(note);

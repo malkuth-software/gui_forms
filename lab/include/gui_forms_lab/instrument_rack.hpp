@@ -24,7 +24,7 @@ public:
     [[nodiscard]] std::optional<Rect> module_bounds(
         std::string_view module_id) const noexcept;
 
-    bool set_module_enabled(std::string_view module_id, bool enabled);
+    bool set_module_enabled(std::string_view module_id, bool module_on);
     bool set_module_state(std::string_view module_id,
                           InstrumentModuleState state,
                           std::string status_text);
@@ -83,6 +83,18 @@ private:
     // Scrolls the rack by a wheel turn of `delta_y`; false for a turn too
     // small to count.
     bool scroll_by_wheel(double delta_y);
+    // set_modules' one pass over validated modules (set_modules runs it
+    // again for modules a nested call recorded).
+    void apply_modules(std::vector<InstrumentModuleSpec>& modules);
+    // The setters' bodies, run with the rack marked as setting its modules
+    // (a set_modules from a handler they raise is deferred) and followed by
+    // the deferred one (run_deferred_modules), as set_modules runs its own
+    // (audit 2026-12-20 Q42-002).
+    bool apply_module_enabled(std::string_view module_id, bool module_on);
+    bool apply_module_state(std::string_view module_id, InstrumentModuleState state, std::string status_text);
+    bool apply_field_value(std::string_view module_id, std::string_view field_id, std::string value);
+    bool apply_field_validation(std::string_view module_id, std::string_view field_id, std::string message);
+    void run_deferred_modules();
     struct Impl;
     std::unique_ptr<Impl> impl_;
     Event<const InstrumentFieldChange&> field_changed_;

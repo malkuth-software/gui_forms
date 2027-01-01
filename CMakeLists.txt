@@ -281,7 +281,7 @@ endif()
 # Function tracing (stxlib/tracing.hpp): with a compiler that has it and an
 # STXlib built with the trace runtime, every C++ function of 32 instructions
 # or more, or with a loop, tests one word as it begins and as it leaves, and
-# records both while GUI_FORMS_TRACE=1. The targets defined from here on are
+# records both while GUI_FORMS_DIAGNOSTICS=functions. The targets defined from here on are
 # traced at the end of this file, each with the runtime linked
 # (cmake/FunctionTrace.cmake); the ones defined so far are not.
 option(GUI_FORMS_FUNCTION_TRACE "Build GUI.Forms' functions so that a run can trace them" ON)
@@ -910,7 +910,7 @@ add_library(gui_forms_core STATIC
     src/core/help/help_page/help_page.cpp
     src/core/text/markdown/rtf_conversion.cpp
     src/core/text/text_store/text_store.cpp
-    src/core/text/prepared/prepared_storage.cpp
+    src/core/text/text_mask/mask_font_bank.cpp
     src/core/text/composite/text_composite.cpp
     src/core/text/composite/clip_mask.cpp
     src/core/text/localizable/localizable.cpp
@@ -2090,8 +2090,6 @@ install(TARGETS gui_forms_threading gui_forms_memory gui_forms_core gui_forms_co
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY include/gui_forms
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-        PATTERN "prepared_text.hpp" EXCLUDE
-        PATTERN "prepared_text" EXCLUDE
         PATTERN "text_mask.hpp" EXCLUDE
         PATTERN "text_mask" EXCLUDE
         PATTERN "loop_transport" EXCLUDE)
@@ -2917,13 +2915,15 @@ if(GUI_FORMS_MCP)
             # gui-forms-attach (tools/attach): a stdio bridge to a running
             # program's socket, for clients that insist on standard input and
             # output (the socket speaks MCP itself). It holds the attach
-            # protocol and endpoint and nothing else of the library: those
-            # files include only STXlib and the attach header (its io loop
-            # comes with stxlib::mcp's stxlib::boundary).
+            # protocol and endpoint and, of the rest of the library, only
+            # gui_forms_memory: the endpoint reads the launch environment
+            # (gui_forms/detail/environment.hpp), a ProcessStatic whose
+            # ProcessMemoryScope that library holds. Its io loop comes with
+            # stxlib::mcp's stxlib::boundary.
             add_executable(gui_forms_attach tools/attach/gui_forms_attach.cpp
                 src/runtime/automation/attach_protocol.cpp ${_gf_attach_endpoint})
             target_compile_features(gui_forms_attach PRIVATE cxx_std_20)
-            target_link_libraries(gui_forms_attach PRIVATE stxlib::mcp stxlib::state)
+            target_link_libraries(gui_forms_attach PRIVATE gui_forms_memory stxlib::mcp stxlib::state)
             # The lifetimebound marks (borrow/lifetimebound), a header of macros.
             target_include_directories(gui_forms_attach PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
             if(WIN32)

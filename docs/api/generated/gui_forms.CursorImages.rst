@@ -9,7 +9,7 @@ gui_forms::CursorImages
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: CursorImages final
+.. cpp:class:: CursorImages final : public LibraryAllocated
 
    ``#include <gui_forms/types/cursor_image/cursor_image.hpp>`` (:src:`source <include/gui_forms/types/cursor_image/cursor_image.hpp>`)
 

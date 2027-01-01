@@ -51,7 +51,7 @@ constexpr std::size_t maximum_listed_parts = 64U;
 
 constexpr std::string_view diagnostics_off =
     "diagnostics are off in this release build: start the program with --mcp-diagnostics or "
-    "GUI_FORMS_MCP_DIAGNOSTICS=1\n";
+    "GUI_FORMS_DIAGNOSTICS=mcp\n";
 
 std::string count_text(std::uint64_t value) {
     return std::to_string(value);

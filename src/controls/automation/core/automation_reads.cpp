@@ -1,6 +1,7 @@
 #include "../../../core/collections/vector.hpp"
 #include "automation_calls.hpp"
 
+#include "../../../core/host/session/model_dialogs.hpp"
 #include "../../../core/host/session/session_directory.hpp"
 #include "../marks/automation_marks_internal.hpp"
 
@@ -240,7 +241,7 @@ void dispatcher_section(void* context, const InspectRequest& request, std::strin
 void invalidation_section(void* context, const InspectRequest& request, std::string& text) {
     static_cast<void>(context);
     if (!SurfaceRoot::invalidation_traced()) {
-        text += "the invalidation trace is off: start the program with GUI_FORMS_TRACE_INVALIDATION=1\n";
+        text += "the invalidation trace is off: start the program with GUI_FORMS_DIAGNOSTICS=invalidation\n";
         return;
     }
     for (const std::string& line : (*request.window).invalidation_trace()) {
@@ -925,16 +926,14 @@ ToolReply sample_capture(const WindowCapture& capture, const JsonValue& points, 
     return ToolReply::success(std::move(text));
 }
 
-// Where capture's path argument may write: an absolute path to a .png
-// file; the reason when not.
+// Where capture's path argument may write: a model's path, so it passes
+// the one boundary every path a model names passes (model_dialogs.hpp,
+// model_new_file_refusal: the program's document folders and the launch's
+// --mcp-files folders, no symbolic link on the way, never over a file),
+// and it names a .png file; the reason when not.
 std::string capture_path_refusal(const std::string& path) {
     if (path.empty()) {
         return "path is empty";
-    }
-    const bool absolute = path.front() == '/' || path.front() == '\\' ||
-                          (path.size() > 2U && path[1] == ':' && (path[2] == '\\' || path[2] == '/'));
-    if (!absolute) {
-        return "path must be absolute";
     }
     std::string ending = path.size() >= 4U ? path.substr(path.size() - 4U) : std::string{};
     for (char& letter : ending) {
@@ -945,29 +944,26 @@ std::string capture_path_refusal(const std::string& path) {
     if (ending != ".png") {
         return "path must name a .png file";
     }
-    return std::string{};
+    std::string refused = ::gui_forms::detail::model_new_file_refusal(path);
+    return refused;
 }
 
-// Writes `bytes` to `path` (UTF-8) through STXlib, replacing a file there
-// only when `overwrite`; the reason when it could not.
-std::string write_capture_file(const std::string& path, const std::vector<std::byte>& bytes, bool overwrite) {
+// Writes `bytes` to `path` (UTF-8) as a new file through STXlib: the open
+// is create_new, so a file or link that appeared since the check is never
+// replaced or followed. The reason when it could not.
+std::string write_capture_file(const std::string& path, const std::vector<std::byte>& bytes) {
     const stxlib::OperationResult<stxlib::Path> target = stxlib::Path::parse_bytes(path.data(), path.size());
     if (target.failed()) {
         return path + " is not a path this host can name";
     }
-    const stxlib::OperationResult<stxlib::FileInformation> there =
-        stxlib::inspect(*target.value(), stxlib::LinkMode::follow);
-    if (there.succeeded()) {
-        if (!overwrite) {
-            return "a file is already at " + path + " (overwrite true replaces it)";
-        }
-        if ((*there.value()).kind != stxlib::FileKind::regular) {
-            return path + " is not a plain file";
-        }
+    stxlib::OperationResult<stxlib::File> opened = stxlib::File::open(*target.value(), stxlib::FileMode::create_new);
+    if (opened.failed()) {
+        return path + " could not be created (a model's write never replaces a file)";
     }
-    const stxlib::OperationStatus written =
-        stxlib::write_file(*target.value(), platform::stxlib_bytes(bytes), stxlib::Durability::none);
-    if (written.failed()) {
+    stxlib::File file = static_cast<stxlib::OperationResult<stxlib::File>&&>(opened).take_value();
+    const stxlib::OperationStatus written = file.write_all(platform::stxlib_bytes(bytes));
+    const stxlib::OperationStatus closed = file.close();
+    if (written.failed() || closed.failed()) {
         return path + " could not be written";
     }
     return std::string{};
@@ -1090,7 +1086,8 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
         const std::string refused = capture_path_refusal(*path);
         if (!refused.empty()) {
             return ToolReply::failure(ToolError::invalid_arguments, refused,
-                                      "path=/tmp/shot.png, or leave path out for the image itself");
+                                      "a new .png in a folder the launch gave (--mcp-files), or leave path out "
+                                      "for the image itself");
         }
     }
     ToolImage image{};
@@ -1106,13 +1103,13 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
     }
     if (path.has_value()) {
         // The PNG goes to the file and the reply names it, with no image:
-        // a plain-text door carries no image bytes.
-        const std::optional<bool> overwrite = boolean_member(arguments, "overwrite");
-        const std::string unwritten = write_capture_file(*path, image.bytes, overwrite.has_value() && *overwrite);
+        // a plain-text door carries no image bytes. A write is an act
+        // (needs_control), so it came here past the control gate.
+        const std::string unwritten = write_capture_file(*path, image.bytes);
         if (!unwritten.empty()) {
             return ToolReply::failure(ToolError::unsupported_action, unwritten);
         }
-        success.text += "\nsaved: " + *path + " (" + std::to_string(image.bytes.size()) + " bytes, " +
+        success.text += "\nsaved: " + *path + " (" + std::to_string(static_cast<std::uint64_t>(image.bytes.size())) + " bytes, " +
                         std::to_string((*capture).pixel_width) + " x " + std::to_string((*capture).pixel_height) +
                         " px)";
         return ToolReply::success(std::move(success));

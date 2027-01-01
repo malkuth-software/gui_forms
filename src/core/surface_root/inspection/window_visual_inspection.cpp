@@ -7,7 +7,6 @@
 #include "../../display/command/display_command.hpp"
 #include "../../display/paint_list/paint_list.hpp"
 #include "../overlay/overlay_attachment.hpp"
-#include "../../text/prepared/prepared_storage.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>

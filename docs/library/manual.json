@@ -7311,89 +7311,25 @@
         "minors": "The live minor ticks' device coordinates, `minor_count` of them, as a view into the set."
       }
     },
-    "EncodedFontLease": {
-      "declaration_header": "include/gui_forms/prepared_text/layout/prepared_text_layout.hpp",
-      "summary": "A shared, immutable font bank made by `PreparedTextService::create_font_bank`: up to 8 encoded faces copied into private storage and charged against the service's font budget until the last lease, session or layout holding the bank lets it go. A default lease is empty.",
+    "TextMaskFontBank": {
+      "declaration_header": "include/gui_forms/text_mask/font_bank/text_mask_font_bank.hpp",
+      "summary": "A font bank of a `TextMaskService`, made by its `create_font_bank`: up to 8 encoded faces copied into the service's storage and charged to its font budget. Copies share the bank, which stays while a copy, or a mask job that reads it, holds it. A session's `lookup` and `submit` draw with the faces of the bank they are given. A default one holds no bank.",
       "methods": {
-        "empty": "Whether the lease holds no font bank.",
-        "identity": "The bank's identity, unique within its service; 0 for an empty lease.",
-        "generation": "The bank's generation: 1 for every bank the service makes, 0 for an empty lease."
+        "empty": "Whether it holds no bank.",
+        "identity": "The bank's identity, unique in the process; 0 when empty.",
+        "generation": "The bank's generation: 1 for every bank made, 0 when empty."
       }
     },
-    "GrayTextMask": {
-      "declaration_header": "include/gui_forms/prepared_text/layout/prepared_text_layout.hpp",
-      "summary": "A rasterized prepared text: an 8-bit grayscale coverage mask in device pixels, rows tightly packed from the top-left, with its bearing from the prepared baseline origin and the text's metrics. Move-only; a default mask is empty. Masks are limited to 4096 pixels on a side and 4 MiB.",
+    "TextMaskFontSource": {
+      "declaration_header": "include/gui_forms/text_mask/font_bank/text_mask_font_bank.hpp",
+      "summary": "One face for `TextMaskService::create_font_bank`: its encoded bytes (borrowed for the call and copied into the bank), its weight, slant and face index, and either a role, a registered family or neither (a fallback face). A face is never both a role's and a family's."
+    },
+    "TextMaskWakeTarget": {
+      "declaration_header": "include/gui_forms/text_mask/service/text_mask_service.hpp",
+      "summary": "What a text-mask session wakes the UI through (`TextMaskService::open_session`): `post_text_mask_wake` is called on the session's worker and must only enqueue a wake, never run consumer or UI work or call back into the session. It carries no payload; the UI then looks at what is ready and takes it. The target must outlive the session's `join_and_release`.",
       "methods": {
-        "empty": "Whether the mask holds no raster.",
-        "width": "The mask's width in device pixels; 0 when empty.",
-        "height": "The mask's height in device pixels; 0 when empty.",
-        "top": "The device-pixel offset of the mask's top edge from the prepared baseline origin; 0 when empty.",
-        "metrics": "The metrics of the text the mask was rasterized from; default metrics when empty."
+        "post_text_mask_wake": "Called on the session's worker when a result is ready: it must only enqueue a coalesced wake for the UI thread, which then takes what is ready. It must not run UI work or call back into the session, and must not throw."
       }
-    },
-    "PrepareInput": {
-      "declaration_header": "include/gui_forms/prepared_text/layout/prepared_text_layout.hpp",
-      "summary": "One text to prepare, made by `PreparedTextService::create_input` from a key, the display text, its source mapping and its paragraph endpoints, copied into storage charged to the service. A session's `submit` moves it into the session on success. Move-only; a default input is empty.",
-      "methods": {
-        "empty": "Whether the input holds nothing: default-made, or moved into a session by a successful `submit`."
-      }
-    },
-    "PreparedTextLayout": {
-      "declaration_header": "include/gui_forms/prepared_text/layout/prepared_text_layout.hpp",
-      "summary": "A shaped and laid-out text a `PreparedTextSession` produced, adopted with `adopt_ready`. It is immutable and shared: a painter's `draw_prepared_text` records it under the `LayoutAuthority` it was made for, and a recorded command keeps the storage alive after the wrapper lets it go. Move-only; a default layout is empty.",
-      "methods": {
-        "empty": "Whether the layout holds no prepared text.",
-        "metrics": "The laid-out text's advance, height, ascent and descent in device-independent pixels, with its device scale and size; default metrics when empty.",
-        "authority": "The session and epoch the layout was prepared under; a painter refuses it as stale once that authority is revoked. Zero when empty.",
-        "workspace_peak_bytes": "The most bytes the first-party shaping workspace held while preparing the layout; 0 when empty.",
-        "display_utf8": "The display text the layout was prepared from, borrowed from the layout's storage; empty when the layout is."
-      }
-    },
-    "PreparedTextService": {
-      "declaration_header": "include/gui_forms/prepared_text/service/prepared_text_service.hpp",
-      "summary": "The owner of prepared-text work for one view: it admits font banks and inputs against its budgets, opens one `PreparedTextSession` at a time on a worker, and charges every retained result, lease and layout to its ledger until it is released. Every member belongs to the thread that made the service: a call from another thread returns `wrong_executor`, and `begin_close` called from another thread ends the process. `begin_close` revokes admission and joins the session; shaping in progress is not interrupted.",
-      "methods": {
-        "instance": "The service's process-unique identity. A `PreparedTextKey` whose `provider_instance` differs is refused as stale.",
-        "create_input": "Copies `text`, `mapping` and `endpoints` into a new `PrepareInput` for `key` and puts it in `output`. The text must be valid UTF-8 of exactly the key's display length, with no line or paragraph separators (else `invalid_input` or `unsupported_profile`); the mapping must tile the key's source and display ranges; the endpoints must start and end at the key's bounds and `proof` must certify both paragraph boundaries (else `context_required`); the records and bytes must fit `PreparedTextLimits` (else `budget_exceeded`). A key of another service is `stale`. On any failure `output` is unchanged."
-      }
-    },
-    "PreparedTextWakeTarget": {
-      "declaration_header": "include/gui_forms/prepared_text/service/prepared_text_service.hpp",
-      "methods": {
-        "post_prepared_text_wake": "Called on the worker when a result is ready: it must only enqueue a coalesced wake for the UI thread, which then calls `inspect_ready` and `adopt_ready`. It must not run UI work or call back into the session, and must not throw."
-      }
-    },
-    "LayoutAuthority": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "The right to adopt and paint one prepared layout: the process-wide, never-reused `session` identity and the session's `epoch`. A session's `desire` issues a new authority and revokes the previous one, even for an equal key; a painter refuses a layout whose authority is no longer current. Compare with `same_layout_authority`."
-    },
-    "PreparedSourceEndpoint": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "One paired boundary of a prepared text: a `source` byte offset and the `display` byte offset it maps to. A `create_input` call's endpoints start and end at its key's source and display bounds."
-    },
-    "PreparedTextBudgetSnapshot": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "What a `PreparedTextService` has charged against its budgets, from `budget_snapshot`: payload generations and reserved payload bytes, font banks and their bytes, input owners and bytes, mask owners and bytes, and the glyph faces' bytes held after the latest rasterization and at their peak. It counts requested payload only, not allocator overhead, vendor memory or resident size."
-    },
-    "PreparedTextKey": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "What a prepared text is prepared from and for: the document page request and the source and display byte ranges it covers, the layout serial, the providing service's instance and generation, the font set and its generation, the context generation, the `FontSpec`, the device `scale`, the wrap width, the tab width in columns (4) and the raster profile (`light_gray_v2`, the one profile GUI.Forms accepts). Compare with `same_prepared_text_key`."
-    },
-    "PreparedTextLimits": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "The fixed budgets of prepared text: 16,384 display bytes per text; 16,385 metadata records and 1 MiB of metadata per input; 8 MiB of payload in up to 3 generations; a 16 MiB shaping workspace; font banks of at most 8 faces, 4 MiB per face and 8 MiB per bank, 2 banks at a time; masks of at most 4096 pixels on a side and 4 MiB, 2 owners at a time; and 1 MiB each for a face's glyph store and a rasterization's fitted outlines per face."
-    },
-    "PreparedTextMetrics": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "A prepared text's measurements: its advance, height, ascent and descent in device-independent pixels, the device scale it was prepared at, and its device font size in 26.6 fixed point (64ths of a pixel)."
-    },
-    "PreparedTextPaintResult": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "What `Painter::draw_prepared_text` did: whether the layout was refused, recorded (a recording painter keeps the layout's storage in its command) or staged (a compatible backend staged its pixels, presented at the host's next frame commit), and the status: `stale` for a revoked authority, `invalid_input` for an empty layout or a non-finite baseline, `incompatible_backend` where the painter cannot draw prepared text."
-    },
-    "PreparedTextSessionSnapshot": {
-      "declaration_header": "include/gui_forms/prepared_text/types/prepared_text_types.hpp",
-      "summary": "A session's state from `PreparedTextSession::inspect_ready`: its slot (empty, queued, running or ready), the completion status of its last job, the authority it currently desires, and whether it is closing and whether its worker has been joined."
     },
     "MaterialColourFilter": {
       "declaration_header": "include/gui_forms/surface_material/colour_matrix/colour_matrix.hpp",
@@ -7496,7 +7432,7 @@
       "summary": "The owner of text-mask work: it admits font banks against its budgets, opens one `TextMaskSession` at a time whose worker shapes, wraps and rasterizes text into coverage masks, and caches the masks it made. Members belong to the thread that made the service; a call from another thread returns `wrong_executor`. `begin_close` revokes admission without blocking; the session's join, or the service's destruction, waits for the worker.",
       "methods": {
         "budget_snapshot": "What the service has charged against each budget, in bytes (text, metadata, coverage, shaping payload, workspace, encoded fonts) and in objects (masks, source keys, cache records, request slots, font banks): live, reserved, the peak admitted and the limit.",
-        "create_font_bank": "Copies 1 to 8 encoded faces into a new font bank and puts its lease in `output`. A face that is empty, has a weight outside 1 to 1000 or a face index over 255, or names both a role and a family is `invalid_input`; a face over 4 MiB or a bank over 8 MiB, or no free bank slot, is `limit_exceeded`. A closing service refuses with `closing`. On failure `output` is unchanged."
+        "create_font_bank": "Copies 1 to 8 encoded faces into a new font bank and puts it in `output`. A face that is empty, has a weight outside 1 to 1000 or a face index over 255, or names both a role and a family is `invalid_input`; a face over 4 MiB or a bank over 8 MiB, or no free bank slot, is `limit_exceeded`. A closing service refuses with `closing`. On failure `output` is unchanged."
       }
     },
     "TextMaskBudgetSnapshot": {

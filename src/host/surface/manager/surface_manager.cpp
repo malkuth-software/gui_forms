@@ -19,6 +19,8 @@
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "stxlib/rounding.hpp"
+#include "../../../platform/stxlib_bridge.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <array>
@@ -39,7 +41,9 @@
 #include <stdexcept>
 #include <string>
 #include <stxlib/casts.hpp>
+#include <stxlib/console.hpp>
 #include <stxlib/fixed_region.hpp>
+#include <stxlib/numeric_text.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -47,6 +51,45 @@
 
 namespace gui_forms::host::surface_detail {
 namespace {
+
+// `text` and a line end on standard error; a console that cannot take it
+// loses the line, which only reports.
+void report_line(const std::string& text) noexcept {
+    const stxlib::OperationResult<stxlib::TextView> valid = platform::validated_text(text);
+    if (valid.failed()) {
+        return;
+    }
+    static_cast<void>(stxlib::write_console_line(stxlib::ConsoleStream::error, *valid.value()));
+}
+
+// `value` appended in decimal.
+void append_count(std::string& text, const std::uint64_t value) {
+    const stxlib::text::NumberText number = stxlib::text::to_text(value);
+    const stxlib::TextView digits = number.view();
+    text.append(digits.data(), digits.count());
+}
+
+#if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
+// `value` appended with six significant digits, as printf's %g writes it:
+// the sizes a fixed-region allocator records.
+void append_real(std::string& text, const double value) {
+    std::array<char, 32U> digits{};
+    stxlib::text::RealFormat format{};
+    format.notation = stxlib::text::Notation::general;
+    const stxlib::text::Formatted written =
+        stxlib::text::format_real(stxlib::MutableView<char>(digits.data(), digits.size()), value, format);
+    const stxlib::TextView* const view = written.text();
+    if (view != nullptr) {
+        text.append((*view).data(), (*view).count());
+    }
+}
+#endif
+
+// A delivery the session refused for memory and recovered itself (the event
+// dropped): the level it carried is not the model's.
+[[nodiscard]] bool refused(const HostDispatchResult& result) noexcept {
+    return result.error == HostDispatchError::memory_refused;
+}
 
 // The window manager that is running (surface_cache_bytes): set by Runtime's
 // constructor, cleared by its destructor.
@@ -80,7 +123,7 @@ std::uint64_t now_ns() {
 // handler is installed only where the model has it. Remove the test after
 // the rebase.
 template <typename Model>
-void install_schedule_wake(Model& model, SurfaceInputQueue* queue) {
+void install_schedule_wake(Model& model, const std::shared_ptr<WakeLine>& queue) {
     if constexpr (requires(Model& candidate) { candidate.set_schedule_wake_handler(std::function<void()>{}); }) {
         if (queue != nullptr) {
             model.set_schedule_wake_handler(Wake{queue});
@@ -464,9 +507,21 @@ void SurfaceHostDirectPath::release() noexcept {
 
 void SurfaceHostDirectPath::add_move(SurfaceMove move) { moves_.push_back(move); }
 
-void Wake::operator()() const noexcept {
+void WakeLine::wake() noexcept {
+    const stxlib::ScopedLock guard(mutex);
     if (queue != nullptr) {
         (*queue).wake();
+    }
+}
+
+void WakeLine::revoke() noexcept {
+    const stxlib::ScopedLock guard(mutex);
+    queue = nullptr;
+}
+
+void Wake::operator()() const noexcept {
+    if (line != nullptr) {
+        (*line).wake();
     }
 }
 
@@ -475,7 +530,7 @@ void ActionQueue::post(Action action) {
         const stxlib::ScopedLock guard(mutex);
         pending.push_back(std::move(action));
     }
-    (*input).wake();
+    (*line).wake();
 }
 
 void register_fonts(render::SkiaRaster& raster, const std::shared_ptr<gui_forms::detail::BundledFontSet>& fonts) {
@@ -619,13 +674,22 @@ void FrameChrome::layout() {
 void FrameChrome::resize(double width, double scale) {
     const SurfaceFrameTheme& theme = runtime_.desk.theme();
     const Size next{std::max(1.0, width), std::max(1.0, theme.title_bar_height - theme.border_width)};
+    // A level is the chrome's once its session took it: refused, the old
+    // one stays, so the resize tried again (Runtime::handle_refusing) sends
+    // it again.
     if (scale != scale_) {
+        const double previous = scale_;
         scale_ = scale;
-        static_cast<void>(dispatch(HostScaleEvent{scale_}));
+        if (refused(dispatch(HostScaleEvent{scale_}))) {
+            scale_ = previous;
+        }
     }
     if (next != size_) {
+        const Size previous = size_;
         size_ = next;
-        static_cast<void>(dispatch(HostResizeEvent{size_}));
+        if (refused(dispatch(HostResizeEvent{size_}))) {
+            size_ = previous;
+        }
     }
     layout();
     damage_.add({0.0, 0.0, size_.width, size_.height});
@@ -767,7 +831,7 @@ HostDispatchResult NativeWindow::dispatch(HostEventPayload payload) {
 }
 
 void NativeWindow::attach() {
-    SurfaceInputQueue* queue = &runtime.queue;
+    const std::shared_ptr<WakeLine>& queue = runtime.wake_line;
     (*entry.model).set_dispatch_wake_handler(Wake{queue});
     (*entry.model).set_paint_wake_handler(Wake{queue});
     (*entry.model).set_live_surface_idle_wake_handler(Wake{queue});
@@ -821,7 +885,7 @@ void NativeWindow::ready() {
     // reaches the caller as before (relayed through the gate). The native
     // window is held by the runtime across them (held).
     if (entry.options.host_ready) {
-        Wake wake{&runtime.queue};
+        Wake wake{runtime.wake_line};
         Dialog dialog{weak_from_this()};
         ReadText read_text{weak_from_this()};
         WriteText write_text{weak_from_this()};
@@ -883,12 +947,20 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
     if (closed) {
         return;
     }
+    // A closing handler may destroy this very window (destroy_window_impl
+    // closes it, forced, inside the request): that close ran whole, so
+    // this one tests `closed` again after the request and ends (audit
+    // 2026-12-20 L03-002: the closed event, the session's shutdown and the
+    // program's closed callback ran twice).
     if (force && reason == HostCloseReason::session_end) {
         static_cast<void>(dispatch(HostCloseRequest{reason, false, false}));
+        if (closed) {
+            return;
+        }
     }
     if (!force) {
         const HostDispatchResult result = dispatch(HostCloseRequest{reason, false, entry.options.hide_on_close});
-        if (!result.accepted() || !result.close_allowed) {
+        if (closed || !result.accepted() || !result.close_allowed) {
             return;
         }
         if (entry.options.hide_on_close) {
@@ -960,7 +1032,13 @@ void NativeWindow::apply_content(Rect next) {
         // resize tried again (Runtime::handle_refusing) still differs and
         // is made whole.
         try {
-            static_cast<void>(dispatch(HostResizeEvent{after}));
+            // The same for a delivery the session refused and recovered
+            // itself (HostDispatchError::memory_refused): the turn retries
+            // the record, which must still differ.
+            if (refused(dispatch(HostResizeEvent{after}))) {
+                content = previous;
+                return;
+            }
             damage.add({0.0, 0.0, after.width, after.height});
             if (chrome) {
                 (*chrome).resize(after.width, scale);
@@ -1009,7 +1087,10 @@ void NativeWindow::apply_scale(double next) {
     const double previous = scale;
     scale = next;
     try {
-        static_cast<void>(dispatch(HostScaleEvent{scale}));
+        if (refused(dispatch(HostScaleEvent{scale}))) {
+            scale = previous;
+            return;
+        }
         if (closed) {
             return;
         }
@@ -1036,7 +1117,8 @@ void NativeWindow::set_visible(bool shown) {
     if (runtime.windowing) {
         (*runtime.windowing).report_shown(window_id, shown);
     }
-    static_cast<void>(dispatch(HostOcclusionEvent{!shown || runtime.host_hidden}));
+    // Refused, the occlusion is owed to the next turn (settle_owed_reports).
+    occlusion_owed = refused(dispatch(HostOcclusionEvent{!shown || runtime.host_hidden}));
     if (closed) {
         return;
     }
@@ -1095,7 +1177,22 @@ void NativeWindow::set_active(bool next) {
         cancel.composing = true;
         static_cast<void>(dispatch(std::move(cancel)));
     }
-    static_cast<void>(dispatch(HostActivationEvent{active}));
+    // Refused, the activation is owed to the next turn (settle_owed_reports).
+    activation_owed = refused(dispatch(HostActivationEvent{active}));
+}
+
+void NativeWindow::settle_owed_reports() {
+    if (closed) {
+        return;
+    }
+    // The levels as they are now (a later change may have sent them since:
+    // sending a level again is harmless).
+    if (occlusion_owed) {
+        occlusion_owed = refused(dispatch(HostOcclusionEvent{!visible || runtime.host_hidden}));
+    }
+    if (activation_owed && !closed) {
+        activation_owed = refused(dispatch(HostActivationEvent{active}));
+    }
 }
 
 void NativeWindow::refresh_chrome() {
@@ -1408,7 +1505,7 @@ void NativeWindow::drop_refused_frame() noexcept {
     // restored; the next begin_frame resets it whole in any case).
     try {
         raster.end_frame();
-    } catch (...) {
+    } catch (const std::exception&) {
     }
     live_frames.clear();
     pending_copies.clear();
@@ -1426,7 +1523,7 @@ void NativeWindow::drop_refused_frame() noexcept {
     // paints at least that.
     try {
         damage.add(Rect{0.0, 0.0, content.width, content.height});
-    } catch (...) {
+    } catch (const std::exception&) {
     }
     drop_present();
 }
@@ -1789,7 +1886,8 @@ void NativeWindow::drop_present() noexcept {
 
 Runtime::Runtime(SurfaceHost& surface_host, std::shared_ptr<gui_forms::detail::BundledFontSet> run_fonts)
     : host(surface_host), queue(surface_host.input()), fonts(std::move(run_fonts)),
-      actions(gui_forms::detail::make_library_shared<ActionQueue>(surface_host.input())) {
+      wake_line(gui_forms::detail::make_library_shared<WakeLine>(surface_host.input())),
+      actions(gui_forms::detail::make_library_shared<ActionQueue>(wake_line)) {
     const SurfaceHostStart start = host.start();
     extent = Size{std::max(1.0, start.extent.width), std::max(1.0, start.extent.height)};
     scale = std::isfinite(start.scale) && start.scale > 0.0 ? start.scale : 1.0;
@@ -1841,6 +1939,8 @@ Runtime::~Runtime() {
     // The host's surface is its own, so nothing it may still read goes with
     // the windows.
     windows.clear();
+    // Every wake handed out ends here, before the host's queue can go.
+    (*wake_line).revoke();
 }
 
 void Runtime::close_windows() {
@@ -1860,7 +1960,7 @@ std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostW
     windows.push_back(window);
     try {
         (*window).attach();
-    } catch (...) {
+    } catch (const std::exception&) {
         // A window whose attach failed is not the run's: open retires its
         // id and layer, and nothing turns over it.
         (*window).closed = true;
@@ -2174,6 +2274,11 @@ void Runtime::step() {
     ++step_depth_;
     struct DepthEnd final {
         std::uint32_t& depth;
+        explicit DepthEnd(std::uint32_t& counted) noexcept : depth(counted) {}
+        DepthEnd(const DepthEnd&) = delete;
+        DepthEnd& operator=(const DepthEnd&) = delete;
+        DepthEnd(DepthEnd&&) = delete;
+        DepthEnd& operator=(DepthEnd&&) = delete;
         ~DepthEnd() { --depth; }
     } depth_end{step_depth_};
     bool immediate = false;
@@ -2223,6 +2328,15 @@ void Runtime::step() {
     const FrameTime now = FrameClock::now();
     for (std::size_t index = 0U; index < snapshot.size(); ++index) {
         (*snapshot[index]).poll_first_show(now);
+    }
+    // Levels a refused delivery left owed (set_visible, set_active): sent
+    // again, behind the fail-fast boundary, as a record's are.
+    for (std::size_t index = 0U; index < snapshot.size(); ++index) {
+        NativeWindow& candidate = *snapshot[index];
+        if (candidate.occlusion_owed || candidate.activation_owed) {
+            gui_forms::detail::call_refusing_fast("surface.owed_reports", &NativeWindow::settle_owed_reports,
+                                                  candidate);
+        }
     }
     // Collect every window, and draw those with damage while the surface
     // can take a frame (NativeWindow::update).
@@ -2298,7 +2412,7 @@ void Runtime::prepare_compose_retry() noexcept {
     }
     try {
         surface_damage_.add(Rect{0.0, 0.0, extent.width, extent.height});
-    } catch (...) {
+    } catch (const std::exception&) {
     }
     scene_request_.request();
 }
@@ -2340,16 +2454,33 @@ void Runtime::drop_refused_frames(const char* const what) noexcept {
         return;
     }
     try {
-        std::cerr << "GUI.Forms surface window manager: a frame was dropped, its memory refused (" << what << ")";
+        std::string text = "GUI.Forms surface window manager: a frame was dropped, its memory refused (";
+        text += what == nullptr ? std::string_view{} : std::string_view(what);
+        text += ")";
 #if defined(STXLIB_MINMALLOCPP_FIXED_REGION)
         constexpr double mebibyte = 1024.0 * 1024.0;
-        std::cerr << ": a request of " << static_cast<double>(refused) / mebibyte << " MiB, with "
-                  << static_cast<double>(usage.in_use) / mebibyte << " MiB of the block's "
-                  << static_cast<double>(usage.budget) / mebibyte << " MiB in use (peak "
-                  << static_cast<double>(usage.in_use_peak) / mebibyte << " MiB)";
+        // The allocator records the size it refused; a refused reservation
+        // (a window raster's growable block) records none, and no size is
+        // said for it.
+        text += ": ";
+        if (refused != 0U) {
+            text += "a request of ";
+            append_real(text, static_cast<double>(refused) / mebibyte);
+            text += " MiB, ";
+        }
+        text += "with ";
+        append_real(text, static_cast<double>(usage.in_use) / mebibyte);
+        text += " MiB of the block's ";
+        append_real(text, static_cast<double>(usage.budget) / mebibyte);
+        text += " MiB in use (peak ";
+        append_real(text, static_cast<double>(usage.in_use_peak) / mebibyte);
+        text += " MiB)";
 #endif
-        std::cerr << "; the windows draw again at the next change\n";
-    } catch (...) {
+        text += "; the windows are drawn again in ";
+        append_count(text, static_cast<std::uint64_t>(refusal_wait_.count()));
+        text += " ms, then at longer waits while memory stays refused";
+        report_line(text);
+    } catch (const std::exception&) {
     }
     static_cast<void>(refused);
 }
@@ -4025,8 +4156,8 @@ void step_refusing(Runtime& runtime) {
 // The run made in turns (start_surface_application), static storage: it
 // lives until end_surface_application, past the call that started it.
 std::unique_ptr<SurfaceTurnRun>& turn_run() noexcept {
-    static std::unique_ptr<SurfaceTurnRun> run{};
-    return run;
+    static gui_forms::detail::ProcessStatic<std::unique_ptr<SurfaceTurnRun>> run{};
+    return run.get();
 }
 
 } // namespace
@@ -4046,7 +4177,7 @@ std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceAppli
         }
         return 0;
     } catch (const std::exception& error) {
-        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        report_line(std::string("GUI.Forms surface window manager: ") + error.what());
         return 1;
     }
 }
@@ -4055,7 +4186,7 @@ std::int32_t start_surface_application(SurfaceHost& host, std::vector<SurfaceApp
                                        SurfaceApplicationOptions application) {
     std::unique_ptr<SurfaceTurnRun>& run = turn_run();
     if (run) {
-        std::cerr << "GUI.Forms surface window manager: a run in turns is already under way\n";
+        report_line("GUI.Forms surface window manager: a run in turns is already under way");
         return 1;
     }
     try {
@@ -4067,7 +4198,7 @@ std::int32_t start_surface_application(SurfaceHost& host, std::vector<SurfaceApp
         }
         return begun;
     } catch (const std::exception& error) {
-        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        report_line(std::string("GUI.Forms surface window manager: ") + error.what());
         run.reset();
         return 1;
     }
@@ -4091,7 +4222,7 @@ bool turn_surface_application(std::optional<std::chrono::milliseconds>& next_tur
         next_turn = runtime.turn_wait();
         return true;
     } catch (const std::exception& error) {
-        std::cerr << "GUI.Forms surface window manager: " << error.what() << '\n';
+        report_line(std::string("GUI.Forms surface window manager: ") + error.what());
         return false;
     }
 }

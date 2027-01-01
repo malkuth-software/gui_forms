@@ -1063,6 +1063,63 @@ def usr_special_member(usr: str) -> str | None:
     return None
 
 
+# The declared fail-fast gates (the ruling of 2027-01-01): each catches by
+# design, so a noexcept instance of one that catches is the gate itself, not
+# a finding to review. Their declarations: call_failing_fast and
+# call_refusing_fast in src/core/failure/fail_fast.hpp;
+# call_object_failing_fast, call_object_delivering and call_object_refusing
+# in include/gui_forms/detail/fail_fast_gate.hpp;
+# Delegate::call_gated in include/gui_forms/event/delegate/delegate.hpp;
+# Event's Slot and MemberSlot invoke in include/gui_forms/event/event/event.hpp.
+GATE_TEMPLATES = (
+    ('gui_forms', 'detail', 'call_failing_fast'),
+    ('gui_forms', 'detail', 'call_object_failing_fast'),
+    ('gui_forms', 'detail', 'call_object_delivering'),
+    ('gui_forms', 'detail', 'call_refusing_fast'),
+    ('gui_forms', 'detail', 'call_object_refusing'),
+    ('gui_forms', 'Delegate', 'call_gated'),
+    ('gui_forms', 'Event', 'Slot', 'invoke'),
+    ('gui_forms', 'Event', 'MemberSlot', 'invoke'),
+)
+
+
+def gate_name_parts(demangled: str) -> tuple[str, ...]:
+    """The scopes and name of a demangled function, template arguments and
+    the return type left out: `std::__1::X<...>::type gui_forms::detail::
+    f<A, B>(A&)` gives ('gui_forms', 'detail', 'f'). () when the name cannot
+    be read (an operator, an unbalanced bracket): never a gate."""
+    text = demangled
+    if 'operator' in text:
+        return ()
+    flat: list[str] = []
+    depth = 0
+    for character in text:
+        if character == '<':
+            depth += 1
+        elif character == '>':
+            depth -= 1
+            if depth < 0:
+                return ()
+        elif depth == 0:
+            if character == '(':
+                break
+            flat.append(character)
+    if depth != 0:
+        return ()
+    name = ''.join(flat).strip().split(' ')[-1]
+    return tuple(part for part in name.split('::') if part)
+
+
+def is_gate_instance(demangled: str) -> bool:
+    return gate_name_parts(demangled) in GATE_TEMPLATES
+
+
+def gate_class(classification: str, function: str) -> str:
+    """`gate` for a contained instance of a declared gate; an escape through
+    one stays an escape, the case that contradicts the facts."""
+    return 'gate' if classification == 'contained' and is_gate_instance(function) else classification
+
+
 def unwind_findings(eh_by_object: dict, demangled: dict, noexcept: NoexceptMap, stats: dict) -> list[dict]:
     findings = []
     for path, functions in eh_by_object.items():
@@ -1071,6 +1128,7 @@ def unwind_findings(eh_by_object: dict, demangled: dict, noexcept: NoexceptMap, 
                 continue
             calls = terminate_paths(evidence['calls'])
             classification, kinds = classify(calls)
+            classification = gate_class(classification, demangled.get(mangled, mangled))
             stats['unwind_' + classification] = stats.get('unwind_' + classification, 0) + 1
             finding = {
                 'pass': 'unwind', 'file': path, 'mangled': mangled, 'function': demangled.get(mangled, mangled),
@@ -1117,6 +1175,7 @@ def reclassify(result: dict) -> None:
         calls = [tuple(line.split(': ', 1)) for line in finding['instructions']]
         calls = terminate_paths(calls)
         finding['class'], finding['kinds'] = classify(calls)
+        finding['class'] = gate_class(finding['class'], finding.get('function', ''))
         finding['instructions'] = [kind + ': ' + line for kind, line in calls]
         key = 'unwind_' + finding['class']
         result['stats'][key] = result['stats'].get(key, 0) + 1
@@ -1183,9 +1242,9 @@ def summarise(result: dict) -> str:
     lines.append('reload: %d loads (loops with a call skipped: %d)' % (
         by_pass['reload'], stats.get('reload_loops_with_call', 0)))
     lines.append('unwind: noexcept functions with unwind code: %d escape (throw or resume, no catch), '
-                 '%d contained (catch inside), %d only the terminate pad' % (
+                 '%d contained (catch inside), %d declared gate instances, %d only the terminate pad' % (
                      stats.get('unwind_escape', 0), stats.get('unwind_contained', 0),
-                     stats.get('unwind_terminate', 0)))
+                     stats.get('unwind_gate', 0), stats.get('unwind_terminate', 0)))
     cov = result.get('coverage', {})
     if cov:
         lines.append('noexcept facts mapped to symbols: %d of %d (first party %d of %d); symbols: %s' % (
@@ -1194,7 +1253,7 @@ def summarise(result: dict) -> str:
     for name in ('spill', 'reload', 'unwind'):
         weight = collections.Counter()
         for f in findings:
-            if f['pass'] != name or (name == 'unwind' and f['class'] == 'terminate'):
+            if f['pass'] != name or (name == 'unwind' and f['class'] in UNGATED_CLASSES):
                 continue
             weight[(f['function'], f['file'])] += f.get('count', 1)
         lines.append('top %s functions%s:' % (name, ' (escape and contained)' if name == 'unwind' else ''))
@@ -1316,13 +1375,16 @@ def finding_keys(findings: list[dict]) -> list[tuple[tuple[str, str, str, str], 
     return keyed
 
 
+UNGATED_CLASSES = ('terminate', 'gate')
+
+
 def gated(finding: dict, passes: set[str]) -> bool:
-    """A finding the gate compares: its pass is checked, and it is not the
-    implicit terminate pad of a noexcept function (expected compiler output,
-    counted only)."""
+    """A finding the gate compares: its pass is checked, and it is neither the
+    implicit terminate pad of a noexcept function (expected compiler output)
+    nor a declared gate's own catch (GATE_TEMPLATES); both are counted only."""
     if finding['pass'] not in passes:
         return False
-    return not (finding['pass'] == 'unwind' and finding.get('class') == 'terminate')
+    return not (finding['pass'] == 'unwind' and finding.get('class') in UNGATED_CLASSES)
 
 
 def read_baseline(path: str) -> tuple[list[str], dict[tuple[str, str, str, str], str]]:
@@ -1370,7 +1432,9 @@ def compare(result: dict, baseline: dict[tuple[str, str, str, str], str], passes
     verdict = {'findings': len(keyed), 'new': [], 'unreviewed': [], 'stale': [], 'matched': 0,
                'out_of_scope': 0, 'terminate': sum(1 for f in result['findings']
                                                    if f['pass'] == 'unwind' and 'unwind' in passes
-                                                   and f.get('class') == 'terminate')}
+                                                   and f.get('class') == 'terminate'),
+               'gate': sum(1 for f in result['findings']
+                           if f['pass'] == 'unwind' and 'unwind' in passes and f.get('class') == 'gate')}
     for key, _finding in keyed:
         reason = baseline.get(key)
         if reason is None:
@@ -1450,10 +1514,10 @@ def check_command(args: argparse.Namespace) -> int:
     for key in verdict['stale']:
         print('STALE %s' % ' | '.join(key))
     print('opt_lint check (%s; %s objects, run took %ss): %d findings, %d baselined, %d new, %d unreviewed, '
-          '%d stale; %d baseline lines out of scope; %d terminate pads not gated' % (
+          '%d stale; %d baseline lines out of scope; %d terminate pads and %d gate instances not gated' % (
               ', '.join(sorted(passes)), len(result.get('objects', [])) or '?', result['meta'].get('seconds', '?'),
               verdict['findings'], verdict['matched'], len(verdict['new']), len(verdict['unreviewed']),
-              len(verdict['stale']), verdict['out_of_scope'], verdict['terminate']))
+              len(verdict['stale']), verdict['out_of_scope'], verdict['terminate'], verdict['gate']))
     failed = verdict['new'] or verdict['unreviewed'] or verdict['stale']
     return 1 if failed else 0
 

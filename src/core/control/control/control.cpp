@@ -80,7 +80,7 @@ namespace gui_forms {
 
 namespace {
 
-// A debugging aid behind GUI_FORMS_TRACE_DISPOSE=1 in a debug build: each
+// A debugging aid behind GUI_FORMS_DIAGNOSTICS=dispose in a debug build: each
 // control's dispose records its stack, and the DisposedError a later
 // mutation raises names the control, that stack and the mutating one.
 // Release and high-integrity builds trace nothing (a high-integrity build
@@ -89,8 +89,7 @@ bool dispose_trace_requested() noexcept {
 #if defined(NDEBUG) || defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_TRACE_DISPOSE");
-    const bool requested = value != nullptr && value[0] != '\0' && !(value[0] == '0' && value[1] == '\0');
+    const bool requested = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::dispose);
     return requested;
 #endif
 }
@@ -3867,6 +3866,10 @@ void Control::insert_child(Ptr child, std::size_t index) {
 // set_child_index_from_top does; zero is the topmost child, and an index past the end is the bottom.
 void Control::attach_child(Ptr child, std::size_t index) {
     require_mutable();
+    // The hooks below run handlers (leave, capture, focus) that may drop
+    // the last reference to this control: it holds itself for the call,
+    // as on_dispose does (audit 2026-12-20 Q21-004).
+    const Ptr held_self = weak_from_this().lock();
     SurfaceRoot* const owning_root = attached_root();
     if (detail::ControlTreeAccess::root_lifecycle_notification(*this) ||
         (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
@@ -4084,6 +4087,10 @@ void Control::restore_to_previous_parent(const Ptr& child, const Ptr& previous_p
 
 Control::Ptr Control::remove_child(RuntimeId child_id) {
     require_mutable();
+    // The hooks below run handlers (leave, capture, focus) that may drop
+    // the last reference to this control: it holds itself for the call,
+    // as on_dispose does (audit 2026-12-20 Q21-004).
+    const Ptr held_self = weak_from_this().lock();
     SurfaceRoot* const owning_root = attached_root();
     if (detail::ControlTreeAccess::root_lifecycle_notification(*this) ||
         (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
@@ -4193,6 +4200,10 @@ stxlib::Optional<std::size_t> Control::child_index_from_top(RuntimeId child_id) 
 
 void Control::clear_children() {
     require_mutable();
+    // The hooks below run handlers (leave, capture, focus) that may drop
+    // the last reference to this control: it holds itself for the call,
+    // as on_dispose does (audit 2026-12-20 Q21-004).
+    const Ptr held_self = weak_from_this().lock();
     SurfaceRoot* const owning_root = attached_root();
     if (detail::ControlTreeAccess::root_lifecycle_notification(*this) ||
         (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
@@ -4517,10 +4528,14 @@ void Control::prepare_write(const decltype(visible)&, bool&) {
 
 void Control::written(const decltype(visible)&) {
     advance_inherited_generation();
+    // The control as the hooks' caller (audit 2026-12-20 Q21-004): a
+    // handler they run may drop the last reference to it, so survival is
+    // the token's to say, before is_alive() (disposed) is read.
+    const detail::Survival<Control> self = detail::survival_of(*this);
     if ((attached_root() != nullptr) && !visible.read()) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*attached_root(), shared_from_this());
     }
-    if (!is_alive()) {
+    if (!self.survived() || !is_alive()) {
         return;
     }
     invalidate_subtree(shown_change);
@@ -4528,13 +4543,13 @@ void Control::written(const decltype(visible)&) {
     if (owning_root != nullptr) {
         detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     }
-    if (!is_alive()) {
+    if (!self.survived() || !is_alive()) {
         return;
     }
     if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_visible_changed, *this)) {
         return;
     }
-    if (is_alive() && (attached_root() != nullptr) && visible.read()) {
+    if (self.survived() && is_alive() && (attached_root() != nullptr) && visible.read()) {
         detail::SurfaceTreeAccess::on_eligibility_restored(*attached_root(), shared_from_this());
     }
 }
@@ -4554,10 +4569,14 @@ void Control::prepare_write(const decltype(enabled)&, bool&) {
 
 void Control::written(const decltype(enabled)&) {
     advance_inherited_generation();
+    // The control as the hooks' caller (audit 2026-12-20 Q21-004): a
+    // handler they run may drop the last reference to it, so survival is
+    // the token's to say, before is_alive() (disposed) is read.
+    const detail::Survival<Control> self = detail::survival_of(*this);
     if ((attached_root() != nullptr) && !enabled.read()) {
         detail::SurfaceTreeAccess::on_enabled_withdrawn(*attached_root(), shared_from_this());
     }
-    if (!is_alive()) {
+    if (!self.survived() || !is_alive()) {
         return;
     }
     // The control and every descendant: a descendant's effective
@@ -4570,13 +4589,13 @@ void Control::written(const decltype(enabled)&) {
     if (owning_root != nullptr) {
         detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     }
-    if (!is_alive()) {
+    if (!self.survived() || !is_alive()) {
         return;
     }
     if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_enabled_changed, *this)) {
         return;
     }
-    if (is_alive() && (attached_root() != nullptr) && enabled.read()) {
+    if (self.survived() && is_alive() && (attached_root() != nullptr) && enabled.read()) {
         detail::SurfaceTreeAccess::on_eligibility_restored(*attached_root(), shared_from_this());
     }
 }
@@ -4632,7 +4651,13 @@ void Control::written(const decltype(tool_tip_text)&) {
             }
         }
     }
+    // The change's handlers may drop the last reference to this control
+    // (audit 2026-12-20 Q21-004): the root is read only through the token.
+    const detail::Survival<Control> self = detail::survival_of(*this);
     publish_change(tool_tip_text_changed_, tool_tip_text.read());
+    if (!self.survived()) {
+        return;
+    }
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) {
         detail::SurfaceTreeAccess::tool_tip_text_changed(*owning_root, *this);
@@ -4990,10 +5015,14 @@ void Control::prepare_write(const decltype(allow_drop)&, bool&) {
 }
 
 void Control::written(const decltype(allow_drop)&) {
+    // The control as the hooks' caller (audit 2026-12-20 Q21-004): a
+    // handler they run may drop the last reference to it, so survival is
+    // the token's to say, before is_alive() (disposed) is read.
+    const detail::Survival<Control> self = detail::survival_of(*this);
     if ((attached_root() != nullptr) && !allow_drop.read()) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*attached_root(), shared_from_this());
     }
-    if (!is_alive()) {
+    if (!self.survived() || !is_alive()) {
         return;
     }
     invalidate(Dirty::semantics | Dirty::hit_test);
@@ -5004,10 +5033,14 @@ void Control::prepare_write(const decltype(hit_test_transparent)&, bool&) {
 }
 
 void Control::written(const decltype(hit_test_transparent)&) {
+    // The control as the hooks' caller (audit 2026-12-20 Q21-004): a
+    // handler they run may drop the last reference to it, so survival is
+    // the token's to say, before is_alive() (disposed) is read.
+    const detail::Survival<Control> self = detail::survival_of(*this);
     if ((attached_root() != nullptr) && hit_test_transparent.read()) {
         detail::SurfaceTreeAccess::on_hit_test_transparency_changed(*attached_root(), shared_from_this());
     }
-    if (!is_alive()) {
+    if (!self.survived() || !is_alive()) {
         return;
     }
     invalidate(Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
@@ -5454,10 +5487,14 @@ void Control::prepare_write(const decltype(focusable)&, bool&) {
 }
 
 void Control::written(const decltype(focusable)&) {
+    // The control as the hooks' caller (audit 2026-12-20 Q21-004): a
+    // handler they run may drop the last reference to it, so survival is
+    // the token's to say, before is_alive() (disposed) is read.
+    const detail::Survival<Control> self = detail::survival_of(*this);
     if ((attached_root() != nullptr) && !focusable.read()) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*attached_root(), shared_from_this());
     }
-    if (!is_alive()) {
+    if (!self.survived() || !is_alive()) {
         return;
     }
     invalidate_declared(invalidation::focusability);
@@ -6246,6 +6283,9 @@ void Control::end_init() {
 
 // recursion-bound: maximum_control_tree_depth; stack 256 bytes per level
 Size Control::measure(Size available) {
+    // A child's measure is application code that may drop the last
+    // reference to this control (audit 2026-12-20 Q21-004).
+    const detail::Survival<Control> self = detail::survival_of(*this);
     available = {std::max(0.0, available.width),
                  std::max(0.0, available.height)};
     Size desired{requested_bounds_.width, requested_bounds_.height};
@@ -6258,7 +6298,7 @@ Size Control::measure(Size available) {
                 continue;
             }
             const Size child_desired = measure_child_cached(*child, unconstrained_if_zero(available));
-            if (!is_alive()) {
+            if (!self.survived() || !is_alive()) {
                 return {};
             }
             if (!is_current_layout_child(child) || !(*child).visible.read()) {
@@ -6444,6 +6484,9 @@ LayoutDirection Control::effective_layout_direction() const noexcept {
 }
 
 void Control::arrange(Rect final_bounds) {
+    // A child's measure is application code that may drop the last
+    // reference to this control (audit 2026-12-20 Q21-004).
+    const detail::Survival<Control> self = detail::survival_of(*this);
     // Refused, changing nothing, while the layout pass arranges another
     // control (SurfaceRoot::refuse_arrange_outside_slot).
     SurfaceRoot* const owning_root = attached_root();
@@ -6492,7 +6535,7 @@ void Control::arrange(Rect final_bounds) {
         const DockStyle edge = (*child).dock.read();
         const bool spans_width = (*child).auto_size.read() && (edge == DockStyle::top || edge == DockStyle::bottom);
         const Size desired = measure_child_cached(*child, {remaining.width, remaining.height}, spans_width);
-        if (!is_alive()) {
+        if (!self.survived() || !is_alive()) {
             return;
         }
         if (!is_current_layout_child(child) || !(*child).visible.read() ||
@@ -6540,7 +6583,7 @@ void Control::arrange(Rect final_bounds) {
         Rect authored = (*child).requested_bounds_;
         if ((*child).auto_size.read()) {
             const Size preferred = measure_child_cached(*child, unconstrained_if_zero({client.width, client.height}));
-            if (!is_alive()) {
+            if (!self.survived() || !is_alive()) {
                 return;
             }
             if (!is_current_layout_child(child) || !(*child).visible.read() ||
@@ -6565,7 +6608,7 @@ void Control::arrange(Rect final_bounds) {
         if (unrequested_extent) {
             const double width_limit = authored.width > 0.0 ? authored.width : client.width;
             const Size preferred = measure_child_cached(*child, unconstrained_if_zero({width_limit, client.height}));
-            if (!is_alive()) {
+            if (!self.survived() || !is_alive()) {
                 return;
             }
             if (!is_current_layout_child(child) || !(*child).visible.read() ||

@@ -405,7 +405,10 @@ private:
     std::unique_ptr<DeferredThemeRequest> held_theme_request_{};
     std::unique_ptr<ThemeRequestReport> theme_request_report_{};
     bool automatic_colour_scheme_{};
+    // Written on the UI thread under hints_mutex_; host_high_contrast reads
+    // the palette from other threads under it, as a copy.
     SystemColourHints system_colour_hints_{};
+    mutable Mutex hints_mutex_{};
     Event<const SystemColourHints&> system_colour_hints_changed_{};
     // Cleared by the destructor (detail::ResourcesLifetime).
     std::shared_ptr<detail::ResourcesLifetime> lifetime_;

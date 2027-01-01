@@ -38,6 +38,13 @@ enum class ForeignWindowErrors {
   // embedder. Neither synchronises: every read of the guest's connection
   // happens inside such a scope, so an error is handled when it is read.
   guest_connection,
+  // Requests on our own window that another client holds (a tray icon,
+  // reparented into the tray, which takes it with it when it exits):
+  // BadWindow or BadDrawable naming the scope's window, and BadGC or
+  // BadPixmap, which follow from a GC or bitmap made on it after it went.
+  // The scope wraps only requests on that window and the resources made
+  // for it.
+  embedded_window,
 };
 
 // A foreign selection/drop client can disappear between an event and our reply.

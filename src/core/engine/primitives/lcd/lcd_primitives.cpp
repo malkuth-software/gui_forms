@@ -399,8 +399,11 @@ Memo* lend_memo(const PrimitiveTarget& target) noexcept {
         slot.reset();
         return nullptr;
     }
-    if (slot && (*slot).kind() == Memo::memo_kind) {
-        return static_cast<Memo*>(slot.get());
+    // The memo's own type, checked (audit 2026-12-20 Q19-005): kind() is a
+    // number any memo class may state, so it never licenses a cast.
+    Memo* const kept = slot ? dynamic_cast<Memo*>(slot.get()) : nullptr;
+    if (kept != nullptr) {
+        return kept;
     }
     std::unique_ptr<Memo> made(new (std::nothrow) Memo());
     if (!made) {
@@ -442,11 +445,13 @@ bool same_content(const std::shared_ptr<const PartGeneratorContent>& left,
     return same;
 }
 
-// The content of `kind` among `inputs`, or null.
-const PartGeneratorContent* content_of(const PartGeneratorInputs* inputs, std::uint32_t kind) noexcept {
+// The content among `inputs` when it is a `Content`, or null: its type,
+// checked, never its kind() number (audit 2026-12-20 Q19-005).
+template <typename Content>
+const Content* content_as(const PartGeneratorInputs* inputs) noexcept {
     const PartGeneratorContent* const content = inputs != nullptr ? (*inputs).content.get() : nullptr;
-    const bool matches = content != nullptr && (*content).kind() == kind;
-    return matches ? content : nullptr;
+    const Content* const typed = content != nullptr ? dynamic_cast<const Content*>(content) : nullptr;
+    return typed;
 }
 
 } // namespace
@@ -459,7 +464,7 @@ const PrimitiveDescriptor& LcdFilmPrimitive::descriptor() const noexcept {
 
 void LcdFilmPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                             std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdFilmSettings film{};
     film_from(parameters, film);
@@ -474,8 +479,7 @@ void LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pri
     const std::shared_ptr<const PartGeneratorContent>& content = inputs != nullptr ? (*inputs).content : none;
     // The stack over the film (the ink and the glass), when the control
     // gives one; otherwise the film alone.
-    const engine_lcd::LcdStackContent* const stack = static_cast<const engine_lcd::LcdStackContent*>(
-        content_of(inputs, engine_lcd::lcd_stack_content_kind));
+    const engine_lcd::LcdStackContent* const stack = content_as<engine_lcd::LcdStackContent>(inputs);
     const engine_lcd::LcdInkSettings unstacked{};
     const engine_lcd::LcdInkSettings& ink = stack != nullptr ? (*stack).ink() : unstacked;
     FaceMemo* const memo = lend_memo<FaceMemo>(target);
@@ -510,11 +514,14 @@ void LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pri
         lcd_stack::compose_face(*planes, levels, destination);
     } catch (const std::bad_alloc&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::length_error&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::logic_error& error) {
         detail::fail_fast("lcd_film.fill", error.what());
     }
+    return FillOutcome::drawn;
 }
 
 // -- LcdInkPrimitive --------------------------------------------------------------------------
@@ -525,7 +532,7 @@ const PrimitiveDescriptor& LcdInkPrimitive::descriptor() const noexcept {
 
 void LcdInkPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                            std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdInkSettings ink{};
     ink_from(parameters, ink);
@@ -584,11 +591,14 @@ void LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const Prim
         }
     } catch (const std::bad_alloc&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::length_error&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::logic_error& error) {
         detail::fail_fast("lcd_ink.fill", error.what());
     }
+    return FillOutcome::drawn;
 }
 
 // -- LcdGlassPrimitive ------------------------------------------------------------------------
@@ -599,7 +609,7 @@ const PrimitiveDescriptor& LcdGlassPrimitive::descriptor() const noexcept {
 
 void LcdGlassPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void LcdGlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome LcdGlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                              std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdGlassSettings glass{};
     glass_from(parameters, glass);
@@ -621,11 +631,14 @@ void LcdGlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
     } catch (const std::bad_alloc&) {
         // As abandon_planes: the glass keeps no memo.
         clear_destination(destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::length_error&) {
         clear_destination(destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::logic_error& error) {
         detail::fail_fast("lcd_glass.fill", error.what());
     }
+    return FillOutcome::drawn;
 }
 
 // -- LcdNeedlePrimitive -----------------------------------------------------------------------
@@ -636,7 +649,7 @@ const PrimitiveDescriptor& LcdNeedlePrimitive::descriptor() const noexcept {
 
 void LcdNeedlePrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                               std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdNeedleSettings needle{};
     needle_from(parameters, needle);
@@ -649,8 +662,7 @@ void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const P
     const std::shared_ptr<const PartGeneratorContent>& content = inputs != nullptr ? (*inputs).content : none;
     // Where the sprite lies on its face, under the glass, when the control
     // places it; otherwise the part is the whole face and has no glass.
-    const engine_lcd::LcdNeedlePlacement* const placement = static_cast<const engine_lcd::LcdNeedlePlacement*>(
-        content_of(inputs, engine_lcd::lcd_needle_placement_kind));
+    const engine_lcd::LcdNeedlePlacement* const placement = content_as<engine_lcd::LcdNeedlePlacement>(inputs);
     NeedleMemo* const memo = lend_memo<NeedleMemo>(target);
     try {
         lcd_stack::SpritePlanes local{};
@@ -681,11 +693,14 @@ void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const P
                                   destination);
     } catch (const std::bad_alloc&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::length_error&) {
         abandon_planes(memo, destination);
+        return FillOutcome::drawn_without_storage;
     } catch (const std::logic_error& error) {
         detail::fail_fast("lcd_needle.fill", error.what());
     }
+    return FillOutcome::drawn;
 }
 
 } // namespace gui_forms::engine_primitives

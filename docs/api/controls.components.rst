@@ -41,6 +41,8 @@ Nonvisual components: bindings, providers, image lists, timers and semantic feed
      - A list of rows with a current position, to which controls are bound.
    * - :cpp:class:`BindingContext <gui_forms::BindingContext>`
      - A registry of the binding sources used in one window and their currency managers.
+   * - :cpp:class:`FormConverter <gui_forms::FormConverter>`
+     - Named converter of a form's field binding (converter="<name>"): format turns the field's value into the property's kind, parse turns it back; a Component, so the binding's subscriptions end with it.
 
 .. toctree::
    :hidden:
@@ -60,6 +62,7 @@ Nonvisual components: bindings, providers, image lists, timers and semantic feed
    generated/gui_forms.Binding
    generated/gui_forms.BindingSource
    generated/gui_forms.BindingContext
+   generated/gui_forms.FormConverter
 
 Related types
 -------------
@@ -118,6 +121,8 @@ Related types
      - The component's own application metadata (Windows Forms Tag): inert, released on disposal, stored even when equal.
    * - :cpp:class:`FileDialogEnded <gui_forms::FileDialogEnded>`
      - Raised by a file dialog begun with begin_dialog when it ends: what show_dialog would have returned (none with status() saying why).
+   * - :cpp:class:`FormConverters <gui_forms::FormConverters>`
+     - Named converters, by the name a ``converter="<name>"`` writes: what a run-time load's field bindings take (load_form) and what a composite is made with (CompositeControl), as generated code takes the owner's member ``<name>``.
    * - :cpp:class:`HelpBookSystemOptions <gui_forms::HelpBookSystemOptions>`
      - How a :cpp:class:`HelpBookSystem <gui_forms::HelpBookSystem>` is made: the ``stable_id`` prefix of everything it creates (``"help"`` by default); the language of the built-in locale file (``"en"``); the help window's title and size (900 by 640 logical units); the ``home`` page (empty takes the contents' first page); the viewer's and book's labels; the "More..." link text of a window card; the images pages may show; the compile options; and the width of the What's This paper popup (360 logical units; its height follows the page).
    * - :cpp:class:`HelpBookSystemSnapshot <gui_forms::HelpBookSystemSnapshot>`
@@ -660,6 +665,25 @@ Related types
    .. cpp:member:: DialogResult result
 
       Default: ``{DialogResult::none}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: FormConverters final : public LibraryAllocated
+
+   ``#include <gui_forms/binding/form_binding/form_binding.hpp>`` (:src:`source <include/gui_forms/binding/form_binding/form_binding.hpp>`)
+
+   Named converters, by the name a ``converter="<name>"`` writes: what a run-time load's field bindings take (load_form) and what a composite is made with (CompositeControl), as generated code takes the owner's member ``<name>``. Caller-owned and borrowed for the call; each converter must outlive the controls bound through it, or be disposed first.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void add(std::string name, FormConverter& converter)
+
+      Adds ``converter`` under ``name``. A name added before, or one that is not one C++ identifier, is std::invalid_argument, adding nothing.
+
+   .. cpp:function:: FormConverter* find(std::string_view name) const noexcept
+
+      The converter added under ``name``, or null.
 
 .. cpp:namespace:: gui_forms
 
@@ -1782,6 +1806,16 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: FormUpdateTrigger
+
+   ``#include <gui_forms/binding/form_binding/form_binding.hpp>`` (:src:`source <include/gui_forms/binding/form_binding/form_binding.hpp>`)
+
+   .. cpp:enumerator:: on_validate
+
+   .. cpp:enumerator:: on_change
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: ImageListChangeKind
 
    ``#include <gui_forms/image_list/image_list/image_list.hpp>`` (:src:`source <include/gui_forms/image_list/image_list/image_list.hpp>`)
@@ -1876,6 +1910,36 @@ Enumerations
 
 Functions, constants and aliases
 --------------------------------
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/binding/form_binding/form_binding.hpp>`` (:src:`source <include/gui_forms/binding/form_binding/form_binding.hpp>`)
+
+.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<bool>& source, PropertyBindingDirection direction)
+
+   Binds ``property`` of ``target`` to ``source``. See the header comment.
+
+.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<std::int32_t>& source, PropertyBindingDirection direction)
+
+.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<double>& source, PropertyBindingDirection direction)
+
+.. cpp:function:: template <BindingValueKind Kind, typename T> void bind_form_value(Control& target, std::string_view property, Value<T>& source, PropertyBindingDirection direction)
+
+   The generated code's spelling: :cpp:enum:`Kind <gui_forms::PagePlacement::Kind>` is the bound property's kind as the form schema recorded it, so a Value whose type does not carry that kind does not compile.
+
+.. cpp:function:: void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source, std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger)
+
+   Binds ``property`` of ``target`` to the field ``field`` of ``source``'s current record. ``trigger`` matters only for a two-way binding.
+
+.. cpp:function:: void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source, std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger, FormConverter& converter)
+
+   The same, the value converted by ``converter`` both ways (FormConverter).
+
+.. cpp:function:: ImageId form_image_resource(const ApplicationResources& resources, std::string_view name)
+
+   The image resource ``name`` of ``resources`` (ApplicationResources::icon), or of the current Application's resources: what a form's ``image="<name>"`` is when the object is made. std::invalid_argument naming it when no resource holds that name (or there are no resources). UI thread.
+
+.. cpp:function:: ImageId form_image_resource(std::string_view name)
 
 .. cpp:namespace:: gui_forms
 

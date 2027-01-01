@@ -9,7 +9,7 @@ reads those. Nothing else reads them: tools, the semantic tree and hit
 testing see the published rectangle and states.
 
 This page lists every such part in the stock controls. Under
-`GUI_FORMS_PUBLISHED_CHECKING=1` each entry a declaring class's
+`GUI_FORMS_DIAGNOSTICS=published-checking` each entry a declaring class's
 specification stores is compared with the declaration; a part listed here
 is compared with its drawn facts.
 

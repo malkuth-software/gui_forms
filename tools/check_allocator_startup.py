@@ -4,13 +4,15 @@
     python3 tools/check_allocator_startup.py <program> [<program> ...] [--seconds 5]
 
 Each program is started in its own directory with
-GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR=1 and no arguments. Application::run
-then ends a program whose operator new is not STXlib's allocator with status
-70 before its window opens (gui_forms_use_library_allocator,
-gui_forms::detail::program_allocator). The check passes when the program is
-still running after the given seconds, and stops it; it fails when the
-program exits before then, naming status 70 as the allocator. Prints one
-line per program and exits 1 when any program fails.
+GUI_FORMS_DIAGNOSTICS=allocator and no arguments. Application::run then says
+on standard error, before its window opens, whether the program's operator
+new is STXlib's allocator: "GUI.Forms: allocator: library" or "GUI.Forms:
+allocator: program" (gui_forms_use_library_allocator,
+gui_forms::detail::program_allocator). The switch only reports; no
+environment ends a program. The check passes when the program said
+"library" and is still running after the given seconds, and stops it; it
+fails when it said "program", said nothing, or exited before then. Prints
+one line per program and exits 1 when any program fails.
 
 For programs that do not take --mcp (Plan Paint, Pocket Reference);
 tools/check_mcp_launch.py --require-library-allocator checks the ones that
@@ -25,14 +27,22 @@ from pathlib import Path
 import subprocess
 import sys
 
-NOT_THE_LIBRARY_ALLOCATOR: int = 70
+ALLOCATOR_LINE: str = 'GUI.Forms: allocator: '
+
+
+def allocator_said(errors: str) -> str:
+    """What the program's allocator line said ('library', 'program'), or '' without one."""
+    for line in errors.splitlines():
+        if line.startswith(ALLOCATOR_LINE):
+            return line[len(ALLOCATOR_LINE):].split(' ', 1)[0]
+    return ''
 
 
 def check(program: Path, seconds: float) -> str:
     """Runs program for seconds; returns an empty string when it was still
     running, otherwise what went wrong."""
     environment: dict[str, str] = dict(os.environ)
-    environment['GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR'] = '1'
+    environment['GUI_FORMS_DIAGNOSTICS'] = (environment.get('GUI_FORMS_DIAGNOSTICS', '') + ',allocator').lstrip(',')
     process: subprocess.Popen[bytes] = subprocess.Popen(
         [str(program)], cwd=str(program.parent), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE, env=environment)
@@ -40,11 +50,14 @@ def check(program: Path, seconds: float) -> str:
         status: int = process.wait(timeout=seconds)
     except subprocess.TimeoutExpired:
         process.kill()
-        process.communicate()
-        return ''
+        errors_after: str = process.communicate()[1].decode('utf-8', 'replace')
+        said: str = allocator_said(errors_after)
+        if said == 'library':
+            return ''
+        if said == 'program':
+            return 'its operator new is not STXlib\'s allocator (gui_forms_use_library_allocator)'
+        return 'it never said which allocator it runs on (GUI_FORMS_DIAGNOSTICS=allocator)'
     errors: str = process.communicate()[1].decode('utf-8', 'replace').strip()
-    if status == NOT_THE_LIBRARY_ALLOCATOR:
-        return f'exited with status 70: its operator new is not STXlib\'s allocator ({errors})'
     return f'exited with status {status} within {seconds:g} s ({errors})'
 
 

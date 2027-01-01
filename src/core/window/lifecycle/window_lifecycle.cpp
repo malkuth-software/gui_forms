@@ -176,6 +176,14 @@ Window::~Window() {
     if (layout_flush_running()) {
         detail::fail_fast("window.destroyed_in_layout", "a window was destroyed inside its own layout pass");
     }
+    // The same edge for the frame's paint (audit 2026-12-20 Q17-002): a
+    // paint routine (on_paint, on_paint_background, on_paint_overlay or a
+    // handler they raise) that destroys the window being painted is
+    // refused here, so the describe pass's guard and the frame after it
+    // always find the root they write.
+    if (frame_paint_running()) {
+        detail::fail_fast("window.destroyed_in_paint", "a window was destroyed inside its own paint");
+    }
     // The bound document area stops observing this window.
     release_document_area();
     // The tooltip presenter goes first: it holds an overlay and a wake, and

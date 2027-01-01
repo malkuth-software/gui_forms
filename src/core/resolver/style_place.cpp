@@ -1,6 +1,7 @@
 #include "style_place.hpp"
 
 #include "../control/control/control_tree_access.hpp"
+#include "../surface_root/access/surface_lifetime_access.hpp"
 #include "../surface_root/access/surface_tree_access.hpp"
 #include "ancestor_facts.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -55,7 +56,8 @@ StylePlace& StylePlaceAccess::stored(const Control& control) {
 bool StylePlaceAccess::current(const StylePlace& place, const Control& control, const Theme& effective,
                                const SurfaceRoot& root, const std::uint64_t generation) noexcept {
     const std::uint64_t revision = tracker::style_marks(ControlTreeAccess::record(control)).revision;
-    return place.root == &root && place.generation == generation && place.revision == revision &&
+    return place.root == &root && SurfaceLifetimeAccess::observes(place.root_lifetime, root) &&
+           place.generation == generation && place.revision == revision &&
            place.user_serial == serial_of(root.user_theme_rules()) &&
            place.theme_serial == effective.engine().rules().serial();
 }
@@ -123,12 +125,14 @@ StylePlace* StylePlaceAccess::place_of(const Control& control, const Theme& effe
             over = stored(*parent).below;
         }
         const std::uint64_t revision = tracker::style_marks(ControlTreeAccess::record(here)).revision;
-        const bool same = place.root == root && place.revision == revision &&
+        const bool same = place.root == root && SurfaceLifetimeAccess::observes(place.root_lifetime, *root) &&
+                          place.revision == revision &&
                           place.theme_serial == rules.serial() && place.user_serial == serial_of(user) &&
                           place.above.id == over.id && place.above.generation == over.generation &&
                           rows.current(place.above) && rows.current(place.below);
         if (!same) {
             place.root = root;
+            place.root_lifetime = SurfaceLifetimeAccess::observe(*root);
             place.revision = revision;
             place.theme_serial = rules.serial();
             place.user_serial = serial_of(user);

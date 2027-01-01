@@ -18,9 +18,11 @@ gui_forms::detail::BundledFontLocation offscreen_bundled_font_location() {
     candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-    const char* const override_path = gui_forms::detail::environment_value("GUI_FORMS_FONT_DIR");
-    if (override_path != nullptr) {
-        candidates[0].directory = override_path;
+    if (gui_forms::detail::start_value_set(gui_forms::detail::StartVariable::font_directory)) {
+        const std::string_view override_path =
+            gui_forms::detail::start_value(gui_forms::detail::StartVariable::font_directory);
+        candidates[0].directory = std::filesystem::path(
+            std::u8string(override_path.begin(), override_path.end()));
     }
 #endif
     candidates[1].source = gui_forms::BundledFontSource::source_tree;

@@ -1,6 +1,7 @@
 #include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/node_graph.hpp"
 
+#include "node_graph_input_order.hpp"
 #include "node_graph_room.hpp"
 #include "../../../core/failure/proven_calls.hpp"
 #include "node_graph_text.hpp"
@@ -182,6 +183,33 @@ void ordered_erase(std::vector<std::uint32_t>& order, const std::vector<Record>&
     order.erase(at);
 }
 
+// Where `input` is or would be in `order` (link slots sorted by input).
+std::size_t input_position(const std::vector<std::uint32_t>& order, const std::vector<LinkRecord>& records,
+                           PortRef input) noexcept {
+    const node_graph_input_order::SlotInputBefore before{&records};
+    const std::vector<std::uint32_t>::const_iterator found = std::lower_bound(order.begin(), order.end(), input, before);
+    const std::size_t position = static_cast<std::size_t>(found - order.begin());
+    return position;
+}
+
+// Adds and removes link slot `index` in the input order, as ordered_insert
+// and ordered_erase do for the key order (capacity reserved with the slots).
+void input_insert(std::vector<std::uint32_t>& order, const std::vector<LinkRecord>& records,
+                  std::uint32_t index) noexcept {
+    const std::size_t position = input_position(order, records, records[index].to);
+    insert_within_capacity(order, position, index, "node_graph.input_order");
+}
+
+void input_erase(std::vector<std::uint32_t>& order, const std::vector<LinkRecord>& records,
+                 std::uint32_t index) noexcept {
+    const node_graph_input_order::SlotInputBefore before{&records};
+    const std::vector<std::uint32_t>::iterator at = std::lower_bound(order.begin(), order.end(), records[index].to, before);
+    if (at == order.end() || *at != index) {
+        return;
+    }
+    order.erase(at);
+}
+
 } // namespace
 
 std::string_view graph_status_name(GraphStatus status) noexcept {
@@ -212,6 +240,7 @@ void NodeGraph::reserve(std::size_t nodes, std::size_t links) {
     move_marks_.reserve(nodes);
     key_order_.reserve(nodes);
     link_key_order_.reserve(links);
+    link_input_order_.reserve(links);
 }
 
 bool NodeGraph::live(NodeId node) const noexcept {
@@ -503,6 +532,7 @@ void NodeGraph::attach_node(std::uint32_t index, NodeRecord& kept) noexcept {
 // slot; the generation stays, so its identities are stale.
 void NodeGraph::detach_link(std::uint32_t index, LinkRecord& keep) noexcept {
     ordered_erase(link_key_order_, links_, index);
+    input_erase(link_input_order_, links_, index);
     LinkRecord& slot = links_[index];
     const std::uint32_t generation = slot.generation;
     keep = std::move(slot);
@@ -521,6 +551,7 @@ void NodeGraph::attach_link(std::uint32_t index, LinkRecord& kept) noexcept {
     links_[index] = std::move(kept);
     kept = LinkRecord{};
     ordered_insert(link_key_order_, links_, index);
+    input_insert(link_input_order_, links_, index);
     ++live_links_;
 }
 
@@ -589,6 +620,7 @@ void NodeGraph::revert(const UndoRecord& record) noexcept {
         const std::uint32_t index = record.link.index;
         RemovedLink& kept = link_payload_[record.link_first];
         ordered_erase(link_key_order_, links_, index);
+        input_erase(link_input_order_, links_, index);
         kept.record = std::move(links_[index]);
         --live_links_;
         if (record.appended) {
@@ -687,6 +719,7 @@ void NodeGraph::reapply(const UndoRecord& record) noexcept {
         }
         kept.record = LinkRecord{};
         ordered_insert(link_key_order_, links_, index);
+        input_insert(link_input_order_, links_, index);
         ++live_links_;
         break;
     }
@@ -1251,6 +1284,7 @@ GraphResult NodeGraph::install_link(PortRef from, PortRef to, std::string& key) 
         // undoing and redoing never allocate.
         detail::reserve_at_least(free_links_, links_.size() + 1U);
         detail::reserve_at_least(link_key_order_, links_.size() + 1U);
+        detail::reserve_at_least(link_input_order_, links_.size() + 1U);
         detail::reserve_one_more(links_);
     }
     LinkRecord record{};
@@ -1273,6 +1307,7 @@ GraphResult NodeGraph::install_link(PortRef from, PortRef to, std::string& key) 
         links_.push_back(std::move(record));
     }
     ordered_insert(link_key_order_, links_, index);
+    input_insert(link_input_order_, links_, index);
     ++live_links_;
     result.link = LinkId{index, links_[index].generation};
     if (records) {
@@ -1369,13 +1404,16 @@ const PortRecord* NodeGraph::port(PortRef port) const noexcept {
 }
 
 LinkId NodeGraph::link_into(PortRef input) const noexcept {
-    for (std::uint32_t index = 0U; index < links_.size(); ++index) {
-        const LinkRecord& record = links_[index];
-        if (record.live && record.to == input) {
-            return LinkId{index, record.generation};
-        }
+    const std::size_t position = input_position(link_input_order_, links_, input);
+    if (position >= link_input_order_.size()) {
+        return LinkId{};
     }
-    return LinkId{};
+    const std::uint32_t index = link_input_order_[position];
+    const LinkRecord& record = links_[index];
+    if (!record.live || !(record.to == input)) {
+        return LinkId{};
+    }
+    return LinkId{index, record.generation};
 }
 
 WorldPoint port_anchor(const NodeRecord& node, PortSide side, double offset) noexcept {

@@ -336,7 +336,7 @@ void fold_ascii_case(std::string& text) noexcept {
 
 // -- the range ----------------------------------------------------------------
 
-class UiaTextRange final : public ITextRangeProvider {
+class UiaTextRange final : public ITextRangeProvider, public gui_forms::LibraryAllocated {
 public:
     UiaTextRange(std::shared_ptr<SemanticSource> source, SemanticElementId id, std::size_t start,
                  std::size_t end) noexcept

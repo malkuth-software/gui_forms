@@ -474,9 +474,9 @@ HostDialogResult folder_dialog(NativeWindow& owner, const HostDialogRequest& req
     state.tokens.push_back((*state.list).item_activated().subscribe(FolderActivate{&state}));
     state.tokens.push_back((*state.location).committed().subscribe(FolderEnterPath{&state}));
     // The request's folder, else the home directory, else the root.
-    const char* home = gui_forms::detail::environment_value("HOME");
+    const gui_forms::detail::LiveValue home(gui_forms::detail::LiveVariable::home);
     std::filesystem::path start = folder.initial_directory.empty()
-                                      ? std::filesystem::path(home == nullptr ? "/" : home)
+                                      ? std::filesystem::path(home.set() ? std::string(home.view()) : std::string("/"))
                                       : std::filesystem::path(folder.initial_directory);
     if (!platform::names_directory(start)) {
         start = "/";

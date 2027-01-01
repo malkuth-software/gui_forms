@@ -160,7 +160,8 @@ namespace detail {
 
 struct DragTrackerSession final : public DragClient, public LibraryAllocated {
 public:
-    DragTrackerSession(DragTracker& tracker, Control& owner, DragInteractionEvents* interactions) noexcept
+    // Not noexcept: the DragClient base allocates its lifetime cell.
+    DragTrackerSession(DragTracker& tracker, Control& owner, DragInteractionEvents* interactions)
         : tracker_(&tracker), owner_(&owner), interactions_(interactions) {}
     // The scroll timer, a member, stops as it is destroyed.
     ~DragTrackerSession() override = default;

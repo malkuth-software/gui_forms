@@ -7,6 +7,20 @@
 
 namespace gui_forms {
 
+// Panel's record under "text_box_base": a type that published its base's
+// record matched no `text-box-base` selector, as subject or ancestor.
+const ControlAnatomy& TextBoxBase::anatomy() const noexcept {
+    static const ControlAnatomy own{
+        .control_id = "text_box_base",
+        .parts = Panel::anatomy().parts,
+        .states = Panel::anatomy().states,
+        .custom_states = Panel::anatomy().custom_states,
+        .item_systems = Panel::anatomy().item_systems,
+        .style_properties = Panel::anatomy().style_properties,
+    };
+    return own;
+}
+
 TextBoxBase::TextBoxBase(StableId stable_id, UndoHistory history)
     : Panel(std::move(stable_id)), undo_history_(history) {
     // A finger drag selects text, as the mouse's does, rather than

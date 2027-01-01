@@ -247,6 +247,13 @@ public:
     // The program's docked viewer, which Dock moves help into; it is not
     // shown until then (or set_presentation). Null withdraws it.
     void offer_docked_viewer(std::shared_ptr<HelpBookViewer> viewer);
+    // A change of the program's language: the labels the options were made
+    // with give way to these. Every viewer shown now (the embedded one, the
+    // docked one, the help window's) and the open popup's book take them
+    // at once, each laying out once for the change; a viewer, popup or card
+    // made later is made with them. `window_title` names the next help
+    // window opened (an open one keeps its title). UI thread.
+    void relabel(HelpBookViewerLabels labels, HelpBookLabels book_labels, std::string more, std::string window_title);
     // Moves help into the docked viewer or back to the window, with the
     // shown viewer's history; false when docked is asked without a docked
     // viewer. presentation_changed says when it changed.
@@ -330,7 +337,11 @@ public:
 private:
     friend class detail::HelpPickLayer;
     struct Attachment final {
-        Window* window{};
+        // The window, observed through its lifetime record (audit
+        // 2026-12-20 Q30-002): a window closed without detach reads null
+        // and matches nothing; its attachment is dropped at the next walk
+        // (drop_closed_attachments).
+        WindowRef window{};
         ApplicationWindowHandle handle{};
         std::string window_id{};
         AcceleratorToken help_key{};
@@ -338,6 +349,8 @@ private:
     };
 
     void on_pick(Window& window, Point position);
+    // Drops the attachments whose window is gone.
+    void drop_closed_attachments() noexcept;
     // Sets the viewer's book to the reading direction of the language in
     // force (its locale file's direction).
     void apply_direction(HelpBookViewer& viewer) const;

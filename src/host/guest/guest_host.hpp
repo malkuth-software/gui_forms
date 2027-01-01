@@ -7,7 +7,11 @@
 // (GUI_FORMS_GUEST_BUILD).
 //
 // Holder: GuestSurface's state holds one GuestHost from its first
-// successful attach to its destruction. The host owns the guest's Window
+// successful attach to its destruction, which waits for the end of the
+// thread's outermost guest turn when one is open (GuestTurnScope,
+// core/failure/fail_fast.hpp): every native callback of a host is a
+// fail-fast gate, and so a turn; a callback the embedder's loop makes into a
+// host directly (GuestLoopCall) opens one itself. The host owns the guest's Window
 // from then on (the native hosts own their models), and destroys it with
 // itself.
 
@@ -35,6 +39,10 @@ public:
     virtual void set_size(Size size) = 0;
     // One non-blocking turn (X11, pumped); nothing elsewhere.
     [[nodiscard]] virtual GuestPump pump() = 0;
+    // Its GuestSurface was destroyed inside a turn and the host goes at the
+    // outermost turn's end: it lets go now of what is the embedder's (X11:
+    // the loop's watches and timer, and the loop itself), detached already.
+    virtual void retire() noexcept {}
 
     // Where the host says that the parent went while attached (set by
     // GuestSurface once it holds the host).

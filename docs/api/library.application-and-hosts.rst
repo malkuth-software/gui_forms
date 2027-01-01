@@ -501,6 +501,10 @@ Related types
 
       The process default's base (default_theme_base) unless chosen. Default: ``{default_theme_base}``.
 
+   .. cpp:member:: GuiThemeMode mode
+
+      GUI.Theme's treatment, when the base is GUI.Theme: Depth, or Color, which layers the package's ``color`` variant (its flat, accent-inked faces) and follows the host's accent. Ignored for another base. Default: ``{GuiThemeMode::depth}``.
+
    .. cpp:member:: std::vector<ThemePackage> packages
 
       The program's packages, in compile order: a later one overrides an earlier one. At most maximum_theme_packages, with distinct names.
@@ -785,7 +789,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: DeferredThemeRequest final
+.. cpp:struct:: DeferredThemeRequest final : public LibraryAllocated
 
    ``#include <gui_forms/application/user_themes/user_themes.hpp>`` (:src:`source <include/gui_forms/application/user_themes/user_themes.hpp>`)
 
@@ -3136,7 +3140,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: Splashscreen final
+.. cpp:class:: Splashscreen final : public LibraryAllocated
 
    ``#include <gui_forms/application/splashscreen/splashscreen.hpp>`` (:src:`source <include/gui_forms/application/splashscreen/splashscreen.hpp>`)
 
@@ -3350,7 +3354,7 @@ Related types
 
    ``#include <gui_forms/application/user_themes/user_themes.hpp>`` (:src:`source <include/gui_forms/application/user_themes/user_themes.hpp>`)
 
-   The user-theme options of a command line (the arguments after the program's own name): ``--theme <name>`` and ``--export-themes [folder]``, the folder empty for the per-user one. Other arguments are the program's and are passed over. ``error`` is set, and the rest left as unspecified, when ``--theme`` has no value or is given twice.
+   The user-theme options of a command line (the arguments after the program's own name): ``--theme <name>`` and ``--export-themes [folder]``, the folder empty for the per-user one. Other arguments are the program's and are passed over. GUI.Forms' options end at ``--``: nothing at or after it is read, so ``prog -- --theme`` names a file. ``error`` is set, and the rest left as unspecified, when ``--theme`` has no value or is given twice.
 
    .. cpp:member:: ThemeChoice theme
 
@@ -4322,6 +4326,8 @@ Enumerations
 
    .. cpp:enumerator:: invalid_payload
 
+   .. cpp:enumerator:: memory_refused
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: HostImageError
@@ -4839,7 +4845,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::vector<std::string_view> program_arguments(std::span<const std::string_view> arguments)
 
-   ``arguments`` without GUI.Forms' own options, in order: what a program parses as its own. They are the user-theme options (``--theme <value>`` and ``--export-themes [folder]``) and the automation's (the ones take_mcp_arguments removes, gui_forms/automation/marks/automation_marks.hpp: --mcp-diagnostics and the rest). The library reads them from the process's arguments itself. The views borrow ``arguments``' text.
+   ``arguments`` without GUI.Forms' own options, in order: what a program parses as its own. They are the user-theme options (``--theme <value>`` and ``--export-themes [folder]``) and the automation's (the ones take_mcp_arguments removes, gui_forms/automation/marks/automation_marks.hpp: --mcp-diagnostics and the rest). GUI.Forms' options end at ``--``: it and every argument after it are kept, in order, and ``--`` is never an option's value. The library reads them from the process's arguments itself. The views borrow ``arguments``' text.
 
 .. cpp:function:: std::vector<std::string> process_arguments()
 
@@ -5233,7 +5239,7 @@ Functions, constants and aliases
 
 .. cpp:function:: int run_web_application(std::vector<WebApplicationWindow> windows, WebApplicationOptions application = {})
 
-   Runs the windows until the primary window closes and returns the exit code, as run_linux_application does: 0 after an ordinary close, 1 when the run failed, 2 when a window could not be opened. Call it on the program's thread (main under PROXY_TO_PTHREAD), never on the page's main thread, which must stay free for the browser (wrong_thread is reported as 3).
+   Runs the windows until the primary window closes and returns the exit code, as run_linux_application does: 0 after an ordinary close, 1 when the run failed, 2 when a window could not be opened. Call it on the program's thread (main under PROXY_TO_PTHREAD), never on the page's main thread, which must stay free for the browser (wrong_thread is reported as 3). The static build (GUI_FORMS_WEB_STATIC, docs/user/web-static.md) has only the page's thread: each window sits in the page element whose data-gf-window names its stable id, and this returns 0 once the windows are open; the page then runs them in turns for its life.
 
 .. cpp:function:: int run_web(std::unique_ptr<Window> window, WebHostOptions options = {})
 

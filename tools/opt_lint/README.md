@@ -38,9 +38,14 @@ given (which still fails, as in the smells gate). A malformed or repeated line
 is a usage error (exit 2).
 
 A noexcept function's implicit terminate pad (class `terminate`) is expected
-compiler output: it is counted, not gated. A `contained` finding (the function
-catches inside: a gate, a delivering slot) needs a line; an `escape` is the
-case that contradicts the facts.
+compiler output: it is counted, not gated. An instance of a declared fail-fast
+gate (`GATE_TEMPLATES`: `call_failing_fast`, `call_refusing_fast`,
+`call_object_failing_fast`, `call_object_delivering`, `call_object_refusing`,
+`Delegate::call_gated`, and Event's `Slot` and
+`MemberSlot` `invoke`) that catches is the gate itself, class `gate`: counted,
+not gated. Any other `contained` finding (the function catches inside) needs a
+line; an `escape` is the case that contradicts the facts, a gate's instance
+included.
 
 Scope: only lines of a checked pass and of an object the run read are
 compared. A run with `--passes spill,reload` neither matches nor stales the
@@ -108,8 +113,13 @@ together (one pass at a time with `--passes`, for example).
 The `native (macos-15, macos-arm64, bash) / build` job
 (`.github/workflows/native-platform.yml`, macOS only) runs after the build:
 
-1. `run --scope library` over the build tree, then `check --passes
-   spill,reload`.
+1. `run --scope library` over the build tree. Only on sanitizer runs (a
+   `native.yml` dispatch with `run_sanitizers`) does it then gate `check
+   --passes spill,reload` against the baseline: an optimisation tool runs with
+   the sanitizers, not on every pull request, push or merge. The scheduled
+   sanitizer builds (`sanitizers.yml`) are Linux only and have no macOS
+   objects, so a dispatch is the way to run it. The self-tests
+   (`test_opt_lint*.py`) run in every native build's tools step.
 2. It uploads `opt_lint.json` (findings, objects read, and every function's
    unwind evidence with its demangled name) as the artifact
    `opt-lint-objects-<commit>`.

@@ -1,3 +1,4 @@
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "windows_automation.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
@@ -355,7 +356,8 @@ class UiaElement final : public IRawElementProviderSimple,
                          public ITableItemProvider,
                          public IScrollItemProvider,
                          public IScrollProvider,
-                         public ITextProvider2 {
+                         public ITextProvider2,
+                         public gui_forms::LibraryAllocated {
 public:
     UiaElement(std::shared_ptr<SemanticSource> source, SemanticElementId id) noexcept
         : source_(std::move(source)), id_(id) {}

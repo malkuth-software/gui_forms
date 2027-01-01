@@ -120,7 +120,55 @@ the sheets set nothing. `ThemeCompileOptions::base` names it:
 
 `gui-forms` draws its control families from a floor sheet (`gui_forms_floor_sheet()`) of
 `:family()` blocks, read once into its recipes when the theme is first built. Use `familiar_theme(FamiliarTheme)` for an explicit window or application override.
-Only the named bases above participate in package compilation.
+
+Two more choices stand in place of `base`:
+
+- `ThemeCompileOptions::base_theme` names a registered theme by its id: any id
+  `built_in_theme_named` resolves, so every theme `built_in_themes()` lists, `classic`
+  among them, and the deprecated ones. The theme's build (`built_in_theme_build`)
+  supplies the recipes, and its sheet comes first in the cascade under the theme's id, so
+  the package's sheets override it. `gui-theme` is the same base as
+  `ThemeBase::gui_theme`, Color included under `accent_seeding`. An id the registry does
+  not hold refuses the package with E608.
+- `ThemeCompileOptions::bare_base` puts no built-in theme under the sheets. The recipes
+  start from a default `ThemeDefinition`, and no base sheet comes before the package's,
+  so every rule of the compiled theme is the package's own: its provenance names the
+  package's sheets and nothing else. Setting both `bare_base` and `base_theme` refuses
+  the package with E608.
+
+A package with its own floor stands on its floor whichever base is chosen; an unknown
+`base_theme` refuses it all the same.
+
+A package can also name its base in its manifest (format 2), and then compiles on that
+base whatever the options choose:
+
+```json
+{"format": "gui-forms-theme/2", "name": "my_app", "version": "1.0.0", "engine": ">=0.3",
+ "base": "gui-theme", "base-variant": "color",
+ "sheet": {"path": "my_app.theme.css", "sha256": "..."}}
+```
+
+- `base` is a registered theme's ID, as `base_theme` takes, or `none`, as `bare_base`
+  chooses. An ID the registry does not hold refuses the package with E608.
+- `base-variant` names a variant of the base and needs a `base`. GUI.Theme's one variant
+  is `color`, for Color; without it the base is Depth. Another variant, or a variant of
+  any other base, refuses the package with E608.
+- A manifest without `base` compiles on the base the options choose, as before.
+
+The base is the last package's, for a program theme; a user theme names none.
+
+```cpp
+#include <gui_forms/gui_forms.hpp>
+
+gui_forms::ThemeCompileResult onto_classic(gui_forms::ApplicationResources& resources,
+                                           const gui_forms::ThemePackage& package) {
+    gui_forms::ThemeCompileOptions options{};
+    options.controls = gui_forms::stock_control_anatomies();
+    options.base_theme = "classic";
+    const gui_forms::ThemeLibrary library{};
+    return resources.compile_theme_package(package, library, options);
+}
+```
 
 ## The cascade of an application
 
@@ -187,8 +235,10 @@ gui_forms_add_inline_styles(my_app NAMESPACE my_app::styles
   `gui_forms_add_theme` without `BASE`.
 - A program theme package added with `BASE` is compiled onto that base when the program
   is built, with the control types its `CONTROLS` files declare, and carried under its
-  name (theme.json's `name`). `gui_forms::read_program_theme_bake("<name>")` makes the
-  theme from it, as compiling the package at run time would. The program applies it to a
+  name (theme.json's `name`). With `BASE gui-theme`, `MODE color` compiles it over
+  GUI.Theme's Color, as `ApplicationThemeConfig::mode` does at run time; the default is
+  Depth. `gui_forms::read_program_theme_bake("<name>")` makes the theme from it, as
+  compiling the package at run time would. The program applies it to a
   window or, with `Control::set_theme_override`, to a subtree.
 
 ```cmake

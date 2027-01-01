@@ -5,6 +5,7 @@
 #include "../../theme_language/tokenizer/theme_tokenizer.hpp"
 
 #include "gui_forms/layout/style/layout_style.hpp"
+#include "../style/length_expression_table.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -87,6 +88,8 @@ private:
     std::vector<std::uint32_t> value_tokens_{};
     std::vector<std::uint32_t> value_closers_{};
     std::vector<TemplateAreaCell> template_cells_{};
+    // The read's bounded-length expressions, given to the style it applies.
+    gui_forms::detail::LengthExpressionBuilder expressions_{};
     // The style the declarations are applied to; copied to the caller's
     // style only when the read finds no error.
     LayoutStyle scratch_{};

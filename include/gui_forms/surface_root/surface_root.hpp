@@ -114,7 +114,7 @@ GUI_FORMS_API void destroy_frame_plan(FramePlan* plan) noexcept;
 // The PNG decodes a root asked for since its last flush
 // (src/core/image/picture_decode_queue.hpp), made at the first and
 // destroyed through this.
-class PictureDecodeHold;
+struct PictureDecodeHold;
 GUI_FORMS_API void destroy_picture_decode_hold(PictureDecodeHold* held) noexcept;
 // Drawing sub-plans 9 and 11 (src/core/display/paint_list/): where a
 // finished product is written as an item, and the window's keeper.
@@ -198,7 +198,7 @@ class SpecifiedParts;
 // every shown control's paint routines run in a specification pass before
 // presenting and write its retained specification, and the presenter records
 // from it; off, the routines run into an ordinary recording and paint_part
-// paints at once (the immediate path). On unless GUI_FORMS_IMMEDIATE_PRESENTING
+// paints at once (the immediate path). On unless GUI_FORMS_DIAGNOSTICS=immediate-presenting
 // is set when the library's statics are made. The reference test holds the
 // two to the same commands and pixels. Set it before any surface paints and
 // leave it: sub-surfaces read it on their own threads.
@@ -524,7 +524,7 @@ enum class ControlLookupError : std::uint8_t {
 // window with no override stores none: SurfaceRoot holds a null pointer
 // until the first, which allocates this record; clearing the last releases
 // it. A read is one branch: the field when set, else the owner's.
-struct GUI_FORMS_API WindowOverrides final {
+struct GUI_FORMS_API WindowOverrides final : public LibraryAllocated {
     // Presentation fields that win over the window's own settings.
     PresentationOverrides presentation{};
     // A theme for this window alone (immutable, shared by reference); null
@@ -1044,6 +1044,9 @@ public:
     }
     // A capture made its framebuffer: its painter is new.
     void capture_framebuffer_made() noexcept { capture_made_ = true; }
+    // The host set another painter (Window::set_framebuffer_painter): new
+    // too, wherever it was allocated.
+    void painter_replaced() noexcept { capture_made_ = true; }
     // Preparation begins with `painter` at `epoch` (next_preparation_epoch).
     void begin(const Painter& painter, const std::uint64_t epoch) noexcept {
         painter_ = &painter;
@@ -1415,9 +1418,11 @@ public:
     // The consequences (presentation_changed, remeasure, motion, overlays,
     // backdrop, the scheme's theme, the band) run once at the frame's settle
     // or perform_layout, never inside a read. While the window presents,
-    // describes, lays out or settles, and off the UI thread, the last
-    // composition's.
-    [[nodiscard]] const PresentationSettings& presentation_settings() const noexcept;
+    // describes, lays out or settles, the last composition's. Off the UI
+    // thread, a copy of the last composition the root published, taken under
+    // the lock it publishes under (a value, so no reference into state the
+    // root thread rewrites).
+    [[nodiscard]] PresentationSettings presentation_settings() const noexcept;
     // Sets the window's own settings; its overrides still win. A joined
     // window's own settings are its application's, and the application's
     // changes (Application::set_presentation_settings) and the host's
@@ -1469,7 +1474,7 @@ public:
     // The invalidation overlay (owner request 2026-11-09; see
     // invalidation_overlay.hpp). The window's own setting: on, off, or none
     // to follow the process switch (set_invalidation_overlay_default, read
-    // from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops
+    // from GUI_FORMS_DIAGNOSTICS=invalidation-overlay at first). Turning it off drops
     // the outlines; turning it on records from the next damage. Neither
     // damages the window. UI thread.
     void set_invalidation_overlay(stxlib::Optional<bool> enabled);
@@ -1585,7 +1590,7 @@ public:
 
     // The blend and opaque study (2026-11-16; see blend_study.hpp). The
     // window's own setting: a mode, or none to follow the process switch
-    // (set_blend_study_default, read from GUI_FORMS_DEBUG_BLEND at first).
+    // (set_blend_study_default, read from GUI_FORMS_DIAGNOSTICS=blend at first).
     // While the study is on, each paint counts how its frame's device
     // pixels were written (BlendFrameCounters); turning it off keeps the
     // counts and frees the planes. Neither damages the window. UI thread.
@@ -2058,11 +2063,11 @@ public:
     [[nodiscard]] Control::Ptr hit_test(Point position);
     // The last primary press's trace (PressTrace): the control it landed on
     // and what the route did with it. Written by every primary press, read
-    // by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
+    // by tests and diagnostics; GUI_FORMS_DIAGNOSTICS=press also logs each.
     [[nodiscard]] const PressTrace& last_press_trace() const noexcept { return press_trace_; }
     // The invalidation trace (docs/user/debugging.md): on for the whole run
-    // when GUI_FORMS_TRACE_INVALIDATION, or the older name
-    // GUI_FORMS_TRACE_LAYOUT_INVALIDATION, is set at its first read. Every
+    // when GUI_FORMS_DIAGNOSTICS names invalidation at its first
+    // read. Every
     // mark the invalidation overlay would draw (control, layout, expose,
     // scroll copy, live surface, external content) is one line. Never on
     // in a high-integrity build.
@@ -2784,6 +2789,8 @@ protected:
     // focus cue, and once at construction. The focused record is written
     // where the focus owner changes (note_focused_record).
     void publish_surface_facts() noexcept;
+    // presentation_settings_ into presentation_published_, under its lock.
+    void publish_presentation() noexcept;
     void note_focused_record(const Control* focused) noexcept;
     // The owner's teardown of the tree, on the root's thread: stops paint
     // and host wakes, tells the controls everything (popups, accelerators,
@@ -2970,6 +2977,10 @@ protected:
     // Whether the layout flush is running, for the derived roots' teardown
     // checks.
     [[nodiscard]] bool layout_flush_running() const noexcept { return laying_out(); }
+    // Whether the frame's paint is running: the engines describing, or the
+    // frame presenting. Its frames, from the host's paint call down to a
+    // paint routine, hold the window as the layout pass's do.
+    [[nodiscard]] bool frame_paint_running() const noexcept { return describing_now() || presenting_now(); }
 
 private:
     // Authority over the root's private state (B10). No party is the root's
@@ -3066,6 +3077,16 @@ private:
     [[nodiscard]] FrameRequestToken schedule_resting_ui_timer(
         Component& owner, FrameInterval interval, FrameTime first_deadline,
         std::function<void(FrameTime)> callback);
+    // What a UI timer's request carries from its construction: its marks
+    // are written before it is admitted, never through the newest request
+    // after the host's schedule wake has run (audit 2026-12-20 Q17-005 d).
+    struct UiTimerMarks final {
+        bool paced_to_display{};
+        FrameInterval requested_interval{};
+        bool rests_while_occluded{};
+    };
+    [[nodiscard]] FrameRequestToken admit_ui_timer(Component& owner, FrameInterval interval, FrameTime first_deadline,
+                                                   std::function<void(FrameTime)> callback, UiTimerMarks marks);
     // Called by the motion clock: its single frame request, first due at
     // `first_deadline` and then every motion_frame_interval; with paced
     // display timing, first due at the first refresh after one period before
@@ -3251,7 +3272,7 @@ private:
     bool route_pointer(PointerEvent& event, Control::Ptr& pressed_for_release, Control::Ptr& target_out,
                        PointerHit& hit, bool& click_suppressed);
     // Records a primary press in press_trace_ (and on stderr under
-    // GUI_FORMS_TRACE_PRESS): `target` null for no_target, `handled_by`
+    // GUI_FORMS_DIAGNOSTICS=press): `target` null for no_target, `handled_by`
     // the preview handler for preview_handled, else null.
     void trace_press(const PointerEvent& event, const Control* target, const Control* handled_by,
                      PressOutcome outcome);
@@ -4970,6 +4991,10 @@ private:
     bool pointing_out_{};
     double scale_{1.0};
     PresentationSettings presentation_settings_{};
+    // presentation_settings_ as other threads read it: written by the root
+    // thread after each composition, under presentation_mutex_.
+    PresentationSettings presentation_published_{};
+    mutable stxlib::Mutex presentation_mutex_{};
     // The window's own settings (from its application, its host or the
     // program) and its overrides, null until the first (copy on write).
     PresentationSettings presentation_base_{};

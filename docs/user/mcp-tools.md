@@ -140,7 +140,7 @@ No arguments.
 
 ## `capture`
 
-**Capture.** A window or control as a PNG, drawn fresh from the current state; a window's open popup windows (menus, drop-downs) and its tooltip window are composited over it unless popups is false. Password fields are painted out. The in-use sign (the band, AI mode's stripes) is left out unless include_sign is true, so you see the program as its user does without a model. points [{x, y}, ...] (or [x, y] pairs; logical units from the captured area's top left, at most 1024) answers the color at each instead of an image, to check a drawing cheaply. Given path (an absolute path ending .png), it writes the PNG there and replies with the path, size and dimensions instead of the image. A read: it needs no control.
+**Capture.** A window or control as a PNG, drawn fresh from the current state; a window's open popup windows (menus, drop-downs) and its tooltip window are composited over it unless popups is false. Password fields are painted out. The in-use sign (the band, AI mode's stripes) is left out unless include_sign is true, so you see the program as its user does without a model. points [{x, y}, ...] (or [x, y] pairs; logical units from the captured area's top left, at most 1024) answers the color at each instead of an image, to check a drawing cheaply. Given path (an absolute path ending .png, new, inside the program's document folders or the launch's --mcp-files folders), it writes the PNG there and replies with the path, size and dimensions instead of the image; it never replaces a file. A read without path; with path an act, which needs control.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
@@ -154,8 +154,7 @@ No arguments.
 | `include_overlays` | boolean | no | overlays opened in the window (menus, drop-downs, tooltips) drawn over its content; default true |
 | `popups` | boolean | no | a window capture's popup and tooltip windows composited over it; default true |
 | `include_sign` | boolean | no | the in-use sign drawn as the screen shows it; default false |
-| `path` | string | no | an absolute path ending .png: the PNG is written there and the reply names it, its size and dimensions, instead of the image |
-| `overwrite` | boolean | no | with path: replace a file already there; default false |
+| `path` | string | no | an absolute path ending .png, new, inside the program's document folders or the launch's --mcp-files folders: the PNG is written there and the reply names it, its size and dimensions, instead of the image (an act: it needs control) |
 
 ## `inspect`
 

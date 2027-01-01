@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/types/engine_types/engine_types.hpp"
@@ -68,7 +69,7 @@ struct GUI_FORMS_API PartRasterPixels final {
 // for a use that reads them (lease), and released with that use. Its
 // opacity, opaque interior, digest and the covering() of a reference
 // rectangle are read from the reference, with no assembly.
-class GUI_FORMS_API PartRaster final {
+class GUI_FORMS_API PartRaster final : public LibraryAllocated {
 public:
     // A transparent raster of `extent` for display scale `scale`, or null
     // when either side exceeds maximum_part_raster_side or the scale is not

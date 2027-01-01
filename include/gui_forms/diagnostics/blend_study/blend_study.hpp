@@ -40,12 +40,14 @@
 // study off (gui_forms_tests tools/blend_study.py runs each workload both ways).
 //
 // Switched at run time: the process switch (set_blend_study_default, read
-// at first from the environment variable GUI_FORMS_DEBUG_BLEND) and a
-// window's own setting (Window::set_blend_study). GUI_FORMS_DEBUG_BLEND
+// at first from the environment variable GUI_FORMS_DIAGNOSTICS=blend) and a
+// window's own setting (Window::set_blend_study). GUI_FORMS_DIAGNOSTICS=blend
 // unset, empty or "0" is off; "depth" shows the overdraw heat map, "blend"
 // the blended-against-copied heat map, and any other value counts only.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 
 #include <array>
@@ -132,7 +134,7 @@ struct GUI_FORMS_API BlendStudySnapshot final {
     BlendFrameCounters totals{};
 };
 
-// GUI_FORMS_DEBUG_BLEND's request (see the top of this file).
+// GUI_FORMS_DIAGNOSTICS=blend's request (see the top of this file).
 [[nodiscard]] GUI_FORMS_API BlendStudyMode blend_study_requested_by_environment() noexcept;
 // The process switch every window without a setting of its own follows; on
 // the first read it is the environment's request. Any thread.
@@ -170,7 +172,7 @@ enum class BlendWrite : std::uint8_t { copied, blended };
 // on). The kernels take device rectangles already inside the planes; the
 // window's walk of the frame's commands clips them (count_display_blend).
 // UI thread, as the window.
-class GUI_FORMS_API BlendStudyPlanes final {
+class GUI_FORMS_API BlendStudyPlanes final : public LibraryAllocated {
 public:
     // Starts a frame of `width` by `height` device pixels: sizes the planes
     // (reset to zero when the size changes; storage only grows), clears both

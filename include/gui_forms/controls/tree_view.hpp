@@ -196,6 +196,8 @@ private:
     [[nodiscard]] stxlib::Optional<std::size_t> visible_row_at(
         Point absolute) const noexcept;
     [[nodiscard]] std::size_t visible_row_count() const noexcept;
+    // The visible row of the item `id`, or none when it is gone or hidden.
+    [[nodiscard]] stxlib::Optional<std::size_t> visible_row_of(std::string_view id) const;
     // One past the last row shown: the fully visible rows and the one cut
     // off below them. The row count of painting and the realized items;
     // semantics stops at the fully visible rows.

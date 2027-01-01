@@ -6,6 +6,7 @@
 // describing a fresh instance of every type; never changed or freed after,
 // so the text it lends stays valid until the process ends.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/c/gf_abi.h"
 
 #include "gui_forms/control.hpp"
@@ -61,7 +62,7 @@ struct SchemaType final {
 // The number of gf_schema_vocabulary lists.
 inline constexpr std::size_t vocabulary_list_count = 14U;
 
-struct Schema final {
+struct Schema final : public gui_forms::LibraryAllocated {
     std::vector<SchemaType> types;
     std::array<std::vector<std::string>, vocabulary_list_count> vocabularies;
     // The builtin registry's primitives, which live in static storage.

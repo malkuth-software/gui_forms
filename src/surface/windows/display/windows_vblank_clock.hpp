@@ -12,6 +12,7 @@
 // starts on. One clock serves every window of a run (Windows start-up):
 // each window is a client with its own wish, and the thread times the
 // monitor of the first client that wants one.
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/scheduler/display_timing/display_timing.hpp"
 
 #include <windows.h>
@@ -24,7 +25,7 @@
 
 namespace gui_forms::host::windows_detail {
 
-class WindowsVBlankClock final {
+class WindowsVBlankClock final : public LibraryAllocated {
 public:
     // The most clients one clock serves: every window a run can hold
     // (HostWindowing::maximum_windows initial and runtime windows, and

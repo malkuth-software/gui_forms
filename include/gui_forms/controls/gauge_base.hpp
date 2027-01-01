@@ -44,6 +44,7 @@ public:
 
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 protected:
     explicit GaugeBase(StableId stable_id);

@@ -18,6 +18,7 @@
 #include "../../image/png_scale.hpp"
 #include "../../image/png_writer.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "../../dispatcher/access/dispatcher_access.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/overlay/overlay_attachment.hpp"
 
@@ -141,9 +142,11 @@ void Window::notice_framebuffer_available() {
         if (registration.pairing_listener.expired()) {
             continue;
         }
-        // Posted: the listener runs after the host's call, never inside it
-        // (a closed dispatcher refuses the post).
-        static_cast<void>(dispatcher().begin_invoke(detail::NoticeFramebufferAvailable(registration.pairing_listener)));
+        // Posted: the listener runs after the host's call, never inside it.
+        // A closed dispatcher or a full queue drops it: the framebuffer's
+        // next availability tells the listener again.
+        static_cast<void>(
+            detail::post_droppable(dispatcher(), detail::NoticeFramebufferAvailable(registration.pairing_listener)));
     }
 }
 
@@ -740,12 +743,15 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                     owned_metrics().record_live_unpaired_presentation();
                     // Told once per required tag, by a task posted to this
                     // thread: the listener runs after this present, never
-                    // inside it (a closed dispatcher refuses the post).
+                    // inside it. A closed dispatcher or a full queue drops
+                    // it, and the tag stays untold, so the next present
+                    // tells it.
                     const bool untold = registration.required_content_tag > registration.pairing_missed_tag;
-                    if (untold && !registration.pairing_listener.expired()) {
+                    if (untold && !registration.pairing_listener.expired() &&
+                        detail::post_droppable(dispatcher(),
+                                               detail::NoticePairingMissed(registration.pairing_listener,
+                                                                           registration.required_content_tag))) {
                         registration.pairing_missed_tag = registration.required_content_tag;
-                        static_cast<void>(dispatcher().begin_invoke(detail::NoticePairingMissed(
-                            registration.pairing_listener, registration.required_content_tag)));
                     }
                 }
             }

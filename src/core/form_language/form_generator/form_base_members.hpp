@@ -3521,10 +3521,11 @@ inline constexpr std::array<std::string_view, 54> form_base_members_344{
     "use_built_in_language",
 };
 inline constexpr std::array<std::string_view, 1> form_base_bases_345{"Control"};
-inline constexpr std::array<std::string_view, 65> form_base_members_345{
+inline constexpr std::array<std::string_view, 68> form_base_members_345{
     "adopt_history",
     "arrange",
     "back",
+    "bar_visible",
     "book",
     "built_in_language_requested",
     "can_go_back",
@@ -3567,6 +3568,7 @@ inline constexpr std::array<std::string_view, 65> form_base_members_345{
     "select_tab",
     "selected_tab",
     "semantic_descriptor",
+    "set_bar_visible",
     "set_home",
     "set_images",
     "set_labels",
@@ -3574,6 +3576,7 @@ inline constexpr std::array<std::string_view, 65> form_base_members_345{
     "set_presentation",
     "set_presentation_switch_visible",
     "set_section",
+    "set_show_me_visible",
     "set_status",
     "show",
     "show_address",

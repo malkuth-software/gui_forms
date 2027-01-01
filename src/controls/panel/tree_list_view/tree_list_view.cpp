@@ -459,6 +459,10 @@ void TreeListView::refresh_rows() {
 // and reports the rows; nothing in the view changes when it throws or
 // reports a splice that does not match.
 void TreeListView::set_virtual_row_expanded(std::size_t row, bool expanded) {
+    // The control as its handlers' caller (audit 2026-12-20 Q21-004):
+    // a handler may drop the last reference to it, so survival is the
+    // token's to say before is_alive() (disposed) is read.
+    const detail::Survival<TreeListView> self = detail::survival_of(*this);
     TreeListNode scratch;
     const TreeListNode& node = row_node(row, scratch);
     if (!node.expandable || node.expanded == expanded) {
@@ -467,6 +471,10 @@ void TreeListView::set_virtual_row_expanded(std::size_t row, bool expanded) {
     const std::string node_id = node.stable_id;
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
     const TreeListRowSplice splice = (*row_source_).set_row_expanded(row, expanded);
+    // The source is application code (audit 2026-12-20 Q33-002).
+    if (!self.survived() || !is_alive()) {
+        return;
+    }
     validate_splice(splice);
     if (splice.first <= row && splice.removed + splice.inserted > 0U) {
         throw std::logic_error("TreeListView expansion splice must lie after the expanded row");
@@ -474,7 +482,7 @@ void TreeListView::set_virtual_row_expanded(std::size_t row, bool expanded) {
     apply_splice(splice, expanded ? stxlib::Optional<std::size_t>::none() : stxlib::Optional<std::size_t>::of(row));
     const TreeListExpansionChange change{node_id, expanded};
     publish_change(expansion_changed_, change);
-    if (is_alive() && previous != selected_copy()) {
+    if (self.survived() && is_alive() && previous != selected_copy()) {
         publish_selection(previous);
     }
 }
@@ -1395,6 +1403,10 @@ void TreeListView::activate_row(std::size_t row) {
 
 void TreeListView::set_sort(stxlib::Optional<std::size_t> column, TreeListSortOrder order) {
     require_mutable();
+    // The control as its handlers' caller (audit 2026-12-20 Q21-004):
+    // a handler may drop the last reference to it, so survival is the
+    // token's to say before is_alive() (disposed) is read.
+    const detail::Survival<TreeListView> self = detail::survival_of(*this);
     if (column.present() && *column.value() >= columns_.size()) {
         throw std::out_of_range("TreeListView sort column is past the end");
     }
@@ -1417,7 +1429,7 @@ void TreeListView::set_sort(stxlib::Optional<std::size_t> column, TreeListSortOr
         // the rows again.
         invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
         publish_change(sort_changed_, change);
-        if (is_alive() && row_source_) {
+        if (self.survived() && is_alive() && row_source_) {
             refresh_rows();
         }
         return;

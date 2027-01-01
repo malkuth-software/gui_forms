@@ -1058,8 +1058,10 @@ typedef struct gf_schema_interaction {
 /*
  * How to run a window. width and height are the client size in logical
  * units; zero keeps the default. ready, closing and closed may each be null;
- * the library calls them with sender the root and releases each once before
- * run returns.
+ * the library calls them with sender the root. run takes them when its
+ * window opens, and then releases each once before run returns, whatever it
+ * returns; a run that fails before its window opens has taken none and
+ * releases none (as every failed call, "Callbacks" above).
  *
  * Since 1.2 (read when struct_size covers them): minimum_width and
  * minimum_height, the smallest client size the user may resize the window
@@ -3024,7 +3026,7 @@ typedef struct gf_diagnostics_table {
      * own. set_invalidation_overlay sets the process switch (enabled 0 or
      * 1), which every window without a setting of its own follows from its
      * next damage; it starts as the environment variable
-     * GUI_FORMS_DEBUG_INVALIDATION asks (set, not empty and not "0").
+     * GUI_FORMS_DIAGNOSTICS=invalidation-overlay asks.
      * invalidation_overlay reads it into enabled. Any thread.
      * GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null
      * output.

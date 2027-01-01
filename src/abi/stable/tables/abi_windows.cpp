@@ -113,6 +113,10 @@ struct RunCallbacks {
     // callback of the run, has failed.
     ApplicationWindowHandle window;
     WaitingCall* call = nullptr;
+    // Whether the run has taken the callbacks: its window opened (ready)
+    // or one of them was asked (closing, closed). A run that fails before
+    // has taken none, and releases none (gf_abi.h, "Callbacks").
+    bool taken = false;
 
     [[nodiscard]] bool failed() const noexcept { return call != nullptr && (*call).failed(); }
 };
@@ -197,6 +201,7 @@ std::uint32_t call_run_callback(const RunCallbacks& callbacks, const CallbackBin
 struct RunReady {
     RunCallbacks* callbacks = nullptr;
     void operator()(Window& model, ApplicationWindowHandle window) const {
+        (*callbacks).taken = true;
         registry().set_run_window(window);
         engine().attach_window(model);
         (*callbacks).model = model.window_ref();
@@ -226,6 +231,7 @@ struct RunDispatchPending {
 struct RunClosing {
     RunCallbacks* callbacks = nullptr;
     void operator()(HostCloseRequest& request) const {
+        (*callbacks).taken = true;
         if ((*callbacks).failed()) {
             // The run ends for a failure; the client is not asked.
             request.cancel = false;
@@ -242,6 +248,7 @@ struct RunClosing {
 struct RunClosed {
     RunCallbacks* callbacks = nullptr;
     void operator()() const {
+        (*callbacks).taken = true;
         // The wake stops before the window goes (ApplicationWindowOptions).
         registry().set_run_wake(std::function<void()>{});
         engine().detach_window();
@@ -452,8 +459,9 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
         registry().end_run();
         throw;
     }
-    // From here the callbacks are taken: they are released when this
-    // function returns, whatever the run's result.
+    // From here the run takes the callbacks when its window opens (taken):
+    // then they are released when this function returns, whatever the
+    // run's result. A run that fails before has taken none.
     if (handle != nullptr) {
         window = (*handle).take_for_run();
     }
@@ -476,6 +484,9 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
         }
         result = (*application).run(std::move(window), std::move(window_options));
     } catch (...) {
+        if (!callbacks.taken) {
+            disarm_all(callbacks);
+        }
         engine().detach_window();
         registry().end_run();
         if (handle != nullptr) {
@@ -495,6 +506,9 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
     // Content on other threads whose object is gone has no later call.
     deliver_ended_failures();
     const gf_status status = application_status(result);
+    if (status != GF_STATUS_OK && !callbacks.taken) {
+        disarm_all(callbacks);
+    }
     return status;
 }
 
@@ -541,6 +555,12 @@ struct OwnedWindow final {
     std::unique_ptr<CallbackBinding> ready;
     std::unique_ptr<CallbackBinding> closing;
     std::unique_ptr<CallbackBinding> closed;
+    // The window's callbacks running now (gf_abi.h: a release runs after
+    // the last invoke has returned): a close inside ready or closing defers
+    // the release to that callback's return (audit 2026-12-20 Q15-004, as
+    // the anchored overlay's `invoking`).
+    std::uint32_t invoking = 0U;
+    bool release_owed = false;
 };
 
 // The owned windows from ready until closed, in opening order. UI thread
@@ -581,33 +601,57 @@ std::uint32_t call_owned_callback(gf_object root, const CallbackBinding* callbac
     return cancel;
 }
 
+void release_owned_callbacks(OwnedWindow& owned) noexcept {
+    owned.release_owed = false;
+    owned.ready.reset();
+    owned.closing.reset();
+    owned.closed.reset();
+}
+
+// Calls one of the window's own callbacks (call_owned_callback), counted
+// as running; a release owed meanwhile runs at the last return. The
+// binding is the window's, which stays until that release.
+std::uint32_t invoke_owned(OwnedWindow& owned, const CallbackBinding* callback, std::string_view name) noexcept {
+    ++owned.invoking;
+    const std::uint32_t cancel = call_owned_callback(owned.root, callback, name);
+    --owned.invoking;
+    if (owned.invoking == 0U && owned.release_owed) {
+        release_owned_callbacks(owned);
+    }
+    return cancel;
+}
+
+// The callback objects below are the host's, which may release them (and
+// so their `owned`) while they run: each holds the window for its call.
 struct OwnedReady {
     std::shared_ptr<OwnedWindow> owned;
     void operator()(Window& model, ApplicationWindowHandle window) const {
-        (*owned).window = window;
-        (*owned).ready_seen = true;
-        owned_windows().push_back(owned);
+        const std::shared_ptr<OwnedWindow> held = owned;
+        (*held).window = window;
+        (*held).ready_seen = true;
+        owned_windows().push_back(held);
         // Published values and dialog owners reach the window from here
         // until it closes (N32, N33).
-        engine().attach_owned_window((*owned).root, model);
-        if ((*owned).ending()) {
+        engine().attach_owned_window((*held).root, model);
+        if ((*held).ending()) {
             // A callback failed while the window opened.
             end_window_loop(window);
             return;
         }
-        static_cast<void>(call_owned_callback((*owned).root, (*owned).ready.get(), "ready"));
+        static_cast<void>(invoke_owned(*held, (*held).ready.get(), "ready"));
     }
 };
 
 struct OwnedClosing {
     std::shared_ptr<OwnedWindow> owned;
     void operator()(HostCloseRequest& request) const {
-        if ((*owned).ending()) {
+        const std::shared_ptr<OwnedWindow> held = owned;
+        if ((*held).ending()) {
             // The loop ends for a failure; the client is not asked.
             request.cancel = false;
             return;
         }
-        const std::uint32_t cancel = call_owned_callback((*owned).root, (*owned).closing.get(), "closing");
+        const std::uint32_t cancel = invoke_owned(*held, (*held).closing.get(), "closing");
         if (cancel != 0U) {
             request.cancel = true;
         }
@@ -615,22 +659,22 @@ struct OwnedClosing {
 };
 
 // Forgets the window, calls closed, then releases the three callbacks
-// once each.
+// once each: at once, or at the return of the ready or closing callback
+// the close ran inside.
 struct OwnedClosed {
     std::shared_ptr<OwnedWindow> owned;
     void operator()() const {
+        const std::shared_ptr<OwnedWindow> held = owned;
         std::vector<std::shared_ptr<OwnedWindow>>& windows = owned_windows();
         for (std::size_t index = 0U; index < windows.size(); ++index) {
-            if (windows[index] == owned) {
+            if (windows[index] == held) {
                 windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(index));
                 break;
             }
         }
-        engine().detach_owned_window((*owned).root);
-        static_cast<void>(call_owned_callback((*owned).root, (*owned).closed.get(), "closed"));
-        (*owned).ready.reset();
-        (*owned).closing.reset();
-        (*owned).closed.reset();
+        engine().detach_owned_window((*held).root);
+        (*held).release_owed = true;
+        static_cast<void>(invoke_owned(*held, (*held).closed.get(), "closed"));
     }
 };
 

@@ -59,7 +59,7 @@ struct VariantBefore final {
 // The loaded set (load_stock_icons): each variant's vectors, in the order
 // of data::variants. Published once, whole, and never destroyed (rule 1:
 // process termination releases none of our state).
-struct LoadedSet final {
+struct LoadedSet final : gui_forms::LibraryAllocated {
     std::vector<std::shared_ptr<const StockIconVectors>> vectors{};
 };
 

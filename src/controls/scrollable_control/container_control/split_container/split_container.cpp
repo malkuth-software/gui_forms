@@ -95,7 +95,8 @@ const char* split_announcement_suffix(DragEnd end) noexcept {
 // never called, and a detached one drops its session without a restore.
 class SplitContainerDrag final : public DragClient, public LibraryAllocated {
 public:
-    explicit SplitContainerDrag(SplitContainer& container) noexcept : container_(&container) {}
+    // Not noexcept: the DragClient base allocates its lifetime cell.
+    explicit SplitContainerDrag(SplitContainer& container) : container_(&container) {}
 
     [[nodiscard]] DragPlanRefusal plan_drag(DragPlanBuilder& builder, const DragSubject&) override {
         SplitContainer& container = *container_;

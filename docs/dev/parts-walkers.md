@@ -55,7 +55,7 @@ of a frame ([Retained tree](../user/retained-tree.md#the-order-of-a-frame)).
   call. It reads no part, runs no function of a control and lays nothing
   out. The parts reach the painter as the commands the describe engine
   recorded for them.
-- **Published checking** (`GUI_FORMS_PUBLISHED_CHECKING=1`) compares every
+- **Published checking** (`GUI_FORMS_DIAGNOSTICS=published-checking`) compares every
   entry of a declaring type with its declaration, compares a remembered
   specification with the routine run again, and checks at the handover
   that no touch is pending and that every published fact equals the

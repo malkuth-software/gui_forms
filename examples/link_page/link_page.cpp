@@ -405,7 +405,12 @@ void LinkPage::on_mouse_up(gui_forms::MouseEventArgs& arguments) {
             LinkActivation activation{};
             activation.link = link;
             activation.target = paragraphs_[address.paragraph].links[address.span].target;
-            link_activated_.emit(activation);
+            // Raised through the call-out, which says whether the page
+            // survived its handlers: one may close the page and drop it.
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), link_activated_,
+                                             activation)) {
+                return;
+            }
         }
     }
     gui_forms::Control::on_mouse_up(arguments);

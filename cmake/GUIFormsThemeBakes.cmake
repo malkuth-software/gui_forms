@@ -472,6 +472,10 @@ function(_gui_forms_theme_bakes_package_commands target packages result)
     foreach(package IN LISTS packages)
         get_property(base GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_BASE:${package}")
         get_property(controls GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_CONTROLS:${package}")
+        get_property(mode GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_MODE:${package}")
+        if(NOT mode)
+            set(mode depth)
+        endif()
         file(READ "${package}/theme.json" manifest)
         string(JSON name ERROR_VARIABLE invalid GET "${manifest}" name)
         if(invalid OR NOT name MATCHES "^[a-z0-9][a-z0-9._-]*$")
@@ -487,9 +491,9 @@ function(_gui_forms_theme_bakes_package_commands target packages result)
         add_custom_command(
             OUTPUT "${file}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}"
-            COMMAND ${theme_check} --bake "${file}" --base "${base}" ${controls_arguments} "${package}"
+            COMMAND ${theme_check} --bake "${file}" --base "${base}" --mode "${mode}" ${controls_arguments} "${package}"
             DEPENDS ${package_files} ${controls} "$<TARGET_FILE:${theme_check}>"
-            COMMENT "Compiling the theme package ${name} onto ${base} for ${target} (FIXED_THEME)"
+            COMMENT "Compiling the theme package ${name} onto ${base} (${mode}) for ${target} (FIXED_THEME)"
             VERBATIM)
         list(APPEND entries "package:${name}=${file}")
     endforeach()

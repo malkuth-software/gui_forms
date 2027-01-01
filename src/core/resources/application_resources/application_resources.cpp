@@ -13,6 +13,7 @@
 #include "../../engine/theme_compiler/control_inline_style.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../theme/familiar_themes/theme_packages.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -255,7 +256,11 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
         return;
     }
     const bool palette_changed = !(system_colour_hints_.high_contrast == hints.high_contrast);
-    system_colour_hints_ = hints;
+    {
+        // host_high_contrast copies the palette from other threads.
+        const gui_forms::detail::ProcessLock lock(hints_mutex_);
+        system_colour_hints_ = hints;
+    }
     const SystemColourHints current = system_colour_hints_;
     if (palette_changed) {
         // Every window draws in the new palette (or GUI.Forms' own when the
@@ -275,8 +280,16 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
 }
 
 const HostHighContrast* ApplicationResources::host_high_contrast(const Theme& theme) const noexcept {
-    const HighContrastPalette* const palette = system_colour_hints_.high_contrast.value();
     const bool ui_thread = check_access();
+    // Another thread reads a copy taken under the lock the UI thread writes
+    // the hints under; the UI thread reads its own.
+    stxlib::Optional<HighContrastPalette> copied{};
+    if (!ui_thread) {
+        const gui_forms::detail::ProcessLock lock(hints_mutex_);
+        copied = system_colour_hints_.high_contrast;
+    }
+    const HighContrastPalette* const palette =
+        ui_thread ? system_colour_hints_.high_contrast.value() : copied.value();
     if (palette == nullptr) {
         // The host left its palette: the theme's records leave force, so a
         // context still carrying one resolves in GUI.Forms' own.

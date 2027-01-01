@@ -73,6 +73,7 @@
 #include <stxlib/result.hpp>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cstring>
 #include <cmath>
@@ -335,16 +336,25 @@ void clear_exposed(stxlib::Byte* const pixels, const std::size_t row_bytes, cons
 
 // Reserves a window raster's block for `width` x `height` device pixels or
 // the largest screen at scale 2, whichever is larger in each direction,
-// committing the bands `height` rows need. False, reserving nothing, when
-// the sizes overflow or the reservation is refused.
+// committing the bands `height` rows need. A window in a page element (the
+// web) reserves for `width` x `height` alone: its element at the page's
+// scale is the largest it is, and a larger element takes a new block
+// (replace_surface). False, reserving nothing, when the sizes overflow or
+// the reservation is refused.
 bool reserve_raster_pixels(const std::int32_t width, const std::int32_t height, stxlib::GrowableBlock& block,
                            std::size_t& row_bytes) noexcept {
-    const Size screen = gui_forms::detail::largest_screen_size();
-    constexpr double largest = static_cast<double>(std::numeric_limits<std::int32_t>::max());
-    const double screen_width = std::min(std::ceil(screen.width * gui_forms::detail::raster_reservation_scale), largest);
-    const double screen_height = std::min(std::ceil(screen.height * gui_forms::detail::raster_reservation_scale), largest);
-    const std::size_t columns = std::max(static_cast<std::size_t>(width), static_cast<std::size_t>(screen_width));
-    std::size_t rows = std::max(static_cast<std::size_t>(height), static_cast<std::size_t>(screen_height));
+    std::size_t columns = static_cast<std::size_t>(width);
+    std::size_t rows = static_cast<std::size_t>(height);
+    if (!gui_forms::detail::windows_in_page_elements()) {
+        const Size screen = gui_forms::detail::largest_screen_size();
+        constexpr double largest = static_cast<double>(std::numeric_limits<std::int32_t>::max());
+        const double screen_width =
+            std::min(std::ceil(screen.width * gui_forms::detail::raster_reservation_scale), largest);
+        const double screen_height =
+            std::min(std::ceil(screen.height * gui_forms::detail::raster_reservation_scale), largest);
+        columns = std::max(columns, static_cast<std::size_t>(screen_width));
+        rows = std::max(rows, static_cast<std::size_t>(screen_height));
+    }
     std::size_t stride = columns * 4U;
     // A screen too large for the address space reserves for the window only.
     if (rows > std::numeric_limits<std::size_t>::max() / stride) {
@@ -1246,6 +1256,16 @@ SkRegion surface_damage_region(const DamageRegion& damage, const double scale, c
     return region;
 }
 
+// The kept clip masks counted by the framebuffers a raster made
+// (create_framebuffer): each paints through its own raster and generator,
+// and adds what its frame counted when the frame ends. Shared, so a
+// framebuffer that outlives its maker writes into nothing that is gone;
+// atomic, as a sub-surface's framebuffer ends its frames on its own thread.
+struct FramebufferClipMasks final {
+    std::atomic<std::uint64_t> built{};
+    std::atomic<std::uint64_t> reused{};
+};
+
 } // namespace
 
 struct SkiaRaster::Impl : public LibraryAllocated {
@@ -1755,6 +1775,9 @@ public:
     // emptied when the walk ends.
     std::vector<DecodeAhead> decoded_ahead{};
     std::unique_ptr<frame::FrameGenerator> frame_generator{};
+    // What the framebuffers this raster made counted (FramebufferClipMasks).
+    std::shared_ptr<FramebufferClipMasks> framebuffer_clip_masks =
+        gui_forms::detail::make_library_shared<FramebufferClipMasks>();
     // The frame generator, made on first call: by the first batch, or by
     // the first image walk with bundled images to decode
     // (decode_named_bundled).
@@ -1807,7 +1830,7 @@ public:
                          std::span<const GradientStop> stops);
     // A box shadow by the frame kernels' shadows (frame_shadow.hpp): false
     // where kernel_draw is.
-    bool kernel_shadow(SkCanvas& target, Rect rect, double corner_radius, Point offset, double blur_radius,
+    bool kernel_shadow(SkCanvas& target, Rect rect, double corner_radius, Point shadow_offset, double blur_radius,
                        double spread, Color color, bool inset);
     std::size_t transform_depth{};
     std::size_t refused_transforms_open{};
@@ -2467,7 +2490,16 @@ public:
         raster.begin_frame(region);
         return true;
     }
-    void end() override { raster.end_frame(); }
+    void end() override {
+        raster.end_frame();
+        // What this frame counted joins the maker's (FramebufferClipMasks).
+        const std::uint64_t built = raster.clip_masks_built();
+        const std::uint64_t reused = raster.clip_masks_reused();
+        (*clip_masks).built.fetch_add(built - built_seen, std::memory_order_relaxed);
+        (*clip_masks).reused.fetch_add(reused - reused_seen, std::memory_order_relaxed);
+        built_seen = built;
+        reused_seen = reused;
+    }
     Painter& painter() noexcept override { return raster; }
     BorrowedMutableSpan<std::byte> pixels() noexcept override {
         std::byte* const bytes = static_cast<std::byte*>(const_cast<void*>(raster.pixels()));
@@ -2477,6 +2509,10 @@ public:
     std::size_t row_bytes() const noexcept override { return raster.row_bytes(); }
     std::uint32_t width() const noexcept override { return raster.pixel_width(); }
     std::uint32_t height() const noexcept override { return raster.pixel_height(); }
+    // The maker's tally, and what of this raster's counts it holds already.
+    std::shared_ptr<FramebufferClipMasks> clip_masks{};
+    std::uint64_t built_seen{};
+    std::uint64_t reused_seen{};
 };
 std::unique_ptr<PaintFramebuffer> SkiaRaster::create_framebuffer(Size logical_size, double scale) {
     if (!std::isfinite(scale) || scale <= 0 || !std::isfinite(logical_size.width) ||
@@ -2485,6 +2521,7 @@ std::unique_ptr<PaintFramebuffer> SkiaRaster::create_framebuffer(Size logical_si
         return {};
     }
     std::unique_ptr<SkiaFramebuffer> result = std::make_unique<SkiaFramebuffer>();
+    (*result).clip_masks = (*impl_).framebuffer_clip_masks;
     for (const Impl::FontSource& source : (*impl_).font_sources) {
         bool registered = false;
         if (source.family.value != 0U) {
@@ -2557,12 +2594,16 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
     Impl& impl = *impl_;
     // The window surface and the block under it given back: after a refusal,
     // pixels() is null until the next resize makes a surface.
-    const auto drop_surface = [&impl]() noexcept {
-        impl.surface.reset();
-        impl.raster_pixels = stxlib::GrowableBlock{};
-        impl.raster_row_bytes = 0U;
-        impl.surface_carried = false;
+    struct DropSurface final {
+        Impl& impl;
+        void operator()() const noexcept {
+            impl.surface.reset();
+            impl.raster_pixels = stxlib::GrowableBlock{};
+            impl.raster_row_bytes = 0U;
+            impl.surface_carried = false;
+        }
     };
+    const DropSurface drop_surface{impl};
     // At an unchanged scale the pixels both extents cover stay as they were,
     // so a host need repaint only what the resize exposed; at a new scale
     // nothing lines up and the surface starts clear.
@@ -2612,7 +2653,8 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
             impl.scale = scale;
             return true;
         }
-        if (same_scale) {
+        // A refusal above dropped the old surface: nothing is left to carry.
+        if (same_scale && impl.surface) {
             carried = carry_overlap(*impl.surface, *replacement);
         }
         impl.surface = std::move(replacement);
@@ -2908,16 +2950,16 @@ bool SkiaRaster::Impl::kernel_gradient(SkCanvas& target, frame::FrameKernelInput
 }
 
 bool SkiaRaster::Impl::kernel_shadow(SkCanvas& target, const Rect rect, const double corner_radius,
-                                     const Point offset, const double blur_radius, const double spread,
+                                     const Point shadow_offset, const double blur_radius, const double spread,
                                      const Color color, const bool inset) {
-    if (!rect.finite() || !std::isfinite(corner_radius) || !std::isfinite(offset.x) || !std::isfinite(offset.y) ||
-        !std::isfinite(blur_radius) || !std::isfinite(spread)) {
+    if (!rect.finite() || !std::isfinite(corner_radius) || !std::isfinite(shadow_offset.x) ||
+        !std::isfinite(shadow_offset.y) || !std::isfinite(blur_radius) || !std::isfinite(spread)) {
         return false;
     }
     frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::shadow, color);
     input.rect = rect;
     input.radii = uniform_corners(corner_radius);
-    input.shadow_offset = offset;
+    input.shadow_offset = shadow_offset;
     input.shadow_blur = blur_radius;
     input.shadow_spread = spread;
     input.inset = inset;
@@ -2925,7 +2967,7 @@ bool SkiaRaster::Impl::kernel_shadow(SkCanvas& target, const Rect rect, const do
     // rectangle moved and grown; an inset one stays inside the rectangle.
     Rect reach = outset_rect(rect, 1.0);
     if (!inset) {
-        const Rect moved{rect.x + offset.x, rect.y + offset.y, rect.width, rect.height};
+        const Rect moved{rect.x + shadow_offset.x, rect.y + shadow_offset.y, rect.width, rect.height};
         const double around = std::fabs(spread) + blur_radius * 3.0 + 2.0;
         const Rect grown = outset_rect(moved, around);
         const double left = std::min(reach.x, grown.x);
@@ -4582,6 +4624,7 @@ void SkiaRaster::Impl::prepare_text(const SkMatrix& matrix, const Point origin, 
         (*replacement).font = font;
         (*replacement).text_bytes = text.size();
         (*replacement).text_hash = text_hash;
+        (*replacement).text = std::string(text);
         (*replacement).shaped = shaped_text(text, font);
         memo = replacement.get();
         cache.memo = std::move(replacement);
@@ -5021,6 +5064,7 @@ void SkiaRaster::Impl::prepare_oriented_text(const SkMatrix& matrix, const Point
         (*replacement).font = font;
         (*replacement).text_bytes = text.size();
         (*replacement).text_hash = text_hash;
+        (*replacement).text = std::string(text);
         (*replacement).orientation = orientation;
         (*replacement).degrees = degrees;
         (*replacement).shaped = shaped_text(text, font);
@@ -5547,6 +5591,18 @@ Painter& SkiaRaster::retained_preparer(const double device_scale) {
 
 std::uint64_t SkiaRaster::retained_memo_misses() const noexcept {
     return (*impl_).retained_misses;
+}
+
+std::uint64_t SkiaRaster::clip_masks_built() const noexcept {
+    const frame::FrameGenerator* const generator = (*impl_).frame_generator.get();
+    const std::uint64_t own = generator == nullptr ? 0U : (*generator).clip_masks_built();
+    return own + (*(*impl_).framebuffer_clip_masks).built.load(std::memory_order_relaxed);
+}
+
+std::uint64_t SkiaRaster::clip_masks_reused() const noexcept {
+    const frame::FrameGenerator* const generator = (*impl_).frame_generator.get();
+    const std::uint64_t own = generator == nullptr ? 0U : (*generator).clip_masks_reused();
+    return own + (*(*impl_).framebuffer_clip_masks).reused.load(std::memory_order_relaxed);
 }
 
 SkiaRaster::Impl::PartImagePlan SkiaRaster::Impl::part_image_plan(const SkMatrix& matrix, const PartRaster& raster,
@@ -6320,8 +6376,18 @@ void SkiaRaster::fill_image_pattern(
 
 namespace {
 
+// A painter coordinate as Skia's float. A finite double past float's range
+// has no float (converting it is undefined behaviour), so it is held at
+// float's largest; the device admission (stx_skia's DevicePath, within
+// device_coordinate_limit) then refuses the shape that reaches that far.
+SkScalar to_sk_scalar(double value) noexcept {
+    constexpr double largest = static_cast<double>(std::numeric_limits<float>::max());
+    const double held = std::clamp(value, -largest, largest);
+    return static_cast<SkScalar>(held);
+}
+
 SkPoint to_sk_point(Point point) noexcept {
-    return SkPoint::Make(static_cast<SkScalar>(point.x), static_cast<SkScalar>(point.y));
+    return SkPoint::Make(to_sk_scalar(point.x), to_sk_scalar(point.y));
 }
 
 bool finite_mark_point(Point point) noexcept {

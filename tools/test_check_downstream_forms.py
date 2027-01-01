@@ -13,6 +13,8 @@ E822_LINE: str = ('forms/main.form:12:5: error: E822 form_bounds_in_flow: form b
                   'a child of a CSS layout panel takes no bounds')
 E802_LINE: str = 'forms/main.form:4:3: error: E802 form_type_unknown: form type: note_card'
 E812_LINE: str = 'forms/main.form:1:1: error: E812 form_generation_refused: form: a binding without MODEL'
+E816_LINE: str = ('forms/main.form:9:5: error: E816 form_handler_removed: form.save on-click: '
+                  'a form names no program code: attach the behavior from program logic')
 
 
 class DiagnosticTests(unittest.TestCase):
@@ -28,6 +30,13 @@ class DiagnosticTests(unittest.TestCase):
         errors: str = '\n'.join([E802_LINE, E822_LINE, E812_LINE]) + '\n'
         findings = check_downstream_forms.diagnostic_findings('a.form', 1, errors)
         self.assertEqual([finding.code for finding in findings], ['E822'])
+
+    def test_a_handler_is_a_finding_in_a_program_form_only(self) -> None:
+        program = check_downstream_forms.diagnostic_findings('a.form', 1, E816_LINE + '\n')
+        self.assertEqual([finding.code for finding in program], ['E816'])
+        mockup = check_downstream_forms.diagnostic_findings('a.form', 1, E816_LINE + '\n' + E822_LINE + '\n',
+                                                            mockup=True)
+        self.assertEqual([finding.code for finding in mockup], ['E822'])
 
     def test_a_warning_is_not_a_finding(self) -> None:
         line: str = E822_LINE.replace(': error: ', ': warning: ')
@@ -52,6 +61,21 @@ class FormsTests(unittest.TestCase):
             found: list[str] = [path.relative_to(root).as_posix()
                                 for path in check_downstream_forms.project_forms(root)]
         self.assertEqual(found, ['app/forms/b.form', 'forms/main.form'])
+
+
+    def test_a_mockup_is_a_form_beside_its_fixture_or_in_mockups(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            root: Path = Path(scratch)
+            for relative in ('previews/claim.form', 'previews/claim.fixture', 'mockups/plain.form',
+                             'forms/main.form', 'forms/other.fixture'):
+                path: Path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('', encoding='utf-8')
+            judged: dict[str, bool] = {relative: check_downstream_forms.is_mockup(root / relative)
+                                       for relative in ('previews/claim.form', 'mockups/plain.form',
+                                                        'forms/main.form')}
+        self.assertEqual(judged, {'previews/claim.form': True, 'mockups/plain.form': True,
+                                  'forms/main.form': False})
 
 
 class ControlTests(unittest.TestCase):

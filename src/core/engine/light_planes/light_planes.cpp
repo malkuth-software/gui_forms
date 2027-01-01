@@ -61,7 +61,9 @@ struct PlaneShape final {
     std::size_t pixels{};
 };
 
-LightPlanesDefect shape_of(std::span<const std::byte> bytes, PlaneShape& shape) noexcept {
+// The shape a float-plane header names, validated, and the one length a
+// file with that header has. `bytes` needs only the header.
+LightPlanesDefect planes_header(std::span<const std::byte> bytes, PlaneShape& shape, std::size_t& length) noexcept {
     if (bytes.size() < header_bytes) {
         return LightPlanesDefect::short_header;
     }
@@ -84,7 +86,17 @@ LightPlanesDefect shape_of(std::span<const std::byte> bytes, PlaneShape& shape) 
     // At most 2048² pixels of 28 floats: well within std::size_t.
     shape.pixels = static_cast<std::size_t>(shape.width) * shape.height;
     const std::size_t floats = shape.pixels * (3U * (1U + static_cast<std::size_t>(shape.lamp_count)) + 1U);
-    if (bytes.size() != header_bytes + floats * 4U) {
+    length = header_bytes + floats * 4U;
+    return LightPlanesDefect::none;
+}
+
+LightPlanesDefect shape_of(std::span<const std::byte> bytes, PlaneShape& shape) noexcept {
+    std::size_t length = 0U;
+    const LightPlanesDefect header = planes_header(bytes, shape, length);
+    if (header != LightPlanesDefect::none) {
+        return header;
+    }
+    if (bytes.size() != length) {
         return LightPlanesDefect::length_mismatch;
     }
     return LightPlanesDefect::none;
@@ -490,7 +502,19 @@ LightPlanesDefect read_light_planes(std::span<const std::byte> bytes, LightPlane
     return LightPlanesDefect::none;
 }
 
-LightPlanesDefect read_light_plane_store(std::span<const std::byte> bytes, LightPlanes& planes) {
+namespace {
+
+// The shape a store's header names, validated, and the one length a store
+// with that header has. `bytes` needs only the header.
+struct StoreShape final {
+    std::uint32_t width{};
+    std::uint32_t height{};
+    std::uint32_t lamp_count{};
+    double aperture{};
+    std::size_t pixels{};
+};
+
+LightPlanesDefect store_header(std::span<const std::byte> bytes, StoreShape& shape, std::size_t& length) noexcept {
     if (bytes.size() < store_header_bytes) {
         return LightPlanesDefect::short_header;
     }
@@ -519,11 +543,33 @@ LightPlanesDefect read_light_plane_store(std::span<const std::byte> bytes, Light
         return LightPlanesDefect::aperture_out_of_range;
     }
     // At most 2048² pixels of ten planes: well within std::size_t.
-    const std::size_t pixels = static_cast<std::size_t>(width) * height;
-    const std::size_t values = pixels * (2U + static_cast<std::size_t>(lamps));
-    if (bytes.size() != store_header_bytes + values * 2U) {
+    shape.width = width;
+    shape.height = height;
+    shape.lamp_count = lamps;
+    shape.aperture = aperture;
+    shape.pixels = static_cast<std::size_t>(width) * height;
+    const std::size_t values = shape.pixels * (2U + static_cast<std::size_t>(lamps));
+    length = store_header_bytes + values * 2U;
+    return LightPlanesDefect::none;
+}
+
+} // namespace
+
+LightPlanesDefect read_light_plane_store(std::span<const std::byte> bytes, LightPlanes& planes) {
+    StoreShape shape{};
+    std::size_t length = 0U;
+    const LightPlanesDefect header = store_header(bytes, shape, length);
+    if (header != LightPlanesDefect::none) {
+        return header;
+    }
+    if (bytes.size() != length) {
         return LightPlanesDefect::length_mismatch;
     }
+    const std::uint32_t width = shape.width;
+    const std::uint32_t height = shape.height;
+    const std::uint32_t lamps = shape.lamp_count;
+    const double aperture = shape.aperture;
+    const std::size_t pixels = shape.pixels;
     LightPlanes read{};
     read.width = width;
     read.height = height;
@@ -902,18 +948,58 @@ LightPlaneCache::LightPlaneCache(std::filesystem::path directory) : directory_(s
 
 namespace {
 
-// The whole file at `path`, or nothing when it cannot be read (STXlib's
-// read_file, unbounded as the stream read was).
-bool read_file(const std::filesystem::path& path, std::vector<char>& text) {
-    const stxlib::OperationResult<stxlib::Buffer<stxlib::Byte>> read =
-        platform::read_whole_file(path, std::numeric_limits<std::size_t>::max());
-    if (read.failed()) {
-        return false;
+// The length a bake file must have, from its header alone.
+using HeaderLength = LightPlanesDefect (*)(std::span<const std::byte> header, std::size_t& length);
+
+LightPlanesDefect planes_length(std::span<const std::byte> header, std::size_t& length) {
+    PlaneShape shape{};
+    const LightPlanesDefect defect = planes_header(header, shape, length);
+    return defect;
+}
+
+LightPlanesDefect store_length(std::span<const std::byte> header, std::size_t& length) {
+    StoreShape shape{};
+    const LightPlanesDefect defect = store_header(header, shape, length);
+    return defect;
+}
+
+// What reading a bake file found: no file (the next place is tried), or the
+// file with the bytes its header admits, or the file's defect.
+enum class BakeFile : std::uint8_t { absent, read, refused };
+
+// The file at `path`, checked by its header before anything is allocated for
+// it: the header (`header_size` bytes) is read first, `length_of` derives the
+// one length the format admits, and exactly that many bytes are read into
+// `bytes`, the file ending there. A file of any other size is refused for
+// its length, so no read is ever larger than the largest valid bake.
+BakeFile read_bake_file(const std::filesystem::path& path, const std::size_t header_size, const HeaderLength length_of,
+                        std::vector<std::byte>& bytes, LightPlanesDefect& defect) {
+    stxlib::OperationResult<stxlib::File> opened = platform::open_file(path, stxlib::FileMode::read);
+    if (opened.failed()) {
+        return BakeFile::absent;
     }
-    const stxlib::View<stxlib::Byte> bytes = (*read.value()).view();
-    const char* const first = stxlib::byte_view<const char>(bytes.data());
-    text.assign(first, first + bytes.count());
-    return true;
+    stxlib::File& file = *opened.value();
+    stx::Array<std::byte, store_header_bytes> header{};
+    static_assert(header_bytes <= store_header_bytes);
+    if (!platform::read_exactly_at(file, 0U, header.data(), header_size)) {
+        defect = LightPlanesDefect::short_header;
+        return BakeFile::refused;
+    }
+    std::size_t length = 0U;
+    defect = length_of(std::span<const std::byte>(header.data(), header_size), length);
+    if (defect != LightPlanesDefect::none) {
+        return BakeFile::refused;
+    }
+    bytes.resize(length);
+    std::copy_n(header.data(), header_size, bytes.data());
+    const std::size_t body = length - header_size;
+    if (!platform::read_exactly_at(file, header_size, std::span(bytes).subspan(header_size).data(), body) ||
+        !platform::ends_at(file, length)) {
+        bytes.clear();
+        defect = LightPlanesDefect::length_mismatch;
+        return BakeFile::refused;
+    }
+    return BakeFile::read;
 }
 
 } // namespace
@@ -931,15 +1017,22 @@ std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) 
     bake.name = std::string(name);
     reads_ = reads_ + 1U;
     std::shared_ptr<LightPlanes> planes = gui_forms::detail::make_library_shared<LightPlanes>();
-    std::vector<char> text{};
+    std::vector<std::byte> bytes{};
     // The directory's float planes, then its store, then the shipped store.
-    if (!directory_.empty() && read_file(directory_ / (bake.name + ".f32"), text)) {
-        const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
+    BakeFile planes_file = BakeFile::absent;
+    BakeFile store_file = BakeFile::absent;
+    if (!directory_.empty()) {
+        planes_file = read_bake_file(directory_ / (bake.name + ".f32"), header_bytes, &planes_length, bytes, bake.defect);
+    }
+    if (!directory_.empty() && planes_file == BakeFile::absent) {
+        store_file =
+            read_bake_file(directory_ / (bake.name + ".gflp"), store_header_bytes, &store_length, bytes, bake.defect);
+    }
+    if (planes_file == BakeFile::read) {
         bake.defect = read_light_planes(bytes, *planes);
-    } else if (!directory_.empty() && read_file(directory_ / (bake.name + ".gflp"), text)) {
-        const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
+    } else if (store_file == BakeFile::read) {
         bake.defect = read_light_plane_store(bytes, *planes);
-    } else {
+    } else if (planes_file == BakeFile::absent && store_file == BakeFile::absent) {
         const std::span<const std::byte> shipped = shipped_light_plane_store(name);
         // A shipped store this program's build left out fails fast in a
         // debug build and is reported once in a release build (theme_bakes.hpp).
@@ -948,6 +1041,7 @@ std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) 
         }
         bake.defect = shipped.empty() ? LightPlanesDefect::unreadable : read_light_plane_store(shipped, *planes);
     }
+    // A refused file keeps the defect its header or length showed.
     if (bake.defect == LightPlanesDefect::none) {
         bake.planes = std::move(planes);
     }

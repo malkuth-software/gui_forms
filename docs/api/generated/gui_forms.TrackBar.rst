@@ -56,6 +56,9 @@ gui_forms::TrackBar
       **thumb_extent** : ``double``
          The thumb's side in pixels; 0 (the default) takes the visual style's (14 classic, 12 filled, 8 compact). Finite and between 0 and 64, else std::invalid_argument.
 
+      **reversed** : ``bool``
+         Whether the minimum is at the far end: the inline end (horizontal; mirrored under right-to-left) or the top (vertical).
+
       **value_span_bounds** : ``Rect``, read-only
          Public part geometry in local coordinates. The value maps linearly across value_span_bounds(): minimum at its left (horizontal) or bottom (vertical) edge. track_bounds() is the painted groove, which shares the value span's extent along the axis.
 
@@ -234,6 +237,10 @@ gui_forms::TrackBar
 
       The thumb's side in pixels; 0 (the default) takes the visual style's (14 classic, 12 filled, 8 compact). Finite and between 0 and 64, else std::invalid_argument.
 
+   .. cpp:member:: bool reversed
+
+      Whether the minimum is at the far end: the inline end (horizontal; mirrored under right-to-left) or the top (vertical).
+
    .. cpp:function:: Rect value_span_bounds() const noexcept
 
       Public part geometry in local coordinates. The value maps linearly across value_span_bounds(): minimum at its left (horizontal) or bottom (vertical) edge. track_bounds() is the painted groove, which shares the value span's extent along the axis.
@@ -395,11 +402,11 @@ gui_forms::TrackBar
 
    .. cpp:member:: constexpr std::size_t track_bar_property_count
 
-      TrackBar's property table: RangeControl's entries, then its own. Default: ``RangeControl::range_control_property_count + 3U``.
+      TrackBar's property table: RangeControl's entries, then its own. Default: ``RangeControl::range_control_property_count + 4U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TrackBar``. Members declared here and by the counterpart: 25 supported, 2 deferred, 9 excluded, 6 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TrackBar``. Members declared here and by the counterpart: 25 supported, 2 deferred, 9 excluded, 7 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -432,7 +439,7 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 25 supp
      - supported
    * - property
      - ``Orientation``
-     - none
+     - ``orientation``
      - supported
    * - property
      - ``Padding``
@@ -550,6 +557,10 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 25 supp
      - GUI.Forms-only
      - ``fill_bounds``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``reversed``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``thumb_bounds``

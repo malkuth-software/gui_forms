@@ -125,7 +125,7 @@ struct ToastMailbox final {
 
 // One of a toast's three handlers. Agile (IAgileObject), so the runtime
 // calls it on its own thread; Invoke only posts to the mailbox's window.
-class ToastEventHandler final : public TypedEventHandlerAbi {
+class ToastEventHandler final : public TypedEventHandlerAbi, public gui_forms::LibraryAllocated {
 public:
     ToastEventHandler(std::shared_ptr<ToastMailbox> mailbox, GUID interface_id, HostDesktopNotificationAction action,
                       HostDesktopNotificationId notification_id) noexcept

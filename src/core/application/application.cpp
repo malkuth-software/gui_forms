@@ -517,12 +517,20 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
     // The theme compiles here, once (APP_WINDOW_RULES_DESIGN K.1): the base,
     // then the program's packages. The process default's base alone is
     // already built (default_compiled_theme).
-    if (config.theme.packages.empty() && config.theme.base == default_theme_base) {
+    const bool color = config.theme.base == ThemeBase::gui_theme && config.theme.mode == GuiThemeMode::color;
+    if (config.theme.packages.empty() && config.theme.base == default_theme_base && !color) {
         (*resources).set_theme(default_compiled_theme());
     } else {
         std::vector<ControlAnatomy> storage;
         ThemeCompileOptions options{};
         options.base = config.theme.base;
+        // Color, as the Gallery compiles it (compile_gallery_theme): the
+        // variant, seeded from the host's accent, which it follows.
+        if (color) {
+            options.accent_seeding.derivation = ThemeAccentDerivation::gui_theme;
+            options.accent_seeding.mode = GuiThemeMode::color;
+            options.accent_seeding.follows_host = true;
+        }
         options.controls = theme_anatomies(config.theme.controls, storage);
         options.effects = config.theme.effects;
         options.primitives = config.theme.primitives;

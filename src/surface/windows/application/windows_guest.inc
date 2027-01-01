@@ -177,6 +177,11 @@ struct GuestSubclassing final {
     GuestRemoveSubclass remove{};
     GuestForwardSubclass forward{};
     bool loaded{};
+    // The library's release is registered for the module's last guest.
+    bool release_registered{};
+    // Parent subclass dispatches on the stack (guest_parent_subclass):
+    // comctl32's dispatcher is then a frame below this module's.
+    std::uint32_t dispatching{};
 };
 
 // The module's comctl32 calls: loaded by the first watch, freed by the
@@ -187,6 +192,15 @@ constinit HeldGuestSubclassing guest_subclassing{};
 
 void release_guest_subclassing() noexcept {
     GuestSubclassing& calls = guest_subclassing.get();
+    calls.release_registered = false;
+    if (calls.dispatching != 0U) {
+        // The last guest went inside a parent's subclass dispatch (its
+        // WM_DESTROY): comctl32's dispatcher is on the stack, and freeing
+        // the library here would return into unmapped code. It stays loaded
+        // with its calls; a next guest's watch registers the release again,
+        // and without one the reference stays with the process.
+        return;
+    }
     if (calls.library != nullptr) {
         static_cast<void>(FreeLibrary(calls.library));
     }
@@ -205,8 +219,11 @@ const GuestSubclassing* guest_subclass_calls() noexcept {
             calls.set = load_function<GuestSetSubclass>(library, MAKEINTRESOURCEA(410));
             calls.remove = load_function<GuestRemoveSubclass>(library, MAKEINTRESOURCEA(412));
             calls.forward = load_function<GuestForwardSubclass>(library, MAKEINTRESOURCEA(413));
-            gui_forms::detail::guest_module_on_release(&release_guest_subclassing);
         }
+    }
+    if (calls.library != nullptr && !calls.release_registered) {
+        calls.release_registered = true;
+        gui_forms::detail::guest_module_on_release(&release_guest_subclassing);
     }
     const bool complete = calls.set != nullptr && calls.remove != nullptr && calls.forward != nullptr;
     return complete ? &calls : nullptr;
@@ -448,18 +465,39 @@ private:
 
 // Each watched ancestor's subclass: its WM_DESTROY detaches the guest
 // before its children go; every message then goes on down the chain.
+// The forward is read once, before the guest hears of it: a guest destroyed
+// in parent_lost goes at the end of the gate's turn, after the forward.
 LRESULT answer_guest_parent_subclass(const HWND window, const UINT message, const WPARAM wparam,
                                      const LPARAM lparam, const DWORD_PTR data) {
+    const GuestForwardSubclass forward = guest_subclassing.get().forward;
     if (message == WM_DESTROY) {
         (*reinterpret_cast<WindowsGuestHost*>(data)).parent_destroying();
     }
-    const LRESULT result = guest_subclassing.get().forward(window, message, wparam, lparam);
+    const LRESULT result = forward(window, message, wparam, lparam);
     return result;
 }
+
+// Counts the dispatch for its whole length, the gate's turn inside it, so
+// that a module release at the turn's end (the last guest) keeps comctl32
+// (release_guest_subclassing).
+class GuestSubclassDispatch final {
+public:
+    GuestSubclassDispatch() noexcept {
+        GuestSubclassing& calls = guest_subclassing.get();
+        calls.dispatching = calls.dispatching + 1U;
+    }
+    ~GuestSubclassDispatch() {
+        GuestSubclassing& calls = guest_subclassing.get();
+        calls.dispatching = calls.dispatching - 1U;
+    }
+    GuestSubclassDispatch(const GuestSubclassDispatch&) = delete;
+    GuestSubclassDispatch& operator=(const GuestSubclassDispatch&) = delete;
+};
 
 LRESULT CALLBACK guest_parent_subclass(const HWND window, const UINT message, const WPARAM wparam,
                                        const LPARAM lparam, const UINT_PTR id, const DWORD_PTR data) {
     static_cast<void>(id);
+    const GuestSubclassDispatch dispatch{};
     return gui_forms::detail::call_failing_fast("windows.guest_parent_subclass", &answer_guest_parent_subclass, window,
                                                 message, wparam, lparam, data);
 }

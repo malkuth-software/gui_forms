@@ -83,6 +83,9 @@ gui_forms::Label
          Whether ``&`` in :cpp:member:`text <gui_forms::Label::text>` marks a mnemonic. When false the ampersand is drawn
          and Alt shortcuts are ignored.
 
+      **rotation** : ``double``
+         The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged. Finite (std::invalid_argument).
+
       **resolved_font** : ``FontSpec``, read-only
          The font in use: :cpp:member:`font <gui_forms::Label::font>` when set, or else the theme's font for
          :cpp:member:`text_style_role <gui_forms::Label::text_style_role>`, before the window's text scale.
@@ -240,6 +243,10 @@ gui_forms::Label
       Whether ``&`` in :cpp:member:`text <gui_forms::Label::text>` marks a mnemonic. When false the ampersand is drawn
       and Alt shortcuts are ignored.
 
+   .. cpp:member:: double rotation
+
+      The text's turn in degrees, anticlockwise as seen, about the box's centre; the box is unchanged. Finite (std::invalid_argument).
+
    .. cpp:function:: FontSpec resolved_font() const noexcept
 
       The font in use: :cpp:member:`font <gui_forms::Label::font>` when set, or else the theme's font for
@@ -315,6 +322,10 @@ gui_forms::Label
       what you draw and replays it in later frames until the control is
       invalidated again, so draw the whole control each time; the rectangle
       it passes is the whole local area. The base version draws nothing.
+
+   .. cpp:function:: Insets visual_outsets() const noexcept override
+
+      Control's outsets, grown to the rectangle bounding the box turned by :cpp:member:`rotation <gui_forms::Label::rotation>` about its centre, which holds the turned text's ink.
 
    .. cpp:function:: bool hit_test_local(Point local_point) const override
 
@@ -414,11 +425,11 @@ gui_forms::Label
 
    .. cpp:member:: constexpr std::size_t label_property_count
 
-      Label's property table: Control's entries, then its own. Default: ``Control::control_property_count + 6U``.
+      Label's property table: Control's entries, then its own. Default: ``Control::control_property_count + 7U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Label``. Members declared here and by the counterpart: 18 supported, 5 deferred, 11 excluded, 10 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Label``. Members declared here and by the counterpart: 18 supported, 5 deferred, 11 excluded, 11 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -569,6 +580,10 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 18 support
      - GUI.Forms-only
      - ``resolved_font``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``rotation``
+     - unclassified (untested)
    * - property
      - ``Control.Text``
      - ``text``

@@ -1,5 +1,6 @@
 #include "command_directory.hpp"
 #include "../../../core/allocation/process_scope/process_lock.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
@@ -21,7 +22,7 @@ struct CommandEntry final {
 
 struct CommandDirectory final {
     stxlib::Mutex mutex{};
-    std::vector<CommandEntry> commands{};
+    LibraryVector<CommandEntry> commands{};
     std::uint64_t generation{1U};
     std::uint64_t next_serial{1U};
 };

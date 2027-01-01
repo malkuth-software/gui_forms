@@ -93,14 +93,14 @@ bool layout_invalidation_traced() noexcept {
     return SurfaceRoot::invalidation_traced();
 }
 
-// Whether GUI_FORMS_TRACE_PRESS was set when the first press was traced:
+// Whether GUI_FORMS_DIAGNOSTICS named press when the first press was traced:
 // then every primary press's trace (SurfaceRoot::last_press_trace) is also
 // written to stderr, one line. Read once, as above.
 bool press_traced() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    static const bool traced = gui_forms::detail::environment_value("GUI_FORMS_TRACE_PRESS") != nullptr;
+    static const bool traced = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::press);
     return traced;
 #endif
 }
@@ -306,10 +306,15 @@ using VirtualNodeFrames = stxlib::InlineVector<VirtualNodeFrame, maximum_virtual
 // the same way), and no node nests past maximum_virtual_semantic_depth.
 // Then gives each node published with runtime ID zero the one its stable
 // ID gives, so every node of a snapshot has a nonzero runtime ID (hosts
-// keep zero for the window's own object). Throws std::invalid_argument naming the
-// publishing control, before assigning any runtime ID.
+// keep zero for the window's own object). No stable ID repeats within the
+// control: every host keys a published node by the control and the node's
+// ID, so a repeat would make a node its ancestor's object, its own parent
+// (audit 2026-12-20 L05-007); unique here, the key is unique in every host.
+// Throws std::invalid_argument naming the publishing control, before
+// assigning any runtime ID.
 void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& roots) {
     VirtualNodeFrames frames{};
+    std::vector<std::string_view> seen{};
     for (std::int32_t pass = 0; pass < 2; ++pass) {
         const bool assigning = pass == 1;
         frames.clear();
@@ -338,6 +343,7 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
                                                 "\" that is not '.'-separated segments of lowercase ASCII letters "
                                                 "and digits joined by single '-'");
                 }
+                seen.push_back(node.stable_id);
                 if (!node.children.empty() && frames.full()) {
                     throw std::invalid_argument("GUI.Forms control \"" + std::string(owner.stable_id().value()) +
                                                 "\" published semantic nodes nested deeper than " +
@@ -348,6 +354,16 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
                 continue;
             }
             static_cast<void>(frames.push(VirtualNodeFrame{&node.children, 0U}));
+        }
+        if (!assigning) {
+            std::sort(seen.begin(), seen.end());
+            const std::vector<std::string_view>::const_iterator repeated = std::adjacent_find(seen.begin(), seen.end());
+            if (repeated != seen.end()) {
+                throw std::invalid_argument("GUI.Forms control \"" + std::string(owner.stable_id().value()) +
+                                            "\" published the semantic node ID \"" +
+                                            std::string((*repeated).substr(0U, 80U)) +
+                                            "\" more than once; a control's node IDs are unique");
+            }
         }
     }
 }
@@ -6318,16 +6334,15 @@ void SurfaceRoot::record_presented_area(Rect bounds, InvalidationCause cause, st
     (*invalidation_overlay_).record(bounds, cause, source, InvalidationClock::now());
 }
 
-// Read once: a mark is a hot path, and getenv walks the environment on every
-// call. The trace is a diagnostic switch for a whole run, so a variable set
-// later in the process is not seen. A high-integrity build reads no
+// Read once: a mark is a hot path. The trace is a diagnostic switch for a
+// whole run (GUI_FORMS_DIAGNOSTICS=invalidation), so a variable set later in
+// the process is not seen. A high-integrity build reads no
 // environment variable (cmake/HighIntegrity.cmake): the trace is never on.
 bool SurfaceRoot::invalidation_traced() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    static const bool traced = gui_forms::detail::environment_value("GUI_FORMS_TRACE_INVALIDATION") != nullptr ||
-                               gui_forms::detail::environment_value("GUI_FORMS_TRACE_LAYOUT_INVALIDATION") != nullptr;
+    static const bool traced = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::invalidation);
     return traced;
 #endif
 }
@@ -7399,7 +7414,7 @@ bool SurfaceRoot::settle_scale_change() {
         bool survived = false;
         try {
             survived = detail::call_out_to(caller, &detail::ControlTreeAccess::on_scale_settled, *control, scale);
-        } catch (...) {
+        } catch (const std::exception&) {
             // A refused step (an override that ran out of memory rebuilding
             // for the new scale) is owed again: the window manager's retry
             // settles it whole, where before the step was lost and the

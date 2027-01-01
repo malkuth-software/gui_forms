@@ -11,6 +11,7 @@
 #include "gui_forms/binding/binding/binding.hpp"
 #include "gui_forms/binding/binding_context/binding_context.hpp"
 #include "gui_forms/binding/binding_source/binding_source.hpp"
+#include "gui_forms/binding/form_binding/form_binding.hpp"
 #include "gui_forms/commands/color_command/color_command.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/commands/font_command/font_command.hpp"
@@ -177,7 +178,7 @@
 
 namespace gui_forms::abi1 {
 
-inline constexpr std::array<SchemaCatalogEntry, 165> schema_catalog{{
+inline constexpr std::array<SchemaCatalogEntry, 166> schema_catalog{{
     {"button_base", "ButtonBase", &describe_type<ButtonBase>, &create_type<ButtonBase>, &is_exact_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", &describe_type<Button>, &create_type<Button>, &is_exact_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", &describe_type<DropDownButton>, &create_type<DropDownButton>, &is_exact_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -339,6 +340,7 @@ inline constexpr std::array<SchemaCatalogEntry, 165> schema_catalog{{
     {"binding", "Binding", &describe_type<Binding>, &create_type<Binding>, &is_exact_type<Binding>, CatalogConstruction::stable_id},
     {"binding_source", "BindingSource", &describe_type<BindingSource>, &create_type<BindingSource>, &is_exact_type<BindingSource>, CatalogConstruction::stable_id},
     {"binding_context", "BindingContext", &describe_type<BindingContext>, &create_type<BindingContext>, &is_exact_type<BindingContext>, CatalogConstruction::stable_id},
+    {"form_converter", "FormConverter", &describe_type<FormConverter>, &create_type<FormConverter>, &is_exact_type<FormConverter>, CatalogConstruction::definition},
     {"text_box_base", "TextBoxBase", &describe_type<TextBoxBase>, &create_type<TextBoxBase>, &is_exact_type<TextBoxBase>, CatalogConstruction::stable_id},
     {"list_control", "ListControl", &describe_type<ListControl>, &create_type<ListControl>, &is_exact_type<ListControl>, CatalogConstruction::stable_id},
     {"up_down_base", "UpDownBase", &describe_type<UpDownBase>, &create_type<UpDownBase>, &is_exact_type<UpDownBase>, CatalogConstruction::stable_id},

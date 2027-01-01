@@ -46,6 +46,25 @@ void close_service(detail::TextMaskServiceState& state, const bool join) {
 }
 }
 
+bool TextMaskFontBank::empty() const noexcept {
+    const bool none = !storage_;
+    return none;
+}
+
+std::uint64_t TextMaskFontBank::identity() const noexcept {
+    if (!storage_) {
+        return 0U;
+    }
+    return (*storage_).identity;
+}
+
+std::uint64_t TextMaskFontBank::generation() const noexcept {
+    if (!storage_) {
+        return 0U;
+    }
+    return (*storage_).generation;
+}
+
 TextMaskService::TextMaskService() {
     std::shared_ptr<detail::MaskLedger> ledger = detail::make_mask_ledger();
     const detail::MaskAllocator<detail::TextMaskServiceState> allocator(ledger);
@@ -63,8 +82,8 @@ void TextMaskService::begin_close() {
     detail::require_mask_executor((*state_).executor);
     close_service(*state_, false);
 }
-TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedFontSource> sources,
-    EncodedFontLease& output) {
+TextMaskResult TextMaskService::create_font_bank(const std::span<const TextMaskFontSource> sources,
+    TextMaskFontBank& output) {
     detail::TextMaskServiceState& state = *state_;
     if (state.executor != stxlib::current_thread()) {
         return {TextMaskStatus::wrong_executor};
@@ -77,7 +96,7 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
     }
     std::size_t bytes = 0;
     for (std::size_t index = 0; index < sources.size(); ++index) {
-        const PreparedFontSource& source = sources[index];
+        const TextMaskFontSource& source = sources[index];
         if (source.encoded.empty() || source.weight < 1 || source.weight > 1000 || source.face_index > 255) {
             return {TextMaskStatus::invalid_input};
         }
@@ -100,7 +119,7 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
         // Everything the bank owns is process scope: the session's worker reads
         // it on its own thread, past a ManagedThread run that made the bank.
         // The mask allocator and the byte arrays name that scope, and
-        // open_bank_typefaces opens it.
+        // open_mask_bank_typefaces opens it.
         detail::MaskCharge count{};
         detail::MaskCharge payload{};
         count.reserve(state.ledger, detail::MaskResource::banks, 1);
@@ -116,8 +135,8 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
         owner.bank.face_count = sources.size();
         owner.bank.encoded_bytes = bytes;
         for (std::size_t index = 0; index < sources.size(); ++index) {
-            const PreparedFontSource& source = sources[index];
-            detail::PreparedFontFace& face = owner.bank.faces[index];
+            const TextMaskFontSource& source = sources[index];
+            detail::MaskFontFace& face = owner.bank.faces[index];
             face.size = source.encoded.size();
             face.bytes = detail::make_process_array<std::byte>(face.size);
             std::memcpy(face.bytes.get(), source.encoded.data(), face.size);
@@ -130,8 +149,8 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
         // The bank's typefaces over the copied bytes and its face pool, which every job's raster
         // faces are leased from and kept in between jobs. A face STXlib refuses leaves them
         // empty; the job reports it (unsupported_profile), as the native faces' own refusal does.
-        static_cast<void>(detail::open_bank_typefaces(owner.bank));
-        const std::shared_ptr<const detail::PreparedFontBank> alias(candidate, &owner.bank);
+        static_cast<void>(detail::open_mask_bank_typefaces(owner.bank));
+        const std::shared_ptr<const detail::MaskFontBank> alias(candidate, &owner.bank);
         owner.count.commit();
         owner.bytes.commit();
         state.banks[available] = candidate;
@@ -140,7 +159,7 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
             const stxlib::ScopedLock lock((*session).mutex);
             (*session).banks = state.banks;
         }
-        detail::PreparedTextAccess::fonts(output) = alias;
+        detail::TextMaskAccess::fonts(output) = alias;
         return {TextMaskStatus::success};
     } catch (const detail::MaskBudgetFailure& failure) {
         const TextMaskResult result = detail::mask_budget_result(failure.resource);
@@ -149,7 +168,7 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
     catch (const std::bad_alloc&) { return {TextMaskStatus::resource_failure}; }
     catch (const std::overflow_error&) { return {TextMaskStatus::identifier_exhausted}; }
 }
-TextMaskResult TextMaskService::open_session(PreparedTextWakeTarget* const wake,
+TextMaskResult TextMaskService::open_session(TextMaskWakeTarget* const wake,
     std::unique_ptr<TextMaskSession>& output) {
     detail::TextMaskServiceState& state = *state_;
     if (state.executor != stxlib::current_thread()) {
@@ -207,7 +226,7 @@ std::unique_ptr<TextMaskSession> detail::TextMaskAccess::session(std::shared_ptr
     std::unique_ptr<TextMaskSession> result(new TextMaskSession(std::move(state)));
     return result;
 }
-TextMaskResult TextMaskSession::lookup(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskLease& output) {
+TextMaskResult TextMaskSession::lookup(const TextMaskFontBank& fonts, const TextMaskRequest& request, TextMaskLease& output) {
     detail::TextMaskSessionState& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     TextMaskResult result = executor_result(state);
@@ -230,7 +249,7 @@ TextMaskResult TextMaskSession::lookup(const EncodedFontLease& fonts, const Text
     detail::TextMaskAccess::storage(output) = std::move(found);
     return {TextMaskStatus::success};
 }
-TextMaskResult TextMaskSession::submit(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskRequestId& output) {
+TextMaskResult TextMaskSession::submit(const TextMaskFontBank& fonts, const TextMaskRequest& request, TextMaskRequestId& output) {
     detail::TextMaskSessionState& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     TextMaskResult result = executor_result(state);

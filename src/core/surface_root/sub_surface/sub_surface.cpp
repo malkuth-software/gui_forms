@@ -330,6 +330,10 @@ public:
     // its root's hook: the run ended, was killed or crashed.
     static void managed_main(const stxlib::StopSignal& stop, void* context) noexcept;
     static void managed_reclaimed(void* context, stxlib::ManagedThreadState state) noexcept;
+    // The run's abandon notice (stxlib::ManagedThread::set_abandoned): it
+    // crashed or was let go before its root, so its root's hook may never
+    // run; the end is recorded and told from here.
+    static void managed_abandoned(void* context, stxlib::ManagedThreadState state) noexcept;
 
 private:
     // Builds the tree and runs the loop until stopped. Exceptions leave the
@@ -545,6 +549,61 @@ void SubSurfaceLoop::managed_reclaimed(void* const context, const stxlib::Manage
     const std::shared_ptr<DispatcherState>& sealed = DispatcherHandleAccess::state(dispatcher);
     if (sealed) {
         close_dispatcher_state(*sealed);
+    }
+    if (target.expired()) {
+        return;
+    }
+    try {
+        static_cast<void>(parent.begin_invoke(NoticeEnd(std::move(target))));
+    } catch (const std::exception&) {
+        return;
+    }
+}
+
+// On the supervisor's thread, with every allocation the process heap's (the
+// supervisor is a plain thread). The run's loop may still be running (a spin
+// let go at once) or never run again (a crash), so nothing of it is touched:
+// the content run is let go, the end recorded and told, and the root's
+// dispatcher sealed, as managed_reclaimed does. When the root runs later its
+// hook finds the end recorded and tells nothing again; it alone frees the
+// ManagedSubSurfaceRun.
+void SubSurfaceLoop::managed_abandoned(void* const context, const stxlib::ManagedThreadState state) noexcept {
+    const ManagedSubSurfaceRun& managed = *static_cast<const ManagedSubSurfaceRun*>(context);
+    const std::shared_ptr<SubSurfaceChannel> channel = managed.channel;
+    WindowDispatcher dispatcher;
+    WindowDispatcher parent;
+    std::weak_ptr<SubSurfaceEndListener> target;
+    std::shared_ptr<SubSurfaceLetGo> hook;
+    {
+        const stxlib::ScopedLock lock((*channel).mutex);
+        let_go_content_run_locked(*channel);
+        if ((*channel).thread_ended) {
+            return;
+        }
+        // The content's let-go hook, once, as SubSurfaceThread::state()
+        // runs it at a look: outside the mutex below.
+        hook.swap((*channel).let_go);
+        if (state == stxlib::ManagedThreadState::crashed_abandoned) {
+            (*channel).state = SubSurfaceState::crashed;
+            keep_failure_message((*channel).failure,
+                                 "GUI.Forms sub-surface content crashed (SubSurfaceThread::managed_diagnostics)");
+        } else if ((*channel).state != SubSurfaceState::killed) {
+            (*channel).state = SubSurfaceState::killed;
+        }
+        if (!(*channel).stop_requested) {
+            parent = (*channel).end_dispatcher;
+            target = (*channel).end_listener;
+        }
+        (*channel).thread_ended = true;
+        (*channel).ended.notify_all();
+        dispatcher = (*channel).dispatcher;
+    }
+    const std::shared_ptr<DispatcherState>& sealed = DispatcherHandleAccess::state(dispatcher);
+    if (sealed) {
+        close_dispatcher_state(*sealed);
+    }
+    if (hook) {
+        (*hook).let_go();
     }
     if (target.expired()) {
         return;
@@ -798,8 +857,11 @@ void SubSurfaceLoop::dispatch_inputs(SubSurface& root) {
             if (!handled && returns_keys) {
                 // Posted outside the channel's lock (lock order: the
                 // parent's dispatcher is never taken under it).
-                static_cast<void>(parent.begin_invoke(DeliverReturnedKey(target, input.key, record.sequence)));
-                ++returned;
+                // A parent whose queue is full or that closed drops the
+                // key, as a host drops input it cannot take.
+                if (post_droppable(parent, DeliverReturnedKey(target, input.key, record.sequence))) {
+                    ++returned;
+                }
             }
             break;
         }
@@ -1090,10 +1152,12 @@ void SubSurfaceLoop::publish_semantics(SubSurface& root) {
         }
     }
     // Posted outside the channel's lock (lock order: the parent's dispatcher
-    // is never taken under it). A parent that closed refuses the post; the
-    // sub-surface is being stopped then.
-    if (notify) {
-        static_cast<void>(parent.begin_invoke(NoticeSemantics(std::move(target))));
+    // is never taken under it). A parent that closed, or whose queue is
+    // full, drops the notice; it is no longer pending then, so the next
+    // publication notices again (the snapshot itself is in the channel).
+    if (notify && !post_droppable(parent, NoticeSemantics(std::move(target)))) {
+        const stxlib::ScopedLock lock((*channel_).mutex);
+        (*channel_).semantics_notice_pending = false;
     }
 }
 
@@ -1182,6 +1246,7 @@ SubSurfaceThread::SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content,
     (*managed).loop = loop.get();
     (*managed).channel = channel_;
     managed_.set_reclaimed(&detail::SubSurfaceLoop::managed_reclaimed);
+    managed_.set_abandoned(&detail::SubSurfaceLoop::managed_abandoned);
     const std::string refused =
         detail::start_managed_run(managed_, &detail::SubSurfaceLoop::managed_main, managed.get(),
                                   execution.budget(), "GUI.Forms sub-surface could not start its ManagedThread");
@@ -1518,8 +1583,8 @@ WindowDispatcher SubSurfaceThread::dispatcher() const {
 }
 
 // A managed run STXlib let go unreclaimed (abandoned outside a safe point,
-// or crashed) is ended here, at the owner's first look, so nothing waits
-// on it; its root's hook, if it ever runs, finds the end recorded. The
+// or crashed) is ended by its abandon notice (managed_abandoned), and here
+// too when the owner looks first, so nothing waits on it; its root's hook, if it ever runs, finds the end recorded. The
 // content's let-go hook runs here too, once, outside the channel's mutex
 // (C content: its domain's objects go stale and its posts are dropped
 // now, not at a reclaim that may never come), also after a stop that

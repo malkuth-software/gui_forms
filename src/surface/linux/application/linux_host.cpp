@@ -1031,9 +1031,11 @@ gui_forms::detail::BundledFontLocation fonts_location() {
   candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
   // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-  const char *override_path = gui_forms::detail::environment_value("GUI_FORMS_FONT_DIR");
-  if (override_path != nullptr) {
-        candidates[0].directory = override_path;
+    if (gui_forms::detail::start_value_set(gui_forms::detail::StartVariable::font_directory)) {
+        const std::string_view override_path =
+            gui_forms::detail::start_value(gui_forms::detail::StartVariable::font_directory);
+        candidates[0].directory = std::filesystem::path(
+            std::u8string(override_path.begin(), override_path.end()));
     }
 #endif
   candidates[1].source = gui_forms::BundledFontSource::source_tree;
@@ -1715,6 +1717,11 @@ NativeWindow::~NativeWindow() {
   if (session) {
         (*session).shutdown();
     }
+  // The services before the window they name is destroyed (audit
+  // 2026-12-20 L06-001): ~Services, a member, runs after this body.
+  if (services) {
+        (*services).shutdown();
+    }
   // After the shutdown, which ends the dispatcher and cancels every waiting
   // Invoke, so the removal cannot meet one (audit R-147; the Windows and
   // macOS order).
@@ -2075,6 +2082,12 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
   (*entry.model).set_paint_wake_handler({});
   (*entry.model).set_schedule_wake_handler({});
   (*session).shutdown();
+  // The services next, while the window they name exists: a relative
+  // pointer still held gives back its confine window and the cursor here
+  // (audit 2026-12-20 L06-001), the order the Windows host uses.
+  if (services) {
+        (*services).shutdown();
+    }
   (*entry.model).set_dispatch_wake_handler({});
   XUnmapWindow(runtime.display, xid);
   if (entry.options.print_metrics_on_close) {

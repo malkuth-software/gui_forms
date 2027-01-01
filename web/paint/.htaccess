@@ -11,49 +11,58 @@
 </IfModule>
 # The program's module compiles while it downloads only when served as
 # application/wasm; the asset pack is plain bytes.
-AddType application/wasm .wasm
-AddType application/octet-stream .data
-AddType application/json .json
-AddType text/javascript .js
-AddType font/ttf .ttf
-AddType font/otf .otf
-# The build writes a gzip copy beside the module, the asset pack, the
-# scripts and the files the program fetches when it needs them (fallback
-# faces, translations; cmake/web_precompress.cmake). A client that accepts gzip is sent
-# the copy in place of the file, with the file's type and Content-Encoding
-# gzip: the 27 MB module travels as about 17 MB. Without mod_rewrite the
-# files are sent as they are.
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteCond %{HTTP:Accept-Encoding} gzip
-  RewriteCond %{REQUEST_FILENAME}.gz -f
-  RewriteRule ^(.+)\.(wasm|data|js|json|ttf|otf)$ $1.$2.gz [L]
+# Every module directive sits inside its module's IfModule: a directive of a
+# module the server lacks is an error for the whole directory (500). Files,
+# FilesMatch and ForceType are core.
+<IfModule mod_mime.c>
+  AddType application/wasm .wasm
+  AddType application/octet-stream .data
+  AddType application/json .json
+  AddType text/javascript .js
+  AddType font/ttf .ttf
+  AddType font/otf .otf
+  AddType application/xml .xml
 </IfModule>
-<FilesMatch "\.wasm\.gz$">
+# The build writes a brotli copy beside the module, the asset pack, the
+# scripts and the files the program fetches when it needs them (fallback
+# faces, translations; cmake/web_precompress.cmake), and page.json says so
+# ("compression": "br"): the shell asks for each file's .br copy by its URL.
+# It is sent with the file's own type and Content-Encoding br, which every
+# current browser decodes over HTTPS, so the program sees the file itself,
+# and a cache that keeps files by their URL keeps the copy.
+<FilesMatch "\.wasm\.br$">
   ForceType application/wasm
 </FilesMatch>
-<FilesMatch "\.data\.gz$">
+<FilesMatch "\.data\.br$">
   ForceType application/octet-stream
 </FilesMatch>
-<FilesMatch "\.js\.gz$">
+<FilesMatch "\.js\.br$">
   ForceType text/javascript
 </FilesMatch>
-<FilesMatch "\.json\.gz$">
+<FilesMatch "\.json\.br$">
   ForceType application/json
 </FilesMatch>
-<FilesMatch "\.ttf\.gz$">
+<FilesMatch "\.ttf\.br$">
   ForceType font/ttf
 </FilesMatch>
-<FilesMatch "\.otf\.gz$">
+<FilesMatch "\.otf\.br$">
   ForceType font/otf
 </FilesMatch>
-<FilesMatch "\.(wasm|data|js|json|ttf|otf)\.gz$">
-  # No second compression by mod_deflate, and caches keep one copy per
-  # encoding.
-  SetEnv no-gzip 1
+<FilesMatch "\.xml\.br$">
+  ForceType application/xml
+</FilesMatch>
+# Every .br copy, whatever its file's type: a copy sent without the header
+# reaches the program as brotli bytes (a translation, locales-<tag>.xml.br,
+# was refused as a broken pack and the program stayed in English), and a
+# cache in front of the server compresses it a second time.
+<FilesMatch "\.br$">
+  # No second compression by mod_deflate or mod_brotli.
+  <IfModule mod_env.c>
+    SetEnv no-gzip 1
+    SetEnv no-brotli 1
+  </IfModule>
   <IfModule mod_headers.c>
-    Header set Content-Encoding gzip
-    Header append Vary Accept-Encoding
+    Header set Content-Encoding br
   </IfModule>
 </FilesMatch>
 # page.json is read on every load (the shell fetches it with no-cache):

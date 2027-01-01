@@ -381,6 +381,10 @@ Related types
 
       ``aspect-ratio``, width over height (zero for ``auto``): an ``auto`` size takes the other, definite one through it (layout study, stage B).
 
+   .. cpp:member:: LengthExpressions expressions
+
+      The expressions of this record's bounded lengths (LengthExpressions), taken whole from the style it was read from; resolved through the item's FontRelativeBasis.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: BlockFlowSharedMargins final
@@ -1218,6 +1222,10 @@ Related types
 
       ``display: contents`` (stage B): the child, a FlexPanel, GridPanel or BlockPanel, has no box; its visible children are this panel's items in its place, with the records it keeps for them when it is a FlexPanel and the defaults otherwise.
 
+   .. cpp:member:: LengthExpressions expressions
+
+      The expressions of this record's bounded lengths (LengthExpressions), taken whole from the style it was read from; resolved through the item's FontRelativeBasis.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> FlexPanelAlignContentCapability
@@ -1735,6 +1743,10 @@ Related types
    .. cpp:member:: bool contents
 
       ``display: contents`` (stage B): the child, a FlexPanel, GridPanel or BlockPanel, has no box; its visible children are this grid's items in its place. A GridPanel child's records for them apply, their area and cell placed against this grid; other children's take the defaults.
+
+   .. cpp:member:: LengthExpressions expressions
+
+      The expressions of this record's bounded lengths (LengthExpressions), taken whole from the style it was read from; resolved through the item's FontRelativeBasis.
 
 .. cpp:namespace:: gui_forms
 

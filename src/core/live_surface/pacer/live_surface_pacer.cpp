@@ -5,6 +5,7 @@
 #include "gui_forms/live_surface/surface/live_surface.hpp"
 
 #include "../state/live_surface_state.hpp"
+#include "../../dispatcher/access/dispatcher_access.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -137,8 +138,11 @@ struct PostPacerReady final {
         if (!live || (*live).posted.exchange(true, std::memory_order_acq_rel)) {
             return;
         }
-        // A window that is gone cancels the post; nothing is owed then.
-        static_cast<void>((*live).dispatcher.begin_invoke(RunPacerReady{state}));
+        // A window that is gone, or a queue full for a moment, drops the
+        // post: `posted` is cleared, so the next presented wake posts again.
+        if (!gui_forms::detail::post_droppable((*live).dispatcher, RunPacerReady{state})) {
+            (*live).posted.store(false, std::memory_order_release);
+        }
     }
 };
 

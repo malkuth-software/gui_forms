@@ -73,6 +73,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -417,8 +418,17 @@ void append_drag_trace_line(const DragTraceEntry& entry, std::string& out);
 // clients are different controls (house style section 7). Every call is
 // made on the root's thread from the engine's dispatch; a call may end the
 // session (the engine checks after each one) but must not start another.
+// The lifetime cell a client carries (audit 2026-12-20 Q26-004): the engine
+// keeps it beside the client's address, so a client destroyed during a
+// session is not the client a new one at the same address is taken for.
+struct DragClientLife final {};
+
 class DragClient {
 public:
+    DragClient() : life_(gui_forms::detail::make_library_shared<DragClientLife>()) {}
+    // A copy is another client, with a cell of its own.
+    DragClient(const DragClient&) : life_(gui_forms::detail::make_library_shared<DragClientLife>()) {}
+    DragClient& operator=(const DragClient&) noexcept { return *this; }
     virtual ~DragClient() = default;
     // Declares the plan through `builder` and finishes it (builder.finish),
     // returning its result; client_refused when there is nothing to drag.
@@ -448,6 +458,10 @@ public:
     // end_drag. Null (the default) raises none. The events belong to the
     // control that owns this client and live as long as it.
     [[nodiscard]] virtual DragInteractionEvents* drag_interactions() noexcept;
+
+private:
+    friend class DragEngine;
+    std::shared_ptr<const DragClientLife> life_;
 };
 
 // -- the plan builder -------------------------------------------------------------
@@ -675,6 +689,10 @@ private:
     // The session's client (borrowed; valid while owner_ lives) and the
     // observed control that owns it, and the subject.
     DragClient* client_{};
+    // The client's lifetime cell, observed: the session's client is
+    // `client` only while this names its cell (holds_client).
+    std::weak_ptr<const DragClientLife> client_life_{};
+    [[nodiscard]] bool holds_client(const DragClient& client) const noexcept;
     Control::WeakPtr owner_{};
     Control::WeakPtr subject_{};
     std::uint64_t key_{};

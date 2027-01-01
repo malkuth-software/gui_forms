@@ -55,14 +55,14 @@ private:
     bool& flag_;
 };
 
-// Whether GUI_FORMS_IMMEDIATE_PRESENTING was set when the library's statics
-// were made: retained presenting is on otherwise. A high-integrity build
-// reads no environment variable.
+// Whether GUI_FORMS_DIAGNOSTICS named immediate-presenting when the
+// library's statics were made: retained presenting is on otherwise. A
+// high-integrity build reads no environment variable.
 bool retained_presenting_from_environment() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return true;
 #else
-    const bool immediate = gui_forms::detail::environment_value("GUI_FORMS_IMMEDIATE_PRESENTING") != nullptr;
+    const bool immediate = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::immediate_presenting);
     return !immediate;
 #endif
 }

@@ -189,7 +189,7 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(sdk_components.problems(sdk, [self.root / "app"], True), [])
 
     def test_negative_control_a_tool_missing_from_the_sdk_fails_in_cmake_and_in_a_workflow(self) -> None:
-        sdk: Path = make_sdk(self.root / "sdk", KNOWN, ("sdk_components.py",))
+        sdk: Path = make_sdk(self.root / "sdk", KNOWN, tools=("sdk_components.py",))
         cmake: Path = write(self.root / "app" / "CMakeLists.txt",
                             "set(t ${GUIForms_TOOLS_DIR}/message_packs.py)\n")
         workflow: Path = write(self.root / "app" / ".github" / "actions" / "a" / "action.yml",
@@ -206,7 +206,7 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(sdk_components.problems(sdk, [self.root / "app"], False), [])
 
     def test_negative_control_complete_refuses_an_sdk_without_an_application_tool(self) -> None:
-        sdk: Path = make_sdk(self.root / "sdk", KNOWN, ("sdk_components.py", "check_allocator_startup.py"))
+        sdk: Path = make_sdk(self.root / "sdk", KNOWN, tools=("sdk_components.py", "check_allocator_startup.py"))
         found: list[str] = sdk_components.problems(sdk, [], True)
         self.assertEqual(len(found), 1)
         self.assertIn("message_packs.py", found[0])

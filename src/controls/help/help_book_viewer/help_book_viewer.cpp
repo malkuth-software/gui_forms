@@ -413,7 +413,8 @@ struct IndexListing final {
         const HelpKeywordEntry& entry = keywords[first];
         if (!entry.subkeyword.empty()) {
             // A subkeyword whose keyword has no row of its own gets a
-            // heading row that opens nothing.
+            // heading row, which opens its first subkeyword's topic
+            // (open_index_row).
             const bool keyword_shown = first > 0U && keywords[first - 1U].keyword == entry.keyword;
             if (!keyword_shown) {
                 listing.rows.push_back(IndexListing::Row{first, 0U});
@@ -957,7 +958,10 @@ bool HelpBookViewer::open_index_row(std::size_t row) {
     if (!section_ || row >= index_rows_.size()) {
         return false;
     }
-    const IndexRow index_row = index_rows_[row];
+    // A heading row (a keyword with only subkeywords) opens the row below
+    // it, its first subkeyword, which index_listing_of puts there.
+    const std::size_t opened = index_rows_[row].count == 0U && row + 1U < index_rows_.size() ? row + 1U : row;
+    const IndexRow index_row = index_rows_[opened];
     if (index_row.count == 0U) {
         return true;
     }
@@ -1456,20 +1460,30 @@ void HelpBookViewer::refresh_buttons() {
     }
     const std::string page = current_page();
     const bool has_page = !page.empty() && !page.starts_with(search_page_prefix);
+    // Without its bar (set_bar_visible) none of the bar's controls shows.
+    const bool bar = bar_visible_;
     (*back_button_).enabled = can_go_back();
     (*forward_button_).enabled = can_go_forward();
     (*home_button_).enabled = !home_page().empty();
     (*print_button_).enabled = has_page;
+    (*hide_button_).visible = bar;
+    (*back_button_).visible = bar;
+    (*forward_button_).visible = bar;
+    (*home_button_).visible = bar;
+    (*find_button_).visible = bar;
+    (*search_field_).visible = bar;
     // Absent, not dead, where the host does not print; a handler of
     // print_requested prints where it does.
-    (*print_button_).visible = PrintDialog::available(*this);
+    (*print_button_).visible = bar && PrintDialog::available(*this);
+    // Absent, not dead, where nothing carries Show me out.
+    (*show_me_button_).visible = bar && show_me_visible_;
     (*show_me_button_).enabled = page_names_control();
     (*hide_button_).text = navigation_visible_ ? labels_.hide : labels_.show;
     (*presentation_button_).text =
         presentation_ == HelpViewerPresentation::window ? labels_.dock : labels_.window;
-    (*presentation_button_).visible = presentation_switch_visible_;
-    (*close_button_).visible = presentation_ == HelpViewerPresentation::docked;
-    (*language_button_).visible = !labels_.built_in_language.empty();
+    (*presentation_button_).visible = bar && presentation_switch_visible_;
+    (*close_button_).visible = bar && presentation_ == HelpViewerPresentation::docked;
+    (*language_button_).visible = bar && !labels_.built_in_language.empty();
 }
 
 void HelpBookViewer::apply_labels() {
@@ -1534,6 +1548,26 @@ void HelpBookViewer::set_presentation_switch_visible(bool shown) {
         return;
     }
     presentation_switch_visible_ = shown;
+    refresh_buttons();
+    invalidate(Dirty::layout);
+}
+
+void HelpBookViewer::set_bar_visible(bool shown) {
+    require_mutable();
+    if (bar_visible_ == shown) {
+        return;
+    }
+    bar_visible_ = shown;
+    refresh_buttons();
+    invalidate(Dirty::layout);
+}
+
+void HelpBookViewer::set_show_me_visible(bool shown) {
+    require_mutable();
+    if (show_me_visible_ == shown) {
+        return;
+    }
+    show_me_visible_ = shown;
     refresh_buttons();
     invalidate(Dirty::layout);
 }
@@ -1638,7 +1672,11 @@ void HelpBookViewer::on_key_preview(KeyEvent& event) {
             focus_child(index_field_);
         } else if (key == PhysicalKey::s) {
             select_tab(HelpNavigationTab::search);
-            focus_child(search_field_);
+            // The field is in the bar; without it the program's own field
+            // is the program's to focus.
+            if (bar_visible_) {
+                focus_child(search_field_);
+            }
         } else if (key == PhysicalKey::left) {
             back();
         } else if (key == PhysicalKey::right) {
@@ -1739,10 +1777,13 @@ void HelpBookViewer::arrange(Rect final_bounds) {
         set_child_layout(command, Rect{left, button_top, width, toolbar_button_height});
         left += width + viewer_gap;
     }
-    const double field = std::clamp(right - left, 0.0, search_field_width);
-    set_child_layout(search_field_,
-                     Rect{right - field, (toolbar_height - field_height) / 2.0, field, field_height});
-    const double top = toolbar_height;
+    if (bar_visible_) {
+        const double field = std::clamp(right - left, 0.0, search_field_width);
+        set_child_layout(search_field_,
+                         Rect{right - field, (toolbar_height - field_height) / 2.0, field, field_height});
+    }
+    // Without the bar the docking site fills the viewer.
+    const double top = bar_visible_ ? toolbar_height : 0.0;
     const double height = std::max(0.0, final_bounds.height - top);
     set_child_layout(dock_site_, Rect{0.0, top, final_bounds.width, height});
 }
@@ -1768,6 +1809,21 @@ SemanticDescriptor HelpBookViewer::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     descriptor.exposed = true;
     return descriptor;
+}
+
+// The base control's parts and states under the viewer's catalog name:
+// with the base anatomy the viewer stood in its descendants' ancestor
+// chain as "control", and a rule such as GUI.Theme's
+// `help-book-viewer help-book::part(paper)` never matched.
+const ControlAnatomy& HelpBookViewer::anatomy() const noexcept {
+    static const ControlAnatomy viewer{
+        .control_id = "help_book_viewer",
+        .parts = base_control_anatomy().parts,
+        .states = base_control_anatomy().states,
+        .custom_states = {},
+        .item_systems = {},
+    };
+    return viewer;
 }
 
 void HelpBookViewer::append_interactions(std::vector<InteractionDeclaration>& interactions) const {

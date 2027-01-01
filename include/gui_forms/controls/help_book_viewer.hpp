@@ -96,7 +96,8 @@ struct GUI_FORMS_API HelpBookViewerSnapshot final {
 
 // HelpBookViewer: the help viewer (help plan 2.2, Pocket Reference slimmed),
 // built on GUI.Forms docking as its dogfood: a top bar (Hide/Show
-// navigation, Back, Forward, Home, Print, Find, Show me, Dock or Window, the
+// navigation, Back, Forward, Home, Print, Find, Show me where the program
+// carries it out, Dock or Window, the
 // search field, the untranslatable way back and, docked, the close box)
 // over a DockSite whose locked layout holds one navigation stack (Contents,
 // Index and Search, as tabs) beside the page (a find bar, the HelpBook and a
@@ -184,11 +185,29 @@ public:
     // Whether the Dock or Window button shows (the help system offers it
     // when the program gave it a docked viewer).
     void set_presentation_switch_visible(bool shown);
+    // Whether the Show me button shows (off by default): the help system
+    // turns it on, as it carries Show me out (show_requested reveals and
+    // rings the control); a viewer whose program carries out no Show me
+    // shows no button that does nothing. Show me links and show_me() are
+    // unchanged.
+    void set_show_me_visible(bool shown);
+    // Whether the viewer's own top bar shows (on by default). A program
+    // that gives the book a bar of its own (Pocket Reference's browser bar)
+    // turns it off: the navigation and the page then fill the viewer, and
+    // the program drives back(), forward(), home(), show_search() and the
+    // search field's text (search_field(), which lists the names as typed
+    // in the Search tab though it is not shown). The keys the viewer answers
+    // itself (Alt+Left, Alt+Right, Alt+Home, Ctrl+F, Escape, Ctrl+P, F6)
+    // still work; Alt+S selects the Search tab.
+    void set_bar_visible(bool shown);
+    [[nodiscard]] bool bar_visible() const noexcept { return bar_visible_; }
 
     // The index tab's rows: one per keyword and subkeyword, in index order.
     [[nodiscard]] std::size_t index_row_count() const noexcept { return index_rows_.size(); }
     // Opens index row `row`: its record, or the chooser when it names
-    // several records. Returns false when the row is out of range.
+    // several records; a heading row (a keyword with only subkeywords)
+    // opens its first subkeyword's. Returns false when the row is out of
+    // range.
     bool open_index_row(std::size_t row);
     // The records the chooser offers (stable IDs), empty when it is closed.
     [[nodiscard]] std::vector<std::string> chooser_records() const;
@@ -249,6 +268,10 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     void on_key_preview(KeyEvent& event) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // The base control's parts under the viewer's own type name, so that a
+    // theme selector naming help-book-viewer (a subject or an ancestor
+    // compound) matches it.
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 protected:
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
@@ -320,6 +343,8 @@ private:
     std::string status_{};
     HelpViewerPresentation presentation_{HelpViewerPresentation::window};
     bool presentation_switch_visible_{};
+    bool show_me_visible_{};
+    bool bar_visible_{true};
     bool navigation_visible_{true};
     bool find_bar_visible_{};
     bool syncing_contents_{};

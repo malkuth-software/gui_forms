@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <exception>
 #include <new>
+#include <optional>
 #include <stdexcept>
 #include <system_error>
 #include <type_traits>
@@ -66,6 +67,11 @@ struct ContentWorkerStart final : public LibraryAllocated {
     std::shared_ptr<detail::ContentWorkerShared> shared{};
     // On a ManagedThread the root's hook frees the block, never the run.
     bool managed{};
+    // The context the program runs with, for the length of run: here, not
+    // in the run's frames, so that a kill (which skips those frames) leaves
+    // no count of the sink, and so of the channel and its LiveSurface, that
+    // nothing gives back. The block's owner destroys it with the block.
+    std::optional<ContentContext> context{};
 };
 
 // The thread a worker runs on: an STXlib thread (stxlib::Thread, the
@@ -232,9 +238,16 @@ void end_content_run(detail::ContentWorkerShared& shared) noexcept {
 // Frees `start` last, through the root when the worker was abandoned and its
 // block is there.
 void run_content_worker(ContentWorkerStart* start) noexcept {
-    // Kept by this frame: the start block may be freed before the end.
-    const std::shared_ptr<detail::ContentWorkerShared> held = (*start).shared;
-    detail::ContentWorkerShared& shared = *held;
+    // On a thread, kept by this frame: the start block may be freed before
+    // the end. On a ManagedThread the block outlives the run (the root's
+    // hook frees it), and this frame holds no count: a kill skips it, and a
+    // count held here would keep the shared state, the channel and its
+    // buffers for the process's life.
+    std::shared_ptr<detail::ContentWorkerShared> held{};
+    if (!(*start).managed) {
+        held = (*start).shared;
+    }
+    detail::ContentWorkerShared& shared = *(*start).shared;
     ContentWorkerState outcome = ContentWorkerState::finished;
     std::string failure{};
     // Exceptions end at this boundary: they never cross into the owner's
@@ -243,8 +256,8 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
         if ((*start).managed) {
             begin_content_run(shared);
         }
-        ContentContext context(shared.sink);
-        (*shared.program).run(context);
+        (*start).context.emplace(shared.sink);
+        (*shared.program).run(*(*start).context);
     } catch (const std::exception& error) {
         outcome = ContentWorkerState::failed;
         keep_failure_message(failure, error.what());
@@ -252,6 +265,8 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
         outcome = ContentWorkerState::failed;
         keep_failure_message(failure, "the content program threw a value that is not a std::exception");
     }
+    // Valid for the length of run only (ContentContext).
+    (*start).context.reset();
     // The program's destructor runs here, inside the bounded wait.
     shared.program.reset();
     end_content_run(shared);

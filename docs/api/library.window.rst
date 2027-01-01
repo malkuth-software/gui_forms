@@ -135,6 +135,8 @@ Related types
      - A window's live outlines.
    * - :cpp:class:`InvalidationOverlayTarget <gui_forms::InvalidationOverlayTarget>`
      - A frame's pixels the overlay composites onto: ``height`` rows of ``width`` premultiplied BGRA pixels, ``row_bytes`` apart.
+   * - :cpp:class:`KeptClipMaskCounts <gui_forms::KeptClipMaskCounts>`
+     - What the raster's kept clip mask did, counted from its creation: masks built for a shaped clip's outline, and items drawn through the mask kept from an earlier item under the same clip.
    * - :cpp:class:`KeyGesture <gui_forms::KeyGesture>`
      - KeyGesture is exact portable physical-key plus modifier identity used for deterministic accelerator comparison.
    * - :cpp:class:`LibraryAllocated <gui_forms::LibraryAllocated>`
@@ -571,7 +573,7 @@ Related types
 
    .. cpp:member:: std::uint64_t draws_counted
 
-      Drawing commands charged, and text runs charged no area because their extent was unknown (prepared text).
+      Drawing commands charged, and text runs charged no area because their extent was unknown.
 
    .. cpp:member:: std::uint64_t text_runs_unmeasured
 
@@ -605,7 +607,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: BlendStudyPlanes final
+.. cpp:class:: BlendStudyPlanes final : public LibraryAllocated
 
    ``#include <gui_forms/diagnostics/blend_study/blend_study.hpp>`` (:src:`source <include/gui_forms/diagnostics/blend_study/blend_study.hpp>`)
 
@@ -1623,7 +1625,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: InvalidationOverlay final
+.. cpp:class:: InvalidationOverlay final : public LibraryAllocated
 
    ``#include <gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp>`` (:src:`source <include/gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp>`)
 
@@ -1701,6 +1703,18 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: KeptClipMaskCounts final
+
+   ``#include <gui_forms/capture/offscreen_raster/offscreen_raster.hpp>`` (:src:`source <include/gui_forms/capture/offscreen_raster/offscreen_raster.hpp>`)
+
+   What the raster's kept clip mask did, counted from its creation: masks built for a shaped clip's outline, and items drawn through the mask kept from an earlier item under the same clip. Read-only, for tests and diagnostics (OffscreenRaster::kept_clip_masks).
+
+   .. cpp:member:: std::uint64_t built
+
+   .. cpp:member:: std::uint64_t reused
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: KeyGesture final
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
@@ -1734,7 +1748,9 @@ Related types
 
    .. cpp:function:: LibraryAllocator() noexcept
 
-   .. cpp:function:: template <typename Other> LibraryAllocator(const LibraryAllocator<Other>&) noexcept
+   .. cpp:function:: template <typename Other> explicit LibraryAllocator(const LibraryAllocator<Other>&) noexcept
+
+      Explicit: a rebound allocator is made from this one only by a direct construction. The standard library's node containers and std::allocate_shared make theirs so ([allocator.requirements.general], X u(b)), for the node or the control block they allocate.
 
 
    .. rubric:: Methods
@@ -2002,6 +2018,10 @@ Related types
    .. cpp:function:: std::size_t attachments() const noexcept
 
       How many attachments to it are alive.
+
+   .. cpp:function:: KeptClipMaskCounts kept_clip_masks() const noexcept
+
+      Its kept clip masks so far (KeptClipMaskCounts). Between captures.
 
 
    .. rubric:: Methods
@@ -2498,7 +2518,9 @@ Related types
 
    .. cpp:function:: ProcessAllocator() noexcept
 
-   .. cpp:function:: template <typename Other> ProcessAllocator(const ProcessAllocator<Other>&) noexcept
+   .. cpp:function:: template <typename Other> explicit ProcessAllocator(const ProcessAllocator<Other>&) noexcept
+
+      Explicit: a rebound allocator is made from this one only by a direct construction. The standard library's node containers and std::allocate_shared make theirs so ([allocator.requirements.general], X u(b)), for the node or the control block they allocate.
 
 
    .. rubric:: Methods
@@ -3601,7 +3623,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: WindowOverrides final
+.. cpp:struct:: WindowOverrides final : public LibraryAllocated
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
@@ -4540,7 +4562,7 @@ Functions, constants and aliases
 
 .. cpp:function:: BlendStudyMode blend_study_requested_by_environment() noexcept
 
-   GUI_FORMS_DEBUG_BLEND's request (see the top of this file).
+   GUI_FORMS_DIAGNOSTICS=blend's request (see the top of this file).
 
 .. cpp:function:: void set_blend_study_default(BlendStudyMode mode) noexcept
 
@@ -4594,7 +4616,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool invalidation_overlay_requested_by_environment() noexcept
 
-   Whether GUI_FORMS_DEBUG_INVALIDATION asks for the overlay: set, and neither empty nor "0".
+   Whether GUI_FORMS_DIAGNOSTICS=invalidation-overlay asks for the overlay: named, and neither empty nor "0".
 
 .. cpp:function:: void set_invalidation_overlay_default(bool enabled) noexcept
 

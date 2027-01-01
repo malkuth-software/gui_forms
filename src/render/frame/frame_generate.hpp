@@ -152,6 +152,11 @@ public:
     // while a level runs on the workers; may reserve scratch (throws on
     // exhaustion, the rectangles not yet reached left as they were).
     [[nodiscard]] bool draw_now(FrameKernelInput& input, const FrameTarget& target);
+    // The kept clip mask's counts over every worker's scratch
+    // (FrameKernelScratch::clip_masks_built, clip_masks_reused). Between
+    // draws only.
+    [[nodiscard]] std::uint64_t clip_masks_built() const noexcept;
+    [[nodiscard]] std::uint64_t clip_masks_reused() const noexcept;
 
     // Where a pixels item's image is read from (the painter's registry):
     // the image painter then draws it (paint_frame_image). None: no kernel

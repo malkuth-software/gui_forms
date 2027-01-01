@@ -238,6 +238,9 @@ void Ribbon::mark_application_submenu_invoked() noexcept {
 }
 
 bool Ribbon::open_application_submenu(const MenuItemSpec& item, const Control& panel, Rect row, bool keyboard) {
+    // Held for the call: a focus or validation handler the step runs may
+    // drop the last reference to this control (audit 2026-12-20 Q34-001).
+    const Control::Ptr lifetime = shared_from_this();
     if (item.children.empty() || !overlay_) {
         return false;
     }

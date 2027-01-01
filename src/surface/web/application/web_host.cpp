@@ -1,6 +1,7 @@
 // The browser host's program half (web_surface_host.hpp): the canvas as the
 // window manager's surface, and the public entry points (web_host.hpp).
 #include "../../../core/collections/array.hpp"
+#include "../../../core/host/windowing/screen_extent.hpp"
 #include "gui_forms/detail/environment.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "../../../host/surface/manager/surface_host.hpp"
@@ -224,7 +225,7 @@ void add_line(std::string& text, const std::string_view name, const std::size_t 
     add_line(text, "  in use", usage.in_use);
     add_line(text, "  in use at most", usage.in_use_peak);
     add_line(text, "  latest refused request", usage.refused_last);
-    text += "stxlib: " + std::to_string(census.regions) + " regions\n";
+    text += "stxlib: " + std::to_string(static_cast<std::uint64_t>(census.regions)) + " regions\n";
     add_line(text, "  region tables", census.region_table_bytes);
     add_line(text, "  idle units", census.idle_bytes);
     add_line(text, "  free runs", census.free_run_bytes);
@@ -237,9 +238,9 @@ void add_line(std::string& text, const std::string_view name, const std::size_t 
         const bool singletons = row + 1U == stxlib::FixedRegionCensus::classes;
         text += singletons ? std::string("  one-block") : "  " + std::to_string(row);
         text += ' ';
-        text += singletons ? std::string("-") : std::to_string(census.class_block_bytes[row]);
+        text += singletons ? std::string("-") : std::to_string(static_cast<std::uint64_t>(census.class_block_bytes[row]));
         text += ' ';
-        text += std::to_string(census.class_pages[row]);
+        text += std::to_string(static_cast<std::uint64_t>(census.class_pages[row]));
         text += ' ';
         add_kib(text, census.class_page_bytes[row]);
         text += ' ';
@@ -331,10 +332,11 @@ std::filesystem::path web_fonts_directory() {
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     std::filesystem::path directory("/gui_forms/fonts");
 #else
-    const char* override_path = gui_forms::detail::environment_value("GUI_FORMS_FONT_DIR");
+    const std::string_view override_path =
+        gui_forms::detail::start_value(gui_forms::detail::StartVariable::font_directory);
     std::filesystem::path directory =
-        override_path != nullptr && override_path[0] != '\0' ? std::filesystem::path(override_path)
-                                                             : std::filesystem::path("/gui_forms/fonts");
+        !override_path.empty() ? std::filesystem::path(std::string(override_path))
+                               : std::filesystem::path("/gui_forms/fonts");
 #endif
     if (!platform::names_directory(directory)) {
         directory.clear();
@@ -365,6 +367,8 @@ surface_detail::SurfaceHostStart WebSurfaceHost::start() {
     double height = 0.0;
     double ratio = 1.0;
     gf_web_js_attach(&present_record, &width, &height, &ratio);
+    // Each window sits in a page element: its raster reserves for the window (screen_extent.hpp).
+    gui_forms::detail::note_windows_in_page_elements();
     // The page chose who presents by its features (web_host.js,
     // pageVariant). A presenter that cannot be made leaves the page's main
     // thread presenting, as where there is no OffscreenCanvas.

@@ -3459,10 +3459,11 @@ std::size_t MaterialPrimitive::image_variants(const PrimitiveParameterBlock&, co
 
 void MaterialPrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void MaterialPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+FillOutcome MaterialPrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                              std::span<const double>, const PartRasterView& destination) const noexcept {
     // accepts() has passed: the target lends a valid material.
     bake_material(*target.material, target, destination, material_outset, shape_kind(parameters));
+    return FillOutcome::drawn;
 }
 
 namespace {

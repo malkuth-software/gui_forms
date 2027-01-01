@@ -10,7 +10,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "gui_forms/prepared_text/types/prepared_text_types.hpp"
 
 namespace gui_forms::detail {
 

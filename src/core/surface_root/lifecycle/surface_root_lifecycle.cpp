@@ -6,6 +6,7 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../control/control/control_tree_access.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../drag_engine/drag_engine.hpp"
@@ -25,6 +26,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 #include <optional>
 #include <cstdio>
 #include <cstdlib>
@@ -128,20 +130,31 @@ bool SurfaceRoot::resize_surface(Size client_size) {
     // What the root is handed changes with its slot, which the insets keep
     // apart from the client area's edges.
     const Rect old_slot = root_slot();
+    // The size is the model's once every mark it needs is made: a refusal
+    // (std::bad_alloc) part of the way leaves the old size, so the host's
+    // retry of the same size still differs and makes the marks whole (they
+    // are idempotent).
+    const detail::ExtentSize previous = client_extent_;
     client_extent_ = *extent;
-    refresh_raster_cache_budget();
-    const Rect new_slot = root_slot();
-    const bool width_changed = old_slot.width != new_slot.width;
-    const bool height_changed = old_slot.height != new_slot.height;
-    ++frame_.surface_epoch;
-    apply_client_resize(old_bounds, new_bounds, width_changed, height_changed);
-    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-        if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-            mark_subtree_dirty(*overlay_root, invalidation::bounds);
+    try {
+        refresh_raster_cache_budget();
+        const Rect new_slot = root_slot();
+        const bool width_changed = old_slot.width != new_slot.width;
+        const bool height_changed = old_slot.height != new_slot.height;
+        ++frame_.surface_epoch;
+        apply_client_resize(old_bounds, new_bounds, width_changed, height_changed);
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+            if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+                mark_subtree_dirty(*overlay_root, invalidation::bounds);
+            }
         }
+        // Outsets that reach the window's edges follow its size (stage C, 2.2).
+        refresh_window_following_outsets(true);
+    } catch (const std::bad_alloc&) {
+        client_extent_ = previous;
+        refresh_raster_cache_budget();
+        throw;
     }
-    // Outsets that reach the window's edges follow its size (stage C, 2.2).
-    refresh_window_following_outsets(true);
     return true;
 }
 
@@ -318,10 +331,21 @@ bool SurfaceRoot::set_surface_scale(double scale) {
     if (scale_ == scale) {
         return false;
     }
+    // As resize_surface: the scale is the model's once its marks are made;
+    // a refusal before them leaves the old scale, so the same scale tried
+    // again still differs. (After the backdrop chain a handler may have
+    // destroyed the window, so nothing is restored past it.)
+    const double previous = scale_;
     scale_ = scale;
     scale_settle_owed_ = true;
-    publish_surface_facts();
-    refresh_raster_cache_budget();
+    try {
+        publish_surface_facts();
+        refresh_raster_cache_budget();
+    } catch (const std::bad_alloc&) {
+        scale_ = previous;
+        refresh_raster_cache_budget();
+        throw;
+    }
     // A resolution media query may give the window another backdrop. A
     // backdrop_changed handler that destroyed the window: changed, and
     // nothing more of it is touched.
@@ -514,15 +538,29 @@ void SurfaceRoot::compose_owed_presentation() const noexcept {
     owner.segment_.clear_owed_facts();
     ++owner.presentation_compositions_;
     owner.presentation_settings_ = composed_presentation(presentation_base_, presentation_overrides());
+    owner.publish_presentation();
     owner.publish_surface_facts();
 }
 
-const PresentationSettings& SurfaceRoot::presentation_settings() const noexcept {
-    // Another thread's read (the root's settings shared with a worker) and a
-    // read inside a frame's own phases compose nothing: a frame sees one
+// The settings in force, copied where other threads read them.
+void SurfaceRoot::publish_presentation() noexcept {
+    const gui_forms::detail::ProcessLock lock(presentation_mutex_);
+    presentation_published_ = presentation_settings_;
+}
+
+PresentationSettings SurfaceRoot::presentation_settings() const noexcept {
+    // Another thread's read (the root's settings shared with a worker)
+    // touches none of the root thread's state: it copies what the root
+    // published, under the lock it publishes under.
+    if (stxlib::current_thread() != root_thread_) {
+        const gui_forms::detail::ProcessLock lock(presentation_mutex_);
+        const PresentationSettings published = presentation_published_;
+        return published;
+    }
+    // A read inside a frame's own phases composes nothing: a frame sees one
     // composition throughout.
-    const bool within_frame = stxlib::current_thread() != root_thread_ || presenting_now() || describing_now() ||
-                              laying_out() || frame_phases_.within(detail::FramePhase::settling);
+    const bool within_frame =
+        presenting_now() || describing_now() || laying_out() || frame_phases_.within(detail::FramePhase::settling);
     if (presentation_owed_ && !within_frame) {
         compose_owed_presentation();
     }
@@ -583,6 +621,7 @@ void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
     set_presentation_settings(settings);
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 void SurfaceRoot::mark_text_class_readers(Control& control, std::uint8_t changed) {
     bool reads = false;
     for (std::size_t index = 0U; index < static_cast<std::size_t>(TextClass::count); ++index) {
@@ -594,7 +633,9 @@ void SurfaceRoot::mark_text_class_readers(Control& control, std::uint8_t changed
         mark_dirty(control, Dirty::measure | Dirty::arrange | Dirty::paint);
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
-        mark_text_class_readers(*child, changed);
+        if (child) {
+            mark_text_class_readers(*child, changed);
+        }
     }
 }
 
@@ -607,12 +648,15 @@ void SurfaceRoot::record_media_readers(Control& control) {
         mark_dirty(control, invalidation::style_only);
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
-        record_media_readers(*child);
+        if (child) {
+            record_media_readers(*child);
+        }
     }
 }
 
 bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     presentation_settings_ = settings;
+    publish_presentation();
     publish_surface_facts();
     return settle_presentation_effects();
 }

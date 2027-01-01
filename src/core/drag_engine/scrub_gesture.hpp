@@ -126,7 +126,8 @@ public:
     // `owner` is the control pressed and captured (observed by the engine);
     // `target` is borrowed and must live as long as the gesture (the owner
     // owns both).
-    ScrubGesture(Control& owner, ScrubTarget& target) noexcept : owner_(&owner), target_(&target) {}
+    // Not noexcept: the DragClient base allocates its lifetime cell.
+    ScrubGesture(Control& owner, ScrubTarget& target) : owner_(&owner), target_(&target) {}
     ScrubGesture(const ScrubGesture&) = delete;
     ScrubGesture& operator=(const ScrubGesture&) = delete;
 

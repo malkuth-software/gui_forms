@@ -18,6 +18,7 @@
 // and every face is decoded on its first request, as before.
 
 #include "bundled_font_set.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "gui_forms/threading.hpp"
 
@@ -41,7 +42,7 @@ void install_core_font_source(CoreFontSource source) noexcept;
 // started decode nothing and a group being decoded finishes (the wait rule: the work is ended
 // before the wait, with no timeout). The UI thread's next shared-pool call also ends the
 // batch first (begin_shared). A task's exception ends the process (fail-fast gate). UI thread.
-class CoreFontStart final {
+class CoreFontStart final : public LibraryAllocated {
 public:
     // The installed source's set with its core faces' decode published to the shared pool, or
     // null when no source is installed or the source finds no fonts. When the pool cannot take

@@ -30,6 +30,7 @@
 // transforms, styles, clips and masks of the elements holding it, and
 // depends on nothing else in the file. SvgItem shows one.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
@@ -115,7 +116,7 @@ struct GUI_FORMS_API VectorReadOptions final {
 // The largest raster side a drawing bakes to.
 inline constexpr std::uint32_t maximum_vector_raster_side = 8192U;
 
-class GUI_FORMS_API VectorDrawing final {
+class GUI_FORMS_API VectorDrawing final : public LibraryAllocated {
 public:
     // Reads an SVG file, or one item of it. `element` is empty for the
     // whole file, an id without the leading '#', or an element path from
@@ -228,7 +229,7 @@ struct GUI_FORMS_API VectorDocumentResult final {
 // source and a supplied face are copied in; a document never changes, so a
 // changed file is a new document. Shared as std::shared_ptr<const
 // VectorDocument>.
-class GUI_FORMS_API VectorDocument final {
+class GUI_FORMS_API VectorDocument final : public LibraryAllocated {
 public:
     // Copies `svg` (and `options.font`) and reads the whole file; a file
     // that does not read is the result's error.
@@ -258,7 +259,7 @@ private:
 // Q7): drawings read from SVG once at build time (stx_svg_pack) and opened
 // here with no SVG parse. The pack borrows its bytes, which must outlive it
 // (a program's embedded array). Its drawings are copied out on request.
-class GUI_FORMS_API VectorPack final {
+class GUI_FORMS_API VectorPack final : public LibraryAllocated {
 public:
     // Validates `bytes` (every entry and drawing); null when they are not a
     // pack.

@@ -346,8 +346,12 @@ std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
     // The factory is application code. Its std::exception is a refusal that
     // passes on to create's caller (PropertyGrid reports it through
     // edit_failed); anything else fails fast.
+    // Called from a copy: a factory that unregisters or registers its own
+    // name would destroy the map's entry while it runs (audit 2026-12-20
+    // Q30-006).
+    PropertyEditorFactory factory = (*found).second;
     std::optional<gui_forms::PropertyEditorBinding> result =
-        detail::call_out_held_relaying("property_editor.factory", (*found).second, request);
+        detail::call_out_held_relaying("property_editor.factory", factory, request);
     // (The registry is a value its caller holds across the factory: held.)
     if (!result) {
         return {};

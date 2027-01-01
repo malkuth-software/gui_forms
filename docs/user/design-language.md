@@ -107,7 +107,7 @@ frame for as long as it runs.
 | Is every text readable? | `gui_forms_theme_check --depth`, and `@relations` with `contrast(ink, every-layer, 4.5)` | Every relation reads `ok`; rows marked `not measured` are inspected on screen |
 | What can be pressed? | The window in `@media (forced-colors: active)`, and in grayscale | Shape and focus stay legible without hue |
 | What moved? | The first and last frame with reduced motion on | The last frame states the outcome alone |
-| What did it cost? | The invalidation overlay (`GUI_FORMS_DEBUG_INVALIDATION=1`, [Debugging](debugging.md)) and `MetricsSnapshot::engine_dither_degradations` | Repainted areas stay on the changed control and end with the transition |
+| What did it cost? | The invalidation overlay (`GUI_FORMS_DIAGNOSTICS=invalidation-overlay`, [Debugging](debugging.md)) and `MetricsSnapshot::engine_dither_degradations` | Repainted areas stay on the changed control and end with the transition |
 
 Check light, night and forced colors, at display scales 1 and 2. Declared relations
 catch a regression at compile time; they do not decide whether a look serves its task.

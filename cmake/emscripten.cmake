@@ -99,6 +99,18 @@ endif()
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
 include("${_gf_emscripten}/cmake/Modules/Platform/Emscripten.cmake")
 
+# The Node the build runs its own JavaScript with (cmake/web_brotli.js, from
+# web_precompress.cmake): the emsdk's, which every web build has, whatever
+# PATH holds.
+file(GLOB _gf_nodes "${_gf_emsdk}/node/*/bin/node" "${_gf_emsdk}/node/*/bin/node.exe")
+list(SORT _gf_nodes)
+list(LENGTH _gf_nodes _gf_node_count)
+if(_gf_node_count EQUAL 0)
+    message(FATAL_ERROR "${_gf_emsdk} holds no node/<version>/bin/node (activate emsdk ${GUI_FORMS_EMSDK_VERSION})")
+endif()
+list(GET _gf_nodes -1 _gf_node)
+set(GUI_FORMS_WEB_NODE "${_gf_node}" CACHE FILEPATH "The emsdk's Node, which the web build's own scripts run on")
+
 # The static web build (GUI_FORMS_WEB_STATIC, cmake/WebStatic.cmake) has one
 # thread: no -pthread, so no shared memory and no workers. Read from the
 # cache, and passed on to try_compile projects and the stx package.

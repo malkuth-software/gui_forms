@@ -187,11 +187,6 @@ gui_forms::Painter
 
       Native renderers preserve their fonts and drawing semantics offscreen. Recording/headless painters explicitly report this facility unavailable.
 
-   .. cpp:function:: virtual PreparedTextPaintResult draw_prepared_text(const PreparedTextLayout& layout, const LayoutAuthority expected, const Point baseline, const Color color)
-
-      Draws a :cpp:class:`PreparedTextLayout <gui_forms::PreparedTextLayout>` at ``baseline`` when it still matches the
-      expected layout authority; a recording keeps its immutable storage.
-
    .. cpp:function:: virtual void save() = 0
 
       Saves the transform and clip; ``restore`` returns to them. Counterpart of

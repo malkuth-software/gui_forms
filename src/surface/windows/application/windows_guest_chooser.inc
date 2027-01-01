@@ -27,7 +27,7 @@ constexpr UINT guest_chooser_message = WM_APP + 0x48U;
 // What the chooser's thread is given and gives back. Shared: the UI thread
 // writes it before the thread starts and reads `result` after the join; the
 // thread writes `thread_id` first and `finished` last.
-struct GuestChooserRun final {
+struct GuestChooserRun final : public gui_forms::LibraryAllocated {
     HostOpenFileDialogRequest request{};
     std::uint64_t request_id{};
     // The embedder's top-level window, the dialog's owner.

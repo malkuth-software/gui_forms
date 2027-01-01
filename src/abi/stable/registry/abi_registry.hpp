@@ -5,6 +5,7 @@
 // include/gui_forms/c/gf_abi.h ("Threads", "Callbacks") for the contract this
 // implements.
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/c/gf_abi.h"
 
 #include "gui_forms/application.hpp"
@@ -153,7 +154,7 @@ ClientAnswer<Result> call_client(const CallbackFrame& frame, Result (GF_CALL* fu
 // client's to lose; the library has let go of the context either way.
 void release_client(std::string_view subject, void (GF_CALL* release)(void* context), void* context) noexcept;
 
-class CallbackBinding final {
+class CallbackBinding final : public gui_forms::LibraryAllocated {
 public:
     explicit CallbackBinding(const gf_callback& callback) noexcept;
     ~CallbackBinding();
@@ -220,7 +221,7 @@ struct PostedCall {
     ThreadDomain poster{};
 };
 
-class HandleRegistry final {
+class HandleRegistry final : public LibraryAllocated {
 public:
     HandleRegistry() noexcept = default;
     HandleRegistry(const HandleRegistry&) = delete;
@@ -431,12 +432,12 @@ private:
     // One object slot's let-go word: generation in the high 32 bits, domain
     // in the low (zero: the UI's, or no object). Written under the lock,
     // read without it.
-    struct ObjectWords {
+    struct ObjectWords : public gui_forms::LibraryAllocated {
         std::array<std::atomic<std::uint64_t>, object_word_chunk> words{};
     };
     // A release abandon_domain or a let-go object's release found the lock
     // busy for: finish_let_go makes it.
-    struct QueuedRelease {
+    struct QueuedRelease : public gui_forms::LibraryAllocated {
         gf_object object = 0U;
         QueuedRelease* next = nullptr;
     };
@@ -500,6 +501,13 @@ private:
     void queue_release(gf_object object);
     // release_once without waiting, queued when it could not act.
     void release_or_queue(gf_object object);
+    // release_once without waiting for release_queued; false when it could
+    // not act, or a deferral could not reserve (tried again later).
+    [[nodiscard]] bool release_or_retry(gf_object object, SlotIdentity slot, gf_status& status);
+    // One let-go domain's sweep (sweep_let_go): its objects orphaned and
+    // kept, their subscriptions freed and kept, admission closed. The caller
+    // holds the lock.
+    void sweep_domain_locked(SubSurfaceDomain& owner, ThreadDomain domain);
     // The let-go word of object slot index (zero-based), its chunk made on
     // first use; the caller holds the lock. Throws std::bad_alloc, and
     // std::length_error past maximum_objects.

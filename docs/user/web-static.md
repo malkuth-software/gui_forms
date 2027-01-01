@@ -22,7 +22,7 @@ cmake -S . -B .build/web-static -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/emscripten
       -DGUI_FORMS_EMSDK=/path/to/emsdk-7.0.3 -DCMAKE_BUILD_TYPE=Release \
       -DGUI_FORMS_WEB_STATIC=ON \
       -DGUI_FORMS_WEB_STATIC_MEMORY_BYTES=33554432 \
-      -DGUI_FORMS_WEB_STATIC_LINEAR_BYTES=67108864
+      -DGUI_FORMS_WEB_STATIC_LINEAR_BYTES=83886080
 ```
 
 {src}`cmake/WebStatic.cmake` holds the settings.
@@ -33,10 +33,13 @@ cmake -S . -B .build/web-static -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/emscripten
 | `GUI_FORMS_WEB_STATIC_MEMORY_BYTES` | STXlib's block, a multiple of 4096. Every allocation STXlib's allocator serves comes from it, and it refuses once the block is full. |
 | `GUI_FORMS_WEB_STATIC_LINEAR_BYTES` | The module's whole linear memory, a multiple of 65536. `INITIAL_MEMORY` and `MAXIMUM_MEMORY` are both this, and the memory never grows. |
 | `GUI_FORMS_WEB_STATIC_STACK_BYTES` | The program's stack. |
+| `GUI_FORMS_WEB_STATIC_GROWABLE_BYTES` | The block's growable area, a multiple of 65536 (16 MiB by default): the window rasters' address space, apart from the heap. Each window reserves its raster for its element at the page's scale, and a larger element moves it to a new reservation, so size it at twice the page's rasters. |
 
 STXlib's block lives in the image's static storage
 (`STXLIB_MINMALLOCPP_FIXED_REGION=static`). On wasm32 it spans its size
-rounded up to whole 16 MiB regions, plus one more region for alignment.
+rounded up to whole 16 MiB regions, plus one more region for alignment,
+then the growable area for the window rasters. The rows a window draws are
+committed there and count against the block's size.
 The linear memory holds that span, the rest of the image, the stack and
 Emscripten's `malloc`. `malloc` serves the C code and the copies the page
 makes for the program, such as a fetched file. The configure refuses a

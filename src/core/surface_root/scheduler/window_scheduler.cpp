@@ -162,12 +162,10 @@ FrameRequestToken SurfaceRoot::schedule_animation_frames(Component& owner, Frame
     // timing is assumed), so they fall due in the same frame poll.
     const FrameInterval period = display_paced_interval(requested);
     const FrameTime first_tick = next_on_grid(display_timing_.presentation_phase, period, FrameClock::now());
-    FrameRequestToken token = schedule_ui_timer(owner, period, first_tick, std::move(callback));
-    // schedule_ui_timer appends its request last; it returned, so the
-    // request is there.
-    detail::ScheduledFrameRequest& request = frame_requests_.newest();
-    request.paced_to_display = true;
-    request.requested_interval = requested;
+    UiTimerMarks marks{};
+    marks.paced_to_display = true;
+    marks.requested_interval = requested;
+    FrameRequestToken token = admit_ui_timer(owner, period, first_tick, std::move(callback), marks);
     return token;
 }
 
@@ -252,6 +250,12 @@ bool SurfaceRoot::wants_display_frames() const noexcept {
 FrameRequestToken SurfaceRoot::schedule_ui_timer(
     Component& owner, FrameInterval interval, FrameTime first_deadline,
     std::function<void(FrameTime)> callback) {
+    FrameRequestToken token = admit_ui_timer(owner, interval, first_deadline, std::move(callback), UiTimerMarks{});
+    return token;
+}
+
+FrameRequestToken SurfaceRoot::admit_ui_timer(Component& owner, FrameInterval interval, FrameTime first_deadline,
+                                              std::function<void(FrameTime)> callback, const UiTimerMarks marks) {
     require_root_thread("UI timer scheduling");
     if (!owner.is_alive()) {
         throw std::logic_error("GUI.Forms UI timer requires a live component owner");
@@ -268,6 +272,9 @@ FrameRequestToken SurfaceRoot::schedule_ui_timer(
     }
     std::shared_ptr<gui_forms::detail::ScheduledFrameRequest> request = gui_forms::detail::make_library_shared<detail::ScheduledFrameRequest>(
         first_deadline, interval, std::move(callback));
+    (*request).paced_to_display = marks.paced_to_display;
+    (*request).requested_interval = marks.requested_interval;
+    (*request).rests_while_occluded = marks.rests_while_occluded;
     frame_requests_.admit(request);
     owner.own_revocable(request);
     metrics_.record_frame_request();
@@ -280,10 +287,9 @@ FrameRequestToken SurfaceRoot::schedule_ui_timer(
 FrameRequestToken SurfaceRoot::schedule_resting_ui_timer(
     Component& owner, FrameInterval interval, FrameTime first_deadline,
     std::function<void(FrameTime)> callback) {
-    FrameRequestToken token = schedule_ui_timer(owner, interval, first_deadline, std::move(callback));
-    // schedule_ui_timer appends its request last; it returned, so the
-    // request is there.
-    frame_requests_.newest().rests_while_occluded = true;
+    UiTimerMarks marks{};
+    marks.rests_while_occluded = true;
+    FrameRequestToken token = admit_ui_timer(owner, interval, first_deadline, std::move(callback), marks);
     return token;
 }
 

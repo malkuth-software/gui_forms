@@ -8,12 +8,13 @@ namespace gui_forms {
 
 namespace {
 
-// Whether GUI_FORMS_NO_ITEM_PIECES was unset when the statics were made.
+// Whether GUI_FORMS_DIAGNOSTICS did not name no-item-pieces when the
+// statics were made.
 bool item_pieces_from_environment() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return true;
 #else
-    const bool off = gui_forms::detail::environment_value("GUI_FORMS_NO_ITEM_PIECES") != nullptr;
+    const bool off = gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::no_item_pieces);
     return !off;
 #endif
 }

@@ -179,7 +179,12 @@ Color ColorPicker::color_of(ColorPickerHsv hsv, std::uint8_t alpha) noexcept {
     double red = 0.0;
     double green = 0.0;
     double blue = 0.0;
-    switch (static_cast<std::int32_t>(std::floor(sector))) {
+    // wrap_hue gives [0, 360) for a finite hue; a sector outside 0 to 5
+    // (a non-finite hue from a broken host) is sector 0, never a cast of
+    // a value no integer holds (audit 2026-12-20 Q28-007).
+    const double floored = std::floor(sector);
+    const std::int32_t sector_index = floored >= 0.0 && floored < 6.0 ? static_cast<std::int32_t>(floored) : 0;
+    switch (sector_index) {
     case 0: red = chroma; green = second; break;
     case 1: red = second; green = chroma; break;
     case 2: green = chroma; blue = second; break;

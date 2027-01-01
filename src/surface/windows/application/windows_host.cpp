@@ -206,13 +206,18 @@ constexpr UINT live_surface_wake_message = WM_APP + 0x44U;
 // collects damage and arms its wake for the new deadline.
 constexpr UINT schedule_wake_message = WM_APP + 0x45U;
 // Posted by the program's close request (ApplicationWindowHandle::
-// request_close, post_close): the window is asked to close as WM_CLOSE asks
+// request_close, host_ready's close, a PostToWindow): the window is asked to close as WM_CLOSE asks
 // it, with reason application instead of user, since WM_CLOSE also comes
 // from the user (the close box, Alt+F4, the window menu).
 constexpr UINT program_close_message = WM_APP + 0x46U;
 // Posted by the first paint that reaches a shown window (post_start_up):
 // the start-up work the first frame does not wait for (finish_start_up).
 constexpr UINT start_up_message = WM_APP + 0x47U;
+// Posted by a resize or scale report the session refused for memory and
+// recovered itself (the event dropped): the window reports its size and
+// scale again on a later turn of the loop (retry_geometry). 0x48 is the
+// guest chooser's.
+constexpr UINT geometry_retry_message = WM_APP + 0x49U;
 // A scheduled wake nearer than this rides the high-resolution scheduler
 // clock instead of WM_TIMER, whose floor is about 10 ms, whose granularity
 // is the system timer's (15.6 ms by default) and whose message has the
@@ -243,15 +248,15 @@ void CALLBACK modal_live_clock_signalled(PTP_CALLBACK_INSTANCE, PVOID context, P
     gui_forms::detail::call_failing_fast("windows.modal_live_clock", &post_modal_live_clock, context);
 }
 
-// Whether the variable `name` is "1". A high-integrity build reads no
-// environment variable (cmake/HighIntegrity.cmake): every flag is off.
-bool environment_flag(const char* name) noexcept {
+// Whether GUI_FORMS_DIAGNOSTICS names `diagnostic`. A high-integrity build
+// reads no environment variable (cmake/HighIntegrity.cmake): every
+// diagnostic is off.
+bool diagnostic_flag(const gui_forms::detail::Diagnostic diagnostic) noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
-    static_cast<void>(name);
+    static_cast<void>(diagnostic);
     return false;
 #else
-    const char* value = gui_forms::detail::environment_value(name);
-    return value != nullptr && std::strcmp(value, "1") == 0;
+    return gui_forms::detail::diagnostic_on(diagnostic);
 #endif
 }
 
@@ -265,7 +270,7 @@ bool promoted_from_pointer(LPARAM extra_info) noexcept {
 
 bool trace_win32_input() noexcept {
     static const bool enabled =
-        environment_flag("GUI_FORMS_TRACE_WIN32_INPUT");
+        diagnostic_flag(gui_forms::detail::Diagnostic::win32_input);
     return enabled;
 }
 
@@ -1230,13 +1235,13 @@ double development_scale_override() noexcept {
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     return 0.0;
 #else
-    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_WINDOWS_SCALE");
-    if (value == nullptr) {
+    const std::string value(gui_forms::detail::start_value(gui_forms::detail::StartVariable::windows_scale));
+    if (value.empty()) {
         return 0.0;
     }
     char* end = nullptr;
-    const double scale = std::strtod(value, &end);
-    const bool valid = end != value && *end == '\0' && std::isfinite(scale) && scale >= 1.0 && scale <= 4.0;
+    const double scale = std::strtod(value.c_str(), &end);
+    const bool valid = end != value.c_str() && *end == '\0' && std::isfinite(scale) && scale >= 1.0 && scale <= 4.0;
     return valid ? scale : 0.0;
 #endif
 }
@@ -1458,20 +1463,6 @@ bool minimizing_show(int command) noexcept {
     return minimizing;
 }
 
-#if !defined(GUI_FORMS_HIGH_INTEGRITY)
-// The environment's UTF-16 value of `name`, or null when it is unset: the
-// wide twin of gui_forms::detail::environment_value. A guest build reads
-// nothing, as there (gui_forms/detail/environment.hpp).
-const wchar_t* environment_value_wide(const wchar_t* const name) noexcept {
-#if defined(GUI_FORMS_GUEST_BUILD)
-    static_cast<void>(name);
-    return nullptr;
-#else
-    const wchar_t* const value = ::_wgetenv(name);
-    return value;
-#endif
-}
-#endif
 
 // Where the bundled faces come from: the embedded font pack, or in a development build
 // (GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY) the first of GUI_FORMS_FONT_DIR and the checkout's
@@ -1487,9 +1478,12 @@ gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
     candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-    const wchar_t* override_directory = environment_value_wide(L"GUI_FORMS_FONT_DIR");
-    if (override_directory != nullptr) {
-        candidates[0].directory = std::filesystem::path(override_directory);
+    // UTF-8 from the launch configuration, which reads the wide block.
+    if (gui_forms::detail::start_value_set(gui_forms::detail::StartVariable::font_directory)) {
+        const std::string_view override_directory =
+            gui_forms::detail::start_value(gui_forms::detail::StartVariable::font_directory);
+        candidates[0].directory = std::filesystem::path(
+            std::u8string(override_directory.begin(), override_directory.end()));
     }
 #endif
     candidates[1].source = gui_forms::BundledFontSource::source_tree;
@@ -2218,6 +2212,34 @@ struct TitleCallbackState final {
     const DWORD thread{GetCurrentThreadId()};
     HWND window{};
 };
+// The window the program's posting functions reach (host_ready's managed
+// dispatch and close), from any thread. The functions observe it and
+// outlive the host state: WM_DESTROY and the state's destructor clear the
+// window under the lock, and a post runs under it, so a post never reaches
+// a window that is gone or a handle reused by another (audit 2026-12-20
+// L04-001).
+struct PostCallbackState final {
+    stxlib::Mutex mutex{};
+    HWND window{};
+    void bind(HWND bound) noexcept {
+        const stxlib::ScopedLock guard(mutex);
+        window = bound;
+    }
+};
+struct PostToWindow final {
+    std::weak_ptr<PostCallbackState> owner{};
+    UINT message{};
+    void operator()() const noexcept {
+        const std::shared_ptr<PostCallbackState> state = owner.lock();
+        if (!state) {
+            return;
+        }
+        const stxlib::ScopedLock guard((*state).mutex);
+        if ((*state).window != nullptr) {
+            static_cast<void>(PostMessageW((*state).window, message, 0, 0));
+        }
+    }
+};
 struct RequestWindowTitle final {
     std::weak_ptr<TitleCallbackState> owner{};
     HostServiceStatus operator()(const std::string_view title) const {
@@ -2391,6 +2413,7 @@ public:
     }
 
     ~WindowsHostState() {
+        (*post_state_).bind(nullptr);
         (*title_state_).window = nullptr;
         (*size_state_).host = nullptr;
         accessibility_.detach();
@@ -2442,6 +2465,7 @@ public:
             return;
         }
         hwnd_ = window;
+        (*post_state_).bind(window);
         (*title_state_).window = window;
         (*size_state_).host = this;
         services_.bind_owner(window, *model_);
@@ -2503,6 +2527,7 @@ public:
             return false;
         }
         native_phase_ = NativePhase::attached;
+        reported_scale_ = scale_;
         compositor_generation_ = first_generation;
         reported_input_settings_ = input;
         reported_window_state_ = state;
@@ -2513,10 +2538,8 @@ public:
         sync_manipulation();
         // The accessibility attach, the touch and pen feedback and the drop
         // target wait for the first frame (finish_start_up).
-        (*model_).set_dispatch_wake_handler(
-            gui_forms::detail::BoundMemberFunction<
-                void (WindowsHostState::*)() noexcept>(
-                    *this, &WindowsHostState::post_managed_dispatch));
+        // From any thread: through the window the wakes observe.
+        (*model_).set_dispatch_wake_handler(PostToWindow{post_state_, managed_dispatch_message});
         (*model_).set_paint_wake_handler(
             gui_forms::detail::BoundMemberFunction<
                 void (WindowsHostState::*)() noexcept>(
@@ -2550,12 +2573,8 @@ public:
 #endif
         if (options_.host_ready) {
             options_.host_ready(
-                gui_forms::detail::BoundMemberFunction<
-                    void (WindowsHostState::*)() noexcept>(
-                        *this, &WindowsHostState::post_managed_dispatch),
-                gui_forms::detail::BoundMemberFunction<
-                    void (WindowsHostState::*)() noexcept>(
-                        *this, &WindowsHostState::post_close),
+                PostToWindow{post_state_, managed_dispatch_message},
+                PostToWindow{post_state_, program_close_message},
                 gui_forms::detail::BoundMemberFunction<
                     HostDialogResult (HostServices::*)(
                         const HostDialogRequest&)>(
@@ -3187,6 +3206,9 @@ public:
         case start_up_message:
             finish_start_up();
             return 0;
+        case geometry_retry_message:
+            retry_geometry();
+            return 0;
 #if defined(GUI_FORMS_GUEST_BUILD)
         case guest_chooser_message:
             // The guest's chooser ended on its own thread.
@@ -3391,6 +3413,7 @@ public:
             assistive_timer_armed_ = false;
             stop_manipulation();
             stop_touch();
+            (*post_state_).bind(nullptr);
             (*title_state_).window = nullptr;
             (*size_state_).host = nullptr;
             services_.revoke_cursor_interaction(CursorError::closing);
@@ -3720,18 +3743,6 @@ public:
     }
 
 private:
-    void post_managed_dispatch() noexcept {
-        if (hwnd_ != nullptr) {
-            PostMessageW(hwnd_, managed_dispatch_message, 0, 0);
-        }
-    }
-
-    void post_close() noexcept {
-        if (hwnd_ != nullptr) {
-            PostMessageW(hwnd_, program_close_message, 0, 0);
-        }
-    }
-
     void show_window() noexcept {
         show_with(SW_SHOW);
     }
@@ -3941,7 +3952,7 @@ private:
         // needs pixels); that is the host's, never the model's size.
         static_cast<void>(raster_.resize(client_extent(client)));
         raster_holds_frame_ = false;
-        dispatch(HostResizeEvent{logical});
+        owe_geometry_if_refused(dispatch(HostResizeEvent{logical}));
         // A resize handler may have closed this window through the
         // windowing, which destroys it before dispatch returns; a null
         // window would invalidate the whole desktop (A-gf-host-03-F8).
@@ -3960,6 +3971,38 @@ private:
         expose_whole_raster_ = true;
         InvalidateRect(hwnd_, nullptr, FALSE);
 #endif
+    }
+
+    // The scale to the model when it differs from the one its session took.
+    void report_scale() {
+        if (reported_scale_ == scale_) {
+            return;
+        }
+        const HostDispatchResult reported = dispatch(HostScaleEvent{scale_});
+        if (reported.accepted()) {
+            reported_scale_ = scale_;
+        }
+        owe_geometry_if_refused(reported);
+    }
+
+    // A size or scale the session refused for memory (the event dropped,
+    // its caches yielded): reported again on a later turn, once.
+    void owe_geometry_if_refused(const HostDispatchResult& result) {
+        if (result.error != HostDispatchError::memory_refused || geometry_retry_posted_ || hwnd_ == nullptr) {
+            return;
+        }
+        geometry_retry_posted_ = PostMessageW(hwnd_, geometry_retry_message, 0, 0) != FALSE;
+    }
+
+    // geometry_retry_message: the scale, then the size, as dpi_changed
+    // reports them. A minimised window keeps its size (resize).
+    void retry_geometry() {
+        geometry_retry_posted_ = false;
+        report_scale();
+        if (hwnd_ == nullptr) {
+            return;
+        }
+        resize();
     }
 
     // Lays out the newest size coalesced during the size/move loop, if any.
@@ -3983,7 +4026,10 @@ private:
                 gui_forms::detail::PositiveFiniteScale::of(options_.scale_override)) {
             next = (*own).value();
         }
-        if (next != scale_) { scale_ = next; dispatch(HostScaleEvent{scale_}); }
+        // scale_ is the monitor's; the model's is what its session took
+        // (reported_scale_), so a refused report is sent again.
+        scale_ = next;
+        report_scale();
         // The icons follow the monitor's DPI, not an overridden scale.
         if (HIWORD(wparam) != 0U) {
             services_.apply_program_icons(static_cast<UINT>(HIWORD(wparam)));
@@ -5258,7 +5304,7 @@ private:
         const bool rescaled = next != scale_;
         if (rescaled) {
             scale_ = next;
-            dispatch(HostScaleEvent{scale_});
+            report_scale();
             if (hwnd_ == nullptr) {
                 return;
             }
@@ -5294,7 +5340,7 @@ private:
         raster_holds_frame_ = false;
         const Size logical{std::max(0.0, (client.right - client.left) / scale_),
                            std::max(0.0, (client.bottom - client.top) / scale_)};
-        dispatch(HostResizeEvent{logical});
+        owe_geometry_if_refused(dispatch(HostResizeEvent{logical}));
     }
 
     // The first WM_PAINT after the first show: the raster holds the frame
@@ -5766,10 +5812,17 @@ private:
         }
     }
 
-    // GUI_FORMS_DIRECT_MANIPULATION, read once per process.
+    // GUI_FORMS_DIRECT_MANIPULATION, as the process started.
     static bool direct_manipulation_allowed() {
-        static const bool allowed = windows_detail::direct_manipulation_allowed(
-            gui_forms::detail::environment_value("GUI_FORMS_DIRECT_MANIPULATION"));
+        static const bool allowed = read_direct_manipulation_allowed();
+        return allowed;
+    }
+
+    static bool read_direct_manipulation_allowed() {
+        const gui_forms::detail::StartVariable variable = gui_forms::detail::StartVariable::direct_manipulation;
+        const std::string value(gui_forms::detail::start_value(variable));
+        const bool allowed = windows_detail::direct_manipulation_allowed(
+            gui_forms::detail::start_value_set(variable) ? value.c_str() : nullptr);
         return allowed;
     }
 
@@ -6255,7 +6308,18 @@ private:
         request.hide_on_accept = options_.hide_on_close;
         // WM_CLOSE closes the window when allowed: a request, never a query.
         request.query_only = false;
+        // A closing handler may destroy this very window (destroy_for_
+        // application, inside the request): WM_DESTROY then ran the whole
+        // close, and the phase it left (closed, then shutdown) is final; a
+        // close that wrote `closing` over it left the slot never reclaimed
+        // (audit 2026-12-20 L04-003).
+        if (closed() || hwnd_ == nullptr) {
+            return 0;
+        }
         const HostDispatchResult result = dispatch(request);
+        if (closed() || hwnd_ == nullptr) {
+            return 0;
+        }
         if (result.accepted() && result.close_allowed) {
             if (options_.hide_on_close) {
                 hide_window();
@@ -6346,7 +6410,7 @@ private:
         const bool receiving = native_phase_ == NativePhase::attached || native_phase_ == NativePhase::ready ||
                                native_phase_ == NativePhase::visible;
         if (!receiving) {
-            if (gui_forms::detail::environment_value("GUI_FORMS_TRACE_DROP") != nullptr) {
+            if (gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::drop)) {
                 // Nowhere to report a failed write to standard error.
                 static_cast<void>(std::fprintf(stderr, "gui_forms drop:   refused outside the input phases (phase=%d)\n",
                                                static_cast<int>(native_phase_)));
@@ -6359,7 +6423,7 @@ private:
         event.position = {static_cast<double>(client.x) / scale_, static_cast<double>(client.y) / scale_};
         const HostDispatchResult result = dispatch(std::move(event));
         collect_damage();
-        if (gui_forms::detail::environment_value("GUI_FORMS_TRACE_DROP") != nullptr) {
+        if (gui_forms::detail::diagnostic_on(gui_forms::detail::Diagnostic::drop)) {
             // Nowhere to report a failed write to standard error.
             static_cast<void>(std::fprintf(stderr,
                                            "gui_forms drop:   session result %s handled=%d deferred=%d effect=0x%x phase=%d\n",
@@ -6466,6 +6530,9 @@ private:
     bool recovery_expose_pending_{};
 #endif
     double scale_{1.0};
+    // The scale the model's session last took (report_scale).
+    double reported_scale_{1.0};
+    bool geometry_retry_posted_{};
     std::uint64_t next_sequence_{1};
     // The double-click interval last reported; 0 before the first report.
     std::optional<HostInputSettingsEvent> reported_input_settings_{};
@@ -6568,6 +6635,7 @@ private:
     // A paint or live presentation is running (host::DrawReentryGuard).
     bool drawing_{};
     std::shared_ptr<TitleCallbackState> title_state_{gui_forms::detail::make_library_shared<TitleCallbackState>()};
+    std::shared_ptr<PostCallbackState> post_state_{gui_forms::detail::make_library_shared<PostCallbackState>()};
     std::shared_ptr<ClientSizeCallbackState> size_state_{gui_forms::detail::make_library_shared<ClientSizeCallbackState>()};
     bool frame_capture_completed_{};
     bool frame_capture_saved_{};

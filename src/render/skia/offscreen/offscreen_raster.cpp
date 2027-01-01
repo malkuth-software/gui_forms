@@ -89,6 +89,13 @@ const std::filesystem::path& OffscreenRaster::font_directory() const noexcept {
     return (*parts_).directory;
 }
 
+KeptClipMaskCounts OffscreenRaster::kept_clip_masks() const noexcept {
+    KeptClipMaskCounts counts{};
+    counts.built = (*parts_).raster.clip_masks_built();
+    counts.reused = (*parts_).raster.clip_masks_reused();
+    return counts;
+}
+
 namespace detail {
 
 OffscreenRasterCreateResult OffscreenRasterAccess::make(std::shared_ptr<BundledFontSet> fonts,

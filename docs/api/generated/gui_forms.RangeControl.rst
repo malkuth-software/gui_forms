@@ -374,11 +374,11 @@ gui_forms::RangeControl
 
    .. cpp:member:: constexpr std::size_t range_control_property_count
 
-      RangeControl's property table: Control's entries, then its own. Default: ``Control::control_property_count + 3U``.
+      RangeControl's property table: Control's entries, then its own. Default: ``Control::control_property_count + 4U``.
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 13 supported, 0 deferred, 0 excluded, 1 unclassified; 14 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 14 supported, 0 deferred, 0 excluded, 1 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -400,6 +400,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 13 s
    * - property
      - GUI.Forms-only
      - ``normalized_value``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``orientation``
      - supported
    * - property
      - GUI.Forms-only

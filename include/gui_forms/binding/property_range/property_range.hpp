@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <string_view>
 #include <variant>
 
@@ -36,7 +37,7 @@ namespace gui_forms {
 // value is in range when it satisfies every bound stated. `none` is the
 // value that means "nothing" for an index (-1 for no selection, 0 for an
 // empty wizard's page), in range even when a property bound excludes it;
-// NaN when the property has none.
+// empty when the property has none.
 struct GUI_FORMS_API PropertyRangeBounds final {
     double minimum{std::numeric_limits<double>::lowest()};
     double maximum{std::numeric_limits<double>::max()};
@@ -48,7 +49,7 @@ struct GUI_FORMS_API PropertyRangeBounds final {
     // Whether the value stays strictly below maximum_property (an index
     // below a count) rather than at most it.
     bool maximum_property_exclusive{};
-    double none{std::numeric_limits<double>::quiet_NaN()};
+    std::optional<double> none{};
     // Whether the property is a RequestedIndex (property_index.hpp): a
     // position kept whatever the count, which every read resolves against
     // the current value of maximum_property (past it: none or the first).
@@ -190,11 +191,11 @@ private:
 };
 
 // Whether `value` lies in `bounds`, given the current values of the named
-// properties (NaN where the bound names none or its value is unknown, which
-// leaves that bound unchecked). For the engine and the schema; nothing on a
-// write calls it.
+// properties (empty where the bound names none or its value is unknown,
+// which leaves that bound unchecked). For the engine and the schema;
+// nothing on a write calls it.
 [[nodiscard]] GUI_FORMS_API bool value_within_bounds(const PropertyRangeBounds& bounds, double value,
-                                                     double minimum_property_value,
-                                                     double maximum_property_value) noexcept;
+                                                     std::optional<double> minimum_property_value,
+                                                     std::optional<double> maximum_property_value) noexcept;
 
 } // namespace gui_forms

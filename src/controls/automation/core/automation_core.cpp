@@ -321,8 +321,10 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
         "painted out. The in-use sign (the band, AI mode's stripes) is left out unless include_sign is true, so "
         "you see the program as its user does without a model. points [{x, y}, ...] (or [x, y] pairs; logical "
         "units from the captured area's top left, at most 1024) answers the color at each instead of an image, to "
-        "check a drawing cheaply. Given path (an absolute path ending .png), it writes the PNG there and replies "
-        "with the path, size and dimensions instead of the image. A read: it needs no control.",
+        "check a drawing cheaply. Given path (an absolute path ending .png, new, inside the program's document "
+        "folders or the launch's --mcp-files folders), it writes the PNG there and replies with the path, size and "
+        "dimensions instead of the image; it never replaces a file. A read without path; with path an act, which "
+        "needs control.",
         object_schema(targets + ",\"mode\":{\"type\":\"string\",\"enum\":[\"rendered\"],\"description\":"
                                 "\"rendered, the one mode: drawn afresh from the current state\"},"
                                 "\"points\":{\"type\":\"array\",\"maxItems\":1024,\"items\":" +
@@ -338,10 +340,10 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
                                 "capture's popup and tooltip windows composited over it; default true\"},"
                                 "\"include_sign\":{\"type\":\"boolean\",\"description\":\"the in-use sign drawn "
                                 "as the screen shows it; default false\"},"
-                                "\"path\":{\"type\":\"string\",\"description\":\"an absolute path ending .png: "
+                                "\"path\":{\"type\":\"string\",\"description\":\"an absolute path ending .png, "
+                                "new, inside the program's document folders or the launch's --mcp-files folders: "
                                 "the PNG is written there and the reply names it, its size and dimensions, instead "
-                                "of the image\"},\"overwrite\":{\"type\":\"boolean\",\"description\":\"with "
-                                "path: replace a file already there; default false\"}"),
+                                "of the image (an act: it needs control)\"}"),
         ToolAccess::read_only));
     std::string section_items{};
     std::string section_names{};
@@ -2019,12 +2021,30 @@ struct CoreAccess final {
     // call, which is then touched no more; else `window` is the window
     // `ref` names now, null once it closed.
     enum class ResetLive { going, window_gone, call_gone };
-    ResetLive reset_live(const RunningCall* call, const WindowRef& ref, Window*& window) const noexcept {
-        bool listed = call == core.beginning_;
-        for (const std::unique_ptr<RunningCall>& running : core.calls_) {
-            listed = listed || running.get() == call;
+    // Whether `call` is still running: a top-level call (the one beginning,
+    // or one of calls_), or a step a running call runs (a batch's current
+    // step, at any depth). The one answer for every step that runs handlers
+    // inline and must know whether a nested turn ended its call.
+    [[nodiscard]] bool call_running(const RunningCall* call) const noexcept {
+        if (call == nullptr) {
+            return false;
         }
-        if (!listed) {
+        for (const RunningCall* step = core.beginning_; step != nullptr; step = (*step).current.get()) {
+            if (step == call) {
+                return true;
+            }
+        }
+        for (const std::unique_ptr<RunningCall>& running : core.calls_) {
+            for (const RunningCall* step = running.get(); step != nullptr; step = (*step).current.get()) {
+                if (step == call) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    ResetLive reset_live(const RunningCall* call, const WindowRef& ref, Window*& window) const noexcept {
+        if (!call_running(call)) {
             return ResetLive::call_gone;
         }
         window = ref.get();
@@ -3696,6 +3716,11 @@ bool CoreAccess::needs_control(const RunningCall& call) {
     }
     if (tool == "text") {
         return call.arguments.find("select") != nullptr;
+    }
+    if (tool == "capture") {
+        // A capture that writes a file is not a read: the model's path takes
+        // control as any act does, and a guest allowed reads only refuses it.
+        return call.arguments.find("path") != nullptr;
     }
     if (tool == "presentation") {
         // Setting or clearing is an act; a call that names no field reads.

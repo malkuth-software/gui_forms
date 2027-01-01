@@ -1,5 +1,6 @@
 // The static web build's host (web_region_host.hpp): the page's elements as
 // the windows' surfaces, the run in turns the page makes.
+#include "../../../core/host/windowing/screen_extent.hpp"
 #include "../../../host/web/application/web_region_host.hpp"
 #include "../../../host/web/application/web_surface_host.hpp"
 #include "../../../host/web/fonts/sealed_pages_web.hpp"
@@ -73,6 +74,8 @@ surface_detail::SurfaceHostStart WebRegionHost::start() {
     double height = 0.0;
     double ratio = 1.0;
     gf_region_js_start(&width, &height, &ratio);
+    // Each window sits in a page element: its raster reserves for the window (screen_extent.hpp).
+    gui_forms::detail::note_windows_in_page_elements();
     surface_detail::SurfaceHostStart start{};
     start.extent = Size{std::max(1.0, width), std::max(1.0, height)};
     start.scale = std::isfinite(ratio) && ratio > 0.0 ? ratio : 1.0;
@@ -207,7 +210,8 @@ GF_REGION_EXPORT double gf_region_turn(void) {
 GF_REGION_EXPORT void gf_region_post_area(double window, double x, double y, double width, double height) {
     gui_forms::host::surface_detail::SurfaceInputRecord record;
     record.kind = gui_forms::host::surface_detail::SurfaceInputKind::region;
-    const bool whole = window >= 1.0 && window < 9007199254740992.0 && window == std::floor(window);
+    double integral = 0.0;
+    const bool whole = window >= 1.0 && window < 9007199254740992.0 && std::modf(window, &integral) == 0.0;
     if (!whole) {
         return;
     }

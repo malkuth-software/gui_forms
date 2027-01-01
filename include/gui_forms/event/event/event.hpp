@@ -67,17 +67,22 @@ struct GUI_FORMS_API EventStatistics {
     std::uint64_t subscriptions_disconnected{};
     std::uint64_t callbacks_emitted{};
     // Emissions of this event refused because the thread was already
-    // maximum_nested_event_emissions emissions deep.
+    // maximum_nested_event_emissions emissions deep. Always 0 in a running
+    // program: a refused emission ends it (below); kept for the layout.
     std::uint64_t emissions_refused{};
 };
 
 // The deepest emissions may nest on one thread, across every Event: a
 // handler that raises an event (the same one or another) nests one
-// emission inside its own. An emission that would pass the limit is
-// refused before any handler runs: emit returns at once and counts it in
-// that event's EventStatistics::emissions_refused. Ordinary chains (a
-// property change whose handler sets another property) nest a few levels;
-// a chain that reaches the limit is a handler loop. The budget: each level
+// emission inside its own. An emission that would pass the limit ends the
+// program, with the reason, before any handler runs (detail::
+// fail_fast_nested_emissions): the library's own lifecycle bookkeeping
+// rides on events (an overlay's closed event, a modal result), so an
+// emission dropped in silence left state no code expects (audit
+// 2026-12-20 Q15-002), and a failed turn ends the program (owner,
+// 2026-12-29). Ordinary chains (a property change whose handler sets
+// another property) nest a few levels; a chain that reaches the limit is
+// a handler loop. The budget: each level
 // is emit's frame, the slot's dispatch and the handler, 8 KiB allowed in
 // all, so 32 levels take at most 256 KiB, half of the smallest UI-thread
 // stack among the hosts (a macOS secondary thread's 512 KiB).
@@ -210,8 +215,7 @@ private:
         }
         const std::shared_ptr<State> state = state_;
         if (detail::nested_event_emissions >= maximum_nested_event_emissions) {
-            ++(*state).statistics.emissions_refused;
-            return;
+            detail::fail_fast_nested_emissions();
         }
         const std::size_t boundary = (*state).slots.size();
         const detail::NestedEmissionScope nesting{};

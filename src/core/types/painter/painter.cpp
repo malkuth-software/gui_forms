@@ -3,7 +3,6 @@
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
-#include "gui_forms/prepared_text/types/prepared_text_types.hpp"
 #include "stxlib/rounding.hpp"
 #include "../../theme/theme/material_layers.hpp"
 #include "painter_support.hpp"

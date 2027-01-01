@@ -231,6 +231,7 @@ constexpr std::string_view requested_sheet_file = "theme-sheet.css";
 // Whether an option's next argument is its value: there is one, and it is
 // not itself an option (read_theme_command_line's rule).
 bool value_follows(std::span<const std::string_view> arguments, std::size_t index) noexcept {
+    // `--` starts with `--`, so it is never a value either.
     const bool follows = index + 1U < arguments.size() && !arguments[index + 1U].starts_with("--");
     return follows;
 }
@@ -387,11 +388,23 @@ void apply_sheet(ApplicationResources& resources, const ThemeRequest& request, c
 
 // A theme package requested by its directory: its manifest and every file
 // it names (the sheet, the floors, the resources) read from the directory,
-// compiled as a package and set as the program's theme, so a theme's files
-// are edited and loaded again with no build. A file that cannot be read, or
-// a package that does not compile, leaves the program's own theme.
+// compiled as a package and selected as the user theme, so a theme's files
+// are edited and loaded again with no build. A package is a program theme,
+// so it may stand only where the policy lets a user theme take the program
+// theme's place (replaces_program_sheet); under layered it is ignored by
+// policy, and the program's own theme, its `!important` declarations and
+// fixed icons hold (apply_theme_request has refused it under refused). A
+// file that cannot be read, or a package that does not compile, leaves the
+// program's own theme.
 void apply_package(ApplicationResources& resources, const ThemeRequest& request, const ThemeLibrary& library,
                    const ThemeCompileOptions& options, ThemeRequestReport& report) {
+    if (resources.user_theme_policy() != UserThemePolicy::replaces_program_sheet) {
+        report.outcome = ThemeRequestOutcome::ignored_by_policy;
+        report_line(report, request_text(request) +
+                                " ignored: a theme package replaces the program's theme, which this program's "
+                                "user theme policy (layered) does not allow; the program's own theme stays");
+        return;
+    }
     std::string folder = request.value;
     if (!folder.empty() && folder.back() != '/') {
         folder.push_back('/');
@@ -447,7 +460,7 @@ void apply_package(ApplicationResources& resources, const ThemeRequest& request,
         report_line(report, request_text(request) + " ignored: the package does not compile; the program's own theme stays");
         return;
     }
-    resources.set_theme(compiled.theme());
+    resources.set_user_theme(compiled.theme());
     report.outcome = ThemeRequestOutcome::applied;
 }
 
@@ -504,6 +517,10 @@ ThemeCommandLine read_theme_command_line(std::span<const std::string_view> argum
     ThemeCommandLine line{};
     for (std::size_t index = 0U; index < arguments.size(); ++index) {
         const std::string_view argument = arguments[index];
+        // GUI.Forms' options end at `--` (library_options.hpp).
+        if (detail::ends_library_options(argument)) {
+            break;
+        }
         const bool has_value = index + 1U < arguments.size() && !arguments[index + 1U].starts_with("--");
         if (argument == export_option) {
             line.export_themes = true;
@@ -631,7 +648,7 @@ ThemeRequest process_theme_request() {
     for (const std::string& argument : arguments) {
         views.push_back(argument);
     }
-    const std::string environment_sheet = files::environment_value(theme_sheet_environment_variable);
+    const std::string environment_sheet = files::theme_sheet_environment_value();
     ThemeRequest request = read_theme_request(views, environment_sheet);
     return request;
 }
@@ -641,6 +658,14 @@ std::vector<std::string_view> program_arguments(std::span<const std::string_view
     kept.reserve(arguments.size());
     for (std::size_t index = 0U; index < arguments.size(); ++index) {
         const std::string_view argument = arguments[index];
+        // GUI.Forms' options end at `--` (library_options.hpp): it and
+        // everything after it are the program's, kept as they are.
+        if (detail::ends_library_options(argument)) {
+            for (std::size_t rest = index; rest < arguments.size(); ++rest) {
+                kept.push_back(arguments[rest]);
+            }
+            break;
+        }
         const bool theme_options = argument == theme_option || argument == export_option;
         const detail::LibraryOptionValue automation = detail::mcp_option(argument);
         if (!theme_options && automation == detail::LibraryOptionValue::none) {
@@ -652,7 +677,8 @@ std::vector<std::string_view> program_arguments(std::span<const std::string_view
         if (theme_options) {
             takes_next = value_follows(arguments, index);
         } else if (automation == detail::LibraryOptionValue::value) {
-            takes_next = index + 1U < arguments.size();
+            const std::span<const std::string_view> rest = arguments.subspan(index + 1U);
+            takes_next = !rest.empty() && !detail::ends_library_options(rest.front());
         } else if (automation == detail::LibraryOptionValue::optional_value) {
             // index: the next argument, read only once index + 1U < arguments.size() holds.
             takes_next = index + 1U < arguments.size() && !arguments[index + 1U].starts_with("-");

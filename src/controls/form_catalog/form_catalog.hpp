@@ -109,16 +109,23 @@ inline constexpr std::array<std::string_view, 4> form_overlay_types{
     return false;
 }
 
+// The CSS layout panels' style checks (E831), by registry type.
+struct FormStyleCheckEntry final {
+    std::string_view id;
+    form_language::FormStyleCheck check;
+};
+inline constexpr std::array<FormStyleCheckEntry, 3> form_style_checks{{
+    {"flex_panel", &layout_style_property::flex_panel_style_check},
+    {"grid_panel", &layout_style_property::grid_panel_style_check},
+    {"block_panel", &layout_style_property::block_panel_style_check},
+}};
+
 // The style check of the CSS layout panel `id` (E831), or none.
 [[nodiscard]] constexpr form_language::FormStyleCheck form_style_check(std::string_view id) noexcept {
-    if (id == "flex_panel") {
-        return &layout_style_property::flex_panel_style_check;
-    }
-    if (id == "grid_panel") {
-        return &layout_style_property::grid_panel_style_check;
-    }
-    if (id == "block_panel") {
-        return &layout_style_property::block_panel_style_check;
+    for (const FormStyleCheckEntry& entry : form_style_checks) {
+        if (entry.id == id) {
+            return entry.check;
+        }
     }
     return nullptr;
 }

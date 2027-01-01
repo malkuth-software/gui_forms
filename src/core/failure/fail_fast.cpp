@@ -481,6 +481,12 @@ void fail_fast_at_gate(const GateSite site) noexcept {
 }
 
 
+void fail_fast_nested_emissions() noexcept {
+    gui_forms::fail_fast("event.emit",
+                         "an event emission nested past maximum_nested_event_emissions on its thread: a handler "
+                         "loop, or a chain of handlers raising events that deep; its handlers would not run");
+}
+
 void write_fail_fast_stack() noexcept {
     write_stack();
 }

@@ -37,6 +37,10 @@ struct LoopCommandCell final {
 };
 struct AudioLoopTransportState final : public LibraryAllocated {
     explicit AudioLoopTransportState(std::uint64_t epoch);
+    AudioLoopTransportState(const AudioLoopTransportState&) = delete;
+    AudioLoopTransportState& operator=(const AudioLoopTransportState&) = delete;
+    AudioLoopTransportState(AudioLoopTransportState&&) = delete;
+    AudioLoopTransportState& operator=(AudioLoopTransportState&&) = delete;
     ~AudioLoopTransportState();
     std::shared_ptr<AudioEngineState> engine{};
     std::size_t engine_slot{};

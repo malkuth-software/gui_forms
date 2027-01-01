@@ -21,6 +21,20 @@ constexpr double empty_field_columns = 20.0;
 
 } // namespace
 
+// Panel's record under "up_down_base": a type that published its base's
+// record matched no `up-down-base` selector, as subject or ancestor.
+const ControlAnatomy& UpDownBase::anatomy() const noexcept {
+    static const ControlAnatomy own{
+        .control_id = "up_down_base",
+        .parts = Panel::anatomy().parts,
+        .states = Panel::anatomy().states,
+        .custom_states = Panel::anatomy().custom_states,
+        .item_systems = Panel::anatomy().item_systems,
+        .style_properties = Panel::anatomy().style_properties,
+    };
+    return own;
+}
+
 UpDownBase::UpDownBase(StableId stable_id) : Panel(std::move(stable_id)) {}
 
 UpDownBase::~UpDownBase() = default;

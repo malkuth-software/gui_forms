@@ -9,7 +9,7 @@ gui_forms::Application
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: Application final
+.. cpp:class:: Application final : public LibraryAllocated
 
    ``#include <gui_forms/application/application.hpp>`` (:src:`source <include/gui_forms/application/application.hpp>`)
 
@@ -69,7 +69,7 @@ gui_forms::Application
          On, every window and popup window without a setting of its own outlines
          each area it presents again for 300 ms, naming the cause. It is the
          process switch, so windows opened later follow it too; it starts as
-         ``GUI_FORMS_DEBUG_INVALIDATION`` asks. A window applies a change from its
+         ``GUI_FORMS_DIAGNOSTICS=invalidation-overlay`` asks. A window applies a change from its
          next damage or paint. Any thread.
 
    :Events:
@@ -260,7 +260,7 @@ gui_forms::Application
       On, every window and popup window without a setting of its own outlines
       each area it presents again for 300 ms, naming the cause. It is the
       process switch, so windows opened later follow it too; it starts as
-      ``GUI_FORMS_DEBUG_INVALIDATION`` asks. A window applies a change from its
+      ``GUI_FORMS_DIAGNOSTICS=invalidation-overlay`` asks. A window applies a change from its
       next damage or paint. Any thread.
 
    .. cpp:function:: void set_invalidation_overlay(bool enabled) noexcept

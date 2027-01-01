@@ -32,6 +32,12 @@ on:
         description: Add the compiler caches native.yml's compile-shards job left (tools/ci_compile_shard.py)
         type: boolean
         default: false
+      optimisation_lint:
+        description: >-
+          macos-arm64: gate the optimisation lint's spill and reload passes against
+          tools/opt_lint/baseline.txt (sanitizer runs only; the owner, 2027-01-01)
+        type: boolean
+        default: false
       host_tools_run:
         description: >-
           macos-arm64: the run whose gui-forms-test-cache-linux-x64 holds the Linux x64 build-time tools
@@ -632,7 +638,10 @@ jobs:
           retention-days: 7
       # The optimisation lint (tools/opt_lint/README.md), a shrink-only gate
       # against tools/opt_lint/baseline.txt: spills in call-free innermost
-      # loops and constant reloads across an aliasing store, here; unwind code
+      # loops and constant reloads across an aliasing store, gated only on
+      # sanitizer runs (inputs.optimisation_lint: the owner, 2027-01-01, an
+      # optimisation tool belongs with the sanitizers, not every pull request;
+      # the run itself always writes opt_lint.json for the unwind pass); unwind code
       # in noexcept functions needs the exception facts, which only the
       # exception-graph workflow writes (about 20 minutes on Linux), so this
       # job uploads its objects' unwind evidence and runs that pass only when
@@ -642,13 +651,16 @@ jobs:
       # The library objects only (--scope library: no programs, labs, Gallery
       # model or test kits), to stay inside one minute; the step prints the
       # run's seconds. Skipped when the build was reused: no objects.
-      - name: Optimisation lint of the library objects (spill and reload passes)
+      - name: Optimisation lint of the library objects
         id: opt-lint
         if: ${{ !cancelled() && steps.build.outcome == 'success' && (inputs.platform == 'macos-arm64' && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true') }}
         run: |
           python3 -B gui_forms/tools/opt_lint/opt_lint.py run --build .build/native-macos-arm64/gui-forms \
             --scope library --jobs 3 --out .ci/opt-lint \
             --objdump "$(command -v llvm-objdump)" --cxxfilt "$(command -v llvm-cxxfilt)"
+      - name: Optimisation lint's spill and reload passes (sanitizer runs)
+        if: ${{ !cancelled() && steps.opt-lint.outcome == 'success' && inputs.optimisation_lint }}
+        run: |
           python3 -B gui_forms/tools/opt_lint/opt_lint.py check --json .ci/opt-lint/opt_lint.json \
             --baseline gui_forms/tools/opt_lint/baseline.txt --passes spill,reload
       - uses: actions/upload-artifact@v4

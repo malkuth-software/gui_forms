@@ -48,6 +48,35 @@ namespace gui_forms::detail {
 // dispatch, delegates) share; it names no STXlib type, so the classifier the
 // STXlib gates here take is declared here.
 
+// A guest's turn on this thread (guest build only; src/host/guest/
+// guest_surface.cpp): every fail-fast gate is one, and so is each call an
+// embedder makes into a guest (GuestSurface's own calls, a GuestLoop's call
+// of the X11 host). A GuestSurface destroyed while a turn of its thread is
+// open is detached at once and freed at the end of the outermost turn, so
+// that no frame of a guest's dispatch returns into its freed host; the
+// module's last share (GuestModuleUse) goes with it. Outside a guest build
+// the scope is empty.
+#if defined(GUI_FORMS_GUEST_BUILD)
+void open_guest_turn() noexcept;
+void close_guest_turn() noexcept;
+
+class GuestTurnScope final {
+public:
+    GuestTurnScope() noexcept { open_guest_turn(); }
+    ~GuestTurnScope() { close_guest_turn(); }
+    GuestTurnScope(const GuestTurnScope&) = delete;
+    GuestTurnScope& operator=(const GuestTurnScope&) = delete;
+};
+#else
+class GuestTurnScope final {
+public:
+    GuestTurnScope() noexcept {}
+    ~GuestTurnScope() {}
+    GuestTurnScope(const GuestTurnScope&) = delete;
+    GuestTurnScope& operator=(const GuestTurnScope&) = delete;
+};
+#endif
+
 // The fail-fast gates' classifier: it keeps STXlib's standard classification
 // and copies the exception's whole what() (failure_snapshot_message_capacity
 // bytes) into the calling thread's fail-fast message, which the reporter
@@ -112,6 +141,7 @@ template <typename Result, typename... Parameters, typename... Arguments>
 Result call_failing_fast(const stxlib::Operation site, Result (*target)(Parameters...),
                          Arguments&&... arguments) noexcept {
     ensure_fail_fast_reporter();
+    const GuestTurnScope turn{};
     const FailingFastFunction<Result, Parameters...> call{target};
     const stxlib::GateFrame frame{.operation = site};
     return stxlib::invoke_callback_classified(fail_fast_classifier, frame, call, arguments...);
@@ -123,6 +153,7 @@ template <typename Result, typename Owner, typename... Parameters, typename... A
 Result call_failing_fast(const stxlib::Operation site, Result (Owner::*target)(Parameters...), Owner& owner,
                          Arguments&&... arguments) noexcept {
     ensure_fail_fast_reporter();
+    const GuestTurnScope turn{};
     const FailingFastMember<Result, Owner, Parameters...> call{target, &owner};
     const stxlib::GateFrame frame{.operation = site};
     return stxlib::invoke_callback_classified(fail_fast_classifier, frame, call, arguments...);
@@ -137,6 +168,7 @@ template <typename Result, typename... Parameters, typename... Arguments>
 void call_refusing_fast(const stxlib::Operation site, Result (*target)(Parameters...),
                         Arguments&&... arguments) noexcept {
     ensure_fail_fast_reporter();
+    const GuestTurnScope turn{};
     const FailingFastFunction<Result, Parameters...> function{target};
     const RefusingCall<const FailingFastFunction<Result, Parameters...>> call{&function};
     const stxlib::GateFrame frame{.operation = site};
@@ -148,6 +180,7 @@ template <typename Result, typename Owner, typename... Parameters, typename... A
 void call_refusing_fast(const stxlib::Operation site, Result (Owner::*target)(Parameters...), Owner& owner,
                         Arguments&&... arguments) noexcept {
     ensure_fail_fast_reporter();
+    const GuestTurnScope turn{};
     const FailingFastMember<Result, Owner, Parameters...> member{target, &owner};
     const RefusingCall<const FailingFastMember<Result, Owner, Parameters...>> call{&member};
     const stxlib::GateFrame frame{.operation = site};
@@ -173,6 +206,7 @@ struct FailingFastEmission final {
 template <typename EventType, typename... Arguments>
 void emit_failing_fast(const stxlib::Operation site, EventType& event, Arguments... arguments) noexcept {
     ensure_fail_fast_reporter();
+    const GuestTurnScope turn{};
     const FailingFastEmission<EventType> emission{&event};
     const stxlib::GateFrame frame{.operation = site};
     stxlib::invoke_callback_classified(fail_fast_classifier, frame, emission, arguments...);

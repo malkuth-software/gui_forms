@@ -123,7 +123,7 @@ gui_forms::SurfaceRoot
          The window's own setting for the invalidation overlay, which outlines
          each damaged area as the window repaints: on, off, or none to follow the
          process switch (``set_invalidation_overlay_default``, read from
-         ``GUI_FORMS_DEBUG_INVALIDATION`` at first). :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`
+         ``GUI_FORMS_DIAGNOSTICS=invalidation-overlay`` at first). :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`
          tells whether it is on now.
 
       **band_presented_requested** : ``bool``, read-only
@@ -150,7 +150,7 @@ gui_forms::SurfaceRoot
          The window's own setting for the blend study, which counts how each
          paint wrote its frame's device pixels (:cpp:class:`BlendFrameCounters <gui_forms::BlendFrameCounters>`): a
          :cpp:enum:`BlendStudyMode <gui_forms::BlendStudyMode>`, or none to follow the process switch
-         (``GUI_FORMS_DEBUG_BLEND``). :cpp:func:`blend_study_mode <gui_forms::SurfaceRoot::blend_study_mode>` gives the mode in force.
+         (``GUI_FORMS_DIAGNOSTICS=blend``). :cpp:func:`blend_study_mode <gui_forms::SurfaceRoot::blend_study_mode>` gives the mode in force.
 
       **blend_study_mode** : ``BlendStudyMode``, read-only
          The mode in force: the window's setting, else the process switch.
@@ -312,7 +312,7 @@ gui_forms::SurfaceRoot
          The control the ring is lent to, or null.
 
       **last_press_trace** : ``PressTrace``, read-only
-         The last primary press's trace (PressTrace): the control it landed on and what the route did with it. Written by every primary press, read by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
+         The last primary press's trace (PressTrace): the control it landed on and what the route did with it. Written by every primary press, read by tests and diagnostics; GUI_FORMS_DIAGNOSTICS=press also logs each.
 
       **invalidation_trace** : ``std::span<const std::string>``, read-only
          This window's newest trace lines, oldest first, at most maximum_invalidation_trace_lines; empty while the trace is off.
@@ -517,9 +517,6 @@ gui_forms::SurfaceRoot
 
       **segment** : ``detail::tracker::Segment``, read-only
          The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
-
-      **frame_stale_texts** : ``std::uint64_t``, read-only
-         How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
 
       **frame_plan** : ``detail::FramePlan*``, read-only
          The window's plan (drawing plan, sub-plan 2), for inspection and tests (src/core/display/frame_plan/frame_plan.hpp): null before the first frame that gathered from it. Current after such a frame.
@@ -772,7 +769,7 @@ gui_forms::SurfaceRoot
       * - :cpp:func:`hit_test <gui_forms::SurfaceRoot::hit_test>`
         - The frontmost control eligible for input at a point in window coordinates, searching open overlays first, or null.
       * - :cpp:func:`invalidation_traced <gui_forms::SurfaceRoot::invalidation_traced>`
-        - The invalidation trace (docs/user/debugging.md): on for the whole run when GUI_FORMS_TRACE_INVALIDATION, or the older name GUI_FORMS_TRACE_LAYOUT_INVALIDATION, is set at its first read.
+        - The invalidation trace (docs/user/debugging.md): on for the whole run when GUI_FORMS_DIAGNOSTICS names invalidation at its first read.
       * - :cpp:func:`request_focus <gui_forms::SurfaceRoot::request_focus>`
         - Moves keyboard focus to a control, or clears it with null.
       * - :cpp:func:`restore_focus <gui_forms::SurfaceRoot::restore_focus>`
@@ -1033,7 +1030,7 @@ gui_forms::SurfaceRoot
       Device pixels per logical unit. The host sets it from the display; a
       value that is not finite and positive throws ``std::invalid_argument``.
 
-   .. cpp:function:: const PresentationSettings& presentation_settings() const noexcept
+   .. cpp:function:: PresentationSettings presentation_settings() const noexcept
 
       Text scale, high contrast, reduced motion and sound preferences in
       force: the window's own settings (:cpp:func:`presentation_base <gui_forms::SurfaceRoot::presentation_base>`) with its
@@ -1084,7 +1081,7 @@ gui_forms::SurfaceRoot
       The window's own setting for the invalidation overlay, which outlines
       each damaged area as the window repaints: on, off, or none to follow the
       process switch (``set_invalidation_overlay_default``, read from
-      ``GUI_FORMS_DEBUG_INVALIDATION`` at first). :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`
+      ``GUI_FORMS_DIAGNOSTICS=invalidation-overlay`` at first). :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`
       tells whether it is on now.
 
    .. cpp:function:: bool band_presented_requested() const noexcept
@@ -1121,7 +1118,7 @@ gui_forms::SurfaceRoot
       The window's own setting for the blend study, which counts how each
       paint wrote its frame's device pixels (:cpp:class:`BlendFrameCounters <gui_forms::BlendFrameCounters>`): a
       :cpp:enum:`BlendStudyMode <gui_forms::BlendStudyMode>`, or none to follow the process switch
-      (``GUI_FORMS_DEBUG_BLEND``). :cpp:func:`blend_study_mode <gui_forms::SurfaceRoot::blend_study_mode>` gives the mode in force.
+      (``GUI_FORMS_DIAGNOSTICS=blend``). :cpp:func:`blend_study_mode <gui_forms::SurfaceRoot::blend_study_mode>` gives the mode in force.
 
    .. cpp:function:: BlendStudyMode blend_study_mode() const noexcept
 
@@ -1356,7 +1353,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: const PressTrace& last_press_trace() const noexcept
 
-      The last primary press's trace (PressTrace): the control it landed on and what the route did with it. Written by every primary press, read by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
+      The last primary press's trace (PressTrace): the control it landed on and what the route did with it. Written by every primary press, read by tests and diagnostics; GUI_FORMS_DIAGNOSTICS=press also logs each.
 
    .. cpp:function:: std::span<const std::string> invalidation_trace() const& noexcept
 
@@ -1638,10 +1635,6 @@ gui_forms::SurfaceRoot
    .. cpp:function:: const detail::tracker::Segment& segment() const& noexcept
 
       The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
-
-   .. cpp:function:: std::uint64_t frame_stale_texts() const noexcept
-
-      How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
 
    .. cpp:function:: const detail::FramePlan* frame_plan() const noexcept
 
@@ -2142,7 +2135,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: static bool invalidation_traced() noexcept
 
-      The invalidation trace (docs/user/debugging.md): on for the whole run when GUI_FORMS_TRACE_INVALIDATION, or the older name GUI_FORMS_TRACE_LAYOUT_INVALIDATION, is set at its first read. Every mark the invalidation overlay would draw (control, layout, expose, scroll copy, live surface, external content) is one line. Never on in a high-integrity build.
+      The invalidation trace (docs/user/debugging.md): on for the whole run when GUI_FORMS_DIAGNOSTICS names invalidation at its first read. Every mark the invalidation overlay would draw (control, layout, expose, scroll copy, live surface, external content) is one line. Never on in a high-integrity build.
 
    .. cpp:function:: bool request_focus(const Control::Ptr& control)
 
@@ -2523,7 +2516,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: void set_invalidation_overlay(stxlib::Optional<bool> enabled)
 
-      The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp). The window's own setting: on, off, or none to follow the process switch (set_invalidation_overlay_default, read from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops the outlines; turning it on records from the next damage. Neither damages the window. UI thread.
+      The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp). The window's own setting: on, off, or none to follow the process switch (set_invalidation_overlay_default, read from GUI_FORMS_DIAGNOSTICS=invalidation-overlay at first). Turning it off drops the outlines; turning it on records from the next damage. Neither damages the window. UI thread.
 
    .. cpp:function:: void set_draw_trace(std::size_t frames)
 
@@ -2531,7 +2524,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: void set_blend_study(stxlib::Optional<BlendStudyMode> mode)
 
-      The blend and opaque study (2026-11-16; see blend_study.hpp). The window's own setting: a mode, or none to follow the process switch (set_blend_study_default, read from GUI_FORMS_DEBUG_BLEND at first). While the study is on, each paint counts how its frame's device pixels were written (BlendFrameCounters); turning it off keeps the counts and frees the planes. Neither damages the window. UI thread.
+      The blend and opaque study (2026-11-16; see blend_study.hpp). The window's own setting: a mode, or none to follow the process switch (set_blend_study_default, read from GUI_FORMS_DIAGNOSTICS=blend at first). While the study is on, each paint counts how its frame's device pixels were written (BlendFrameCounters); turning it off keeps the counts and frees the planes. Neither damages the window. UI thread.
 
    .. cpp:function:: void set_paint_wake_handler(std::function<void()> wake)
 
@@ -2612,6 +2605,12 @@ gui_forms::SurfaceRoot
       *Protected.*
 
       Writes the surface's facts into the segment's header (tracker:: SurfaceFacts) from the root's own: called after each function that changes the presentation settings, the scale, the activity or the focus cue, and once at construction. The focused record is written where the focus owner changes (note_focused_record).
+
+   .. cpp:function:: void publish_presentation() noexcept
+
+      *Protected.*
+
+      presentation_settings\_ into presentation_published\_, under its lock.
 
    .. cpp:function:: void note_focused_record(const Control* focused) noexcept
 
@@ -3155,6 +3154,12 @@ gui_forms::SurfaceRoot
       *Protected.*
 
       Whether the layout flush is running, for the derived roots' teardown checks.
+
+   .. cpp:function:: bool frame_paint_running() const noexcept
+
+      *Protected.*
+
+      Whether the frame's paint is running: the engines describing, or the frame presenting. Its frames, from the host's paint call down to a paint routine, hold the window as the layout pass's do.
 
    .. cpp:function:: BandRecord& owned_band() noexcept
 

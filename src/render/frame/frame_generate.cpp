@@ -427,12 +427,18 @@ struct HeldSince final {
     HeldSince& operator=(const HeldSince&) = delete;
     HeldSince(HeldSince&&) = delete;
     HeldSince& operator=(HeldSince&&) = delete;
+    // Shrinks only, so nothing allocates: each list back to its length when
+    // made.
     ~HeldSince() {
-        images.resize(image_count);
+        while (images.size() > image_count) {
+            images.pop_back();
+        }
         while (frames.size() > frame_count) {
             frames.pop_back();
         }
-        slices.resize(slice_count);
+        while (slices.size() > slice_count) {
+            slices.pop_back();
+        }
     }
 };
 
@@ -482,6 +488,22 @@ bool FrameGenerator::draw_now(FrameKernelInput& input, const FrameTarget& target
         first = false;
     }
     return true;
+}
+
+std::uint64_t FrameGenerator::clip_masks_built() const noexcept {
+    std::uint64_t total = 0U;
+    for (const std::unique_ptr<FrameWorker>& entry : workers_) {
+        total += (*entry).scratch.clip_masks_built;
+    }
+    return total;
+}
+
+std::uint64_t FrameGenerator::clip_masks_reused() const noexcept {
+    std::uint64_t total = 0U;
+    for (const std::unique_ptr<FrameWorker>& entry : workers_) {
+        total += (*entry).scratch.clip_masks_reused;
+    }
+    return total;
 }
 
 FrameWorker& FrameGenerator::worker(const std::size_t slot) {

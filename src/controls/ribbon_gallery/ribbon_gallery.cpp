@@ -1206,12 +1206,25 @@ bool RibbonGallery::on_semantic_child_action(std::string_view id, SemanticAction
         return false;
     }
     if (action == SemanticAction::focus || action == SemanticAction::select) {
+        // The focus move runs the losing control's handlers, which may
+        // change the items or drop the gallery (audit 2026-12-20 Q34-003):
+        // the item is an identity, found again through the token.
+        const std::string item_id(id);
+        const detail::Survival<RibbonGallery> self = detail::survival_of(*this);
         if (attached_window() != nullptr) {
             static_cast<void>((*attached_window()).request_focus(shared_from_this()));
         }
-        focus_position(*position);
+        RibbonGallery* const reached = self.reach();
+        if (reached == nullptr || !(*reached).is_alive()) {
+            return true;
+        }
+        const stxlib::Optional<std::size_t> now = (*reached).position_of(item_id);
+        if (now.absent()) {
+            return true;
+        }
+        (*reached).focus_position(*now.value());
         if (action == SemanticAction::select) {
-            commit(*position);
+            (*reached).commit(*now.value());
         }
         return true;
     }

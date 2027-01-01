@@ -310,16 +310,14 @@ HostSession::HostSession(Window& window,
                          HostCapabilities capabilities,
                          HostServices* services)
     : window_(window.window_ref()), services_(services), ui_thread_(stxlib::current_thread()) {
+    // Refused before anything is changed or registered.
+    if (services_ != nullptr && window.host_services() != nullptr && window.host_services() != services_) {
+        throw std::logic_error("GUI.Forms Window already has an active host service seam");
+    }
     snapshot_.capabilities = std::move(capabilities);
     // The window's non-opaque declaration is fixed from here (stage T5).
     detail::SurfaceHostAccess::mark_session_bound(window);
-    // The automation core finds the session of a window here
-    // (session_directory.hpp); forgotten in shutdown and the destructor.
-    detail::note_window_session(window, *this);
     if (services_ != nullptr) {
-        if (window.host_services() != nullptr && window.host_services() != services_) {
-            throw std::logic_error("GUI.Forms Window already has an active host service seam");
-        }
         window.invalidate_cursor_interaction(CursorError::stale_window);
         detail::SurfaceHostAccess::set_host_services(window, services_);
         // The window's corners as the host makes them, which its band
@@ -347,6 +345,12 @@ HostSession::HostSession(Window& window,
     if (snapshot_.capabilities.supports(HostCapability::locale)) {
         window.install_host_locale(snapshot_.capabilities.locale);
     }
+    // The automation core finds the session of a window here
+    // (session_directory.hpp); forgotten in shutdown and the destructor.
+    // Last, after every step that can throw: a constructor that throws runs
+    // no destructor, so a session noted earlier would stay in the directory
+    // after its storage is gone.
+    detail::note_window_session(window, *this);
 }
 
 HostSession::~HostSession() {
@@ -396,28 +400,55 @@ void HostSession::DispatchVisitor::operator()(
         std::remove_cv_t<std::remove_reference_t<PayloadValue>>;
     // The window as a call-out's caller (call_out.hpp): a dispatch's
     // handlers may destroy it, and the visitor then reads nothing of it.
+    // A branch of several window calls takes the window again through the
+    // token after each (audit 2026-12-20 L02-004): any of them may run a
+    // handler that destroys it. The session outlives the window (the host
+    // owns it).
     const detail::CallOutCaller caller =
         detail::CallOutCaller::of_window(detail::SurfaceLifetimeAccess::observe(*window).lock(), window);
+    const detail::Survival<Window> held(caller, *window);
     if constexpr (std::is_same_v<Payload, HostAttachEvent>) {
         // The attach and the reports riding with it, in the order their
-        // own events would come, inside one update: one settle.
+        // own events would come, inside one update: one settle. A window a
+        // handler destroyed meanwhile is not touched again: the scope is
+        // abandoned and the session is not attached.
         UpdateScope update = (*window).begin_update();
         (*window).resize(payload.client_size);
-        (*window).set_scale(payload.scale);
-        if (const CompositorState* compositor = payload.compositor.value()) {
+        Window* reached = held.reach();
+        if (reached != nullptr) {
+            (*reached).set_scale(payload.scale);
+            reached = held.reach();
+        }
+        const CompositorState* const compositor = payload.compositor.value();
+        if (reached != nullptr && compositor != nullptr) {
             const bool host_preferences =
                 (*session).snapshot_.capabilities.supports(HostCapability::presentation_preferences);
-            (*window).set_compositor_state(*compositor, host_preferences);
+            (*reached).set_compositor_state(*compositor, host_preferences);
+            reached = held.reach();
         }
-        if (const HostInputSettingsEvent* input = payload.input_settings.value()) {
-            apply_host_input_settings(*window, *input);
+        const HostInputSettingsEvent* const input = payload.input_settings.value();
+        if (reached != nullptr && input != nullptr) {
+            apply_host_input_settings(*reached, *input);
+            reached = held.reach();
         }
-        if (const NativeWindowState* state = payload.window_state.value()) {
+        const NativeWindowState* const state = payload.window_state.value();
+        if (reached != nullptr && state != nullptr) {
             // As HostWindowStateEvent: full screen first, then the corners.
-            (*window).report_native_window_state(*state);
-            (*window).apply_corner_preference();
+            (*reached).report_native_window_state(*state);
+            reached = held.reach();
+            if (reached != nullptr) {
+                (*reached).apply_corner_preference();
+                reached = held.reach();
+            }
+        }
+        if (reached == nullptr) {
+            update.abandon();
+            return;
         }
         update.close();
+        if (!held.survived()) {
+            return;
+        }
         (*session).set_phase(HostLifecyclePhase::attached);
     } else if constexpr (std::is_same_v<Payload, HostResizeEvent>) {
         (*window).resize(payload.client_size);
@@ -516,6 +547,15 @@ void HostSession::DispatchVisitor::operator()(
             // it); the window is checked by the visitor's caller: held.
             detail::call_out_held((*session).closing_, payload);
         }
+        // A closing handler that destroyed the window (or shut the session
+        // down) ran the whole close inside the request: nothing is
+        // authorised again, and the caller sees the close as refused, so
+        // its own close does not run a second time (audit 2026-12-20
+        // L03-002, L04-003).
+        if (!held.survived() || (*session).snapshot_.phase == HostLifecyclePhase::shutdown) {
+            (*result).close_allowed = false;
+            return;
+        }
         // A handler may have failed just now, or before: a loop that is
         // ending for a client's failure closes its window whatever they said.
         if (state && (*state).must_close) {
@@ -541,11 +581,22 @@ void HostSession::DispatchVisitor::operator()(
         (*session).snapshot_.occluded = false;
         // Controls hear of the released capture, and may post work about
         // it, while the dispatcher still accepts; the shutdown then cancels
-        // that work. Shutting down first would make the post throw.
+        // that work. Shutting down first would make the post throw. A
+        // capture-lost or drag-end handler may destroy the window: each
+        // step takes it again, and a window gone did its own teardown.
         (*window).release_pointer();
-        (*window).cancel_drag();
-        (*window).cancel_frame_requests();
-        (*window).shutdown_dispatcher();
+        Window* reached = held.reach();
+        if (reached != nullptr) {
+            (*reached).cancel_drag();
+            reached = held.reach();
+        }
+        if (reached != nullptr) {
+            (*reached).cancel_frame_requests();
+            reached = held.reach();
+        }
+        if (reached != nullptr) {
+            (*reached).shutdown_dispatcher();
+        }
     } else if constexpr (std::is_same_v<Payload, HostShutdownEvent>) {
         (*session).shutdown();
     } else if constexpr (std::is_same_v<Payload, HostCompositorEvent>) {
@@ -574,13 +625,17 @@ void HostSession::DispatchVisitor::operator()(
         // Full screen first: a band that hides there gives up its
         // reservation before the corners' strips are damaged.
         (*window).report_native_window_state(payload.state);
-        (*window).apply_corner_preference();
+        if (Window* const reached = held.reach()) {
+            (*reached).apply_corner_preference();
+        }
     } else if constexpr (std::is_same_v<Payload, HostSafeInsetsEvent>) {
         // Validated with the geometry above (stage VA).
         (*window).set_safe_insets(payload.insets);
         // A title bar or toolbar change moves the safe area and may change
         // the corners (a toolbar window's are rounder on macOS 26).
-        (*window).apply_corner_preference();
+        if (Window* const reached = held.reach()) {
+            (*reached).apply_corner_preference();
+        }
     }
 }
 
@@ -968,12 +1023,26 @@ void HostSession::shutdown() noexcept {
         // On the window's thread, releasing the pointer and cancelling its
         // frame requests cannot fail: a throw here is a defect, stopped at
         // the gate.
+        // A capture-lost or drag-end handler may destroy the window: each
+        // step takes it again through the session's WindowRef (audit
+        // 2026-12-20 L02-004), and a window gone did its own teardown.
         SurfaceRoot& root = *window;
         detail::call_failing_fast("host_session.release_pointer", &SurfaceRoot::release_pointer, root);
-        (*window).cancel_drag();
-        detail::call_failing_fast("host_session.cancel_frame_requests", &SurfaceRoot::cancel_frame_requests, root);
-        (*window).shutdown_dispatcher();
-        detail::SurfaceHostAccess::release_host_services(*window, services_);
+        if (Window* const reached = window_.get()) {
+            (*reached).cancel_drag();
+        }
+        if (Window* const reached = window_.get()) {
+            SurfaceRoot& reached_root = *reached;
+            detail::call_failing_fast("host_session.cancel_frame_requests", &SurfaceRoot::cancel_frame_requests,
+                                      reached_root);
+        }
+        if (Window* const reached = window_.get()) {
+            (*reached).shutdown_dispatcher();
+            detail::SurfaceHostAccess::release_host_services(*reached, services_);
+        } else {
+            capture_observation_.disconnect();
+            modal_observation_.disconnect();
+        }
         locale_observation_.disconnect();
     } else {
         capture_observation_.disconnect();
@@ -995,6 +1064,12 @@ void HostSession::end_without_window() noexcept {
 }
 
 void HostSession::set_phase(HostLifecyclePhase phase) noexcept {
+    // shutdown is terminal: no later write leaves it (audit 2026-12-20
+    // L03-002: a close request's visitor once wrote close_authorized over
+    // the shutdown its closing handler had just run).
+    if (snapshot_.phase == HostLifecyclePhase::shutdown) {
+        return;
+    }
     snapshot_.phase = phase;
     // The window, when it is still alive, reports the same phase
     // (Window::host_lifecycle_phase); a window destroyed first is not read.

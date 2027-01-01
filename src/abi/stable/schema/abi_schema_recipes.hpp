@@ -25,6 +25,7 @@
 #include "gui_forms/controls/text_box_base.hpp"
 #include "gui_forms/controls/up_down_base.hpp"
 #include "gui_forms/binding/binding/binding.hpp"
+#include "gui_forms/binding/form_binding/form_binding.hpp"
 #include "gui_forms/binding/binding_context/binding_context.hpp"
 #include "gui_forms/binding/binding_source/binding_source.hpp"
 #include "gui_forms/commands/color_command/color_command.hpp"
@@ -127,6 +128,9 @@ Component::Ptr create_type<AboutDialog>(StableId stable_id);
 // A print dialog, made from its stable id.
 template <>
 Component::Ptr create_type<PrintDialog>(StableId stable_id);
+// Made only by a program's own definition: none is made by id.
+template <>
+Component::Ptr create_type<FormConverter>(StableId stable_id);
 
 // Whether object is exactly a Type (not a subclass).
 template <typename Type>
@@ -158,6 +162,9 @@ template <> void describe_type<Toast>(SchemaSample& sample);
 // definition is its own anatomy, properties and events. The schema lists
 // it as GF_SCHEMA_KIND_DEFINED_CONTROL; create_type makes none.
 template <> void describe_type<CompositeControl>(SchemaSample& sample);
+// Made only by a program's own definition (a subclass that converts): the
+// base converts nothing and records nothing of its own.
+template <> void describe_type<FormConverter>(SchemaSample& sample);
 
 // Components.
 template <> void describe_type<AboutDialog>(SchemaSample& sample);

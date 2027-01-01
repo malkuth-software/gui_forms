@@ -7,6 +7,7 @@
 #include "gui_forms/text/text_store/text_store.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../application/library_options.hpp"
 #include "../../failure/proven_calls.hpp"
 
 #include "../../xml/xml_document/xml_document.hpp"
@@ -1201,6 +1202,10 @@ bool locale_rescue_requested(std::span<const std::string_view> arguments, std::s
         return true;
     }
     for (std::size_t index = 0U; index < arguments.size(); ++index) {
+        // GUI.Forms' options end at `--` (library_options.hpp).
+        if (detail::ends_library_options(arguments[index])) {
+            break;
+        }
         if (arguments[index] == "--gui-forms-locale=builtin") {
             return true;
         }

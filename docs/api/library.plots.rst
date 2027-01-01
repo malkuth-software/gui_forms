@@ -1941,7 +1941,7 @@ Related types
 
 .. cpp:namespace:: gui_forms::plots
 
-.. cpp:class:: SeriesWriteLease final
+.. cpp:class:: SeriesWriteLease final : public LibraryAllocated
 
    ``#include <gui_forms/plots/series_ring_channel/series_ring_channel.hpp>`` (:src:`source <include/gui_forms/plots/series_ring_channel/series_ring_channel.hpp>`)
 
@@ -2061,7 +2061,7 @@ Related types
 
 .. cpp:namespace:: gui_forms::plots
 
-.. cpp:struct:: SignalSink final
+.. cpp:struct:: SignalSink final : public LibraryAllocated
 
    ``#include <gui_forms/plots/signal_program/signal_program.hpp>`` (:src:`source <include/gui_forms/plots/signal_program/signal_program.hpp>`)
 
@@ -2855,9 +2855,13 @@ Functions, constants and aliases
 
    The polygon of ``values`` (one per axis): writes frame.axes points to ``points`` and returns how many; 0 for an invalid frame, a value count other than frame.axes or too little room.
 
-.. cpp:function:: SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const SankeyLink> links, const SankeyLayoutOptions& options, std::span<Rect> nodes, std::span<SankeyBand> bands) noexcept
+.. cpp:function:: constexpr std::size_t sankey_order_size(std::span<const std::size_t> columns, std::span<const SankeyLink> links) noexcept
 
-   Lays out nodes (node i in column columns[i]) and links: a node is as tall as the larger of its inflow and outflow at one scale for the whole chart (the tallest column filling the area less its gaps), columns spread evenly across, each centred vertically; bands stack on their nodes in link order. Writes columns.size() node boxes (data units) and links.size() bands.
+   The entries sankey_layout's ``order`` needs: the larger of the node and link counts.
+
+.. cpp:function:: SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const SankeyLink> links, const SankeyLayoutOptions& options, std::span<Rect> nodes, std::span<SankeyBand> bands, std::span<std::size_t> order) noexcept
+
+   Lays out nodes (node i in column columns[i]) and links: a node is as tall as the larger of its inflow and outflow at one scale for the whole chart (the tallest column filling the area less its gaps), columns spread evenly across, each centred vertically; bands stack on their nodes in link order. Writes columns.size() node boxes (data units) and links.size() bands. ``order`` is the caller's scratch, sankey_order_size entries (its contents on return are unspecified): the nodes and links are grouped through it by sorting, so the cost is n log n in the nodes and links, whatever the column numbers. A column number of SIZE_MAX is refused.
 
 .. cpp:function:: std::size_t sankey_band_outline(const SankeyBand& band, std::size_t steps, std::span<Point> points) noexcept
 

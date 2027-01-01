@@ -10,11 +10,11 @@ never names a control class and ships no compiled code. See
 
 ## GUI.Theme
 
-GUI.Forms ships one theme for current programs, GUI.Theme (`gui-theme`). It is
-the default for a bare window and the base every package compiles onto. It
-draws the stock controls of the Gui.Prototype base on a flat structure with
-GUI.Forms' depth model: lit faces, sunk wells and dithered light fields in
-place of uniform gradients.
+GUI.Forms ships two themes for current programs: GUI.Theme (`gui-theme`) and
+[Classic](#classic) (`classic`). GUI.Theme is the default for a bare window and
+the base every package compiles onto. It draws the stock controls of the
+Gui.Prototype base on a flat structure with GUI.Forms' depth model: lit faces,
+sunk wells and dithered light fields in place of uniform gradients.
 
 | | Depth | Color |
 |---|---|---|
@@ -126,6 +126,22 @@ stays legible.
 The devkit's [Gallery theme review](https://github.com/malkuth-software/gui_forms_devkit/blob/main/docs/building-the-programs.md#pages-that-exercise-the-theme)
 lists the Gallery pages that exercise these treatments together.
 
+## Classic
+
+Classic (`classic`) is the Windows 2000 look: the standard scheme's system
+colors on #d4d0c8, buttons bevelled by four inner lines, and a dotted focus
+rectangle, after Windows 2000's frame controls. It is light only; a dark color
+scheme resolves its light records, and high contrast is derived from the role
+model as for every theme. A program applies it as any built-in theme:
+
+```cpp
+#include <gui_forms/gui_forms.hpp>
+
+void choose_classic(gui_forms::Application& application) {
+    (*application.resources()).set_theme(gui_forms::built_in_theme("classic"));
+}
+```
+
 ## Compatibility themes
 
 The IDs below are deprecated and absent from `built_in_themes()`.
@@ -138,7 +154,6 @@ few changes since 1.0.
 | ID | Look | Reference | Color schemes |
 |---|---|---|---|
 | `gui-forms` | Gui.Prototype, also `gui-prototype` | none | light and derived dark |
-| `classic` | Windows 2000 bevels on #d4d0c8 | Windows 2000's standard scheme and frame controls | light |
 | `modern-flat` | flat, with unmistakable boundaries, hover and focus | none | light |
 | `xp-style` | Luna-like plates with navy frames | XP.css | light |
 | `windows7-style` | Aero-like; opaque (no window glass) | 7.css | light |
@@ -168,8 +183,11 @@ themes/my_app/
 
 A manifest may also give `title`, the name a program shows for the theme;
 `order`, a whole number below 10^9; `accent`, the `#rrggbb` color the
-theme is written in; and `deprecated`, `true` for a theme kept only for
-saved settings. The themes GUI.Forms ships are the folders in
+theme is written in; `deprecated`, `true` for a theme kept only for
+saved settings; and `base`, the base the package compiles onto, a
+registered theme's ID or `none`, with `base-variant` for a variant of it
+(`color` for GUI.Theme Color), as
+[theme compilation](theme-compilation.md#bases) describes. The themes GUI.Forms ships are the folders in
 `assets/themes` and, for the themes written in C++, one file each in
 `src/core/theme/built_in_themes`, whose registration sets `.deprecated`.
 The build registers what it finds. `built_in_themes()` lists every

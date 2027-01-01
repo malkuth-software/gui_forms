@@ -1590,11 +1590,23 @@ bool ToolStrip::on_semantic_child_action(std::string_view id, SemanticAction act
         return true;
     }
     if (action == SemanticAction::focus) {
+        // The focus move runs the losing control's handlers, which may
+        // rebuild this strip or drop it (audit 2026-12-20 Q35-001): the
+        // item is an identity, looked up again through the token.
+        const std::string item_id(id);
+        const detail::Survival<ToolStrip> self = detail::survival_of(*this);
         Window* const host = window();
         if (host != nullptr) {
             static_cast<void>((*host).request_focus(shared_from_this()));
         }
-        focus_item(found_index);
+        ToolStrip* const reached = self.reach();
+        if (reached == nullptr) {
+            return true;
+        }
+        const stxlib::Optional<std::size_t> now_index = (*reached).index_of(item_id);
+        if (now_index.present()) {
+            (*reached).focus_item(now_index);
+        }
         return true;
     }
     if (action == SemanticAction::expand) {

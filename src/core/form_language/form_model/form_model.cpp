@@ -27,6 +27,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <variant>
@@ -642,7 +643,9 @@ void ModelBuilder::order_provided_properties(FormModel& scratch) const {
 }
 // A form root: one control among its children, and its button properties
 // naming objects of the document. Reported after the walk, since they need
-// all of it.
+// all of it. A child of a type the schema does not know (a project's own
+// control, E802 form_type_unknown) counts as the control: its refusal is
+// its own, and the form's shape is not another.
 void ModelBuilder::check_form_root(const FormModel& scratch) {
     const FormObject& root = scratch.objects[0];
     if (root.schema_type >= schema_.types.size() || schema_.types[root.schema_type].name != form_root_type_name) {
@@ -651,7 +654,7 @@ void ModelBuilder::check_form_root(const FormModel& scratch) {
     std::size_t controls = 0U;
     for (const ObjectIndex child : root.children) {
         const std::size_t type = scratch.objects[child.value].schema_type;
-        if (type < schema_.types.size() && schema_.types[type].holds_children) {
+        if (type >= schema_.types.size() || schema_.types[type].holds_children) {
             ++controls;
         }
     }
@@ -1000,8 +1003,21 @@ void ModelBuilder::read_span(std::uint32_t index, ObjectIndex owner, FormModel& 
     scratch.spans.push_back(std::move(record));
 }
 
+namespace {
+
+// One container's spans so far, in document order: the valid ones, and their
+// names. A span is compared with its own container's only.
+struct OwnerSpans final {
+    std::vector<std::size_t> valid{};
+    std::unordered_set<std::string_view> names{};
+};
+
+} // namespace
+
 void ModelBuilder::check_spans(const FormModel& scratch) {
     const std::vector<FormSpan>& spans = scratch.spans;
+    // By owner, as they were read; names borrow the spans' own strings.
+    std::unordered_map<std::uint32_t, OwnerSpans> owners{};
     for (std::size_t later = 0U; later < spans.size(); ++later) {
         const FormSpan& span = spans[later];
         const std::string& owner_id = scratch.objects[span.owner.value].stable_id;
@@ -1010,18 +1026,27 @@ void ModelBuilder::check_spans(const FormModel& scratch) {
                       "it ends past the grid's limit");
             continue;
         }
-        for (std::size_t earlier = 0U; earlier < later; ++earlier) {
+        OwnerSpans& earlier_spans = owners[span.owner.value];
+        const bool named = !span.span.name.empty();
+        if (named && earlier_spans.names.contains(span.span.name)) {
+            report_at(DiagnosticCode::form_member_repeated, span.position, owner_id, span.span.name,
+                      "a span's name");
+        }
+        // The overlap test is pairwise within the container, as the grid's
+        // own define_span is (GridPanel::check_spans).
+        for (const std::size_t earlier : earlier_spans.valid) {
             const FormSpan& other = spans[earlier];
-            if (!(other.owner == span.owner) || !grid_span_extent_valid(other.span)) {
+            if (named && span.span.name == other.span.name) {
                 continue;
             }
-            if (!span.span.name.empty() && span.span.name == other.span.name) {
-                report_at(DiagnosticCode::form_member_repeated, span.position, owner_id, span.span.name,
-                          "a span's name");
-            } else if (grid_spans_overlap(span.span, other.span)) {
+            if (grid_spans_overlap(span.span, other.span)) {
                 report_at(DiagnosticCode::form_span_conflict, span.position, owner_id, span.span.name,
                           "it shares a cell with an earlier span");
             }
+        }
+        earlier_spans.valid.push_back(later);
+        if (named) {
+            earlier_spans.names.insert(span.span.name);
         }
     }
     for (const FormProperty& property : scratch.properties) {
@@ -1600,26 +1625,36 @@ void ModelBuilder::read_geometry(std::uint32_t index, GeometryKind kind, ObjectI
     scratch.geometry.push_back(std::move(record));
 }
 
+namespace {
+
+// One container's geometry so far: the names written, the named wells among
+// them, and its children's stable IDs, each found by one lookup. The views
+// borrow the model's strings, which stay put while it is checked.
+struct OwnerGeometry final {
+    std::unordered_set<std::string_view> names{};
+    std::unordered_set<std::string_view> wells{};
+    std::unordered_set<std::string_view> children{};
+};
+
+} // namespace
+
 void ModelBuilder::check_geometry(const FormModel& scratch) {
     const std::vector<FormGeometry>& geometry = scratch.geometry;
+    std::unordered_map<std::uint32_t, OwnerGeometry> owners{};
     for (std::size_t later = 0U; later < geometry.size(); ++later) {
         const FormGeometry& object = geometry[later];
         const GeometryDeclaration& declaration = object.declaration;
         const FormObject& owner = scratch.objects[object.owner.value];
-        // An earlier well of the same container, by name.
-        std::vector<std::string_view> wells{};
-        for (std::size_t earlier = 0U; earlier < later; ++earlier) {
-            const FormGeometry& other = geometry[earlier];
-            if (!(other.owner == object.owner)) {
-                continue;
+        const bool first_of_owner = !owners.contains(object.owner.value);
+        OwnerGeometry& earlier = owners[object.owner.value];
+        if (first_of_owner) {
+            for (const ObjectIndex index : owner.children) {
+                earlier.children.insert(scratch.objects[index.value].stable_id);
             }
-            if (!declaration.name.empty() && other.declaration.name == declaration.name) {
-                report_at(DiagnosticCode::form_member_repeated, object.position, owner.stable_id, declaration.name,
-                          "a geometry name");
-            }
-            if (other.declaration.kind == GeometryKind::well && !other.declaration.name.empty()) {
-                wells.push_back(other.declaration.name);
-            }
+        }
+        if (!declaration.name.empty() && earlier.names.contains(declaration.name)) {
+            report_at(DiagnosticCode::form_member_repeated, object.position, owner.stable_id, declaration.name,
+                      "a geometry name");
         }
         const bool wells_named = declaration.placement == GeometryPlacement::around ||
                                  declaration.placement == GeometryPlacement::points;
@@ -1636,25 +1671,19 @@ void ModelBuilder::check_geometry(const FormModel& scratch) {
             }
         }
         for (const std::string_view reference : named) {
-            bool child = false;
-            for (const ObjectIndex index : owner.children) {
-                if (scratch.objects[index.value].stable_id == reference) {
-                    child = true;
-                }
-            }
-            bool well = false;
-            if (wells_named) {
-                for (const std::string_view name : wells) {
-                    if (name == reference) {
-                        well = true;
-                    }
-                }
-            }
+            const bool child = earlier.children.contains(reference);
+            const bool well = wells_named && earlier.wells.contains(reference);
             if (!child && !well) {
                 report_at(DiagnosticCode::form_geometry_invalid, object.position, owner.stable_id,
                           geometry_kind_name(declaration.kind),
                           std::string(reference) +
                               (wells_named ? " is no child nor earlier well" : " is no child"));
+            }
+        }
+        if (!declaration.name.empty()) {
+            earlier.names.insert(declaration.name);
+            if (declaration.kind == GeometryKind::well) {
+                earlier.wells.insert(declaration.name);
             }
         }
     }
@@ -1885,7 +1914,7 @@ void ModelBuilder::check_ranges(const FormModel& scratch) {
         }
         const PropertyDescriptor& descriptor = form_property_descriptor(schema_, scratch, property);
         const PropertyRangeBounds* const bounds = descriptor.range.bounds();
-        if (bounds == nullptr || *value == (*bounds).none) {
+        if (bounds == nullptr || ((*bounds).none.has_value() && *value == *(*bounds).none)) {
             continue;
         }
         // The bounds as they apply to this object: a named property's value

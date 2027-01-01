@@ -149,7 +149,7 @@ bool call_adapter(const std::string_view subject, const std::string_view name,
     return current.failed();
 }
 
-struct ToolAdapter final {
+struct ToolAdapter final : public gui_forms::LibraryAllocated {
     std::string name{};
     void* context{};
     void(GF_CALL* call)(void* context, const gf_automation_tool_call* call){};
@@ -162,7 +162,7 @@ struct ToolAdapter final {
     bool registered{};
 };
 
-struct SectionAdapter final {
+struct SectionAdapter final : public gui_forms::LibraryAllocated {
     std::string name{};
     void* context{};
     void(GF_CALL* inspect)(void* context, const gf_automation_inspect_call* call){};

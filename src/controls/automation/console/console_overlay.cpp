@@ -25,6 +25,7 @@
 #include <chrono>
 #include <deque>
 #include <map>
+#include <set>
 #include <memory>
 #include <span>
 #include <cmath>
@@ -104,17 +105,16 @@ public:
     // Rasterises those of `wanted` not in the atlas yet, white on clear in
     // one offscreen frame of the host's renderer, and keeps each cell's
     // alpha. A glyph the frame cannot be made for gets an empty mask, so it
-    // is not tried again.
+    // is not tried again. The atlas holds at most maximum_masks glyphs
+    // beyond those `wanted` now: when the new ones would pass it, it is
+    // emptied first and only `wanted` (the screen's glyphs, bounded by its
+    // cells) is made again, so a log of ever-new code points keeps no more
+    // than the screen shows.
     void prepare(SurfaceRoot& root, const std::vector<std::string>& wanted) {
-        std::vector<std::string> missing{};
-        for (const std::string& glyph : wanted) {
-            if (masks_.find(glyph) != masks_.end()) {
-                continue;
-            }
-            if (std::find(missing.begin(), missing.end(), glyph) != missing.end()) {
-                continue;
-            }
-            missing.push_back(glyph);
+        std::vector<std::string> missing = missing_from(wanted);
+        if (masks_.size() + missing.size() > maximum_masks) {
+            masks_.clear();
+            missing = missing_from(wanted);
         }
         if (missing.empty() || cell_width_ == 0U || cell_height_ == 0U) {
             return;
@@ -173,6 +173,22 @@ public:
     }
 
 private:
+    // The most glyphs the atlas keeps besides those a frame wants.
+    static constexpr std::size_t maximum_masks = 512U;
+
+    // The glyphs of `wanted` the atlas lacks, each once.
+    [[nodiscard]] std::vector<std::string> missing_from(const std::vector<std::string>& wanted) const {
+        std::vector<std::string> missing{};
+        std::set<std::string_view> listed{};
+        for (const std::string& glyph : wanted) {
+            if (masks_.find(glyph) != masks_.end() || !listed.insert(glyph).second) {
+                continue;
+            }
+            missing.push_back(glyph);
+        }
+        return missing;
+    }
+
     std::uint32_t cell_width_{};
     std::uint32_t cell_height_{};
     double baseline_{};

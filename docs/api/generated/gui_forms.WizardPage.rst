@@ -97,6 +97,10 @@ gui_forms::WizardPage
 
    .. rubric:: Extension points
 
+   .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Panel's parts and states under the type's own catalog name ("wizard_page"), so that a theme selector naming wizard-page matches it.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 
       Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.

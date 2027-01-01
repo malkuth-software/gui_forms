@@ -115,7 +115,11 @@ gui_forms::CompositeControl
 
    .. cpp:function:: CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition)
 
-      Throws std::invalid_argument for a null definition.
+      Throws std::invalid_argument for a null definition, and for one whose child bindings name a converter (``converter="<name>"``): those take the constructor below.
+
+   .. cpp:function:: CompositeControl(StableId stable_id, std::shared_ptr<const CompositeDefinition> definition, const FormConverters& converters)
+
+      The same, each converter a child binding names taken from ``converters`` before the children are made: the composite's value goes to the child through its format and comes back through its parse. Throws std::invalid_argument, naming it, for a converter ``converters`` does not give (a load reports it as E819). The converters are borrowed: each must outlive the composite or be disposed first.
 
 
    .. rubric:: Properties
@@ -241,6 +245,18 @@ gui_forms::CompositeControl
 
       Overrides ``Control::focus_target``: The inner control that takes keyboard focus for this one: a composite field (ComboBox with an edit field, NumericUpDown, MaskedTextBox, SearchField and the like) returns its edit part, which must be a descendant. SurfaceRoot::request_focus gives focus to the target instead (Windows Forms' Focus on a ComboBox puts the caret in its edit), and SurfaceRoot::active_control reports the composite while its target has focus. A composite with a target keeps focusable false itself, so keyboard traversal reaches only the target. The default is null: the control takes focus itself.
 
+   .. cpp:function:: bool mnemonic_matches(char32_t character) const noexcept override
+
+      Overrides ``Control::mnemonic_matches``: Override to report whether a mnemonic character is the control's
+      access key, the character after ``&`` in its text. The window
+      collects the matching controls in Tab order and offers each the
+      character through ``process_mnemonic_self``. The base answers false.
+
+   .. cpp:function:: bool process_mnemonic_self(char32_t character) override
+
+      Overrides ``Control::process_mnemonic_self``: Override to act on a matching mnemonic: a button clicks, a label focuses
+      the next control. Return true when handled. The base returns false.
+
    .. cpp:function:: bool begin_keyboard_drag() override
 
       Overrides ``Control::begin_keyboard_drag``: Enters the control's keyboard drag mode (the window's drag engine, roadmap 2.1) on its subject: the begin_keyboard_drag rule action and the move command reach it. True when a keyboard drag started; false for a control that declares no drag (the default) or has nothing to drag now.
@@ -306,6 +322,18 @@ gui_forms::CompositeControl
       *Protected.*
 
       Overrides ``Control::on_mouse_click``: Windows Forms' ``OnMouseClick``. The base raises ``mouse_click``.
+
+   .. cpp:function:: void on_mouse_double_click(MouseEventArgs& arguments) override
+
+      *Protected.*
+
+      ``activation="two-click"`` or ``"standard"``: a double click fires ``activated(self)`` (the composite then takes double clicks).
+
+   .. cpp:function:: void on_key_bubble(KeyEvent& event) override
+
+      *Protected.*
+
+      ``roving="arrows"``: an arrow key a child left unhandled moves focus to the previous or next focusable child in document order (inline arrows mirrored under right-to-left).
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 

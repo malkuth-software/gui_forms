@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types.hpp"
 
@@ -170,7 +171,7 @@ struct GUI_FORMS_API MaterialColourTable final {
 };
 
 // A filter's stages: the matrix, then, if present, the table.
-struct GUI_FORMS_API MaterialColourStages final {
+struct GUI_FORMS_API MaterialColourStages final : public LibraryAllocated {
     MaterialColourMatrix matrix{};
     stxlib::Optional<MaterialColourTable> table{};
     friend bool operator==(const MaterialColourStages& left, const MaterialColourStages& right) noexcept {

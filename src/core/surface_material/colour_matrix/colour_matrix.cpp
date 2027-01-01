@@ -359,10 +359,10 @@ MaterialColourTable MaterialColourTable::then_matrix(const MaterialColourMatrix&
 MaterialColourFilter::MaterialColourFilter() noexcept : stages_{} {}
 
 MaterialColourFilter::MaterialColourFilter(const MaterialColourMatrix& matrix)
-    : stages_{new MaterialColourStages{matrix, stxlib::Optional<MaterialColourTable>::none()}} {}
+    : stages_{new MaterialColourStages{{}, matrix, stxlib::Optional<MaterialColourTable>::none()}} {}
 
 MaterialColourFilter::MaterialColourFilter(const MaterialColourMatrix& matrix, const MaterialColourTable& table)
-    : stages_{new MaterialColourStages{matrix, stxlib::Optional<MaterialColourTable>::of(table)}} {}
+    : stages_{new MaterialColourStages{{}, matrix, stxlib::Optional<MaterialColourTable>::of(table)}} {}
 
 MaterialColourFilter::MaterialColourFilter(const MaterialColourFilter& other) : stages_{} {
     if (other.stages_ != nullptr) {

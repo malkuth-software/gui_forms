@@ -9,7 +9,7 @@ gui_forms::LiveSurface
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: LiveSurface final : public std::enable_shared_from_this<LiveSurface>
+.. cpp:class:: LiveSurface final : public std::enable_shared_from_this<LiveSurface>, public LibraryAllocated
 
    ``#include <gui_forms/live_surface/surface/live_surface.hpp>`` (:src:`source <include/gui_forms/live_surface/surface/live_surface.hpp>`)
 

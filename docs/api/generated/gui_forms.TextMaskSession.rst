@@ -9,7 +9,7 @@ gui_forms::TextMaskSession
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: TextMaskSession final
+.. cpp:class:: TextMaskSession final : public LibraryAllocated
 
    ``#include <gui_forms/text_mask/service/text_mask_service.hpp>`` (:src:`source <include/gui_forms/text_mask/service/text_mask_service.hpp>`)
 
@@ -63,9 +63,6 @@ gui_forms::TextMaskSession
       :cpp:class:`TextMaskLease <gui_forms::TextMaskLease>`
          A finished mask: coverage, lines and metrics.
 
-      :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>`
-         The worker that prepares paragraph layouts.
-
    .. rubric:: Notes
 
    Threads: every member belongs to the executor. :cpp:func:`lookup <gui_forms::TextMaskSession::lookup>`, :cpp:func:`submit <gui_forms::TextMaskSession::submit>`, :cpp:func:`take <gui_forms::TextMaskSession::take>`,
@@ -91,7 +88,7 @@ gui_forms::TextMaskSession
 
    .. rubric:: Methods
 
-   .. cpp:function:: TextMaskResult lookup(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskLease& output)
+   .. cpp:function:: TextMaskResult lookup(const TextMaskFontBank& fonts, const TextMaskRequest& request, TextMaskLease& output)
 
       Answers a request from the cache only: ``success`` with the lease in
       ``output``, or ``cache_miss``. The request is validated and normalized as
@@ -99,7 +96,7 @@ gui_forms::TextMaskSession
       past the bank's faces, is ``invalid_input``. A failure leaves ``output``
       unchanged.
 
-   .. cpp:function:: TextMaskResult submit(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskRequestId& output)
+   .. cpp:function:: TextMaskResult submit(const TextMaskFontBank& fonts, const TextMaskRequest& request, TextMaskRequestId& output)
 
       Queues a request and writes its ID. A request the cache answers
       completes at once. At most one request runs and eight wait; beyond that,

@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <span>
 #include <cstddef>
 
 namespace gui_forms::plots {
@@ -106,11 +108,41 @@ std::size_t radar_polygon(const RadarFrame& frame, std::span<const double> value
     return frame.axes;
 }
 
+namespace {
+
+// Node slots by column, then node number: each column's nodes in node order.
+struct NodesByColumn final {
+    std::span<const std::size_t> columns{};
+    bool operator()(const std::size_t first, const std::size_t second) const noexcept {
+        if (columns[first] != columns[second]) {
+            return columns[first] < columns[second];
+        }
+        return first < second;
+    }
+};
+
+// Link slots by source (or target) node, then link number: each node's
+// links in link order.
+struct LinksByEnd final {
+    std::span<const SankeyLink> links{};
+    bool by_source{};
+    bool operator()(const std::size_t first, const std::size_t second) const noexcept {
+        const std::size_t first_end = by_source ? links[first].source : links[first].target;
+        const std::size_t second_end = by_source ? links[second].source : links[second].target;
+        if (first_end != second_end) {
+            return first_end < second_end;
+        }
+        return first < second;
+    }
+};
+
+} // namespace
+
 SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const SankeyLink> links,
-                          const SankeyLayoutOptions& options, std::span<Rect> nodes,
-                          std::span<SankeyBand> bands) noexcept {
+                          const SankeyLayoutOptions& options, std::span<Rect> nodes, std::span<SankeyBand> bands,
+                          std::span<std::size_t> order) noexcept {
     const std::size_t node_count = columns.size();
-    if (nodes.size() < node_count || bands.size() < links.size()) {
+    if (nodes.size() < node_count || bands.size() < links.size() || order.size() < sankey_order_size(columns, links)) {
         return SankeyCheck::too_small;
     }
     // The options are read once: the node and band stores below could alias
@@ -126,6 +158,10 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
     }
     std::size_t column_count = 0U;
     for (const std::size_t column : columns) {
+        // The last column number has no column after it to count to.
+        if (column == std::numeric_limits<std::size_t>::max()) {
+            return SankeyCheck::invalid_argument;
+        }
         column_count = std::max(column_count, column + 1U);
     }
     for (const SankeyLink& link : links) {
@@ -147,20 +183,31 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
         nodes[link.source].y += link.value;
         nodes[link.target].x += link.value;
     }
+    // The nodes grouped by column, each column's in node order, so every
+    // column below is one run of `order` and the work follows the nodes,
+    // not the column numbers.
+    for (std::size_t node = 0U; node < node_count; ++node) {
+        order[node] = node;
+    }
+    const NodesByColumn by_column{columns};
+    const std::span<std::size_t> node_order = std::span(order).first(node_count);
+    std::sort(node_order.begin(), node_order.end(), by_column);
     // One scale for the chart: the column that needs the most room fills
     // the area's height less its gaps.
     double scale = 0.0;
     bool scaled = false;
-    for (std::size_t column = 0U; column < column_count; ++column) {
+    for (std::size_t first = 0U; first < node_count;) {
+        const std::size_t column = columns[order[first]];
         double total = 0.0;
-        std::size_t members = 0U;
-        for (std::size_t node = 0U; node < node_count; ++node) {
-            if (columns[node] == column) {
-                total += std::max(nodes[node].x, nodes[node].y);
-                ++members;
-            }
+        std::size_t end = first;
+        while (end < node_count && columns[order[end]] == column) {
+            const std::size_t node = order[end];
+            total += std::max(nodes[node].x, nodes[node].y);
+            ++end;
         }
-        if (members == 0U || !(total > 0.0)) {
+        const std::size_t members = end - first;
+        first = end;
+        if (!(total > 0.0)) {
             continue;
         }
         const double room = area.height - node_gap * static_cast<double>(members - 1U);
@@ -173,53 +220,62 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
     }
     const double spacing =
         column_count > 1U ? (area.width - node_width) / static_cast<double>(column_count - 1U) : 0.0;
-    for (std::size_t column = 0U; column < column_count; ++column) {
+    for (std::size_t first = 0U; first < node_count;) {
+        const std::size_t column = columns[order[first]];
         double used = 0.0;
-        std::size_t members = 0U;
-        for (std::size_t node = 0U; node < node_count; ++node) {
-            if (columns[node] == column) {
-                used += std::max(nodes[node].x, nodes[node].y) * scale;
-                ++members;
-            }
+        std::size_t end = first;
+        while (end < node_count && columns[order[end]] == column) {
+            const std::size_t node = order[end];
+            used += std::max(nodes[node].x, nodes[node].y) * scale;
+            ++end;
         }
-        if (members == 0U) {
-            continue;
-        }
+        const std::size_t members = end - first;
         used += node_gap * static_cast<double>(members - 1U);
         double top = area.y + area.height - 0.5 * (area.height - used);
         const double x = area.x + spacing * static_cast<double>(column);
-        for (std::size_t node = 0U; node < node_count; ++node) {
-            if (columns[node] != column) {
-                continue;
-            }
+        for (std::size_t at = first; at < end; ++at) {
+            const std::size_t node = order[at];
             const double height = std::max(nodes[node].x, nodes[node].y) * scale;
             nodes[node] = Rect{x, top - height, node_width, height};
             top = top - height - node_gap;
         }
+        first = end;
     }
-    // Bands stack from each node's top in link order: the running tops are
-    // kept in the bands themselves, link by link.
-    for (std::size_t index = 0U; index < links.size(); ++index) {
-        const SankeyLink& link = links[index];
-        const double thickness = link.value * scale;
-        double source_top = nodes[link.source].y + nodes[link.source].height;
-        double target_top = nodes[link.target].y + nodes[link.target].height;
-        for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            const double earlier_thickness = links[earlier].value * scale;
-            if (links[earlier].source == link.source) {
-                source_top -= earlier_thickness;
-            }
-            if (links[earlier].target == link.target) {
-                target_top -= earlier_thickness;
-            }
+    // Bands stack from each node's top in link order: the links grouped by
+    // source node, each node's in link order, give the source edges as one
+    // running top per node; then grouped by target, the target edges.
+    for (std::size_t pass = 0U; pass < 2U; ++pass) {
+        const bool by_source = pass == 0U;
+        for (std::size_t index = 0U; index < links.size(); ++index) {
+            order[index] = index;
         }
-        bands[index] = SankeyBand{index,
-                                  nodes[link.source].x + nodes[link.source].width,
-                                  source_top - thickness,
-                                  source_top,
-                                  nodes[link.target].x,
-                                  target_top - thickness,
-                                  target_top};
+        const LinksByEnd by_end{links, by_source};
+        const std::span<std::size_t> link_order = std::span(order).first(links.size());
+        std::sort(link_order.begin(), link_order.end(), by_end);
+        std::size_t current = std::numeric_limits<std::size_t>::max();
+        double running_top = 0.0;
+        for (std::size_t at = 0U; at < links.size(); ++at) {
+            const std::size_t index = order[at];
+            const SankeyLink& link = links[index];
+            const std::size_t end_node = by_source ? link.source : link.target;
+            if (end_node != current) {
+                current = end_node;
+                running_top = nodes[end_node].y + nodes[end_node].height;
+            }
+            const double thickness = link.value * scale;
+            SankeyBand& band = bands[index];
+            band.link = index;
+            if (by_source) {
+                band.source_x = nodes[link.source].x + nodes[link.source].width;
+                band.source_low = running_top - thickness;
+                band.source_high = running_top;
+            } else {
+                band.target_x = nodes[link.target].x;
+                band.target_low = running_top - thickness;
+                band.target_high = running_top;
+            }
+            running_top -= thickness;
+        }
     }
     return SankeyCheck::ok;
 }

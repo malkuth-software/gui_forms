@@ -498,8 +498,8 @@ RasterOutcome EnginePrimitive::rasterize(const PrimitiveParameterBlock& paramete
         return RasterOutcome::empty;
     }
     const std::span<const double> prepared(preparation.values.data(), preparation.count);
-    fill(parameters, target, prepared, destination);
-    return RasterOutcome::painted;
+    const FillOutcome filled = fill(parameters, target, prepared, destination);
+    return filled == FillOutcome::drawn ? RasterOutcome::painted : RasterOutcome::painted_without_storage;
 }
 
 const char* registration_outcome_name(RegistrationOutcome outcome) noexcept {

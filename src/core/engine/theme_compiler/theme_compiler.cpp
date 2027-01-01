@@ -7,6 +7,7 @@
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/engine/canvas_look/canvas_look.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/theme/perception/theme_depth.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
@@ -552,7 +553,7 @@ std::span<const ControlAnatomy> with_canvas_anatomy(std::span<const ControlAnato
 // none is named (with_canvas_anatomy). Fills `storage` when it adds any.
 std::span<const ControlAnatomy> closure_vocabulary(const ThemeCompileOptions& options GUI_FORMS_LIFETIMEBOUND,
                                                    std::vector<ControlAnatomy>& storage GUI_FORMS_LIFETIMEBOUND) {
-    if (options.base == ThemeBase::gui_forms) {
+    if (options.base == ThemeBase::gui_forms && options.base_theme.empty() && !options.bare_base) {
         return with_canvas_anatomy(options.controls, storage);
     }
     const std::span<const ControlAnatomy> stock = stock_control_anatomies();
@@ -615,6 +616,54 @@ bool report_relations(const Theme& theme, std::span<const ClosureSegment> segmen
     return refuses;
 }
 
+// Sets `options`' base to the one `pack`'s manifest names (its `base`, which
+// is not empty, and `base-variant`): no built-in theme for `none`, else the
+// registered theme by id, which compile_closure then checks (E608).
+// GUI.Theme's only variant is `color`; without one it is Depth. A variant
+// any other base is given, or another of GUI.Theme's, refuses (E608, with
+// `problem`) and returns false.
+bool manifest_base_options(const VerifiedThemePack& pack, ThemeCompileOptions& options, ThemeDiagnostic& problem) {
+    const theme_language::ThemeManifest& manifest = pack.manifest;
+    if (manifest.base == theme_language::theme_manifest_bare_base) {
+        options.bare_base = true;
+        options.base_theme = std::string_view{};
+        return true;
+    }
+    options.bare_base = false;
+    options.base_theme = manifest.base;
+    const BuiltInTheme* const registered = built_in_theme_named(manifest.base);
+    const bool house = registered != nullptr &&
+                       (*registered).familiar == stxlib::Optional<FamiliarTheme>::of(FamiliarTheme::gui_theme);
+    if (!manifest.base_variant.empty() && (!house || manifest.base_variant != color_variant)) {
+        problem = problem_of(DiagnosticCode::base_not_registered, manifest_file(pack),
+                             "no variant " + theme_language::clipped_theme_detail(manifest.base_variant) + " of " +
+                                 theme_language::clipped_theme_detail(manifest.base));
+        return false;
+    }
+    if (house && manifest.base_variant == color_variant) {
+        options.accent_seeding.derivation = ThemeAccentDerivation::gui_theme;
+        options.accent_seeding.mode = GuiThemeMode::color;
+    } else if (house && options.accent_seeding.derivation == ThemeAccentDerivation::gui_theme) {
+        options.accent_seeding.mode = GuiThemeMode::depth;
+    }
+    return true;
+}
+
+// Whether `left` and `right` choose the same base.
+bool same_base(const ThemeCompileOptions& left, const ThemeCompileOptions& right) noexcept {
+    const bool same = left.bare_base == right.bare_base && left.base_theme == right.base_theme &&
+                      left.accent_seeding == right.accent_seeding;
+    return same;
+}
+
+// The bare base's recipes (ThemeCompileOptions::bare_base): a default
+// ThemeDefinition, made on the first call (thread-safe) and never destroyed
+// (rule 1; process_static.hpp).
+const ThemeDefinition& bare_base_definition() {
+    static const detail::ProcessStatic<const ThemeDefinition> definition{};
+    return definition.get();
+}
+
 ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roots,
                                    const theme_language::InstalledThemeIndex& index, ImageRegistry& images,
                                    ThemeImageShares& shares, const ThemeCompileOptions& options, ThemeRuleSet set,
@@ -627,6 +676,37 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     // floor is evaluated into the definition the sheets compile over, as a
     // familiar theme's is, and the closure compiled again onto it with the
     // content parts' rules as its base sheet (the familiar build's).
+    // A program package whose manifest names its base (`"base"`, with any
+    // `"base-variant"`) compiles on that base, whatever the caller chose:
+    // the closure is compiled again with the options set to it.
+    if (seeded_definition == nullptr && set == ThemeRuleSet::program && !roots.empty() &&
+        !(*roots.back()).manifest.base.empty()) {
+        ThemeCompileOptions chosen = options;
+        ThemeDiagnostic problem{};
+        if (!manifest_base_options(*roots.back(), chosen, problem)) {
+            return refusal(problem);
+        }
+        if (!same_base(chosen, options)) {
+            ThemeCompileResult again =
+                compile_closure(roots, index, images, shares, chosen, set, id, icons, nullptr, {}, operations);
+            return again;
+        }
+    }
+    // A base chosen by id names a registered theme, and is not also bare;
+    // checked before a floor is read, so a package with a floor is refused
+    // for the same choice as one without.
+    if (seeded_definition == nullptr && !options.base_theme.empty()) {
+        const std::string chosen_file = roots.empty() ? std::string{} : manifest_file(*roots.back());
+        if (options.bare_base) {
+            return refusal(problem_of(DiagnosticCode::base_not_registered, chosen_file,
+                                      "a base chosen by id and as bare: " +
+                                          theme_language::clipped_theme_detail(options.base_theme)));
+        }
+        if (built_in_theme_named(options.base_theme) == nullptr) {
+            return refusal(problem_of(DiagnosticCode::base_not_registered, chosen_file,
+                                      theme_language::clipped_theme_detail(options.base_theme)));
+        }
+    }
     if (seeded_definition == nullptr && !roots.empty() && (*roots.back()).manifest.floor.has_value()) {
         const VerifiedThemePack& owner = *roots.back();
         const std::string floor_file = owner.manifest.name + "/" + (*owner.manifest.floor).path;
@@ -652,14 +732,37 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     // The base is the first origin. Take GUI.Theme's verified source
     // and recipes together, so a project inherits exactly what a bare
     // window draws. A floor or seed above supplies its own base instead.
-    const bool onto_gui_forms = options.base == ThemeBase::gui_forms;
+    // A base chosen by id is the registry's build of that theme, and a bare
+    // base is the engine's defaults with no sheet.
+    const bool onto_gui_forms = options.base == ThemeBase::gui_forms && options.base_theme.empty() && !options.bare_base;
+    const std::string base_file = roots.empty() ? std::string{} : manifest_file(*roots.back());
+    const BuiltInTheme* const registered =
+        seeded_definition != nullptr || options.base_theme.empty() ? nullptr : built_in_theme_named(options.base_theme);
+    const bool registered_gui_theme =
+        registered != nullptr && (*registered).familiar == stxlib::Optional<FamiliarTheme>::of(FamiliarTheme::gui_theme);
     VerifiedThemePack base_pack{};
     const ThemeDefinition* base_definition = seeded_definition;
     if (seeded_definition != nullptr) {
         base_pack.manifest.name = "seed";
         base_pack.manifest.sheet.path = "seed.css";
         base_pack.sheet = std::string(seeded_sheet);
-    } else if (options.base == ThemeBase::gui_theme) {
+    } else if (options.bare_base) {
+        // No sheet: the base segment is empty, so every rule is the package's.
+        base_pack.manifest.name = "bare";
+        base_pack.manifest.sheet.path = "bare.css";
+        base_definition = &bare_base_definition();
+    } else if (registered != nullptr && !registered_gui_theme) {
+        const FamiliarThemeBuild& build = built_in_theme_build(*registered);
+        if (build.theme == nullptr) {
+            return refusal(problem_of(DiagnosticCode::base_not_registered, base_file,
+                                      "the registered theme does not build: " + std::string((*registered).id)));
+        }
+        const Theme& base = *build.theme;
+        base_pack.manifest.name = std::string((*registered).id);
+        base_pack.manifest.sheet.path = "parts.css";
+        base_pack.sheet = detail::ThemeAccess::source(base).text;
+        base_definition = &base.definition();
+    } else if (registered_gui_theme || options.base == ThemeBase::gui_theme) {
         const Theme& base = *familiar_theme_build(FamiliarTheme::gui_theme).theme;
         base_pack.manifest.name = "gui-theme";
         base_pack.manifest.sheet.path = "parts.css";

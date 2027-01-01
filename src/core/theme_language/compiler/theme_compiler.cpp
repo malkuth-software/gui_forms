@@ -29,7 +29,9 @@
 #include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <string>
+#include <unordered_set>
 #include <utility>
+#include <vector>
 
 namespace gui_forms::theme_language {
 
@@ -1621,17 +1623,22 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
         run_first = run_end;
     }
     // The scoped definitions, but for one a later declaration in its rule
-    // at its importance always replaces.
+    // at its importance always replaces. Found in one walk from the end: a
+    // definition is replaced when its (rule, importance) was seen after it.
+    std::vector<std::uint8_t> replaced_later(group.size(), 0U);
+    std::unordered_set<std::uint64_t> seen_after{};
+    for (std::size_t at = group.size(); at-- > 0U;) {
+        const CustomPropertyDefinition& definition = group[at];
+        const std::uint64_t key = (static_cast<std::uint64_t>(definition.rule.value) << 1U) |
+                                  (definition.important ? 1U : 0U);
+        replaced_later[at] = seen_after.insert(key).second ? 0U : 1U;
+    }
     for (std::size_t ordinal = 0U; ordinal < group.size(); ++ordinal) {
         const CustomPropertyDefinition& definition = group[ordinal];
         if (palette_scope(definition)) {
             continue;
         }
-        bool replaced = false;
-        for (std::size_t later = ordinal + 1U; later < group.size(); ++later) {
-            replaced = replaced || (group[later].rule == definition.rule && group[later].important == definition.important);
-        }
-        if (replaced) {
+        if (replaced_later[ordinal] != 0U) {
             continue;
         }
         VariableCandidate candidate{};
