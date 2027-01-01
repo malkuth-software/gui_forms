@@ -87,6 +87,11 @@ sh gui_forms/tools/web_ci.sh paint "$PWD/emsdk" "$PWD/.build/web-host-tools" pat
   the recorded patches, applies the checkout's and clears Emscripten's cache.
 - **`EMSDK_PYTHON`.** `web_ci.sh` resolves a bare name through `PATH`; a configure run
   directly takes a full path or no value.
+- **The environment.** `web_ci.sh` and the toolchain file need only `GUI_FORMS_EMSDK` (or
+  `EMSDK`); do not source `emsdk_env.sh`, which resets `EM_CACHE` to the emsdk's own cache
+  folder. `use_emsdk` takes `EM_CACHE` from the environment, or `<emsdk>/cache` when it is
+  unset; that folder must be writable by the user who builds. ctest runs each test under
+  the Node that was on `PATH` when the tree was configured.
 - **A complete site.** `paint` fails unless `<build>/site` holds a non-empty `index.html`,
   `shell.js`, `page.json`, `plan_paint.js`, `plan_paint.wasm`, `assets.js` and
   `assets.data`.
@@ -120,12 +125,15 @@ uploads the site as the artifact `plan-paint-web-site`.
   `localhost`).
 - **`application/wasm`.** `shell.js` compiles the module while it downloads only when it
   arrives with that type, and compiles it whole otherwise. `.htaccess` sets it.
-- **Precompressed copies.** `web_precompress.cmake` writes `<file>.gz` beside each file a
-  site target names (gzip level 9), and rewrites it only when the file is newer. With
-  mod_rewrite and mod_headers, `.htaccess` sends a client that accepts gzip the copy with
-  the file's type and `Content-Encoding: gzip`. Without mod_rewrite the files go as they
-  are. With mod_rewrite and without mod_headers, the client receives the `.gz` bytes with
-  no `Content-Encoding`, and the page does not start.
+- **Precompressed copies.** `web_precompress.cmake` writes a brotli copy, `<file>.br`
+  (quality 11, a 16 MiB window), beside each file a site target names, with the emsdk's
+  Node (`GUI_FORMS_WEB_NODE`), and rewrites it only when the file is newer. A `page.json`
+  with `"compression": "br"` has `shell.js` ask for each file's copy by its URL
+  (`<file>.br?v=<version>`), the module, the packs and the files the program fetches
+  alike, so a cache that keeps files by their URL keeps them. With mod_headers,
+  `.htaccess` sends each copy with the file's own type and `Content-Encoding: br`, which
+  every current browser decodes over HTTPS; without mod_headers the client receives the
+  compressed bytes with no `Content-Encoding`, and the page does not start.
 - **Plain files at mode 644.** wasm-ld writes the module as an executable file, and the
   site target's copy keeps the mode. No file of the site needs to be executable: publish
   every file at 644.
@@ -245,3 +253,6 @@ endif()
 | `EMSDK_PYTHON is ...; give its full path` | the variable is relative; give the full path or unset it |
 | `emcc cannot build a threaded program:` | the toolchain files skip CMake's compiler checks, so a broken emcc shows first as threads not found; the log printed after the message is emcc's own error |
 | `web_ci: the site lacks <file>` | the site target did not produce one of the seven files `paint` checks |
+| `GUI.Forms' browser target requires cmake/emscripten.cmake as the toolchain file` | the tree was configured with `emcmake` or Emscripten's own toolchain file; configure with `-DCMAKE_TOOLCHAIN_FILE=<gui_forms>/cmake/emscripten.cmake -DGUI_FORMS_EMSDK=<emsdk>`, in a fresh build folder |
+| `cache directory "<dir>" is not writable`, then `Could NOT find Threads` | Emscripten's cache belongs to another user (an emsdk installed by a container or another account); set `EM_CACHE` to a folder you can write |
+| every test `***Not Run`, or `ended (permission denied)` | no Node was on `PATH` when the tree was configured, so CMake set no emulator and ctest runs each `.js` file directly; put the emsdk's `node/<version>/bin` on `PATH` and configure a fresh tree |
