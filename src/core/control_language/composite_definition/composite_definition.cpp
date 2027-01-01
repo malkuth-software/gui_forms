@@ -480,8 +480,12 @@ void DefinitionCompiler::compile_identity() {
 void DefinitionCompiler::compile_properties() {
     // Names first, so a range or an alias may name a later property.
     definition_.properties.resize(model_.properties.size());
-    for (std::size_t index = 0U; index < model_.properties.size(); ++index) {
-        definition_.properties[index].name = model_.properties[index].name;
+    // Views taken once: read through the members, both vectors' pointers
+    // would be reloaded after every name stored.
+    const std::span<const ControlProperty> written_properties(model_.properties);
+    const std::span<CompositePropertyDefinition> made_properties(definition_.properties);
+    for (std::size_t index = 0U; index < written_properties.size(); ++index) {
+        made_properties[index].name = written_properties[index].name;
     }
     for (std::size_t index = 0U; index < model_.properties.size(); ++index) {
         const ControlProperty& written = model_.properties[index];
