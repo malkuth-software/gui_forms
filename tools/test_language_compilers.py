@@ -15,7 +15,7 @@ Classes:
   that list (form_generator.cpp generated_member_names).
 - alias_kinds: an alias property's generated accessors have its target's kind.
 - run_calls: a set, toggle or step in a command's run reaches a declared property or one
-  of the base's (`enabled`, `visible`); a name that is neither is refused (E999), as the
+  of the base's (`enabled`, `visible`); a name that is neither is refused (E918), as the
   action element's is.
 - semantic_states: every SemanticState word is admitted in <semantics states> (no E905).
 - control_lock: a .control document is checked against its committed lock (E923).
@@ -272,7 +272,7 @@ def alias_kinds(tools: Tools, text_target: str, expected: dict[str, str]) -> lis
 def run_control(call: str) -> str:
     return (CONTROL_HEAD.format(name='run-probe') +
             '  <property name="flag" kind="boolean" default="false"/>\n'
-            f'  <command name="flip" run="{call}"/>\n'
+            f'  <command name="flip" run="{call}" semantic-action="press"/>\n'
             '</control>\n')
 
 
@@ -280,8 +280,8 @@ def run_calls(tools: Tools, refused: tuple[str, ...], admitted: tuple[str, ...])
     findings: list[str] = []
     for call in refused:
         run: Run = compile_control(tools, run_control(call))
-        if 'E999' not in run.codes():
-            findings.append(f'run="{call}" writes a property the composite does not declare and is not E999')
+        if 'E918' not in run.codes():
+            findings.append(f'run="{call}" writes a property the composite does not declare and is not E918')
     for call in admitted:
         run = compile_control(tools, run_control(call))
         if run.status != 0:
@@ -449,7 +449,7 @@ def primitive_parameters(tools: Tools, select: bool) -> list[str]:
 def command_control(enabled: str, run: str = 'toggle(flag)') -> str:
     return (CONTROL_HEAD.format(name='expression-probe') +
             '  <property name="flag" kind="boolean" default="false"/>\n'
-            f'  <command name="flip" enabled="{enabled}" run="{run}"/>\n'
+            f'  <command name="flip" enabled="{enabled}" run="{run}" semantic-action="press"/>\n'
             '</control>\n')
 
 
@@ -534,8 +534,9 @@ def drag_document(grid: str) -> str:
             '  <part name="track" role="track" box="inset(region, 0)"/>\n'
             '  <part name="thumb" role="thumb" box="inset(track, 0) width(10)" hit="box" press="drag">\n'
             '    <drag kind="value" mode="commit" axis="inline" range="start-of(track) end-of(track)"\n'
-            f'          maps-to="level" grid="{grid}"/>\n'
+            f'          maps-to="level" grid="{grid}" keyboard="arrow-right"/>\n'
             '  </part>\n'
+            '  <semantics role="slider" name="\'Level\'" value="property(level)" range="low high"/>\n'
             '</control>\n')
 
 
@@ -736,13 +737,15 @@ def inline_bake_agreement(tools: Tools, pairs: tuple[tuple[str, str], ...]) -> l
     baked_text: str
     for compiled_text, baked_text in pairs:
         outputs: list[bytes] = []
+        # One style path and one bake path for both sides: a bake records the
+        # inline style's source name.
+        style: Path = tools.path('agree.inline.css')
+        bake: Path = style.with_name('agree.inline.bake')
         text: str
         against: list[str]
         for text, against in ((compiled_text, ['--familiar', 'gui-theme']),
                               (baked_text, ['--theme-bake', str(theme_bake)])):
-            style: Path = tools.path('agree.inline.css')
             style.write_text(text, encoding='utf-8')
-            bake: Path = tools.path('agree.inline.bake')
             run: Run = run_tool([str(tools.theme_check), '--bake', str(bake)] + against +
                                 ['--inline-style', str(style), '--control', 'button'], None)
             if run.status != 0:
