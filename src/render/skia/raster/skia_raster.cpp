@@ -1776,7 +1776,8 @@ public:
     std::vector<DecodeAhead> decoded_ahead{};
     std::unique_ptr<frame::FrameGenerator> frame_generator{};
     // What the framebuffers this raster made counted (FramebufferClipMasks).
-    std::shared_ptr<FramebufferClipMasks> framebuffer_clip_masks = std::make_shared<FramebufferClipMasks>();
+    std::shared_ptr<FramebufferClipMasks> framebuffer_clip_masks =
+        gui_forms::detail::make_library_shared<FramebufferClipMasks>();
     // The frame generator, made on first call: by the first batch, or by
     // the first image walk with bundled images to decode
     // (decode_named_bundled).
