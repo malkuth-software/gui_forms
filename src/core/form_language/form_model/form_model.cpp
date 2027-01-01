@@ -643,7 +643,9 @@ void ModelBuilder::order_provided_properties(FormModel& scratch) const {
 }
 // A form root: one control among its children, and its button properties
 // naming objects of the document. Reported after the walk, since they need
-// all of it.
+// all of it. A child of a type the schema does not know (a project's own
+// control, E802 form_type_unknown) counts as the control: its refusal is
+// its own, and the form's shape is not another.
 void ModelBuilder::check_form_root(const FormModel& scratch) {
     const FormObject& root = scratch.objects[0];
     if (root.schema_type >= schema_.types.size() || schema_.types[root.schema_type].name != form_root_type_name) {
@@ -652,7 +654,7 @@ void ModelBuilder::check_form_root(const FormModel& scratch) {
     std::size_t controls = 0U;
     for (const ObjectIndex child : root.children) {
         const std::size_t type = scratch.objects[child.value].schema_type;
-        if (type < schema_.types.size() && schema_.types[type].holds_children) {
+        if (type >= schema_.types.size() || schema_.types[type].holds_children) {
             ++controls;
         }
     }
