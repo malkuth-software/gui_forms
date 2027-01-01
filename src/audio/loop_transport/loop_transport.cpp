@@ -286,12 +286,14 @@ void AudioLoopTransportState::close() noexcept {
     // now touches the model.
     if (engine) { release_loop_slot(*engine, *this, engine_slot); }
     scheduler.shutdown();
+    // Read once: the receipt stores below may alias the scheduler.
+    const std::uint64_t closed_frame = scheduler.frame();
     for (LoopReceiptCell& cell : receipts) {
         const LoopReceiptOwner owner = cell.owner.load(std::memory_order_acquire);
         if (owner == LoopReceiptOwner::queued || owner == LoopReceiptOwner::callback) {
             audio_experiment::Receipt receipt{};
             receipt.phase = audio_experiment::RequestPhase::closed;
-            receipt.application_frame = scheduler.frame();
+            receipt.application_frame = closed_frame;
             write_receipt(cell, receipt);
         }
     }

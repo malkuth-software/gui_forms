@@ -148,6 +148,13 @@ class Compare(unittest.TestCase):
         self.assertEqual(verdict['new'], [('unwind', OBJECT, '__Z5otherv', 'contained')])
         self.assertEqual(verdict['terminate'], 1)
 
+    def test_a_declared_gate_instance_is_not_gated(self) -> None:
+        gate = unwind('gate', '__Z4gatev')
+        verdict = opt_lint.compare(result([gate, unwind('contained', '__Z5otherv')], [OBJECT], 'facts'), {},
+                                   PASSES | {'unwind'})
+        self.assertEqual(verdict['new'], [('unwind', OBJECT, '__Z5otherv', 'contained')])
+        self.assertEqual(verdict['gate'], 1)
+
     def test_a_contained_finding_turning_into_an_escape_is_new(self) -> None:
         verdict = opt_lint.compare(result([unwind('escape')], [OBJECT], 'facts'),
                                    self.baseline([unwind('contained')]), {'unwind'})
@@ -241,6 +248,57 @@ class Command(unittest.TestCase):
         self.assertNotIn('__Z3padv', output)  # terminate pad only
         self.assertIn('1 baseline lines out of scope', output)
 
+
+
+class GateTemplates(unittest.TestCase):
+    """Only a catching instance of a declared gate is the gate; a name that
+    merely resembles one, or an escape through one, is still judged."""
+
+    GATES = (
+        'std::__1::__invoke_result_impl<void, gui_forms::detail::RefusingCall<std::__1::function<void (int)>> const&>'
+        '::type gui_forms::detail::call_object_failing_fast<gui_forms::detail::RefusingCall<std::__1::function<void '
+        '(int)>> const>(gui_forms::GateSite, gui_forms::detail::RefusingCall<std::__1::function<void (int)>> const&)',
+        'void gui_forms::detail::call_object_delivering<gui_forms::Delegate<void (bool)>::MemberCall<X> const, bool>'
+        '(gui_forms::GateSite, X&, std::exception_ptr&, bool&)',
+        'int gui_forms::detail::call_failing_fast<int, gui_forms::A, int>(stxlib::Operation, int (gui_forms::A::*)(int), '
+        'gui_forms::A&, int&)',
+        'void gui_forms::Delegate<void (int)>::call_gated<gui_forms::Delegate<void (int)>::MemberCall<Y>>('
+        'gui_forms::Delegate<void (int)>::MemberCall<Y> const&, std::exception_ptr*, int&)',
+        'gui_forms::Event<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&>'
+        '::Slot::invoke(std::exception_ptr*, std::__1::basic_string<char> const&)',
+        'gui_forms::Event<int>::MemberSlot<gui_forms::Form>::invoke(std::exception_ptr*, int&)',
+    )
+    NOT_GATES = (
+        'gui_forms::detail::call_failing_fast_report(stxlib::Operation)',
+        'gui_forms::Form::invoke(std::exception_ptr*)',
+        'gui_forms::Event<int>::emit(int&)',
+        'gui_forms::other::call_failing_fast<int>(int)',
+        'gui_forms::detail::call_failing_fast<int>::operator()(int)',
+        'gd_result gui_forms::ApiGate<&api_x>::call(int)',
+    )
+
+    def test_declared_gates_are_recognised_through_return_types_and_nested_templates(self) -> None:
+        for name in self.GATES:
+            self.assertTrue(opt_lint.is_gate_instance(name), name)
+
+    def test_near_names_are_not_gates(self) -> None:
+        for name in self.NOT_GATES:
+            self.assertFalse(opt_lint.is_gate_instance(name), name)
+
+    def test_only_a_catching_instance_becomes_the_gate(self) -> None:
+        self.assertEqual(opt_lint.gate_class('contained', self.GATES[0]), 'gate')
+        self.assertEqual(opt_lint.gate_class('escape', self.GATES[0]), 'escape')
+        self.assertEqual(opt_lint.gate_class('terminate', self.GATES[0]), 'terminate')
+        self.assertEqual(opt_lint.gate_class('contained', self.NOT_GATES[1]), 'contained')
+
+    def test_reclassify_applies_the_gate_class(self) -> None:
+        finding = unwind('contained')
+        finding['function'] = self.GATES[5]
+        finding['instructions'] = ['catch: 10: bl ___cxa_begin_catch']
+        stored = result([finding], [OBJECT], 'facts')
+        opt_lint.reclassify(stored)
+        self.assertEqual(stored['findings'][0]['class'], 'gate')
+        self.assertEqual(stored['stats'], {'unwind_gate': 1})
 
 if __name__ == '__main__':
     unittest.main()
