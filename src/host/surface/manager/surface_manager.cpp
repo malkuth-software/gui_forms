@@ -1429,6 +1429,16 @@ void NativeWindow::update_frame() {
     if (closed) {
         return;
     }
+    // While the surface cannot take a frame (the host still reads the last
+    // present, or another surface holds the screen) the window is not asked
+    // for its damage: a take prepares the frame, and preparing describes
+    // every changed control (its on_paint, recorded). The changes stay
+    // marked in the model, with their scroll copies and live frames, and
+    // the turn that takes the host's presented record takes them, describes
+    // each control once over all its changes, draws and composes.
+    if (!runtime.surface_free()) {
+        return;
+    }
     if (chrome && visible) {
         bool resized = false;
         if ((*chrome).paint(chrome_composed, resized)) {
@@ -1478,14 +1488,11 @@ void NativeWindow::update_frame() {
         screen.add(pending_copies[index].clip);
     }
     // Collected; now the draw, as a native window system calls it only
-    // when it can take a frame (WM_PAINT, drawRect:). A hidden or minimised
-    // window keeps its damage until it is shown. A window waiting for its
-    // first frame draws; the desk shows it after. While the surface cannot
-    // take a frame (the host still reads the last present, or another
-    // surface holds the screen) no window draws: its damage and copies keep
-    // collecting here, and the turn that takes the host's presented record
-    // draws once, over all of it, and composes in the same turn.
-    if (!visible || !runtime.desk.paints(window_id) || screen.empty() || !runtime.surface_free()) {
+    // when it can take a frame (WM_PAINT, drawRect:), which the surface can
+    // here (above). A hidden or minimised window keeps its damage until it
+    // is shown. A window waiting for its first frame draws; the desk shows
+    // it after.
+    if (!visible || !runtime.desk.paints(window_id) || screen.empty()) {
         // The live frames taken this turn are not copied: their areas are
         // owed to the next draw, which paints them from the window.
         for (std::size_t index = 0U; index < live_regions.size(); ++index) {
