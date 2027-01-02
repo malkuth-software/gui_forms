@@ -1996,6 +1996,9 @@ struct CoreAccess final {
     }
 
     StepOutcome first_step(RunningCall& call, FrameTime now);
+    // A batch's step's first_step, with the step linked as the batch's
+    // starting one while it runs.
+    StepOutcome start_step(RunningCall& batch, RunningCall& step, FrameTime now);
     StepOutcome prepare_act(RunningCall& call, Window& window, FrameTime now);
     StepOutcome prepare_pointer(RunningCall& call, Window& window, FrameTime now);
     StepOutcome prepare_keyboard(RunningCall& call, Window& window, FrameTime now);
@@ -2029,19 +2032,25 @@ struct CoreAccess final {
         if (call == nullptr) {
             return false;
         }
-        for (const RunningCall* step = core.beginning_; step != nullptr; step = (*step).current.get()) {
+        for (const RunningCall* step = core.beginning_; step != nullptr; step = next_in_chain(*step)) {
             if (step == call) {
                 return true;
             }
         }
         for (const std::unique_ptr<RunningCall>& running : core.calls_) {
-            for (const RunningCall* step = running.get(); step != nullptr; step = (*step).current.get()) {
+            for (const RunningCall* step = running.get(); step != nullptr; step = next_in_chain(*step)) {
                 if (step == call) {
                     return true;
                 }
             }
         }
         return false;
+    }
+    // The step a call runs: its batch's current step, or the one it is
+    // starting.
+    [[nodiscard]] static const RunningCall* next_in_chain(const RunningCall& step) noexcept {
+        const RunningCall* const next = step.current != nullptr ? step.current.get() : step.starting;
+        return next;
     }
     ResetLive reset_live(const RunningCall* call, const WindowRef& ref, Window*& window) const noexcept {
         if (!call_running(call)) {
@@ -4649,6 +4658,23 @@ void CoreAccess::finish_step_questions(RunningCall& step, ToolReply& reply) {
     }
 }
 
+namespace {
+
+// Unlinks a batch's starting step when its first step ends, thrown or not.
+struct StartingStepLink final {
+    AutomationCore::RunningCall& batch;
+    ~StartingStepLink() { batch.starting = nullptr; }
+};
+
+} // namespace
+
+StepOutcome CoreAccess::start_step(RunningCall& batch, RunningCall& step, FrameTime now) {
+    batch.starting = &step;
+    const StartingStepLink link{batch};
+    StepOutcome outcome = first_step(step, now);
+    return outcome;
+}
+
 StepOutcome CoreAccess::batch_step(RunningCall& call, FrameTime now) {
     AutomationControl& control = core.control();
     while (true) {
@@ -4759,7 +4785,9 @@ StepOutcome CoreAccess::batch_step(RunningCall& call, FrameTime now) {
             return finish_batch(call, batch_failure(call, ToolError::invalid_arguments,
                                                     "step " + number + " failed: " + error, {}));
         }
-        StepOutcome outcome = first_step(*step, now);
+        // Linked while it starts, so a step that runs application code
+        // inline (a reset) finds its call still running (call_running).
+        StepOutcome outcome = start_step(call, *step, now);
         if (!outcome.done()) {
             call.current = std::move(step);
             return outcome;
