@@ -317,17 +317,22 @@ constexpr std::size_t raster_band_rows = 16U;
 // Clears what a resize in place exposed, of a `width` x `height` BGRA8
 // raster whose rows are `row_bytes` apart: the columns past `kept_width` of
 // the first `kept_height` rows, and every row from `kept_height` on. The
-// bytes there are an earlier, larger extent's, or zero. And the columns from
-// `width` to the previous extent's `previous_width`, so that the bytes
-// between a row's end and the next row read zero, as a fresh raster's do:
-// whoever reads byte_size() bytes reads the same bytes for the same frame.
+// bytes there are an earlier, larger extent's, or zero. And the bytes past
+// `width`, so that the bytes between a row's end and the next row read zero,
+// as a fresh raster's do: whoever reads byte_size() bytes reads the same
+// bytes for the same frame. A kept row is clear past the previous extent's
+// `previous_width`; a row from `kept_height` on last held an extent up to
+// `widest` wide (an earlier, taller one), so it is cleared that far.
 void clear_exposed(stxlib::Byte* const pixels, const std::size_t row_bytes, const std::int32_t width,
                    const std::int32_t height, const std::int32_t kept_width, const std::int32_t kept_height,
-                   const std::int32_t previous_width) noexcept {
+                   const std::int32_t previous_width, const std::int32_t widest) noexcept {
+    const std::int32_t kept_to = std::max(width, previous_width);
+    const std::int32_t exposed_to = std::max(width, widest);
     for (std::int32_t row = 0; row < height; ++row) {
         stxlib::Byte* const line = pixels + static_cast<std::size_t>(row) * row_bytes;
-        const std::int32_t from = row < kept_height ? std::clamp(kept_width, 0, width) : 0;
-        const std::int32_t to = std::max(width, previous_width);
+        const bool kept = row < kept_height;
+        const std::int32_t from = kept ? std::clamp(kept_width, 0, width) : 0;
+        const std::int32_t to = kept ? kept_to : exposed_to;
         if (from < to) {
             std::memset(line + static_cast<std::size_t>(from) * 4U, 0, static_cast<std::size_t>(to - from) * 4U);
         }
@@ -1323,6 +1328,10 @@ public:
     // so the surface goes first.
     stxlib::GrowableBlock raster_pixels;
     std::size_t raster_row_bytes{};
+    // The widest extent, in device pixels, whose rows the block has held
+    // since it was made: a row past the current height last held one up to
+    // this wide, so a resize that exposes it again clears it that far.
+    std::int32_t raster_widest{};
     sk_sp<SkSurface> surface;
     // Whether `surface` holds its predecessor's pixels in their overlap
     // (resize at an unchanged scale); false for a first or rescaled surface.
@@ -2600,6 +2609,7 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
             impl.surface.reset();
             impl.raster_pixels = stxlib::GrowableBlock{};
             impl.raster_row_bytes = 0U;
+            impl.raster_widest = 0;
             impl.surface_carried = false;
         }
     };
@@ -2660,6 +2670,7 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
         impl.surface = std::move(replacement);
         impl.raster_pixels = static_cast<stxlib::GrowableBlock&&>(made);
         impl.raster_row_bytes = made_row_bytes;
+        impl.raster_widest = width;
     } else {
         // In place: the rows keep their stride, so the overlap is already
         // where the new extent reads it.
@@ -2676,7 +2687,8 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
         impl.surface = std::move(replacement);
         impl.raster_pixels.shrink_to(rows_bytes);
         clear_exposed(impl.raster_pixels.data(), impl.raster_row_bytes, width, height, kept_width, kept_height,
-                      previous_width);
+                      previous_width, impl.raster_widest);
+        impl.raster_widest = std::max(impl.raster_widest, width);
         carried = same_scale && kept_width > 0 && kept_height > 0;
     }
     impl.surface_carried = carried;
