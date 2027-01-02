@@ -250,6 +250,25 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
     if (!image_source_(image_context_, input.image, 0U, 0U, whole) || whole.pixels.empty()) {
         return;
     }
+    // A region: only its pixels, a view into the image's rows.
+    const FramePixelRect region = input.image_region;
+    if (!region.empty()) {
+        const bool inside = !input.tiled && region.left >= 0 && region.top >= 0 &&
+                            region.right <= static_cast<std::int64_t>(whole.width) &&
+                            region.bottom <= static_cast<std::int64_t>(whole.height);
+        if (!inside) {
+            return;
+        }
+        const std::size_t first = static_cast<std::size_t>(region.top) * whole.row_bytes +
+                                  static_cast<std::size_t>(region.left) * 4U;
+        const std::uint32_t region_width = static_cast<std::uint32_t>(region.right - region.left);
+        const std::uint32_t region_height = static_cast<std::uint32_t>(region.bottom - region.top);
+        const std::size_t extent =
+            static_cast<std::size_t>(region_height - 1U) * whole.row_bytes + static_cast<std::size_t>(region_width) * 4U;
+        whole.pixels = whole.pixels.subspan(first, extent);
+        whole.width = region_width;
+        whole.height = region_height;
+    }
     FrameImagePixels read = whole;
     if (input.tiled) {
         // A pattern's tile shows the image's pixels as they are (its
@@ -285,6 +304,10 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
             const std::int64_t reduced_height = stxlib::round_to_i64_saturated(device_height);
             const bool reduced = shrinks && (reduced_width != static_cast<std::int64_t>(whole.width) ||
                                              reduced_height != static_cast<std::int64_t>(whole.height));
+            // A region shrunk has no reduced copy: Skia draws it.
+            if (reduced && !region.empty()) {
+                return;
+            }
             if (reduced) {
                 FrameImagePixels copy{};
                 if (!image_source_(image_context_, input.image, static_cast<std::uint32_t>(reduced_width),

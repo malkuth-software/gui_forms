@@ -172,6 +172,12 @@ struct FrameKernelInput final {
     // settle made for a shrunk draw, from the painter's registry
     // (FrameGenerator::set_image_source), sets the source and plans it.
     ImageId image{};
+    // pixels, with `image`: the whole source pixels of it drawn
+    // (draw_image_region_sampled, linear, not shrunk), or empty for the
+    // whole image. The generator reads only those pixels, so the draw's
+    // samples never reach past the region (Skia's strict source rectangle),
+    // and the painter fills the destination as an aliased rectangle.
+    FramePixelRect image_region{};
     detail::PaintOutline clip_outline{detail::PaintOutline::rect};
     Rect clip_rect{};
     PaintCornerRadii clip_radii{};
