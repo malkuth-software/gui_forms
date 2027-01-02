@@ -2750,11 +2750,12 @@ void plan_frame_image(FrameKernelInput& input) noexcept {
         plan.edges = FrameImageEdges::rounded;
     } else if (image) {
         // draw_image: the image (or its reduced copy) over the destination,
-        // linear, antialiased.
+        // linear, antialiased; draw_image_region_sampled: its region (the
+        // source read) over the destination, linear, an aliased rectangle.
         plan.scale_x = input.map_a * input.rect.width / width;
         plan.scale_y = input.map_d * input.rect.height / height;
         mapped_rect(input, input.rect, plan);
-        plan.edges = FrameImageEdges::antialiased;
+        plan.edges = input.image_region.empty() ? FrameImageEdges::antialiased : FrameImageEdges::rounded;
         plan.wrap = FrameImageWrap::clamp;
     } else if (input.transformed && source != detail::PixelSource::material && !live) {
         // draw_part_image: the raster (or its reduced copy) over its own
