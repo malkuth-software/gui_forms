@@ -32,7 +32,7 @@ Every refused example on this page is the third line of this document, so
 each diagnostic's line is 3 and its column counts from the start of that
 line, two spaces of indentation included:
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="v">
   <check-box id="a" checked="yes"/>
