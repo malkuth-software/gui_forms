@@ -231,15 +231,13 @@ option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the p
 # text with the shared text engine (gui_forms_text_engine), which reads
 # fonts, shapes, measures and draws with STXlib and is always built.
 option(GUI_FORMS_WARNINGS_AS_ERRORS "Fail the build on any compiler warning in the library and its programs (tools/ci_build.py turns it on)" OFF)
-# Stage FD5: the program that generates a form document's C++ header; the SDK
-# installs it. A cross build generates with the host's form compiler
-# (cmake/HostTools.cmake) and builds the target's only when asked.
-if(CMAKE_CROSSCOMPILING)
-    set(GUI_FORMS_FORM_COMPILER_DEFAULT OFF)
-else()
-    set(GUI_FORMS_FORM_COMPILER_DEFAULT ON)
-endif()
-option(GUI_FORMS_BUILD_FORM_COMPILER "Build and install the form compiler" ${GUI_FORMS_FORM_COMPILER_DEFAULT})
+# Stage FD5: the program that generates a form document's C++ header, with
+# the SDK's other build-time tools (cmake/HostTools.cmake, the ones marked
+# `sdk`); the SDK installs them, built for its own platform, since an
+# application's configure runs them where the SDK is used. A cross build
+# builds them for its target too, and runs the host's while it builds
+# (GUI_FORMS_HOST_TOOLS_DIR). The browser build has none (above).
+option(GUI_FORMS_BUILD_FORM_COMPILER "Build and install the form compiler and the SDK's other build-time tools" ON)
 # MCP G6: generated forms register their documents and bound members for
 # the automation's forms tools (export, validate, apply, revert). Off: a
 # program carries no form document.
@@ -3338,8 +3336,8 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         # knows the lab and demonstration controls the pages name: an SDK
         # consumer that generates the page documents passes it as
         # gui_forms_add_form's COMPILER (examples/reference).
-        # A cross build without GUI_FORMS_BUILD_FORM_COMPILER generates
-        # with the host's and has none of its own to install.
+        # A build without GUI_FORMS_BUILD_FORM_COMPILER generates with the
+        # host's and has none of its own to install.
         if(TARGET gui_forms_form_compiler_lab)
             set_target_properties(gui_forms_form_compiler_lab PROPERTIES EXPORT_NAME form_compiler_lab)
             install(TARGETS gui_forms_form_compiler_lab
@@ -3921,3 +3919,15 @@ endif()
 # Where this native build's build-time tools are, for a cross build's
 # GUI_FORMS_HOST_TOOLS_DIR (cmake/HostTools.cmake): <build>/gui_forms_host_tools.cmake.
 gui_forms_write_host_tools()
+
+# Last in the install: the SDK's bin/ holds every tool an application's
+# configure runs (cmake/HostTools.cmake, marked `sdk`), each built for this
+# SDK's platform; a missing or foreign one is a warning naming the tool and
+# the platform (cmake/CheckSdkTools.cmake).
+gui_forms_sdk_tools(_gf_sdk_tools)
+install(CODE "set(GF_SDK_TOOLS [==[${_gf_sdk_tools}]==])
+set(GF_SDK_BINDIR [==[${CMAKE_INSTALL_BINDIR}]==])
+set(GF_SDK_SUFFIX [==[${CMAKE_EXECUTABLE_SUFFIX}]==])
+set(GF_SDK_SYSTEM [==[${CMAKE_SYSTEM_NAME}]==])
+set(GF_SDK_PROCESSOR [==[${CMAKE_SYSTEM_PROCESSOR}]==])")
+install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckSdkTools.cmake")
