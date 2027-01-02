@@ -94,7 +94,6 @@ sudo bash template_harness/runner/mac/bootstrap.sh --check
 |---|---|---|
 | a volume with ownership disabled ("Owners: Disabled") | every account sees every file on it as its own | turns ownership on and closes the volume's root directory to its owner (`chmod 700`) |
 | a home readable by group or others | every local account is in `staff` | `chmod 700` |
-| the application firewall or its stealth mode off | the runner needs no inbound connection | on |
 
 ```sh
 sudo bash template_harness/runner/mac/bootstrap.sh --harden
@@ -119,8 +118,10 @@ after each later step. It creates or checks:
 - the runner, the job-started hook that takes the job lock, the lock file, and the slot
   script, in `/usr/local/lib/gf-runner/` and `/usr/local/bin/`;
 - the tool cache `/usr/local/gf-toolcache` with Python 3.12;
-- the launchd daemons `gf-mac-runner.package` and `gf-mac-runner.census`;
-- the application firewall, on, with stealth mode.
+- the launchd daemons `gf-mac-runner.package` and `gf-mac-runner.census`.
+
+The runner makes only outbound connections and opens no port, so the bootstrap leaves the
+application firewall as it is.
 
 Without the GitHub App's two secrets it stops before it enables the slots.
 
