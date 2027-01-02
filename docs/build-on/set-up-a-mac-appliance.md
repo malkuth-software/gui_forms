@@ -82,9 +82,24 @@ own.
    git clone https://github.com/malkuth-software/template_harness
    ```
 
-## Harden the Mac
+## The fence
 
-A job account must not read any other account's files. Check first:
+A job account must not read any other account's files. Every job runs under a sandbox
+profile, `job.sb`, which the runner slot applies through `sandbox-exec`, so every step of the
+job inherits it:
+
+- the job reads the system, the developer tools, Homebrew and the network as any standard
+  account can;
+- it cannot read, list or write another account's home or anything under `/Volumes`;
+- nothing on the Mac changes: no other account's files, permissions or settings.
+
+The bootstrap proves the fence as each job account before it enables a slot, and the slot
+checks that the fence starts before each job.
+
+### Optional: hardening
+
+The fence covers the jobs. `--check` reports what exposes an account's files to every other
+account on the Mac, and `--harden` fixes it, for operators who want that as well:
 
 ```sh
 sudo bash template_harness/runner/mac/bootstrap.sh --check
@@ -101,8 +116,8 @@ sudo bash template_harness/runner/mac/bootstrap.sh --harden
 
 `--harden` lists each volume's top-level entries and the homes it will close, and asks
 before it changes anything. Files written while a volume's ownership was off can belong to
-`_unknown` once it is on; it lists them and changes no file's owner. The bootstrap enables
-no slot while `--check` finds anything.
+`_unknown` once it is on; it lists them and changes no file's owner. The bootstrap reports
+the findings and does not wait on them.
 
 ## Run the bootstrap
 
@@ -267,7 +282,7 @@ The appliance keeps nothing that is not rebuilt from template_harness and the tw
 
 1. On GitHub, delete the old Mac's key on the App's page, and any of its runners left in the
    groups.
-2. Prepare the new Mac, harden it and run the bootstrap (above).
+2. Prepare the new Mac and run the bootstrap (above).
 3. Generate a new key for it and install the two secrets; the second bootstrap run enables
    the slots. The runner groups and the routing variables stay as they are.
 
