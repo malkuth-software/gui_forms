@@ -64,10 +64,12 @@ is not one of these steps.
 5. **Enrol the report** when a study, a research job or a design is finished, with one call
    to slerpd. A short finding is a note instead.
 
+   ```sh
+   slerpd 'enroll <path.md> [tags] from <session or role>'
+   slerpd 'notes add "<text>" from <source> scope <what it holds for>'
    ```
-   enroll <path.md> [tags] from <session or role>
-   notes add "<text>" from <source> scope <what it holds for>
-   ```
+
+   Over MCP, the same line goes to the tool `mcp__<name>__cli`.
 
 ## What each tool guards against
 
@@ -159,6 +161,6 @@ claude mcp add --transport stdio --scope user <name> -- <folder>/bin/slerpd serv
 ```
 
 peek and sedit are shell commands. Allow rules for them in Claude Code's settings
-(`permissions.allow`, for example `Bash(peek:*)`) let an agent call them without a prompt
+(`permissions.allow`, for example `Bash(peek *)` and `Bash(sedit *)`) let an agent call them without a prompt
 each time. peek edits nothing. sedit writes a file only with `--commit`, and a project
 decides whether that write is allowed without asking.
