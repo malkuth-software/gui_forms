@@ -106,14 +106,16 @@ does work on its calling thread.
 Windows collects damage in `collect_damage`, AppKit in
 `collectDamageForTurn:` and X11 in `service_windows`.
 
-The window manager runs each window's posted work and frame schedule on
-every turn. It takes the window's damage in `NativeWindow::update` and draws
-in `NativeWindow::paint` only while its surface has no frame in flight, as
-AppKit and Win32 call the draw only when they are ready for it. Taking damage
-prepares the frame, which describes every changed control, so while a frame
-is in flight the changes stay marked in the window. The turn that takes the
-host's presented record describes each changed control once, over all its
-changes, and draws.
+The window manager collects every window on every turn in
+`NativeWindow::update`: it runs posted work and the frame schedule, so a due
+timer fires and marks its control, and gathers live frames. The controls'
+paint marks are the collected damage, as `InvalidateRect` notes a region
+until `WM_PAINT`. The region is exact only once the changed controls are
+recorded, so the draw takes it. The draw runs only while the surface has no
+frame in flight and is not inactive, as AppKit and Win32 call the draw only
+when they are ready for it. It takes the damage, which prepares the frame and
+records each changed control once over every mark since the last frame, then
+takes the scroll copies and paints in `NativeWindow::paint`.
 
 What is already due runs before damage is taken, on every host. A
 scheduler wake or display tick runs all the steps. Input and repaint wakes
