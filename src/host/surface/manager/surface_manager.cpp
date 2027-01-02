@@ -1431,9 +1431,10 @@ void NativeWindow::update_frame() {
     }
     // Step 3, collect, every turn: posted work and the frame schedule ran
     // above (a due timer fires and marks its control), and the live frames
-    // are gathered. The model's paint marks are the collected damage: its
-    // region is exact only once the changed controls are recorded, which is
-    // the draw's. Gathered before the draw takes damage: a new frame beneath
+    // are gathered. The collect leaves the Dirty marks and their stated
+    // rectangles in the model; the draw records the marked controls and
+    // takes the exact region, narrowing whole-control marks by comparison.
+    // Gathered before the draw takes damage: a new frame beneath
     // an overlay damages the overlay's share, taken with the rest.
     const bool regions_taken = gather_live_frames();
     if (regions_taken) {
