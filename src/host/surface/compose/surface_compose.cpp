@@ -150,6 +150,30 @@ CursorMask cursor_mask(CursorKind kind) noexcept {
 
 } // namespace
 
+namespace {
+
+// The pixels a device rectangle covers.
+[[nodiscard]] std::int64_t device_area(const SurfaceDeviceRect& rect) noexcept {
+    const std::int64_t area = static_cast<std::int64_t>(rect.right - rect.left) *
+                              static_cast<std::int64_t>(rect.bottom - rect.top);
+    return area;
+}
+
+// The bounds of two device rectangles.
+[[nodiscard]] SurfaceDeviceRect device_union(const SurfaceDeviceRect& a, const SurfaceDeviceRect& b) noexcept {
+    const SurfaceDeviceRect united{std::min(a.left, b.left), std::min(a.top, b.top), std::max(a.right, b.right),
+                                   std::max(a.bottom, b.bottom)};
+    return united;
+}
+
+// The pixels `united` grows by when `rect` joins it.
+[[nodiscard]] std::int64_t union_growth(const SurfaceDeviceRect& united, const SurfaceDeviceRect& rect) noexcept {
+    const std::int64_t growth = device_area(device_union(united, rect)) - device_area(united);
+    return growth;
+}
+
+} // namespace
+
 std::size_t surface_device_rects(std::span<const Rect> rects, double scale, std::uint32_t width,
                                  std::uint32_t height, std::span<SurfaceDeviceRect> out) noexcept {
     if (out.empty() || !(scale > 0.0) || !std::isfinite(scale) || width == 0U || height == 0U) {
@@ -157,9 +181,15 @@ std::size_t surface_device_rects(std::span<const Rect> rects, double scale, std:
     }
     const double right_limit = static_cast<double>(width);
     const double bottom_limit = static_cast<double>(height);
+    // Past out.size() rectangles, out's last slot is the united one and the
+    // slots before it are kept: each further rectangle joins the united one,
+    // or takes the slot of a kept one that joins it instead, whichever grows
+    // the united one by fewer pixels (the earlier on a tie, the newcomer
+    // joining first). Deterministic, one pass over the kept slots per
+    // rectangle, in out alone.
+    const std::size_t kept_room = out.size() - 1U;
     std::size_t count = 0U;
-    bool overflowed = false;
-    SurfaceDeviceRect bounds{};
+    SurfaceDeviceRect& united = out[kept_room];
     for (std::size_t index = 0U; index < rects.size(); ++index) {
         const Rect logical = rects[index];
         if (!logical.finite() || logical.empty()) {
@@ -177,26 +207,31 @@ std::size_t surface_device_rects(std::span<const Rect> rects, double scale, std:
                                        gui_forms::detail::saturating_cast<std::int32_t>(top),
                                        gui_forms::detail::saturating_cast<std::int32_t>(right),
                                        gui_forms::detail::saturating_cast<std::int32_t>(bottom)};
-        if (count == 0U && !overflowed) {
-            bounds = device;
-        } else {
-            bounds.left = std::min(bounds.left, device.left);
-            bounds.top = std::min(bounds.top, device.top);
-            bounds.right = std::max(bounds.right, device.right);
-            bounds.bottom = std::max(bounds.bottom, device.bottom);
-        }
         if (count < out.size()) {
             out[count] = device;
             ++count;
+            continue;
+        }
+        // Full: the last slot's rectangle becomes the united one's start
+        // the first time (it is the rectangle placed there), then each
+        // further one is placed by the least growth.
+        std::int64_t least = union_growth(united, device);
+        std::size_t evicted = kept_room;
+        for (std::size_t slot = 0U; slot < kept_room; ++slot) {
+            const std::int64_t growth = union_growth(united, out[slot]);
+            if (growth < least) {
+                least = growth;
+                evicted = slot;
+            }
+        }
+        if (evicted == kept_room) {
+            united = device_union(united, device);
         } else {
-            overflowed = true;
+            united = device_union(united, out[evicted]);
+            out[evicted] = device;
         }
     }
-    if (!overflowed) {
-        return count;
-    }
-    out[0] = bounds;
-    return 1U;
+    return count;
 }
 
 SurfacePixel surface_opaque_pixel(std::uint32_t rgb) noexcept {

@@ -46,8 +46,11 @@ struct SurfaceMove final {
 // The device rectangles of logical damage `rects` at `scale` on a surface
 // of `width` by `height` pixels: each scaled, aligned outward to whole
 // pixels, clipped to the surface and dropped when empty or not finite. When
-// more than out.size() remain, `out` holds their one bounding rectangle
-// instead. Fills `out` and returns the live count (0 when `out` is empty).
+// more than out.size() remain, `out` carries exactly out.size(): out.size()
+// - 1 of them kept, and the rest united into their bounds in the last,
+// each placed so the united rectangle grows by the fewest pixels
+// (DamageLimits::present_rectangles). Fills `out` and returns the live count
+// (0 when `out` is empty).
 std::size_t surface_device_rects(std::span<const Rect> rects, double scale, std::uint32_t width,
                                  std::uint32_t height, std::span<SurfaceDeviceRect> out) noexcept;
 
