@@ -59,6 +59,8 @@ job take the same prebuilt SDK, so a GUI.Forms program never compiles GUI.Forms.
    only what failed.
 7. [Build an app for the web](web.md): the web site of an app that builds GUI.Forms from
    source, on a Linux machine, in the steps GUI.Forms' CI runs, and from a kept tree.
+9. [Epistemic atomics](epistemic-atomics.md): how the project looks, edits and records what
+   it knows with the devtools, one whole, checkable step at a time.
 
 Steps 1 and 3 give a program GitHub-hosted CI with the GUI.Forms caches. Steps 4 to 6 move its
 Linux jobs onto the organization's own machine.
@@ -86,4 +88,5 @@ build-host
 set-up-a-build-host
 live-jobs
 web
+epistemic-atomics
 ```
