@@ -102,7 +102,7 @@ Exit status: 0 done, 1 refused or stale, 2 usage or I/O. A warning alone
 A form names a composite by its document's `name`, once the form is compiled
 with `--composite` (CMake: `gui_forms_add_form(... COMPOSITES "<document>,<C++ class>,<header>")`):
 
-```xml
+```xml composite
 <?xml version="1.0" encoding="UTF-8"?>
 <form xmlns="urn:gui-forms:form:1" id="mixer" text="Mixer" client-size="360 160">
   <flex-panel id="mixer.column" padding="12"
