@@ -5358,8 +5358,15 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
     const std::int32_t width = device.width();
     const std::int32_t height = device.height();
     const std::int64_t area = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
+    // The first group of this depth in a frame is not drawn on a surface an
+    // earlier frame left more than twice its size: it takes one of its own
+    // size, which the frame's later groups reuse and trim_groups keeps.
+    const bool oversized = level.surface && level.frame_area == 0 &&
+                           static_cast<std::int64_t>((*level.surface).width()) *
+                                   static_cast<std::int64_t>((*level.surface).height()) >
+                               2 * area;
     level.frame_area = std::max(level.frame_area, area);
-    if (!level.surface || (*level.surface).width() < width || (*level.surface).height() < height) {
+    if (!level.surface || oversized || (*level.surface).width() < width || (*level.surface).height() < height) {
         // Made at this group's size: a surface grown to the larger of each
         // side of two groups (a wide one and a tall one) would hold the
         // area of neither.
