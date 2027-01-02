@@ -6142,6 +6142,27 @@ void SkiaRaster::draw_image_region_sampled(
     if (!image_bounds.contains(source)) {
         return;
     }
+    // Linear from whole source pixels, not shrunk: the frame kernels' image
+    // painter, as draw_image is drawn, reading the region's pixels alone
+    // (FrameKernelInput::image_region) and filling the destination as an
+    // aliased rectangle. The painter gives way where it cannot take it (a
+    // region shrunk, a turning map, nested shaped clips) and Skia draws it.
+    const bool whole_pixels = std::floor(source.x) == source.x && std::floor(source.y) == source.y &&
+                              std::floor(source.right()) == source.right() &&
+                              std::floor(source.bottom()) == source.bottom();
+    if (sampling == ImageSampling::linear && whole_pixels) {
+        frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::pixels_other, Color{});
+        input.pixel_source = detail::PixelSource::image;
+        input.image = image;
+        input.image_region = frame::FramePixelRect{static_cast<std::int64_t>(source.x), static_cast<std::int64_t>(source.y),
+                                                   static_cast<std::int64_t>(source.right()),
+                                                   static_cast<std::int64_t>(source.bottom())};
+        input.rect = destination;
+        input.opacity = stx_skia::blit::opacity_byte(opacity);
+        if ((*impl_).kernel_draw(*canvas, input, outset_rect(destination, 1.0))) {
+            return;
+        }
+    }
     SkPaint paint;
     paint.setAlphaf(static_cast<float>(std::clamp(opacity, 0.0, 1.0)));
     // Sampling filters pixels; rectangle coverage must stay hard-edged.
