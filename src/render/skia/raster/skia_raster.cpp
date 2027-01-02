@@ -6165,9 +6165,8 @@ void SkiaRaster::draw_image_region_sampled(
     // (FrameKernelInput::image_region) and filling the destination as an
     // aliased rectangle. The painter gives way where it cannot take it (a
     // region shrunk, a turning map, nested shaped clips) and Skia draws it.
-    const bool whole_pixels = std::floor(source.x) == source.x && std::floor(source.y) == source.y &&
-                              std::floor(source.right()) == source.right() &&
-                              std::floor(source.bottom()) == source.bottom();
+    const auto whole = [](double value) noexcept { return value - std::floor(value) == 0.0; };
+    const bool whole_pixels = whole(source.x) && whole(source.y) && whole(source.right()) && whole(source.bottom());
     if (sampling == ImageSampling::linear && whole_pixels) {
         frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::pixels_other, Color{});
         input.pixel_source = detail::PixelSource::image;
