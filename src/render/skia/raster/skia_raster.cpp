@@ -555,6 +555,12 @@ bool rounds_to(const double rounded, const double exact) noexcept {
     return close_enough;
 }
 
+// Whether a source coordinate falls on a whole pixel.
+bool whole_pixel(const double value) noexcept {
+    const bool whole = value - std::floor(value) == 0.0;
+    return whole;
+}
+
 // `frame_scale` is the scale the frame began with and `offset` the logical
 // translation the caller has applied since, in double precision.
 SnapTransform snap_transform(const SkMatrix& matrix, const double frame_scale, const Point offset) {
@@ -6165,8 +6171,8 @@ void SkiaRaster::draw_image_region_sampled(
     // (FrameKernelInput::image_region) and filling the destination as an
     // aliased rectangle. The painter gives way where it cannot take it (a
     // region shrunk, a turning map, nested shaped clips) and Skia draws it.
-    const auto whole = [](double value) noexcept { return value - std::floor(value) == 0.0; };
-    const bool whole_pixels = whole(source.x) && whole(source.y) && whole(source.right()) && whole(source.bottom());
+    const bool whole_pixels = whole_pixel(source.x) && whole_pixel(source.y) && whole_pixel(source.right()) &&
+                              whole_pixel(source.bottom());
     if (sampling == ImageSampling::linear && whole_pixels) {
         frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::pixels_other, Color{});
         input.pixel_source = detail::PixelSource::image;

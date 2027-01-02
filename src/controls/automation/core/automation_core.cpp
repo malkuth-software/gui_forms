@@ -4661,9 +4661,17 @@ void CoreAccess::finish_step_questions(RunningCall& step, ToolReply& reply) {
 namespace {
 
 // Unlinks a batch's starting step when its first step ends, thrown or not.
-struct StartingStepLink final {
-    AutomationCore::RunningCall& batch;
-    ~StartingStepLink() { batch.starting = nullptr; }
+class StartingStepLink final {
+public:
+    explicit StartingStepLink(AutomationCore::RunningCall& batch) noexcept : batch_(batch) {}
+    ~StartingStepLink() { batch_.starting = nullptr; }
+    StartingStepLink(const StartingStepLink&) = delete;
+    StartingStepLink& operator=(const StartingStepLink&) = delete;
+    StartingStepLink(StartingStepLink&&) = delete;
+    StartingStepLink& operator=(StartingStepLink&&) = delete;
+
+private:
+    AutomationCore::RunningCall& batch_;
 };
 
 } // namespace
