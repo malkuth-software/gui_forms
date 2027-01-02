@@ -201,11 +201,15 @@ namespace {
 // the blit clip. So too for every composite kind in a scaled picture, which
 // the painter draws under the frame's scaling group (open_chunk_scope): a
 // raster (a material's bake, by Skia's drawImage there), a coverage mask
-// and kept text.
+// and kept text. An image region (draw_image_region_sampled) is clipped
+// as Skia's aliased region draw is, to the snapped pixels: regions that
+// tile a picture under clips meeting at fractional edges (RasterCanvas's
+// tiles) then cover each seam pixel once, as one draw of the whole would.
+// Under a rounded clip the composites keep it, as for any image.
 [[nodiscard]] std::optional<stx_skia::blit::BlitClip> composite_clip(const FrameKernelInput& input,
                                                                     const FrameTarget& target, const double band_top,
                                                                     const double band_bottom) {
-    if (input.transformed || input.scaled_frame) {
+    if (input.transformed || input.scaled_frame || (!input.image_region.empty() && !analytic_rounded_clip(input))) {
         return blit_clip(input, target, band_top, band_bottom);
     }
     double left = std::max(input.clip.x, 0.0);
