@@ -199,6 +199,29 @@ public:
         unsigned_integer(0U);
     }
 
+    // A part of the value its equality leaves out by design, as a rule's
+    // provenance: written as any field. A drop inside it is marked, since
+    // the value reads back equal without it.
+    template <class Value> void uncompared(Value& value) {
+        const bool kept = uncompared_;
+        uncompared_ = true;
+        field(value);
+        uncompared_ = kept;
+    }
+
+    // A bounded array whose equality compares its first `live` entries: the
+    // rest are written, and uncompared.
+    template <class Element, std::size_t Size>
+    void live_prefix(std::array<Element, Size>& value, const std::size_t live) {
+        for (std::size_t index = 0U; index < Size; ++index) {
+            if (index < live) {
+                field(value[index]);
+            } else {
+                uncompared(value[index]);
+            }
+        }
+    }
+
     // The palette section (theme_bake.hpp): its tag, then the slots, each
     // its variants (media condition, foreground, background) in order.
     void palette(theme_language::KeptPalette value) {
@@ -219,6 +242,7 @@ public:
     [[nodiscard]] ThemeBakeWrite finish() {
         ThemeBakeWrite result{};
         result.fields = leaves_;
+        result.dropped_uncompared = dropped_uncompared_;
         result.refusal = std::move(refusal_);
         if (result.refusal.empty()) {
             result.bytes = std::move(bytes_);
@@ -230,6 +254,9 @@ private:
     [[nodiscard]] bool dropped() noexcept {
         const bool drop = leaves_ == default_field_;
         ++leaves_;
+        if (drop && uncompared_) {
+            dropped_uncompared_ = true;
+        }
         return drop;
     }
 
@@ -292,6 +319,8 @@ private:
     std::string refusal_{};
     std::size_t leaves_{};
     std::size_t default_field_{theme_bake_every_field};
+    bool uncompared_{};
+    bool dropped_uncompared_{};
 };
 
 // The reading half: the same field lists, filled from the bytes. A bake
@@ -300,6 +329,14 @@ private:
 class BakeReader final {
 public:
     explicit BakeReader(const std::span<const std::byte> bytes) : bytes_(bytes) {}
+
+    // The writer's uncompared parts and live prefixes, read as any field.
+    template <class Value> void uncompared(Value& value) { field(value); }
+
+    template <class Element, std::size_t Size>
+    void live_prefix(std::array<Element, Size>& value, const std::size_t /*live*/) {
+        field(value);
+    }
 
     template <class Value> void field(Value& value) {
         if constexpr (std::is_same_v<Value, bool>) {
