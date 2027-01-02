@@ -11,8 +11,8 @@ namespace gui_forms::gallery::pages {
 // the motion-policy group), the board's tracks, the pause Command its button
 // binds, and the reduced-motion Value its check box binds. Both feed the
 // shell-wide MotionPolicy retained in PageContext, which the status strip's
-// "Live animation" gate also drives; the board and the button follow it
-// (motion_policy_changed).
+// "Live animation" gate also drives; the board, the marquee progress bar and
+// the button follow it (motion_policy_changed), each set once per change.
 class AnimationPage final : public gui_forms::Component {
 public:
     AnimationPage(const std::shared_ptr<Surface>& body,
@@ -91,6 +91,7 @@ void AnimationPage::on_reduced_changed(const bool reduced) {
 
 void AnimationPage::on_motion_policy(const MotionPolicy policy) {
     (*document_.gallery_animation_easing).motion_policy = policy;
+    (*document_.gallery_animation_progress).motion_policy = policy;
     Button& pause = *document_.gallery_animation_pause;
     pause.enabled = policy.enabled;
     if (!policy.enabled) {
