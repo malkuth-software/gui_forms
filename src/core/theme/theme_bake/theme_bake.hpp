@@ -47,6 +47,10 @@ struct ThemeBakeWrite final {
     // How many fields it wrote (the leaves of the walk): the negative
     // control's range.
     std::size_t fields{};
+    // Whether the dropped field lies in a part the value's equality leaves
+    // out by design (a rule's provenance, an entry past a bounded array's
+    // live count): such a drop reads back equal.
+    bool dropped_uncompared{};
 };
 
 // Writes `definition`. `default_field`, below `fields`, writes that one field

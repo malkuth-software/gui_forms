@@ -1597,10 +1597,11 @@ public:
     static constexpr std::size_t maximum_kept_clip_images = 256U;
     std::vector<KeptClipImage> kept_clip_images;
     [[nodiscard]] sk_sp<SkImage> kept_clip_image(const std::shared_ptr<const detail::ClipShapeCoverage>& coverage);
-    // Clips by a kept coverage (SkiaRaster::clip_path_with_coverage); false,
-    // with nothing changed, where it cannot.
+    // Clips by a kept coverage (SkiaRaster::clip_path_with_coverage), placed
+    // at the canvas translation taken to the nearest whole pixel, which it
+    // writes to `placed`; false, with nothing changed, where it cannot.
     bool clip_by_coverage(SkCanvas& target, const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
-                          double picture_scale);
+                          double picture_scale, Point& placed);
     // Skia's clip narrowed by a path's own mask (clip_path, with no mask
     // around it), through its 8-bit copy made in clip_alpha_scratch: false
     // where the mask lies beyond Skia's coordinates.
@@ -1814,8 +1815,10 @@ public:
     bool kernel_draw(SkCanvas& target, frame::FrameKernelInput& input, Rect reach);
     // A shaped clip set on `target`: counted on its clip state, its outline
     // kept there under the canvas's map (none under a map that is not a
-    // scale and translation).
-    void note_shaped_clip(SkCanvas& target, ShapedClipOutline outline);
+    // scale and translation). `placed`, when given, is the translation the
+    // clip was placed at instead of the canvas's (a kept coverage's whole
+    // pixel), so the kernels clip where the clip's mask lies.
+    void note_shaped_clip(SkCanvas& target, ShapedClipOutline outline, const Point* placed = nullptr);
     // A clip_path's outline: a copy of the path (own coordinates) and its rule.
     [[nodiscard]] static ShapedClipOutline path_outline(PaintPathView path, PolygonFillRule rule);
     // kernel_draw's clip rectangles, reused; the outline the kernels' clip
@@ -2991,7 +2994,7 @@ bool SkiaRaster::Impl::kernel_shadow(SkCanvas& target, const Rect rect, const do
     return drawn;
 }
 
-void SkiaRaster::Impl::note_shaped_clip(SkCanvas& target, ShapedClipOutline outline) {
+void SkiaRaster::Impl::note_shaped_clip(SkCanvas& target, ShapedClipOutline outline, const Point* const placed) {
     TextClipState* const state = current_text_clip(target);
     if (state == nullptr) {
         return;
@@ -3002,8 +3005,9 @@ void SkiaRaster::Impl::note_shaped_clip(SkCanvas& target, ShapedClipOutline outl
     if (!transform.axis_aligned) {
         return;
     }
-    outline.map = detail::PaintMap{transform.scale_x, 0.0, 0.0, transform.scale_y, transform.translate_x,
-                                   transform.translate_y};
+    const double translate_x = placed != nullptr ? (*placed).x : transform.translate_x;
+    const double translate_y = placed != nullptr ? (*placed).y : transform.translate_y;
+    outline.map = detail::PaintMap{transform.scale_x, 0.0, 0.0, transform.scale_y, translate_x, translate_y};
     (*state).outline = gui_forms::detail::make_library_shared<const ShapedClipOutline>(std::move(outline));
 }
 
@@ -5317,7 +5321,14 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
         return;
     }
     const SkPixmap& parent_pixels = *parent_view;
-    SkIRect device = (*state).rect.roundOut();
+    // What the group can show: the recorded clip within the frame's damage
+    // (the region the canvas is clipped to), so a window-sized group over a
+    // small damage takes a surface of the damage's size.
+    SkRect shown = (*state).rect;
+    if ((*state).region_limited && !shown.intersect(SkRect::Make((*state).region.getBounds()))) {
+        return;
+    }
+    SkIRect device = shown.roundOut();
     const SkMatrix parent_matrix = (*parent).getTotalMatrix();
     const SkRect bounds_device = parent_matrix.mapRect(to_sk_rect(group.bounds));
     if (effective) {
@@ -5325,7 +5336,7 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
         // the shown clip grown by the reach, within the grown bounds, so
         // that the damage clip's edge blurs what lies past it.
         const SkScalar spread = static_cast<SkScalar>(reach) * parent_matrix.getScaleX();
-        SkRect around = (*state).rect;
+        SkRect around = shown;
         around.outset(spread, spread);
         SkRect grown = parent_matrix.mapRect(to_sk_rect(reached));
         if (!grown.intersect(around)) {
@@ -6728,8 +6739,11 @@ void SkiaRaster::clip_path_with_coverage(PaintPathView path, PolygonFillRule rul
     if (canvas == nullptr) {
         return;
     }
-    if (coverage && (*impl_).clip_by_coverage(*canvas, coverage, picture_scale)) {
-        (*impl_).note_shaped_clip(*canvas, Impl::path_outline(path, rule));
+    Point placed{};
+    if (coverage && (*impl_).clip_by_coverage(*canvas, coverage, picture_scale, placed)) {
+        // The outline at the coverage's whole pixel: a kernel draw under it
+        // clips where the kept mask and the part rasters it holds land.
+        (*impl_).note_shaped_clip(*canvas, Impl::path_outline(path, rule), &placed);
         return;
     }
     clip_path(path, rule);
@@ -6773,7 +6787,7 @@ sk_sp<SkImage> SkiaRaster::Impl::kept_clip_image(const std::shared_ptr<const det
 
 bool SkiaRaster::Impl::clip_by_coverage(SkCanvas& target,
                                         const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
-                                        const double picture_scale) {
+                                        const double picture_scale, Point& placed) {
     const detail::ClipShapeCoverage& made = *coverage;
     const std::size_t entries = static_cast<std::size_t>(made.width) * static_cast<std::size_t>(made.height);
     if (entries == 0U || made.coverage.size() != entries || made.alpha.size() != entries) {
@@ -6836,6 +6850,7 @@ bool SkiaRaster::Impl::clip_by_coverage(SkCanvas& target,
     if (state != nullptr) {
         (*state).mask = store;
     }
+    placed = Point{whole_x, whole_y};
     return true;
 }
 

@@ -192,7 +192,7 @@ template <class Visitor> void bake_fields(Visitor& visitor, ColourSchemeSet& val
 }
 
 template <class Visitor> void bake_fields(Visitor& visitor, WindowBackdropRequest& value) {
-    visitor.field(value.entries);
+    visitor.live_prefix(value.entries, value.length);
     visitor.field(value.length);
 }
 
@@ -393,7 +393,7 @@ template <class Visitor> void bake_fields(Visitor& visitor, CanvasTextureLayer& 
 }
 
 template <class Visitor> void bake_fields(Visitor& visitor, CanvasTextureLayers& value) {
-    visitor.field(value.items);
+    visitor.live_prefix(value.items, value.count);
     visitor.field(value.count);
 }
 
@@ -645,7 +645,7 @@ template <class Visitor> void bake_fields(Visitor& visitor, BackdropStep& value)
 }
 
 template <class Visitor> void bake_fields(Visitor& visitor, BackdropDeclaration& value) {
-    visitor.field(value.steps);
+    visitor.live_prefix(value.steps, value.length);
     visitor.field(value.length);
 }
 
@@ -868,7 +868,7 @@ template <class Visitor> void bake_fields(Visitor& visitor, ThemeRule& value) {
     visitor.field(value.backdrop);
     visitor.field(value.band);
     visitor.field(value.content_effect);
-    visitor.field(value.provenance);
+    visitor.uncompared(value.provenance);
 }
 
 template <class Visitor> void bake_fields(Visitor& visitor, SheetLayerTag& value) {
