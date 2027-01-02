@@ -10,12 +10,24 @@
 #   GF_SDK_SUFFIX     the executable suffix (.exe on Windows)
 #   GF_SDK_SYSTEM     CMAKE_SYSTEM_NAME
 #   GF_SDK_PROCESSOR  CMAKE_SYSTEM_PROCESSOR
+#   GF_SDK_REPORT     a file the check writes: one line a problem, empty when
+#                     none. main's SDK publication refuses an SDK whose
+#                     report has a line (native-platform.yml, the SDK
+#                     archive); every other install only warns.
 #
 # The platform is read from each file's header: ELF (Linux, FreeBSD) e_machine,
 # Mach-O (macOS) cputype, PE (Windows) the COFF header's Machine.
 
+set(_gf_report_lines "")
+function(_gf_report)
+    if(GF_SDK_REPORT)
+        file(WRITE "${GF_SDK_REPORT}" "${_gf_report_lines}")
+    endif()
+endfunction()
+
 if(GF_SDK_SYSTEM STREQUAL "Emscripten")
     # A browser SDK runs no tool of its own; its builds take a native SDK's.
+    _gf_report()
     return()
 endif()
 
@@ -40,6 +52,8 @@ endif()
 if(NOT _gf_arch)
     message(WARNING "GUI.Forms SDK: the build-time tools are not checked: no known architecture for "
                     "CMAKE_SYSTEM_PROCESSOR '${GF_SDK_PROCESSOR}' (cmake/CheckSdkTools.cmake)")
+    set(_gf_report_lines "the build-time tools are not checked: no known architecture for ${GF_SDK_PROCESSOR}\n")
+    _gf_report()
     return()
 endif()
 
@@ -111,6 +125,7 @@ foreach(_gf_tool IN LISTS GF_SDK_TOOLS)
         message(WARNING "GUI.Forms SDK (${_gf_platform}): ${_gf_tool}${GF_SDK_SUFFIX} is missing from bin/: "
                         "an application's configure that runs it fails on this platform (cmake/HostTools.cmake)")
         math(EXPR _gf_problems "${_gf_problems} + 1")
+        string(APPEND _gf_report_lines "${_gf_platform}: ${_gf_tool}${GF_SDK_SUFFIX} is missing from bin/\n")
         continue()
     endif()
     _gf_executable_kind(_gf_kind "${_gf_path}")
@@ -121,8 +136,10 @@ foreach(_gf_tool IN LISTS GF_SDK_TOOLS)
         message(WARNING "GUI.Forms SDK (${_gf_platform}): bin/${_gf_tool}${GF_SDK_SUFFIX} is ${_gf_kind}, not "
                         "${_gf_want}: it does not run where this SDK is used (cmake/HostTools.cmake)")
         math(EXPR _gf_problems "${_gf_problems} + 1")
+        string(APPEND _gf_report_lines "${_gf_platform}: bin/${_gf_tool}${GF_SDK_SUFFIX} is ${_gf_kind}, not ${_gf_want}\n")
     endif()
 endforeach()
+_gf_report()
 list(LENGTH GF_SDK_TOOLS _gf_count)
 if(_gf_problems EQUAL 0)
     message(STATUS "GUI.Forms SDK (${_gf_platform}): the ${_gf_count} build-time tools in bin/ are ${_gf_want}")

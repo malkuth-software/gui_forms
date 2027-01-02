@@ -3923,11 +3923,13 @@ gui_forms_write_host_tools()
 # Last in the install: the SDK's bin/ holds every tool an application's
 # configure runs (cmake/HostTools.cmake, marked `sdk`), each built for this
 # SDK's platform; a missing or foreign one is a warning naming the tool and
-# the platform (cmake/CheckSdkTools.cmake).
+# the platform (cmake/CheckSdkTools.cmake), and a line in
+# <build>/sdk-tools-check.txt, which main's SDK publication refuses.
 gui_forms_sdk_tools(_gf_sdk_tools)
 install(CODE "set(GF_SDK_TOOLS [==[${_gf_sdk_tools}]==])
 set(GF_SDK_BINDIR [==[${CMAKE_INSTALL_BINDIR}]==])
 set(GF_SDK_SUFFIX [==[${CMAKE_EXECUTABLE_SUFFIX}]==])
 set(GF_SDK_SYSTEM [==[${CMAKE_SYSTEM_NAME}]==])
-set(GF_SDK_PROCESSOR [==[${CMAKE_SYSTEM_PROCESSOR}]==])")
+set(GF_SDK_PROCESSOR [==[${CMAKE_SYSTEM_PROCESSOR}]==])
+set(GF_SDK_REPORT [==[${CMAKE_BINARY_DIR}/sdk-tools-check.txt]==])")
 install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckSdkTools.cmake")

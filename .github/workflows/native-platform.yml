@@ -792,6 +792,22 @@ jobs:
           # to this commit links instead of compiling GUI.Forms. A pull request
           # installs none.
           if [ -n "$(find .build/native-${{ inputs.platform }}/gui-forms-sdk -name GUIFormsConfig.cmake 2>/dev/null)" ]; then
+            # An SDK that lacks a build-time tool an application's configure
+            # runs, or carries one built for another platform, is not
+            # published (owner, 2027-01-02): the install's check
+            # (cmake/CheckSdkTools.cmake) wrote one line a problem.
+            report=.build/native-${{ inputs.platform }}/gui-forms/sdk-tools-check.txt
+            if [ ! -f "$report" ]; then
+              echo "::error title=SDK build-time tools::${{ inputs.platform }}: the SDK's install wrote no $report (cmake/CheckSdkTools.cmake)"
+              exit 1
+            fi
+            if [ -s "$report" ]; then
+              while IFS= read -r problem; do
+                echo "::error title=SDK build-time tools::$problem"
+              done < "$report"
+              echo "The ${{ inputs.platform }} SDK is not published: it lacks build-time tools of its platform (cmake/HostTools.cmake, marked sdk)"
+              exit 1
+            fi
             tar -czf gui-forms-sdk-${{ inputs.platform }}.tar.gz -C .build/native-${{ inputs.platform }} gui-forms-sdk
           fi
       # This platform's record for gui-forms-sdk-manifest.json (tools/sdk_manifest.py):
