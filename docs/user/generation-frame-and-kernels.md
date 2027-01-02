@@ -49,9 +49,12 @@ same bytes on a window and on a framebuffer.
 
 Skia still draws what no kernel takes: a canvas under a turning transform
 group or a path clip no mask describes, a call under more than one shaped
-clip, a stroke of no width, hatches, image regions and projected images,
-live frames that are not pixel exact, and text whose coverage cannot be
-composited directly.
+clip, a stroke of no width, hatches, projected images, image regions that
+are sampled nearest, start or end inside a source pixel or are shrunk, live
+frames that are not pixel exact, and text whose coverage cannot be
+composited directly. A linear region of whole source pixels at or above its
+own size is drawn by the image painter, as `draw_image` is, from the
+region's pixels alone.
 
 ## Between frames
 
