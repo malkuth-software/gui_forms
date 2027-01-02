@@ -14,7 +14,9 @@ second, with every cache that should outlive a job kept in memory and on its own
 
 For one team, the build host covers most of what a hosted runner service sells: fast
 job start, caches local to the runner, and a way into a failed job. The cost is the
-machine's power. Jobs that must run on macOS or Windows stay on hosted runners, and
+machine's power. Jobs that must run on macOS go to the organization's
+[macOS appliance](set-up-a-mac-appliance.md) or stay on hosted runners, jobs that must run on
+Windows stay on Windows runners, and
 [What a build host does not replace](build-host.md#what-a-build-host-does-not-replace) says which.
 
 The figure shows the three places a program builds. A developer's machine and every CI
@@ -59,9 +61,11 @@ job take the same prebuilt SDK, so a GUI.Forms program never compiles GUI.Forms.
    only what failed.
 7. [Build an app for the web](web.md): the web site of an app that builds GUI.Forms from
    source, on a Linux machine, in the steps GUI.Forms' CI runs, and from a kept tree.
+8. [Set up a macOS appliance](set-up-a-mac-appliance.md): one Mac of the organization's own
+   that runs and packages what the build host built for macOS, and STXlib's macOS census.
 
 Steps 1 and 3 give a program GitHub-hosted CI with the GUI.Forms caches. Steps 4 to 6 move its
-Linux jobs onto the organization's own machine.
+Linux jobs onto the organization's own machine, and step 8 its macOS packaging.
 
 ## Coming from hosted CI
 
@@ -73,7 +77,7 @@ Linux jobs onto the organization's own machine.
 | Toolchain | installed per job, or cached | cached on a volume | a read-only volume keyed by `toolchain.lock` |
 | A failed job | logs only | SSH into the runner for a set time | the container held for 20 minutes; fix, resume the failed phase, or adopt a pushed fix |
 | Same tree built twice | yes, unless the workflow prevents it | yes, unless the workflow prevents it | no: GUI.Forms atomic cached CI on every runner, hosted or not |
-| macOS and Windows execution | yes | yes | no; those jobs stay hosted |
+| macOS and Windows execution | yes | yes | macOS on the organization's [macOS appliance](set-up-a-mac-appliance.md); Windows jobs stay on Windows runners |
 | Capacity | elastic | elastic | the host's slots; jobs queue |
 
 ```{toctree}
@@ -86,4 +90,5 @@ build-host
 set-up-a-build-host
 live-jobs
 web
+set-up-a-mac-appliance
 ```

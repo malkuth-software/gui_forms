@@ -94,8 +94,9 @@ A build host runs Linux x86-64 jobs. By
 [GUI.Forms toolchain and cross builds](../building/compile-anywhere.md#hosts-and-targets),
 from Linux x86-64 GUI.Forms builds and tests Linux x86-64, cross-builds FreeBSD for
 a test host that runs the tests over ssh, and cross-builds macOS arm64 from STXlib's
-declarations for GitHub's `macos-15` runner, which runs what the host built and compiles
-nothing. Programs for Windows and Linux arm64 build and run on their own systems, so those
+declarations for a Mac that runs what the host built and compiles nothing: GitHub's
+`macos-15` runner, or the organization's own [macOS appliance](set-up-a-mac-appliance.md),
+which also runs STXlib's macOS census. Programs for Windows and Linux arm64 build and run on their own systems, so those
 jobs stay on GitHub's `windows-2022` and `ubuntu-24.04-arm` runners, or on the
 organization's own machines registered as ordinary self-hosted runners. The kit covers the
 Linux host only.
@@ -110,3 +111,5 @@ template_harness `runner/`: `nuc/bootstrap.sh`, `nuc/gf-runner-slot`, `nuc/image
 
 - [Set up a build host](set-up-a-build-host.md): from a bare machine to routed jobs.
 - [GUI.Forms live jobs](live-jobs.md): what happens to a job that fails here.
+- [Set up a macOS appliance](set-up-a-mac-appliance.md): the one Mac that runs and packages
+  what the host built for macOS.
