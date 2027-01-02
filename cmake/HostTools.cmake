@@ -25,6 +25,10 @@
 #   gui_forms_icon_tool             GUIForms::icon_tool (gui_forms_application_identity)
 #   gui_forms_helpbook_compiler     GUIForms::helpbook_compiler (gui_forms_embed_helpbook)
 #   gui_forms_lamp_keys             gui_forms_lamp_keys (gui_forms_light_planes, outside ALL; optional)
+#   stx_svg_pack                    stx_svg::pack_tool (an SVG's pack, stx_svg's)
+# The ones marked `sdk` are the tools an application's configure runs: the
+# SDK installs them in bin/, built for the SDK's own platform, and its
+# install checks that they are there (cmake/CheckSdkTools.cmake).
 # Their outputs do not depend on the target: the stock icon records and the
 # generated headers are text, and the font pack's format is little-endian
 # throughout (stx_fontpack src/detail/base.hpp), so a host of either byte
@@ -55,16 +59,19 @@ endif()
 set_property(GLOBAL PROPERTY GUI_FORMS_USE_HOST_TOOLS ${GUI_FORMS_USE_HOST_TOOLS})
 
 # Each tool a build can run: the target names that stand for it (separated
-# by commas), then the host file name, then `optional` for a tool that
-# gui_forms_host_tools does not build.
+# by commas), then the host file name, then its marks (separated by commas):
+# `optional` for a tool that gui_forms_host_tools does not build, `sdk` for
+# one an application's configure runs, which the SDK installs. The one list:
+# the host tools, the SDK's bin/ and its check all read it.
 set(_GUI_FORMS_HOST_TOOLS
     "gui_forms_stock_icon_generator|gui_forms_stock_icon_generator"
-    "stx_fontpack::tool|stx_fontpack_tool"
-    "GUIForms::form_compiler,gui_forms_form_compiler|gui_forms_form_compiler"
-    "gui_forms_form_compiler_lab,GUIForms::form_compiler_lab|gui_forms_form_compiler_lab"
-    "GUIForms::theme_check,gui_forms_theme_check|gui_forms_theme_check"
-    "GUIForms::icon_tool,gui_forms_icon_tool|gui_forms_icon_tool"
-    "GUIForms::helpbook_compiler,gui_forms_helpbook_compiler|gui_forms_helpbook_compiler"
+    "stx_fontpack::tool|stx_fontpack_tool|sdk"
+    "GUIForms::form_compiler,gui_forms_form_compiler|gui_forms_form_compiler|sdk"
+    "gui_forms_form_compiler_lab,GUIForms::form_compiler_lab|gui_forms_form_compiler_lab|sdk"
+    "GUIForms::theme_check,gui_forms_theme_check|gui_forms_theme_check|sdk"
+    "GUIForms::icon_tool,gui_forms_icon_tool|gui_forms_icon_tool|sdk"
+    "GUIForms::helpbook_compiler,gui_forms_helpbook_compiler|gui_forms_helpbook_compiler|sdk"
+    "stx_svg::pack_tool|stx_svg_pack|sdk"
     "gui_forms_lamp_keys|gui_forms_lamp_keys|optional")
 set_property(GLOBAL APPEND PROPERTY GUI_FORMS_HOST_TOOLS ${_GUI_FORMS_HOST_TOOLS})
 
@@ -180,8 +187,9 @@ function(gui_forms_write_host_tools)
         list(GET _gf_pair 0 _gf_targets)
         list(LENGTH _gf_pair _gf_fields)
         if(_gf_fields GREATER 2)
-            list(GET _gf_pair 2 _gf_mark)
-            if(_gf_mark STREQUAL "optional")
+            list(GET _gf_pair 2 _gf_marks)
+            string(REPLACE "," ";" _gf_marks "${_gf_marks}")
+            if("optional" IN_LIST _gf_marks)
                 continue()
             endif()
         endif()
@@ -228,4 +236,25 @@ function(gui_forms_write_host_tools)
         set(_gf_output "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_host_tools.cmake")
     endif()
     file(GENERATE OUTPUT "${_gf_output}" CONTENT "${_gf_text}")
+endfunction()
+
+# Sets `variable` to the file names (without a suffix) of the tools marked
+# `sdk`: the ones an application's configure runs, which the SDK installs.
+function(gui_forms_sdk_tools variable)
+    get_property(_gf_table GLOBAL PROPERTY GUI_FORMS_HOST_TOOLS)
+    list(REMOVE_DUPLICATES _gf_table)
+    set(_gf_names "")
+    foreach(_gf_entry IN LISTS _gf_table)
+        string(REPLACE "|" ";" _gf_pair "${_gf_entry}")
+        list(LENGTH _gf_pair _gf_fields)
+        if(_gf_fields GREATER 2)
+            list(GET _gf_pair 1 _gf_file)
+            list(GET _gf_pair 2 _gf_marks)
+            string(REPLACE "," ";" _gf_marks "${_gf_marks}")
+            if("sdk" IN_LIST _gf_marks)
+                list(APPEND _gf_names "${_gf_file}")
+            endif()
+        endif()
+    endforeach()
+    set(${variable} "${_gf_names}" PARENT_SCOPE)
 endfunction()

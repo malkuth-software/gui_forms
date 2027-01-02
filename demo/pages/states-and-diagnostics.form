@@ -145,8 +145,11 @@
             text="Open another page, then come back: this reads the rasters it holds."
             classes="muted body"
             text-wrapping="word"/>
+        <!-- A read-out in the store's order, most bytes first: its headers
+             take no press. -->
         <list-view id="gallery.states.reuse.list"
             accessible-name="Rasters not shared"
+            header-style="nonclickable"
             item-style="height: 196px"/>
       </flex-panel>
     </group-box>

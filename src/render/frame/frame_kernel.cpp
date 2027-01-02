@@ -201,11 +201,15 @@ namespace {
 // the blit clip. So too for every composite kind in a scaled picture, which
 // the painter draws under the frame's scaling group (open_chunk_scope): a
 // raster (a material's bake, by Skia's drawImage there), a coverage mask
-// and kept text.
+// and kept text. An image region (draw_image_region_sampled) is clipped
+// as Skia's aliased region draw is, to the snapped pixels: regions that
+// tile a picture under clips meeting at fractional edges (RasterCanvas's
+// tiles) then cover each seam pixel once, as one draw of the whole would.
+// Under a rounded clip the composites keep it, as for any image.
 [[nodiscard]] std::optional<stx_skia::blit::BlitClip> composite_clip(const FrameKernelInput& input,
                                                                     const FrameTarget& target, const double band_top,
                                                                     const double band_bottom) {
-    if (input.transformed || input.scaled_frame) {
+    if (input.transformed || input.scaled_frame || (!input.image_region.empty() && !analytic_rounded_clip(input))) {
         return blit_clip(input, target, band_top, band_bottom);
     }
     double left = std::max(input.clip.x, 0.0);
@@ -2750,11 +2754,12 @@ void plan_frame_image(FrameKernelInput& input) noexcept {
         plan.edges = FrameImageEdges::rounded;
     } else if (image) {
         // draw_image: the image (or its reduced copy) over the destination,
-        // linear, antialiased.
+        // linear, antialiased; draw_image_region_sampled: its region (the
+        // source read) over the destination, linear, an aliased rectangle.
         plan.scale_x = input.map_a * input.rect.width / width;
         plan.scale_y = input.map_d * input.rect.height / height;
         mapped_rect(input, input.rect, plan);
-        plan.edges = FrameImageEdges::antialiased;
+        plan.edges = input.image_region.empty() ? FrameImageEdges::antialiased : FrameImageEdges::rounded;
         plan.wrap = FrameImageWrap::clamp;
     } else if (input.transformed && source != detail::PixelSource::material && !live) {
         // draw_part_image: the raster (or its reduced copy) over its own

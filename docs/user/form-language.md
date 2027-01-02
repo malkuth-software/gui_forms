@@ -60,7 +60,7 @@ name above. Nothing else of the document is checked then.
 
 **`e821c.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <label id="a" text="one" text="two"/>
@@ -73,7 +73,7 @@ e821c.form:3:28: error: E821 form_xml_invalid: : duplicate_attribute
 
 **`e821e.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p"/>
 <panel id="q"/>
@@ -656,7 +656,7 @@ only the root`.
 
 **`e801a.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1">
 </panel>
@@ -668,7 +668,7 @@ e801a.form:2:1: error: E801 form_root_invalid: : an object needs an id
 
 **`e801b.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <form xmlns="urn:gui-forms:form:1" id="w" text="Two roots">
   <panel id="a"/>
@@ -682,7 +682,7 @@ e801b.form:2:1: error: E801 form_root_invalid: w: a form holds one control
 
 **`e801c.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <form id="w"/>
@@ -699,7 +699,7 @@ Detail: the element's name as written.
 
 **`e802.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <CheckBox id="a"/>
@@ -720,7 +720,7 @@ Detail: the stable ID.
 
 **`e803.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <label id="name"/>
@@ -740,7 +740,7 @@ attribute.
 
 **`e804.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <label id="a" checked="true"/>
@@ -768,7 +768,7 @@ Detail: empty for a property; `a span's name` or `a geometry name`.
 
 **`e806.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <check-box id="a" checked="true">
@@ -783,7 +783,7 @@ e806.form:4:21: error: E806 form_member_repeated: a checked:
 
 **`e806b.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <grid-panel xmlns="urn:gui-forms:form:1" id="g">
   <span name="head" anchor="0 0" columns="2"/>
@@ -803,7 +803,7 @@ reserved element's or attribute's value: the detail says what is admitted.
 
 **`e807.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <form xmlns="urn:gui-forms:form:1" id="w" accept-button="ok">
   <panel id="p" lead-scope="true">
@@ -820,7 +820,7 @@ e807.form:2:43: error: E807 form_value_invalid: w accept_button: names no object
 
 **`e807span.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <grid-panel xmlns="urn:gui-forms:form:1" id="g">
   <span name="Head" anchor="0" rows="0"/>
@@ -839,7 +839,7 @@ e807span.form:5:17: error: E807 form_value_invalid: a cell: two cell numbers, ro
 
 **`e807id.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <label id="Name_Label"/>
@@ -859,7 +859,7 @@ elements and no text`; `a span holds only anchor, rows and columns`.
 
 **`e809.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <panel id="q">
@@ -878,7 +878,7 @@ e809.form:8:17: error: E809 form_children_not_admitted: l span: label holds no s
 
 **`e809b.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <check-box id="a">
@@ -895,7 +895,7 @@ e809b.form:4:5: error: E809 form_children_not_admitted: a bind: a bind holds no 
 
 **`e810.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <style>label { color: red; }</style>
@@ -996,7 +996,7 @@ the project theme on a class the object names in `classes` ``.
 
 **`e813.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="v">
   <label id="a" back-color="#ffffff"/>
@@ -1015,7 +1015,7 @@ child at the span's anchor`.
 
 **`e814.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <grid-panel xmlns="urn:gui-forms:form:1" id="g" style="grid-template-columns: 1fr 1fr">
   <span name="head" anchor="0 0" columns="2"/>
@@ -1038,7 +1038,7 @@ has the escapes.
 
 **`e815.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="v">
   <list-box id="a" items="'bad \q'"/>
@@ -1068,7 +1068,7 @@ e816.form:3:29: error: E816 form_handler_removed: ok on-click: a form names no p
 
 **`e817.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <grid-panel xmlns="urn:gui-forms:form:1" id="g">
   <text-box id="a">
@@ -1111,7 +1111,7 @@ e817.form:25:46: error: E817 form_binding_invalid: i text: the binding's field i
 
 **`e817b.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <form xmlns="urn:gui-forms:form:1" id="w">
   <bind property="text" to="title"/>
@@ -1127,7 +1127,7 @@ e817b.form:3:19: error: E817 form_binding_invalid: w text: the form's window pro
 
 **`e818.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <label id="a">
@@ -1172,7 +1172,7 @@ kind, or a `shown-in` that names nothing that can show it
 
 **`e820.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p" layout-direction="right-to-left">
 </panel>
@@ -1202,7 +1202,7 @@ e821a.form:2:1: error: E821 form_xml_invalid:  xmlns: the root declares xmlns="u
 
 **`e821b.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <label id="a" xmlns="urn:gui-forms:form:1"/>
@@ -1234,7 +1234,7 @@ e822.form:3:29: error: E822 form_bounds_in_flow: ok bounds: a flex_panel places 
 
 **`e823.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <flex-panel xmlns="urn:gui-forms:form:1" id="f" placement="absolute">
   <panel id="p" placement="relative"/>
@@ -1253,7 +1253,7 @@ show.
 
 **`e824.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <flex-panel xmlns="urn:gui-forms:form:1" id="f">
   <well x="0" y="0"/>
@@ -1283,7 +1283,7 @@ e824.form:6:3: error: E824 form_geometry_invalid: f relief: nobody is no child
 
 **`e824b.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <seam edge="top"/>
@@ -1298,7 +1298,7 @@ e824b.form:3:3: error: E824 form_geometry_invalid: p seam: panel holds no geomet
 
 **`e825.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <grid-panel xmlns="urn:gui-forms:form:1" id="g">
   <pair>
@@ -1324,7 +1324,7 @@ e825.form:3:3: error: E825 form_pair_invalid: g pair: a pair holds exactly two o
 
 **`e825b.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <grid-panel xmlns="urn:gui-forms:form:1" id="g">
   <pair>
@@ -1342,7 +1342,7 @@ e825b.form:3:3: error: E825 form_pair_invalid: g pair: a pair's lead and subject
 
 **`e826.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <flex-panel xmlns="urn:gui-forms:form:1" id="f">
   <run>
@@ -1384,7 +1384,7 @@ e827.form:4:29: error: E827 form_operator_bounds: a bounds: a member of a pair o
 
 **`e828.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <pair>
@@ -1400,7 +1400,7 @@ e828.form:3:3: error: E828 form_operator_placement: p pair: a panel places its c
 
 **`e828b.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <grid-panel xmlns="urn:gui-forms:form:1" id="g">
   <run>
@@ -1421,7 +1421,7 @@ holds objects and pairs, never a run`.
 
 **`e829.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <flex-panel xmlns="urn:gui-forms:form:1" id="f">
   <run>
@@ -1445,7 +1445,7 @@ An operator attribute any of whose words is a stable ID of the document.
 
 **`e830.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <grid-panel xmlns="urn:gui-forms:form:1" id="g">
   <pair lead="a">
@@ -1466,7 +1466,7 @@ refusal](#the-refusal)).
 
 **`e831.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <flex-panel xmlns="urn:gui-forms:form:1" id="f" style="float: left">
   <label id="a" item-style="padding-top: 4px"/>
@@ -1485,7 +1485,7 @@ Detail: `a value of this kind`
 
 **`e999.form`**
 
-```xml
+```xml refused
 <?xml version="1.0" encoding="UTF-8"?>
 <panel xmlns="urn:gui-forms:form:1" id="p">
   <button id="a" command="save"/>
@@ -1816,7 +1816,7 @@ gui_forms_form_compiler composite.form --class Doc --output composite_form.hpp \
 
 **`composite.form`**
 
-```xml
+```xml composite
 <?xml version="1.0" encoding="UTF-8"?>
 <flex-panel xmlns="urn:gui-forms:form:1" id="storage" style="flex-direction: column; row-gap: group">
   <card-with-action id="storage.card" title="Storage" action-text="Manage">

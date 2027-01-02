@@ -469,6 +469,36 @@ def check_link_maps(tree: Path) -> list[str]:
     return problems
 
 
+def link_responses(build_file: Path) -> dict[str, str]:
+    """What each link's response file holds, by its RSP_FILE, from build.ninja.
+
+    Ninja writes a response file just before its command and removes it once
+    the command succeeds, so it is read where ninja reads it: CMake's link
+    rules hold $LINK_PATH and $LINK_LIBRARIES there (the objects, $in, name no
+    library). Ninja's escapes ($ , $:, $$) are undone.
+    """
+    responses: dict[str, str] = {}
+    if not build_file.is_file():
+        return responses
+    values: dict[str, str] = {}
+
+    def close() -> None:
+        name: str | None = values.get('RSP_FILE')
+        if name is not None:
+            responses[name.replace('\\', '/')] = values.get('LINK_PATH', '') + ' ' + values.get('LINK_LIBRARIES', '')
+
+    line: str
+    for line in build_file.read_text(encoding='utf-8', errors='replace').splitlines():
+        if line.startswith('build '):
+            close()
+            values = {}
+        elif line.startswith('  ') and ' = ' in line:
+            key, value = line.strip().split(' = ', 1)
+            values[key] = value.replace('$ ', ' ').replace('$:', ':').replace('$$', '$')
+    close()
+    return responses
+
+
 def check_link_commands(tree: Path) -> list[str]:
     """Problems in the tree's link commands (ninja -t commands).
 
@@ -483,13 +513,29 @@ def check_link_commands(tree: Path) -> list[str]:
                                   check=True).stdout
     links: list[str] = [line for line in listing.splitlines()
                         if '-fuse-ld=lld' in line or 'lld-link' in line]
+    responses: dict[str, str] = link_responses(tree / 'build.ninja')
     libraries: set[str] = set()
     problems: list[str] = []
     line: str
     for line in links:
-        match: re.Match[str]
-        for match in re.finditer(r'"([^"]+)"|(\S+)', line):
-            token: str = match.group(1) or match.group(2)
+        # A long link keeps its objects and libraries in a response file
+        # (CMake's Ninja rspfile, "@<file>" in the command): its words are
+        # the command's too.
+        words: list[str] = [match.group(1) or match.group(2)
+                            for match in re.finditer(r'"([^"]+)"|(\S+)', line)]
+        expanded: list[str] = []
+        word: str
+        for word in words:
+            if word.startswith('@'):
+                response = responses.get(word[1:].replace('\\', '/'))
+                if response is None:
+                    problems.append(f'a link reads {word}, which build.ninja does not describe')
+                    continue
+                expanded.extend(match.group(1) or match.group(2) for match in re.finditer(r'"([^"]+)"|(\S+)', response))
+            else:
+                expanded.append(word)
+        token: str
+        for token in expanded:
             value: str = token.split(':', 1)[1] if token.upper().startswith('/LIBPATH:') else token
             if value.lower().endswith(('.lib', '.a')) or token.upper().startswith('/LIBPATH:'):
                 if FORBIDDEN_FOLDERS.search(value):

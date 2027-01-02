@@ -188,6 +188,10 @@ struct Application final {
     stxlib::u32 address_call{0U};
     stxlib::u32 embed_call{0U};
     stxlib::u32 events_call{0U};
+    // The registry's listeners changed while a GetRegisteredEvents was in
+    // flight: its answer may predate the change, so it is asked again when
+    // that answer comes.
+    bool events_stale{false};
     stxlib::u32 registered_watch{0U};
     stxlib::u32 deregistered_watch{0U};
     // Whether a client registered for events: unknown (assumed so) until
@@ -2498,9 +2502,14 @@ void called(void*, const dbus::Incoming& call) noexcept {
 void events_read(void*, const dbus::Incoming& reply) noexcept;
 
 void ask_registered_events() noexcept {
-    if (application == nullptr || (*application).events_call != 0U) {
+    if (application == nullptr) {
         return;
     }
+    if ((*application).events_call != 0U) {
+        (*application).events_stale = true;
+        return;
+    }
+    (*application).events_stale = false;
     const dbus::CallTarget target{registry_name, registry_path, registry_interface, "GetRegisteredEvents"};
     const stxlib::OperationResult<stxlib::u32> called_events =
         accessibility_bus().call(target, "", View<Byte>{}, dbus::ReplyHandler{nullptr, &events_read}, 0U);
@@ -2512,6 +2521,12 @@ void events_read(void*, const dbus::Incoming& reply) noexcept {
         return;
     }
     (*application).events_call = 0U;
+    // A change heard while this call was in flight: this answer may be
+    // older than it, so the registry is asked again and that answer counts.
+    if ((*application).events_stale) {
+        ask_registered_events();
+        return;
+    }
     if ((*reply.header).type != dbus::MessageType::method_return) {
         return;
     }
@@ -2605,6 +2620,7 @@ void bus_ended(void*, dbus::ConnectionEnd) noexcept {
     (*application).ready = false;
     (*application).embed_call = 0U;
     (*application).events_call = 0U;
+    (*application).events_stale = false;
     (*application).registered_watch = 0U;
     (*application).deregistered_watch = 0U;
 }

@@ -173,6 +173,26 @@ class LinkCommandTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn('stxlib_libc.lib', found[0])
 
+    def in_tree(self, line: str, build_ninja: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as folder:
+            tree: Path = Path(folder)
+            (tree / 'build.ninja').write_text(build_ninja, encoding='utf-8')
+            listing: mock.Mock = mock.Mock(stdout=line + '\n')
+            with mock.patch.object(own_runtime.subprocess, 'run', return_value=listing), \
+                    mock.patch('builtins.print'):
+                return own_runtime.check_link_commands(tree)
+
+    def test_a_link_through_a_response_file_is_read_from_build_ninja(self) -> None:
+        build: str = ('build app.exe: CXX_EXECUTABLE_LINKER__app_Release a.obj\n'
+                      '  LINK_LIBRARIES = "C:/r/lib/stxlib_libc.lib" C:/l/lib/libc++.lib C:/r/lib/kernel32.lib\n'
+                      '  LINK_PATH = -Xlinker "/LIBPATH:C$:/r/lib"\n'
+                      '  RSP_FILE = CMakeFiles/app.rsp\n')
+        self.assertEqual(self.in_tree('clang++ -fuse-ld=lld @CMakeFiles/app.rsp -o app.exe', build), [])
+
+    def test_a_response_file_build_ninja_does_not_describe_is_refused(self) -> None:
+        found: list[str] = self.in_tree('clang++ -fuse-ld=lld @CMakeFiles/other.rsp -o app.exe', '')
+        self.assertTrue(any('CMakeFiles/other.rsp' in problem for problem in found))
+
 
 if __name__ == '__main__':
     unittest.main()

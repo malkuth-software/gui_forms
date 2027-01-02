@@ -259,6 +259,10 @@ struct AutomationCore::RunningCall final : public LibraryAllocated {
     std::vector<bool> step_expects{};
     std::size_t next_step{};
     std::unique_ptr<RunningCall> current{};
+    // The step a batch is starting (its first_step), held by the batch's
+    // own frame until it is done or becomes `current`: the chain's link for
+    // call_running while it runs. Null otherwise.
+    const RunningCall* starting{nullptr};
     std::string transcript{};
     std::vector<ToolImage> images{};
     // The bytes of `images`, against the batch's image bound.

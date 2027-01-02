@@ -113,6 +113,14 @@ from `manifests/controls.json` and the headers; add a control there, not in
 the generated files. The rules set by architecture decision records are
 listed under [Design decisions](decisions).
 
+A form shown in a ```` ```xml ```` block must load: gui_forms_tests'
+form_overflow_tests loads every such block that declares the form namespace,
+at three text scales and in both directions. An example that shows a
+refusal is fenced ```` ```xml refused ````, and the diagnostics the text
+after it names (`error: E8xx`, up to the next example or heading) must be
+among those the form gives. A form that needs a composite the page compiles
+with `--composite` is fenced ```` ```xml composite ```` and is not loaded.
+
 ## Workflow
 
 1. Fork and branch from `main`.

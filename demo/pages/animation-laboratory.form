@@ -12,7 +12,7 @@
    Behaviour stays
    in the page (src/controls/gallery/pages/animation-laboratory.cpp): the
    board's tracks, the pause Command, the reduced-motion Value and the shell's
-   MotionPolicy. -->
+   MotionPolicy, which the page's marquee progress bar follows too. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.animation.document"
     design-size="1000 660">
   <flex-panel id="gallery.animation.flow"
@@ -50,6 +50,15 @@
             cell="1 0"
             text="Reduced-motion substitution"
             indicator-style="toggle"/>
+        <label id="gallery.animation.progress.caption"
+            cell="2 0"
+            text="Marquee"
+            classes="muted emphasis"/>
+        <progress-bar id="gallery.animation.progress"
+            cell="2 1"
+            accessible-name="Animated progress"
+            visual-style="marquee"
+            item-style="height: 24px"/>
       </grid-panel>
     </group-box>
   </flex-panel>

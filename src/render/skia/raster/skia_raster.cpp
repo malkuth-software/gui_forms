@@ -317,17 +317,22 @@ constexpr std::size_t raster_band_rows = 16U;
 // Clears what a resize in place exposed, of a `width` x `height` BGRA8
 // raster whose rows are `row_bytes` apart: the columns past `kept_width` of
 // the first `kept_height` rows, and every row from `kept_height` on. The
-// bytes there are an earlier, larger extent's, or zero. And the columns from
-// `width` to the previous extent's `previous_width`, so that the bytes
-// between a row's end and the next row read zero, as a fresh raster's do:
-// whoever reads byte_size() bytes reads the same bytes for the same frame.
+// bytes there are an earlier, larger extent's, or zero. And the bytes past
+// `width`, so that the bytes between a row's end and the next row read zero,
+// as a fresh raster's do: whoever reads byte_size() bytes reads the same
+// bytes for the same frame. A kept row is clear past the previous extent's
+// `previous_width`; a row from `kept_height` on last held an extent up to
+// `widest` wide (an earlier, taller one), so it is cleared that far.
 void clear_exposed(stxlib::Byte* const pixels, const std::size_t row_bytes, const std::int32_t width,
                    const std::int32_t height, const std::int32_t kept_width, const std::int32_t kept_height,
-                   const std::int32_t previous_width) noexcept {
+                   const std::int32_t previous_width, const std::int32_t widest) noexcept {
+    const std::int32_t kept_to = std::max(width, previous_width);
+    const std::int32_t exposed_to = std::max(width, widest);
     for (std::int32_t row = 0; row < height; ++row) {
         stxlib::Byte* const line = pixels + static_cast<std::size_t>(row) * row_bytes;
-        const std::int32_t from = row < kept_height ? std::clamp(kept_width, 0, width) : 0;
-        const std::int32_t to = std::max(width, previous_width);
+        const bool kept = row < kept_height;
+        const std::int32_t from = kept ? std::clamp(kept_width, 0, width) : 0;
+        const std::int32_t to = kept ? kept_to : exposed_to;
         if (from < to) {
             std::memset(line + static_cast<std::size_t>(from) * 4U, 0, static_cast<std::size_t>(to - from) * 4U);
         }
@@ -548,6 +553,12 @@ bool rounds_to(const double rounded, const double exact) noexcept {
     const double difference = std::abs(rounded - exact);
     const bool close_enough = difference <= 1.0e-5 * (1.0 + std::abs(exact));
     return close_enough;
+}
+
+// Whether a source coordinate falls on a whole pixel.
+bool whole_pixel(const double value) noexcept {
+    const bool whole = value - std::floor(value) == 0.0;
+    return whole;
 }
 
 // `frame_scale` is the scale the frame began with and `offset` the logical
@@ -1323,6 +1334,10 @@ public:
     // so the surface goes first.
     stxlib::GrowableBlock raster_pixels;
     std::size_t raster_row_bytes{};
+    // The widest extent, in device pixels, whose rows the block has held
+    // since it was made: a row past the current height last held one up to
+    // this wide, so a resize that exposes it again clears it that far.
+    std::int32_t raster_widest{};
     sk_sp<SkSurface> surface;
     // Whether `surface` holds its predecessor's pixels in their overlap
     // (resize at an unchanged scale); false for a first or rescaled surface.
@@ -1588,10 +1603,11 @@ public:
     static constexpr std::size_t maximum_kept_clip_images = 256U;
     std::vector<KeptClipImage> kept_clip_images;
     [[nodiscard]] sk_sp<SkImage> kept_clip_image(const std::shared_ptr<const detail::ClipShapeCoverage>& coverage);
-    // Clips by a kept coverage (SkiaRaster::clip_path_with_coverage); false,
-    // with nothing changed, where it cannot.
+    // Clips by a kept coverage (SkiaRaster::clip_path_with_coverage), placed
+    // at the canvas translation taken to the nearest whole pixel, which it
+    // writes to `placed`; false, with nothing changed, where it cannot.
     bool clip_by_coverage(SkCanvas& target, const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
-                          double picture_scale);
+                          double picture_scale, Point& placed);
     // Skia's clip narrowed by a path's own mask (clip_path, with no mask
     // around it), through its 8-bit copy made in clip_alpha_scratch: false
     // where the mask lies beyond Skia's coordinates.
@@ -1805,8 +1821,10 @@ public:
     bool kernel_draw(SkCanvas& target, frame::FrameKernelInput& input, Rect reach);
     // A shaped clip set on `target`: counted on its clip state, its outline
     // kept there under the canvas's map (none under a map that is not a
-    // scale and translation).
-    void note_shaped_clip(SkCanvas& target, ShapedClipOutline outline);
+    // scale and translation). `placed`, when given, is the translation the
+    // clip was placed at instead of the canvas's (a kept coverage's whole
+    // pixel), so the kernels clip where the clip's mask lies.
+    void note_shaped_clip(SkCanvas& target, ShapedClipOutline outline, const Point* placed = nullptr);
     // A clip_path's outline: a copy of the path (own coordinates) and its rule.
     [[nodiscard]] static ShapedClipOutline path_outline(PaintPathView path, PolygonFillRule rule);
     // kernel_draw's clip rectangles, reused; the outline the kernels' clip
@@ -2600,6 +2618,7 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
             impl.surface.reset();
             impl.raster_pixels = stxlib::GrowableBlock{};
             impl.raster_row_bytes = 0U;
+            impl.raster_widest = 0;
             impl.surface_carried = false;
         }
     };
@@ -2660,6 +2679,7 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
         impl.surface = std::move(replacement);
         impl.raster_pixels = static_cast<stxlib::GrowableBlock&&>(made);
         impl.raster_row_bytes = made_row_bytes;
+        impl.raster_widest = width;
     } else {
         // In place: the rows keep their stride, so the overlap is already
         // where the new extent reads it.
@@ -2676,7 +2696,8 @@ bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t he
         impl.surface = std::move(replacement);
         impl.raster_pixels.shrink_to(rows_bytes);
         clear_exposed(impl.raster_pixels.data(), impl.raster_row_bytes, width, height, kept_width, kept_height,
-                      previous_width);
+                      previous_width, impl.raster_widest);
+        impl.raster_widest = std::max(impl.raster_widest, width);
         carried = same_scale && kept_width > 0 && kept_height > 0;
     }
     impl.surface_carried = carried;
@@ -2979,7 +3000,7 @@ bool SkiaRaster::Impl::kernel_shadow(SkCanvas& target, const Rect rect, const do
     return drawn;
 }
 
-void SkiaRaster::Impl::note_shaped_clip(SkCanvas& target, ShapedClipOutline outline) {
+void SkiaRaster::Impl::note_shaped_clip(SkCanvas& target, ShapedClipOutline outline, const Point* const placed) {
     TextClipState* const state = current_text_clip(target);
     if (state == nullptr) {
         return;
@@ -2990,8 +3011,9 @@ void SkiaRaster::Impl::note_shaped_clip(SkCanvas& target, ShapedClipOutline outl
     if (!transform.axis_aligned) {
         return;
     }
-    outline.map = detail::PaintMap{transform.scale_x, 0.0, 0.0, transform.scale_y, transform.translate_x,
-                                   transform.translate_y};
+    const double translate_x = placed != nullptr ? (*placed).x : transform.translate_x;
+    const double translate_y = placed != nullptr ? (*placed).y : transform.translate_y;
+    outline.map = detail::PaintMap{transform.scale_x, 0.0, 0.0, transform.scale_y, translate_x, translate_y};
     (*state).outline = gui_forms::detail::make_library_shared<const ShapedClipOutline>(std::move(outline));
 }
 
@@ -5305,7 +5327,14 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
         return;
     }
     const SkPixmap& parent_pixels = *parent_view;
-    SkIRect device = (*state).rect.roundOut();
+    // What the group can show: the recorded clip within the frame's damage
+    // (the region the canvas is clipped to), so a window-sized group over a
+    // small damage takes a surface of the damage's size.
+    SkRect shown = (*state).rect;
+    if ((*state).region_limited && !shown.intersect(SkRect::Make((*state).region.getBounds()))) {
+        return;
+    }
+    SkIRect device = shown.roundOut();
     const SkMatrix parent_matrix = (*parent).getTotalMatrix();
     const SkRect bounds_device = parent_matrix.mapRect(to_sk_rect(group.bounds));
     if (effective) {
@@ -5313,7 +5342,7 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
         // the shown clip grown by the reach, within the grown bounds, so
         // that the damage clip's edge blurs what lies past it.
         const SkScalar spread = static_cast<SkScalar>(reach) * parent_matrix.getScaleX();
-        SkRect around = (*state).rect;
+        SkRect around = shown;
         around.outset(spread, spread);
         SkRect grown = parent_matrix.mapRect(to_sk_rect(reached));
         if (!grown.intersect(around)) {
@@ -5335,8 +5364,15 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
     const std::int32_t width = device.width();
     const std::int32_t height = device.height();
     const std::int64_t area = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
+    // The first group of this depth in a frame is not drawn on a surface an
+    // earlier frame left more than twice its size: it takes one of its own
+    // size, which the frame's later groups reuse and trim_groups keeps.
+    const bool oversized = level.surface && level.frame_area == 0 &&
+                           static_cast<std::int64_t>((*level.surface).width()) *
+                                   static_cast<std::int64_t>((*level.surface).height()) >
+                               2 * area;
     level.frame_area = std::max(level.frame_area, area);
-    if (!level.surface || (*level.surface).width() < width || (*level.surface).height() < height) {
+    if (!level.surface || oversized || (*level.surface).width() < width || (*level.surface).height() < height) {
         // Made at this group's size: a surface grown to the larger of each
         // side of two groups (a wide one and a tall one) would hold the
         // area of neither.
@@ -6130,6 +6166,26 @@ void SkiaRaster::draw_image_region_sampled(
     if (!image_bounds.contains(source)) {
         return;
     }
+    // Linear from whole source pixels, not shrunk: the frame kernels' image
+    // painter, as draw_image is drawn, reading the region's pixels alone
+    // (FrameKernelInput::image_region) and filling the destination as an
+    // aliased rectangle. The painter gives way where it cannot take it (a
+    // region shrunk, a turning map, nested shaped clips) and Skia draws it.
+    const bool whole_pixels = whole_pixel(source.x) && whole_pixel(source.y) && whole_pixel(source.right()) &&
+                              whole_pixel(source.bottom());
+    if (sampling == ImageSampling::linear && whole_pixels) {
+        frame::FrameKernelInput input = kernel_input(frame::FrameRouteKind::pixels_other, Color{});
+        input.pixel_source = detail::PixelSource::image;
+        input.image = image;
+        input.image_region = frame::FramePixelRect{static_cast<std::int64_t>(source.x), static_cast<std::int64_t>(source.y),
+                                                   static_cast<std::int64_t>(source.right()),
+                                                   static_cast<std::int64_t>(source.bottom())};
+        input.rect = destination;
+        input.opacity = stx_skia::blit::opacity_byte(opacity);
+        if ((*impl_).kernel_draw(*canvas, input, outset_rect(destination, 1.0))) {
+            return;
+        }
+    }
     SkPaint paint;
     paint.setAlphaf(static_cast<float>(std::clamp(opacity, 0.0, 1.0)));
     // Sampling filters pixels; rectangle coverage must stay hard-edged.
@@ -6695,8 +6751,11 @@ void SkiaRaster::clip_path_with_coverage(PaintPathView path, PolygonFillRule rul
     if (canvas == nullptr) {
         return;
     }
-    if (coverage && (*impl_).clip_by_coverage(*canvas, coverage, picture_scale)) {
-        (*impl_).note_shaped_clip(*canvas, Impl::path_outline(path, rule));
+    Point placed{};
+    if (coverage && (*impl_).clip_by_coverage(*canvas, coverage, picture_scale, placed)) {
+        // The outline at the coverage's whole pixel: a kernel draw under it
+        // clips where the kept mask and the part rasters it holds land.
+        (*impl_).note_shaped_clip(*canvas, Impl::path_outline(path, rule), &placed);
         return;
     }
     clip_path(path, rule);
@@ -6740,7 +6799,7 @@ sk_sp<SkImage> SkiaRaster::Impl::kept_clip_image(const std::shared_ptr<const det
 
 bool SkiaRaster::Impl::clip_by_coverage(SkCanvas& target,
                                         const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
-                                        const double picture_scale) {
+                                        const double picture_scale, Point& placed) {
     const detail::ClipShapeCoverage& made = *coverage;
     const std::size_t entries = static_cast<std::size_t>(made.width) * static_cast<std::size_t>(made.height);
     if (entries == 0U || made.coverage.size() != entries || made.alpha.size() != entries) {
@@ -6803,6 +6862,7 @@ bool SkiaRaster::Impl::clip_by_coverage(SkCanvas& target,
     if (state != nullptr) {
         (*state).mask = store;
     }
+    placed = Point{whole_x, whole_y};
     return true;
 }
 
