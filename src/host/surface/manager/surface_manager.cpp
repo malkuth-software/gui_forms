@@ -1429,14 +1429,24 @@ void NativeWindow::update_frame() {
     if (closed) {
         return;
     }
-    // While the surface cannot take a frame (the host still reads the last
-    // present, or another surface holds the screen) the window is not asked
-    // for its damage: a take prepares the frame, and preparing describes
-    // every changed control (its on_paint, recorded). The changes stay
-    // marked in the model, with their scroll copies and live frames, and
-    // the turn that takes the host's presented record takes them, describes
-    // each control once over all its changes, draws and composes.
+    // Step 3, collect, every turn: posted work and the frame schedule ran
+    // above (a due timer fires and marks its control), and the live frames
+    // are gathered. The collect leaves the Dirty marks and their stated
+    // rectangles in the model; the draw records the marked controls and
+    // takes the exact region, narrowing whole-control marks by comparison.
+    // Gathered before the draw takes damage: a new frame beneath
+    // an overlay damages the overlay's share, taken with the rest.
+    const bool regions_taken = gather_live_frames();
+    if (regions_taken) {
+        live_region_lost = true;
+    }
+    // Step 4, draw, only while the surface can take a frame (no present
+    // pending, the surface not inactive), as a native window system calls
+    // WM_PAINT or drawRect: only when it can. Otherwise the marks wait in the
+    // model, and the live frames taken this turn are not copied: their
+    // areas are owed to the next draw, which paints them from the window.
     if (!runtime.surface_free()) {
+        owe_live_regions();
         return;
     }
     if (chrome && visible) {
@@ -1445,9 +1455,9 @@ void NativeWindow::update_frame() {
             chrome_resized = chrome_resized || resized;
         }
     }
-    // Gather before taking damage: a new frame beneath an overlay damages the
-    // overlay's share, and that damage is taken with the rest.
-    const bool regions_taken = gather_live_frames();
+    // The exact region: the take prepares the frame, recording each changed
+    // control once over every mark since the last frame; then the scroll
+    // copies the preparation made.
     const DamageRegion fresh = (*entry.model).take_damage();
     live_idle = (*entry.model).has_live_surface_presentations() && live_updates.empty() && fresh.empty();
     if (live_idle) {
@@ -1465,9 +1475,6 @@ void NativeWindow::update_frame() {
     taken_copies.clear();
     for (std::size_t index = 0U; index < fresh.rectangles().size(); ++index) {
         damage.add(fresh.rectangles()[index]);
-    }
-    if (regions_taken) {
-        live_region_lost = true;
     }
     if (!pending_copies.empty()) {
         for (std::size_t index = 0U; index < live_regions.size(); ++index) {
@@ -1487,24 +1494,24 @@ void NativeWindow::update_frame() {
     for (std::size_t index = 0U; index < pending_copies.size(); ++index) {
         screen.add(pending_copies[index].clip);
     }
-    // Collected; now the draw, as a native window system calls it only
-    // when it can take a frame (WM_PAINT, drawRect:), which the surface can
-    // here (above). A hidden or minimised window keeps its damage until it
-    // is shown. A window waiting for its first frame draws; the desk shows
-    // it after.
+    // A hidden or minimised window keeps its damage until it is shown, its
+    // live frames' areas owed. A window waiting for its first frame draws;
+    // the desk shows it after.
     if (!visible || !runtime.desk.paints(window_id) || screen.empty()) {
-        // The live frames taken this turn are not copied: their areas are
-        // owed to the next draw, which paints them from the window.
-        for (std::size_t index = 0U; index < live_regions.size(); ++index) {
-            if (!live_regions[index].empty()) {
-                damage.add(live_regions[index]);
-            }
-        }
-        live_frames.clear();
+        owe_live_regions();
         return;
     }
     // A refused draw is update's to handle: tried again whole, else dropped.
     paint(screen, regions_taken);
+}
+
+void NativeWindow::owe_live_regions() {
+    for (std::size_t index = 0U; index < live_regions.size(); ++index) {
+        if (!live_regions[index].empty()) {
+            damage.add(live_regions[index]);
+        }
+    }
+    live_frames.clear();
 }
 
 void NativeWindow::drop_refused_frame() noexcept {
