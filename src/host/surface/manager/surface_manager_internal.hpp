@@ -489,6 +489,9 @@ private:
     void paint(DamageRegion& screen, bool regions_taken);
     // update's turn, made again whole when its memory is refused.
     void update_frame();
+    // A turn that does not draw: the live frames gathered are not copied,
+    // their areas owed to the window's damage for the next draw.
+    void owe_live_regions();
     // The attach and the reports after it (attach); owed while refused.
     void attach_session();
     // The layer shows its first frame (the desk composes it from this
